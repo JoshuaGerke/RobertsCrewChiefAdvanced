@@ -158,7 +158,14 @@ namespace CrewChiefV4.AiTeam
             "Im Ziel und ganz vorne! Stark gefahren, Glückwunsch zum Sieg!",
             "Ja, das ist Platz eins! Glückwunsch zum Sieg!",
             "Gewonnen! Stark gemacht. Freu dich darüber!",
-            "Der Sieg ist deiner! Glückwunsch!"
+            "Der Sieg ist deiner! Glückwunsch!",
+            // Funkfeuer 30.11. (Rob): beim Sieg die ultimative Steigerung.
+            "Jaaa! Gewonnen! Was für ein Rennen, einfach Wahnsinn!",
+            "Unglaublich! Du hast es gewonnen! Hier in der Box flippen alle aus!",
+            "P1! P1! Das ist der Sieg! Was für eine Fahrt, Champion!",
+            "Ganz oben! Sieg! Ich hab Gänsehaut hier am Funk!",
+            "Ja, ja, jaaa! Sieg! Das war die perfekte Fahrt!",
+            "Gewonnen! Gib mir eine Sekunde, ich muss kurz durchatmen. Was für ein Sieg!"
         };
         private static readonly string[] FinishPhrasesEn = {
             "Yesss, you won it! Brilliant, congratulations!",
@@ -166,7 +173,13 @@ namespace CrewChiefV4.AiTeam
             "Across the line in front! Strong drive, congratulations on the win!",
             "Yes, that's P1! Congratulations on the win!",
             "You won! Great work. Enjoy that one!",
-            "The win is yours! Congratulations!"
+            "The win is yours! Congratulations!",
+            "Yesss! You won it! What a race, absolutely mental!",
+            "Unbelievable! You won! Everyone in the garage is going crazy!",
+            "P1! P1! That's the win! What a drive, champion!",
+            "Top step! The win! I've got goosebumps on the radio here!",
+            "Yes, yes, yesss! Victory! That was the perfect drive!",
+            "You won! Give me a second, I need to breathe. What a win!"
         };
         private static readonly string[] FinishPhrasesEs = {
             "¡Síii, has ganado! ¡Enorme, enhorabuena!",
@@ -174,7 +187,13 @@ namespace CrewChiefV4.AiTeam
             "¡En meta y por delante! ¡Gran carrera, enhorabuena por la victoria!",
             "¡Sí, eso es P1! ¡Enhorabuena por la victoria!",
             "¡Ganado! Muy bien hecho. ¡Disfrútalo!",
-            "¡La victoria es tuya! ¡Enhorabuena!"
+            "¡La victoria es tuya! ¡Enhorabuena!",
+            "¡Síii! ¡Has ganado! ¡Qué carrera, una auténtica locura!",
+            "¡Increíble! ¡Has ganado! ¡En el box todos se han vuelto locos!",
+            "¡P1! ¡P1! ¡Es la victoria! ¡Qué carrera, campeón!",
+            "¡Lo más alto! ¡Victoria! ¡Se me pone la piel de gallina en la radio!",
+            "¡Sí, sí, síii! ¡Victoria! ¡Ha sido la carrera perfecta!",
+            "¡Has ganado! Dame un segundo, tengo que respirar. ¡Qué victoria!"
         };
         public static string[] FinishPhrases => RadioLanguage.Pick(FinishPhrasesDe, FinishPhrasesEn, FinishPhrasesEs);
 

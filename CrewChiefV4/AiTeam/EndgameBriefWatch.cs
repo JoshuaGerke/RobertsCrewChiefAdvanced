@@ -50,7 +50,7 @@ namespace CrewChiefV4.AiTeam
             return call.TryReserve(now) ? call : null;
         }
 
-        private static string Pick(int variant, params string[] options) => options[((variant % options.Length) + options.Length) % options.Length];
+        private static string Pick(int variant, params string[] options) => RadioVariants.At(variant, options);
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
 
         /// <summary>

@@ -367,7 +367,7 @@ namespace CrewChiefV4.AiTeam
                 else if(n.Kind=="limits")
                 {
                     int lap=n.Lap;
-                    Offer("warning-tracklimit",LimitPhrases[variant++%LimitPhrases.Length],TeamMember.Mik,7,gs,now,
+                    Offer("warning-tracklimit",RadioVariants.Cycle("tracklimit",ref variant,LimitPhrases),TeamMember.Mik,7,gs,now,
                         live=>!live.PitData.InPitlane && live.SessionData.CompletedLaps==lap,
                         "native:"+n.Source+";captured="+n.Utc.ToString("o"),lap);
                 }
@@ -377,7 +377,7 @@ namespace CrewChiefV4.AiTeam
                     var phrases=n.Kind=="both"?BothPhrases:oil?OilPhrases:WaterPhrases;
                     if(!EngineWarningDue(n.Kind,n.Oil,n.Water,now)){LiveDiagnostics.Decision("warning-engine-"+n.Kind,"suppressed","engine_warning_recently_given",n.Source);continue;}
                     string kind=n.Kind;
-                    Offer("warning-engine-"+kind,phrases[variant++%phrases.Length],TeamMember.Mik,9,gs,now,
+                    Offer("warning-engine-"+kind,RadioVariants.Cycle(null,ref variant,phrases),TeamMember.Mik,9,gs,now,
                         live=>!live.PitData.InPitlane && (!oil || Hot(live,true,captured.Oil)) && (!water || Hot(live,false,captured.Water)),
                         "native:"+n.Source+";captured="+n.Utc.ToString("o"),
                         onDelivered:utc=>EngineWarningSpoken(kind,captured.Oil,captured.Water,utc));
@@ -423,7 +423,7 @@ namespace CrewChiefV4.AiTeam
             if(kind=="limits")
             {
                 int lap=gs.SessionData.CompletedLaps;
-                Offer("warning-tracklimit",LimitPhrases[variant++%LimitPhrases.Length],TeamMember.Mik,7,gs,now,
+                Offer("warning-tracklimit",RadioVariants.Cycle("tracklimit",ref variant,LimitPhrases),TeamMember.Mik,7,gs,now,
                     live=>!live.PitData.InPitlane && live.SessionData.CompletedLaps==lap,"lmu_race_control:"+evidence,lap);
                 return;
             }

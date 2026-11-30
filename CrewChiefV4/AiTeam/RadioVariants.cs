@@ -15,6 +15,14 @@ namespace CrewChiefV4.AiTeam
         private static readonly object gate = new object();
         private static Random random = new Random();
         private static readonly Dictionary<string, List<int>> recent = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, KeyValuePair<int, DateTime>> held = new Dictionary<string, KeyValuePair<int, DateTime>>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// So lange bleibt eine mit <see cref="At"/> gewählte Formulierung für denselben Zähler stehen. Die Auffrischung vor dem
+        /// Sprechen (frische Zahlen) und der Abgleich „schon mitgesagt?“ bilden den Satz mit demselben Zähler neu – sie müssen
+        /// dieselbe Formulierung bekommen (AMS2 Spa 23.11.), sonst würde z. B. die Restzeit im selben Funkspruch doppelt genannt.
+        /// </summary>
+        internal static readonly TimeSpan HoldFor = TimeSpan.FromMinutes(2);
 
         /// <summary>Nur für Tests: immer die erste Formulierung.</summary>
         internal static bool Deterministic { get; set; }
@@ -29,7 +37,7 @@ namespace CrewChiefV4.AiTeam
         internal const int AvoidLast = 3;
 
         /// <summary>Reproduzierbare Folge (Tests, Replay): neuer Zufallsgenerator mit Startwert, Gedächtnis geleert.</summary>
-        internal static void Seed(int seed) { lock (gate) { random = new Random(seed); recent.Clear(); } }
+        internal static void Seed(int seed) { lock (gate) { random = new Random(seed); recent.Clear(); held.Clear(); } }
 
         /// <summary>Wie viele der letzten Formulierungen bei <paramref name="count"/> Varianten gemieden werden.</summary>
         internal static int Avoided(int count) => Math.Max(0, Math.Min(AvoidLast, count / 2));
@@ -74,13 +82,24 @@ namespace CrewChiefV4.AiTeam
         /// <summary>
         /// Wahl für Stellen, die einen Variantenzähler führen. Früher feste Reihenfolge (1, 2, 3, 1, …) – Rob 30.11. („Funkfeuer“):
         /// zufällig wie <see cref="Pick"/>, ohne die zuletzt gehörten. Der Schlüssel ergibt sich aus dem festen Wortlaut der ersten
-        /// Formulierung (Zahlen und Namen ändern ihn nicht). In den Tests (<see cref="Deterministic"/>) bleibt die alte Reihenfolge.
+        /// Formulierung (Zahlen und Namen ändern ihn nicht). Derselbe Zähler ergibt für <see cref="HoldFor"/> dieselbe Formulierung.
+        /// In den Tests (<see cref="Deterministic"/>) bleibt die alte Reihenfolge.
         /// </summary>
         internal static string At(int variant, params string[] options)
         {
             if (options == null || options.Length == 0) return null;
             if (Deterministic || options.Length == 1) return options[((variant % options.Length) + options.Length) % options.Length];
-            return Pick(AutoKey(options), options);
+            string key = AutoKey(options), hold = key + "#" + variant;
+            DateTime now = PhraseMemory.Clock();
+            lock (gate)
+            {
+                if (held.TryGetValue(hold, out var chosen) && chosen.Key < options.Length && now >= chosen.Value && now - chosen.Value < HoldFor)
+                    return options[chosen.Key];
+                int i = NextIndex(key, options.Length, k => PhraseMemory.LastHeard(options[k], now));
+                if (held.Count > 512) held.Clear();
+                held[hold] = new KeyValuePair<int, DateTime>(i, now);
+                return options[i];
+            }
         }
 
         /// <summary>

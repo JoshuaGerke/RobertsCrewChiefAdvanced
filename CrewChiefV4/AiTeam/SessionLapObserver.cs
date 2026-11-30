@@ -136,7 +136,7 @@ namespace CrewChiefV4.AiTeam
                     (who != null ? who + " tiene el mejor tiempo, " + g + " por delante." : g + " segundos al mejor tiempo.") + " Sigue construyendo con calma."));
         }
 
-        private static string Of(int variant, params string[] options) => options[((variant % options.Length) + options.Length) % options.Length];
+        private static string Of(int variant, params string[] options) => RadioVariants.At(variant, options);
         private readonly Random qualiLastVariation = new Random();
         private int lastSectorCallLap = -1, lastSectorCall = -1;
         private readonly float[] completedSectorBest = { -1, -1, -1 };

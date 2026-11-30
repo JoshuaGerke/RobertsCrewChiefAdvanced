@@ -241,7 +241,11 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Zielflagge ist draußen, bring die Runde sauber zu Ende.", "Chequered flag is out, bring the lap home clean.", "Bandera a cuadros, termina la vuelta limpio."),
                         RadioLanguage.T("Die Flagge ist draußen – diese Runde noch sauber ins Ziel.", "The flag is out – bring this one home clean.", "Bandera fuera: esta vuelta limpia hasta meta."),
                         RadioLanguage.T("Schachbrettflagge! Noch eine ruhige Runde.", "Chequered flag! One calm lap to go.", "¡Bandera a cuadros! Una vuelta tranquila más."),
-                        RadioLanguage.T("Zielflagge. Kein Risiko mehr, einfach heimbringen.", "Chequered flag. No more risk, just bring it home.", "Bandera a cuadros. Sin riesgos, llévalo a casa.")) +
+                        RadioLanguage.T("Zielflagge. Kein Risiko mehr, einfach heimbringen.", "Chequered flag. No more risk, just bring it home.", "Bandera a cuadros. Sin riesgos, llévalo a casa."),
+                        RadioLanguage.T("Zielflagge! Jetzt nur noch sauber über die Linie.", "Chequered flag! Just get it over the line clean.", "¡Bandera a cuadros! Solo crúzala limpio."),
+                        RadioLanguage.T("Flagge ist draußen. Eine Runde noch, ganz ruhig.", "Flag's out. One more lap, nice and calm.", "Bandera fuera. Una vuelta más, con calma."),
+                        RadioLanguage.T("Da ist die Zielflagge! Noch diese Runde, dann ist es geschafft.", "There's the chequered flag! This lap and it's done.", "¡Ahí está la bandera! Esta vuelta y listo."),
+                        RadioLanguage.T("Die Zielflagge wartet. Konzentriert bis über die Linie.", "The flag is waiting. Focused all the way over the line.", "La bandera te espera. Concentrado hasta cruzar la línea.")) +
                     (s.ClassPosition == 1 ? (separate ? RadioLanguage.T(" Du führst deine Klasse.", " You're leading your class.", " Lideras tu clase.") :
                         RadioLanguage.T(" Du führst, jetzt konzentriert nach Hause bringen.", " You're leading, bring it home focused.", " Vas líder, llévalo a casa concentrado.")) :
                     rank.Length > 0 ? " " + rank : "") + (finalTactic == null ? duel : " " + finalTactic);

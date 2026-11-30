@@ -46,17 +46,26 @@ namespace CrewChiefV4.AiTeam
                     "Denk ans Tempo in der Box: "+number+" Kilometer pro Stunde.",
                     "Boxenlimit beachten: "+number+" Kilometer pro Stunde.",
                     "Gleich Boxengasse, Limiter auf "+number+" Kilometer pro Stunde.",
-                    "In der Box gelten "+number+" Kilometer pro Stunde – Limiter rechtzeitig rein."},
+                    "In der Box gelten "+number+" Kilometer pro Stunde – Limiter rechtzeitig rein.",
+                    "Box kommt, "+number+" Kilometer pro Stunde. Limiter nicht vergessen.",
+                    "Limiter bereit? Boxengasse mit "+number+" Kilometer pro Stunde.",
+                    "Boxenlimit "+number+" Kilometer pro Stunde. Rechtzeitig runterbremsen."},
                 new[]{"Watch the pit limit: "+number+" kilometres per hour.",
                     "Mind your speed in the pits: "+number+" kilometres per hour.",
                     "Respect the pit limit: "+number+" kilometres per hour.",
                     "Pit lane coming up, limiter at "+number+" kilometres per hour.",
-                    "It's "+number+" kilometres per hour in the pits – limiter on in time."},
+                    "It's "+number+" kilometres per hour in the pits – limiter on in time.",
+                    "Pits coming, "+number+" kilometres per hour. Don't forget the limiter.",
+                    "Limiter ready? Pit lane is "+number+" kilometres per hour.",
+                    "Pit limit "+number+" kilometres per hour. Brake down in time."},
                 new[]{"Atento al límite de boxes: "+number+" kilómetros por hora.",
                     "Ojo a la velocidad en boxes: "+number+" kilómetros por hora.",
                     "Respeta el límite de boxes: "+number+" kilómetros por hora.",
                     "Llega el pit lane, limitador a "+number+" kilómetros por hora.",
-                    "En boxes son "+number+" kilómetros por hora, limitador a tiempo."});
+                    "En boxes son "+number+" kilómetros por hora, limitador a tiempo.",
+                    "Llegan los boxes, "+number+" kilómetros por hora. No olvides el limitador.",
+                    "¿Limitador listo? El pit lane va a "+number+" kilómetros por hora.",
+                    "Límite de boxes "+number+" kilómetros por hora. Frena a tiempo."});
         }
         public static string[] SpeedPhrases(float limit)
         {
@@ -66,15 +75,21 @@ namespace CrewChiefV4.AiTeam
                 new[]{"Zu schnell für die Box. Hier gelten "+number+" Kilometer pro Stunde.",
                     "Tempo runter, Boxenlimit: "+number+" Kilometer pro Stunde.",
                     "Zu schnell in der Box! Limit "+number+" Kilometer pro Stunde.",
-                    "Runter auf "+number+", sonst gibt's eine Strafe."},
+                    "Runter auf "+number+", sonst gibt's eine Strafe.",
+                    "Limiter! In der Box sind nur "+number+" Kilometer pro Stunde erlaubt.",
+                    "Zu viel Tempo, Box ist "+number+" Kilometer pro Stunde. Sofort runter."},
                 new[]{"Too fast for the pit lane. The limit here is "+number+" kilometres per hour.",
                     "Slow down, pit limit: "+number+" kilometres per hour.",
                     "Too fast in the pits! Limit "+number+" kilometres per hour.",
-                    "Down to "+number+", or it's a penalty."},
+                    "Down to "+number+", or it's a penalty.",
+                    "Limiter! Only "+number+" kilometres per hour allowed in the pits.",
+                    "Too much speed, pit lane is "+number+" kilometres per hour. Slow down now."},
                 new[]{"Demasiado rápido para boxes. Aquí el límite es de "+number+" kilómetros por hora.",
                     "Baja la velocidad, límite de boxes: "+number+" kilómetros por hora.",
                     "¡Demasiado rápido en boxes! Límite de "+number+" kilómetros por hora.",
-                    "Baja a "+number+", o habrá sanción."});
+                    "Baja a "+number+", o habrá sanción.",
+                    "¡Limitador! En boxes solo se permiten "+number+" kilómetros por hora.",
+                    "Demasiada velocidad, en boxes son "+number+" kilómetros por hora. Frena ya."});
         }
         public static bool IsPreparedPhrase(string text)
         {
@@ -184,15 +199,24 @@ namespace CrewChiefV4.AiTeam
                 if(now-speedingSince>=TimeSpan.FromMilliseconds(200) && now-lastWarning>=TimeSpan.FromSeconds(15))
                 {
                     lastWarning=now;LastSpeedWarningUtc=now;
-                    speedCall=Call(gs,now,"pit-speed",SpeedPhrases(limit)[variant++%SpeedPhrases(limit).Length],7,
+                    speedCall=Call(gs,now,"pit-speed",RadioVariants.Cycle(null,ref variant,SpeedPhrases(limit)),7,
                         live=>Speeding(live,limit),"measured_pit_lane_limit_and_speed");
                 }
             }
             wasInPits=inPits;lastSpeed=speed;initialized=true;
         }
-        private static readonly string[] RequestConfirmDe={"Box, Box, Rob. Wir sind bereit.","Verstanden, wir erwarten dich in der Box.","Boxenstopp ist eingetragen.","Alles klar, die Crew steht bereit."};
-        private static readonly string[] RequestConfirmEn={"Box, box, Rob. We're ready.","Copy, we're expecting you in the pits.","Pit stop is booked.","All right, the crew is ready."};
-        private static readonly string[] RequestConfirmEs={"Box, box, Rob. Estamos listos.","Entendido, te esperamos en boxes.","La parada está anotada.","Vale, el equipo está listo."};
+        private static readonly string[] RequestConfirmDe={"Box, Box, Rob. Wir sind bereit.","Verstanden, wir erwarten dich in der Box.","Boxenstopp ist eingetragen.","Alles klar, die Crew steht bereit.",
+            "Box ist bereit, komm rein.",
+            "Verstanden, die Box ist vorbereitet."
+        };
+        private static readonly string[] RequestConfirmEn={"Box, box, Rob. We're ready.","Copy, we're expecting you in the pits.","Pit stop is booked.","All right, the crew is ready.",
+            "Box is ready, come on in.",
+            "Understood, the box is prepared."
+        };
+        private static readonly string[] RequestConfirmEs={"Box, box, Rob. Estamos listos.","Entendido, te esperamos en boxes.","La parada está anotada.","Vale, el equipo está listo.",
+            "El box está listo, entra.",
+            "Entendido, el box está preparado."
+        };
         /// <summary>Kurze Bestätigung der Boxenanforderung (Rob 16.11.); sagt bewusst nicht „diese/nächste Runde“.</summary>
         public static string[] RequestConfirmations => RadioLanguage.Pick(RequestConfirmDe,RequestConfirmEn,RequestConfirmEs);
         private int confirmVariant;
@@ -205,8 +229,8 @@ namespace CrewChiefV4.AiTeam
         {
             if(ReminderThrottled(now,lastReminder,request || exempt)){LiveDiagnostics.Decision("pit-limit","suppressed","reminder_within_90s");return null;}
             var phrases=Phrases(limit).ToArray();
-            string text=phrases[variant++%phrases.Length];
-            if(request){var confirm=RequestConfirmations;text=confirm[confirmVariant++%confirm.Length]+" "+text;}
+            string text=RadioVariants.Cycle(null,ref variant,phrases);
+            if(request){var confirm=RequestConfirmations;text=RadioVariants.Cycle("pit-request",ref confirmVariant,confirm)+" "+text;}
             limitCallBeforeLane=!gs.PitData.InPitlane;
             return Call(gs,now,"pit-limit",text,priority,
                 live=>(approach?Approaching(live) || request && live.PitData.HasRequestedPitStop && !live.PitData.InPitlane:live.PitData.InPitlane) &&

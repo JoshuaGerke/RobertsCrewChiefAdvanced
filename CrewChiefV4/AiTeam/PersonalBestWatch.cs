@@ -133,9 +133,18 @@ namespace CrewChiefV4.AiTeam
                 (compare.Length > 0 ? " " + compare : "") + " " + end[((variant % end.Length) + end.Length) % end.Length];
         }
 
-        private static readonly string[] RefDe = { "Das ist deine Referenz.", "Daran messen wir uns heute.", "Das ist die Marke für heute.", "Danach richten wir uns." };
-        private static readonly string[] RefEn = { "That's your reference.", "That's what we measure against today.", "That's the mark for today.", "That's our yardstick." };
-        private static readonly string[] RefEs = { "Esa es tu referencia.", "Con eso nos medimos hoy.", "Esa es la marca de hoy.", "Eso es lo que tomamos como guía." };
+        private static readonly string[] RefDe = { "Das ist deine Referenz.", "Daran messen wir uns heute.", "Das ist die Marke für heute.", "Danach richten wir uns.",
+            "Die gilt es heute zu schlagen.",
+            "Das ist die Zeit, auf die wir hinarbeiten."
+        };
+        private static readonly string[] RefEn = { "That's your reference.", "That's what we measure against today.", "That's the mark for today.", "That's our yardstick.",
+            "That's the one to beat today.",
+            "That's the time we're working towards."
+        };
+        private static readonly string[] RefEs = { "Esa es tu referencia.", "Con eso nos medimos hoy.", "Esa es la marca de hoy.", "Eso es lo que tomamos como guía.",
+            "Esa es la que hay que batir hoy.",
+            "Ese es el tiempo al que apuntamos."
+        };
 
         internal static string Record(float now, PersonalBest previous, string name, int variant)
         {

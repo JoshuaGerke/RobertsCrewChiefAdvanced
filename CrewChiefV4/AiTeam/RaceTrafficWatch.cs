@@ -61,15 +61,24 @@ namespace CrewChiefV4.AiTeam
         // in 4 s von 66 auf 13 m/s, 30–80 m vor Rob; die Prüfung „deutlich langsamer als hier üblich“ griff erst, als er schon vorbei war.
         private static readonly string[] SpinPhrasesDe = {
             "Achtung, Dreher vor dir!", "Vorsicht, vorne dreht sich einer!", "Achtung, das Auto vor dir hat sich gedreht!",
-            "Dreher voraus, Augen auf!", "Vorsicht, da vorne ist einer abgeflogen!"
+            "Dreher voraus, Augen auf!", "Vorsicht, da vorne ist einer abgeflogen!",
+            "Dreher direkt vor dir, Vorsicht!",
+            "Achtung, da steht einer quer!",
+            "Vorsicht, Auto dreht sich, Platz lassen!"
         };
         private static readonly string[] SpinPhrasesEn = {
             "Careful, spin ahead!", "Watch out, car spinning in front!", "Heads up, the car ahead has spun!",
-            "Spin ahead, eyes up!", "Careful, someone's gone off ahead!"
+            "Spin ahead, eyes up!", "Careful, someone's gone off ahead!",
+            "Spin right in front, careful!",
+            "Watch it, car sideways ahead!",
+            "Careful, car spinning, give it room!"
         };
         private static readonly string[] SpinPhrasesEs = {
             "¡Cuidado, trompo delante!", "¡Atención, un coche está trompeando delante!", "¡Ojo, el coche de delante ha hecho un trompo!",
-            "¡Trompo delante, atento!", "¡Cuidado, alguien se ha salido delante!"
+            "¡Trompo delante, atento!", "¡Cuidado, alguien se ha salido delante!",
+            "¡Trompo justo delante, cuidado!",
+            "¡Ojo, coche cruzado delante!",
+            "¡Cuidado, coche girando, déjale espacio!"
         };
         public static string[] SpinPhrases => RadioLanguage.Pick(SpinPhrasesDe, SpinPhrasesEn, SpinPhrasesEs);
 
@@ -168,19 +177,28 @@ namespace CrewChiefV4.AiTeam
         private static readonly string[] SlowPhrasesDe = {
             "Achtung, sehr langsames Fahrzeug voraus.", "Vor dir fährt ein Wagen deutlich langsamer. Bleib aufmerksam.",
             "Vorsicht, langsamer Verkehr direkt voraus.", "Pass auf, der Wagen vor dir ist sehr langsam.",
-            "Achtung voraus, du läufst auf einen sehr langsamen Wagen auf."
+            "Achtung voraus, du läufst auf einen sehr langsamen Wagen auf.",
+            "Langsamer Wagen vorne, früh darauf einstellen.",
+            "Achtung, da vorne schleicht einer.",
+            "Vorsicht, Auto mit sehr wenig Tempo vor dir."
         };
         private static readonly string[] SlowPhrasesEn = {
             "Watch out, very slow car ahead.", "Car ahead is going much slower. Stay alert.",
             "Careful, slow traffic right ahead.",
             "Watch out, the car ahead is very slow.",
-            "Heads up ahead, you're closing on a very slow car."
+            "Heads up ahead, you're closing on a very slow car.",
+            "Slow car up front, get ready early.",
+            "Heads up, someone's crawling ahead.",
+            "Careful, car with very little speed in front."
         };
         private static readonly string[] SlowPhrasesEs = {
             "Atención, vehículo muy lento delante.", "Delante va un coche mucho más lento. Mantente atento.",
             "Cuidado, tráfico lento justo delante.",
             "Ojo, el coche de delante va muy lento.",
-            "Atención delante, te acercas a un coche muy lento."
+            "Atención delante, te acercas a un coche muy lento.",
+            "Coche lento delante, prepárate con tiempo.",
+            "Atención, hay uno que va muy despacio delante.",
+            "Cuidado, coche con muy poca velocidad delante."
         };
         public static string[] SlowPhrases => RadioLanguage.Pick(SlowPhrasesDe, SlowPhrasesEn, SlowPhrasesEs);
         private static readonly string[] RearPhrasesDe = {
@@ -210,21 +228,30 @@ namespace CrewChiefV4.AiTeam
             "Schnellere Gruppe von hinten. Behalte deine Linie bei.",
             "Da kommt ein ganzer Pulk von hinten. Linie halten, sie suchen sich ihren Weg.",
             "Mehrere schnelle Autos im Spiegel. Berechenbar bleiben, nicht ausweichen.",
-            "Schnellere Klasse kommt in der Gruppe. Ruhig weiterfahren, die gehen vorbei."
+            "Schnellere Klasse kommt in der Gruppe. Ruhig weiterfahren, die gehen vorbei.",
+            "Ein ganzer Zug schneller Autos von hinten. Berechenbar bleiben.",
+            "Mehrere kommen von hinten. Linie halten, kein abruptes Bremsen.",
+            "Gruppe im Spiegel. Lass sie in Ruhe vorbei."
         };
         private static readonly string[] RearGroupPhrasesEn = {
             "Several faster cars coming from behind. Stay predictable.",
             "Faster group from behind. Hold your line.",
             "A whole bunch coming from behind. Hold your line, they'll find a way.",
             "Several quick cars in the mirrors. Stay predictable, don't dodge.",
-            "Faster class arriving as a group. Keep driving, they'll go by."
+            "Faster class arriving as a group. Keep driving, they'll go by.",
+            "A train of faster cars from behind. Stay predictable.",
+            "Several coming from behind. Hold your line, no sudden braking.",
+            "Group in the mirrors. Let them by calmly."
         };
         private static readonly string[] RearGroupPhrasesEs = {
             "Llegan varios coches más rápidos por detrás. Sé predecible.",
             "Grupo más rápido por detrás. Mantén tu trazada.",
             "Llega un grupo entero por detrás. Mantén la trazada, ellos buscarán hueco.",
             "Varios coches rápidos en los espejos. Sé predecible, no te apartes.",
-            "La clase más rápida llega en grupo. Sigue rodando, ya pasarán."
+            "La clase más rápida llega en grupo. Sigue rodando, ya pasarán.",
+            "Un tren de coches más rápidos por detrás. Sé predecible.",
+            "Vienen varios por detrás. Mantén la trazada, sin frenazos.",
+            "Grupo en los espejos. Déjalos pasar con calma."
         };
         public static string[] RearGroupPhrases => RadioLanguage.Pick(RearGroupPhrasesDe, RearGroupPhrasesEn, RearGroupPhrasesEs);
         public static string DistancePhrase(int metres,bool stopped) => RadioLanguage.T(
@@ -325,17 +352,23 @@ namespace CrewChiefV4.AiTeam
         private static readonly string[] StillThereDe = { "Der stehende Wagen ist noch an derselben Stelle.", "Das Auto steht immer noch da, gleiche Stelle.",
             "Der Wagen steht weiter dort. Gleiche Stelle wie eben.",
             "Unverändert: Das Auto steht noch auf der Strecke.",
-            "Denk dran, der stehende Wagen ist noch da."
+            "Denk dran, der stehende Wagen ist noch da.",
+            "Vorsicht, gleiche Stelle: Das Auto steht weiterhin.",
+            "Der Wagen von vorhin steht immer noch dort."
         };
         private static readonly string[] StillThereEn = { "The stopped car is still in the same place.", "That car is still stopped, same spot.",
             "That car is still there. Same place as before.",
             "Unchanged: the car is still on track.",
-            "Remember, the stopped car is still there."
+            "Remember, the stopped car is still there.",
+            "Careful, same spot: that car is still stopped.",
+            "The car from before is still parked there."
         };
         private static readonly string[] StillThereEs = { "El coche parado sigue en el mismo sitio.", "Ese coche sigue parado, mismo lugar.",
             "Ese coche sigue ahí. En el mismo sitio.",
             "Sin cambios: el coche sigue en pista.",
-            "Recuerda, el coche parado sigue ahí."
+            "Recuerda, el coche parado sigue ahí.",
+            "Cuidado, mismo sitio: ese coche sigue parado.",
+            "El coche de antes sigue parado allí."
         };
         public static string[] StillTherePhrases => RadioLanguage.Pick(StillThereDe, StillThereEn, StillThereEs);
         private TrackAwareness tracks;
@@ -486,7 +519,7 @@ namespace CrewChiefV4.AiTeam
                 pending=new ObservedRaceCall {
                     Topic=rear?"race-traffic-rear":classAhead?"race-class-ahead":"race-hazard-ahead",
                     Text=rear && otherClass ? (group ? MulticlassTraffic.RearGroup(groupLabel,variant++) : MulticlassTraffic.Rear(car.ClassLabel,variant++)) :
-                        classAhead ? MulticlassTraffic.Ahead(car.ClassLabel,variant++) : phrases[variant++%phrases.Length],
+                        classAhead ? MulticlassTraffic.Ahead(car.ClassLabel,variant++) : RadioVariants.Cycle(null,ref variant,phrases),
                     Member=TeamMember.Ben, Priority=HazardPriority(rear,classAhead,reminder,spin,stopped,car.RouteGapM ?? double.MaxValue),
                     Position=-1, SessionId=s.SessionId, SessionType=s.SessionType,
                     DetectedUtc=now, ExpiresUtc=now.AddSeconds(3),

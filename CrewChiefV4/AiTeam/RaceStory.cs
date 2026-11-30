@@ -19,7 +19,7 @@ namespace CrewChiefV4.AiTeam
             key == null ? new List<ChronicleEntry>() : chronicle.With(key).Where(e => now - e.Utc > Fresh &&
                 (e.Kind == ChronicleKind.PositionGained || e.Kind == ChronicleKind.PositionLost) && e.Detail == ChronicleRecorder.OnTrack).ToList();
 
-        private static string Pick(int variant, params string[] options) => options[((variant % options.Length) + options.Length) % options.Length];
+        private static string Pick(int variant, params string[] options) => RadioVariants.At(variant, options);
 
         /// <summary>Runde, wie Rob sie zählt (die laufende Runde, nicht die abgeschlossenen).</summary>
         private static int LapNumber(ChronicleEntry e) => e.Lap + 1;

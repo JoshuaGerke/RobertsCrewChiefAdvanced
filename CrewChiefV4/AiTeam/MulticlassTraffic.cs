@@ -52,7 +52,7 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Andere Klasse, und beide Klassen sind bekannt.</summary>
         internal static bool OtherClass(TrackCarPosition car) => car != null && car.ClassComparisonKnown && !car.SameClass;
 
-        private static string Pick(string[] options, int variant) => options[((variant % options.Length) + options.Length) % options.Length];
+        private static string Pick(string[] options, int variant) => RadioVariants.At(variant, options);
 
         /// <summary>Ein schnelleres Auto einer anderen Klasse läuft von hinten auf.</summary>
         internal static string Rear(string label, int variant)

@@ -133,7 +133,11 @@ namespace CrewChiefV4.AiTeam
             string ranks = RaceRanks(s);
             if (ranks == null) return RadioLanguage.T("Im Ziel. Die endgültige Platzierung ist noch nicht gemeldet.", "Chequered flag. Final position isn't confirmed yet.", "En meta. La posición final aún no está confirmada.");
             string text = RadioLanguage.T("Im Ziel! ", "Chequered flag! ", "¡En meta! ") + ranks + ".";
-            if (s.ClassPosition == 1) return (text + RadioVariants.Pick("finish-class-win", RadioLanguage.T(" Klassensieg. Stark gefahren!", " Class win. Strong drive!", " Victoria de clase. ¡Gran carrera!"), RadioLanguage.T(" Klassensieg! Das war richtig gut.", " Class win! That was really good.", " ¡Victoria de clase! Eso ha estado muy bien."), RadioLanguage.T(" Sieg in der Klasse, großartig gefahren!", " Winning the class, brilliant drive!", " Ganamos la clase, ¡carrerón!"), RadioLanguage.T(" Klassensieg, Glückwunsch vom ganzen Team!", " Class win, congratulations from the whole team!", " Victoria de clase, ¡enhorabuena de todo el equipo!")) + " " + Debrief(s)).TrimEnd();
+            if (s.ClassPosition == 1) return (text + RadioVariants.Pick("finish-class-win", RadioLanguage.T(" Klassensieg. Stark gefahren!", " Class win. Strong drive!", " Victoria de clase. ¡Gran carrera!"), RadioLanguage.T(" Klassensieg! Das war richtig gut.", " Class win! That was really good.", " ¡Victoria de clase! Eso ha estado muy bien."), RadioLanguage.T(" Sieg in der Klasse, großartig gefahren!", " Winning the class, brilliant drive!", " Ganamos la clase, ¡carrerón!"), RadioLanguage.T(" Klassensieg, Glückwunsch vom ganzen Team!", " Class win, congratulations from the whole team!", " Victoria de clase, ¡enhorabuena de todo el equipo!"),
+                RadioLanguage.T(" Klassensieg! Ganz oben in deiner Klasse, Wahnsinn!", " Class win! Top of your class, incredible!", " ¡Victoria de clase! Lo más alto de tu clase, ¡increíble!"),
+                RadioLanguage.T(" Jaaa, Klassensieg! Was für eine Fahrt!", " Yesss, class win! What a drive!", " ¡Síii, victoria de clase! ¡Qué carrera!"),
+                RadioLanguage.T(" Klassensieg, Erster in deiner Klasse! Das ganze Team jubelt!", " Class win, first in your class! The whole team is cheering!", " ¡Victoria de clase, primero de tu clase! ¡Todo el equipo lo celebra!"),
+                RadioLanguage.T(" Klassensieg! Gänsehaut hier am Funk!", " Class win! Goosebumps on the radio here!", " ¡Victoria de clase! ¡Piel de gallina en la radio!")) + " " + Debrief(s)).TrimEnd();
             if (s.ClassPosition > 0 && s.SessionStartClassPosition > s.ClassPosition)
             {
                 int gain = s.SessionStartClassPosition - s.ClassPosition;
@@ -144,16 +148,89 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T(" " + pl + inDe + " gutgemacht.", " Gained " + pe + inEn + ".", " Has ganado " + ps + inEs + "."),
                     RadioLanguage.T(" Seit dem Start " + pl + inDe + " nach vorn.", " " + pe + " up" + inEn + " since the start.", " " + ps + " arriba" + inEs + " desde la salida."),
                     RadioLanguage.T(" " + pl + inDe + " gewonnen, starke Aufholjagd.", " " + pe + " gained" + inEn + ", strong comeback.", " " + ps + " ganados" + inEs + ", gran remontada."),
-                    RadioLanguage.T(" Unterm Strich " + pl + inDe + " besser als am Start.", " Net " + pe + " better than the start" + inEn + ".", " En total " + ps + " mejor que en la salida" + inEs + "."));
+                    RadioLanguage.T(" Unterm Strich " + pl + inDe + " besser als am Start.", " Net " + pe + " better than the start" + inEn + ".", " En total " + ps + " mejor que en la salida" + inEs + "."),
+                    RadioLanguage.T(" Was für eine Aufholjagd: " + pl + inDe + " nach vorn!", " What a charge: " + pe + " up" + inEn + "!", " ¡Qué remontada: " + ps + " arriba" + inEs + "!"),
+                    RadioLanguage.T(" Von Startplatz " + s.SessionStartClassPosition + " nach vorn gefahren, " + pl + inDe + " gewonnen.", " From grid slot " + s.SessionStartClassPosition + " you climbed " + pe + inEn + ".", " Desde la posición " + s.SessionStartClassPosition + " de salida, " + ps + " ganados" + inEs + "."));
             }
+            // Funkfeuer 30.11. (Rob): Steigerung der Freude – Platz 3 Podium, Platz 2 noch mehr, der Sieg (oben) ganz groß.
+            // Die Freude kommt vor dem Fazit, danach folgt keine zweite Podiumszeile aus dem Katalog.
+            bool podium = s.ClassPosition == 2 || s.ClassPosition == 3;
+            if (podium) text += " " + (s.ClassPosition == 2 ? Select("finish-p2", SecondPlacePhrases) : Select("finish-p3", ThirdPlacePhrases));
             string debrief = Debrief(s);
             if (debrief.Length > 0) text += " " + debrief;
+            if (podium) return text;
             string group = s.ClassPosition > 0 && s.ClassPosition <= 3 ? "finish-podium" : "finish-other";
             var catalog = RadioPhraseCatalog.Current;
             var variants = Enumerable.Range(0, catalog.Count(group)).Select(i => catalog.Format(group, i))
                 .Where(line => !line.StartsWith("Im Ziel", StringComparison.OrdinalIgnoreCase)).ToArray();
             return variants.Length == 0 ? text : text + " " + Select(group, variants);
         }
+
+        private static readonly string[] ThirdPlaceDe = {
+            "Podium! Platz drei, das Treppchen gehört dir!",
+            "Jawohl, aufs Treppchen! Platz drei, stark gefahren!",
+            "Top drei! Da hast du dir den Pokal verdient.",
+            "Podestplatz! Ganz starke Leistung, Glückwunsch!",
+            "Ja! Platz drei! Du stehst auf dem Podium!",
+            "Das Podium ist unser! Klasse Rennen, Glückwunsch!",
+            "Bronze! Richtig gut gemacht, freu dich drüber!",
+            "Aufs Treppchen gefahren! Das ganze Team freut sich mit dir!"
+        };
+        private static readonly string[] ThirdPlaceEn = {
+            "Podium! P3, that step is yours!",
+            "Yes, onto the podium! P3, strong drive!",
+            "Top three! You've earned that trophy.",
+            "Podium finish! Really strong, congratulations!",
+            "Yes! P3! You're on the podium!",
+            "The podium is ours! Great race, congratulations!",
+            "Bronze! Really well done, enjoy that!",
+            "Onto the podium! The whole team's celebrating with you!"
+        };
+        private static readonly string[] ThirdPlaceEs = {
+            "¡Podio! Tercero, ¡ese escalón es tuyo!",
+            "¡Sí, al podio! Tercero, ¡gran carrera!",
+            "¡Top tres! Te has ganado ese trofeo.",
+            "¡Podio! Muy fuerte, ¡enhorabuena!",
+            "¡Sí! ¡Tercero! ¡Estás en el podio!",
+            "¡El podio es nuestro! Gran carrera, ¡enhorabuena!",
+            "¡Bronce! Muy bien hecho, ¡disfrútalo!",
+            "¡Al podio! ¡Todo el equipo lo celebra contigo!"
+        };
+        /// <summary>Platz 3 im Ziel: Freude über das Podium (Funkfeuer 30.11.).</summary>
+        internal static string[] ThirdPlacePhrases => RadioLanguage.Pick(ThirdPlaceDe, ThirdPlaceEn, ThirdPlaceEs);
+        // Platz 2: eine Stufe mehr Emotion als Platz 3, aber nie „Sieg“ oder „gewonnen“.
+        private static readonly string[] SecondPlaceDe = {
+            "Jaaa, Platz zwei! Was für ein Rennen, riesig!",
+            "Zweiter! Ganz starke Fahrt, das ist ein Mega-Ergebnis!",
+            "P2! Hammer! Du stehst ganz weit oben auf dem Podium!",
+            "Platz zwei! Wahnsinn, so knapp an der Spitze!",
+            "Ja, Zweiter! Die ganze Box jubelt hier!",
+            "Was für eine Fahrt! Platz zwei, richtig, richtig stark!",
+            "Silber! Riesenergebnis, Glückwunsch vom ganzen Team!",
+            "Zweiter Platz! Das war Weltklasse heute!"
+        };
+        private static readonly string[] SecondPlaceEn = {
+            "Yesss, P2! What a race, huge!",
+            "Second! Massive drive, that's a mega result!",
+            "P2! Awesome! You're right up there on the podium!",
+            "Second place! Incredible, so close to the top!",
+            "Yes, P2! The whole garage is cheering here!",
+            "What a drive! P2, really, really strong!",
+            "Silver! Huge result, congratulations from the whole team!",
+            "Second place! That was world class today!"
+        };
+        private static readonly string[] SecondPlaceEs = {
+            "¡Síii, segundo! ¡Qué carrera, enorme!",
+            "¡Segundo! Carrerón, ¡qué resultado!",
+            "¡P2! ¡Brutal! ¡Estás bien arriba en el podio!",
+            "¡Segundo puesto! Increíble, ¡tan cerca de lo más alto!",
+            "¡Sí, segundo! ¡Todo el box está celebrando!",
+            "¡Qué carrera! Segundo, ¡muy, muy fuerte!",
+            "¡Plata! Resultado enorme, ¡enhorabuena de todo el equipo!",
+            "¡Segundo puesto! ¡Hoy ha sido de otro nivel!"
+        };
+        /// <summary>Platz 2 im Ziel: mehr Emotion als Platz 3 (Funkfeuer 30.11.).</summary>
+        internal static string[] SecondPlacePhrases => RadioLanguage.Pick(SecondPlaceDe, SecondPlaceEn, SecondPlaceEs);
 
         /// <summary>Kurzes Rennfazit (Rob 16.11.2026): schnellste eigene Runde und Vorfallpunkte, nur aus bestätigten Werten.</summary>
         internal static string Debrief(SessionData s)

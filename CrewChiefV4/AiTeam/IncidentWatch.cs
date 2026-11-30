@@ -487,17 +487,21 @@ namespace CrewChiefV4.AiTeam
             bool destroyed = PitDamageWatch.Destroyed(d) || d.OverallEngineDamage == DamageLevel.DESTROYED || wheelGone;
             // Rob 20.11.: nicht jedes Mal wortgleich. Die Formulierung wechselt mit jedem neuen Schadensereignis, bleibt aber für
             // dasselbe Ereignis gleich (die Gültigkeitsprüfung vergleicht den Text).
-            int v = (int)((uint)Volatile.Read(ref adviceVariant) % 4);
+            int v = (int)((uint)Volatile.Read(ref adviceVariant) % 6);
             string[] urgent = {
                 RadioLanguage.T(" Komm sofort an die Box.", " Box now.", " Entra a boxes ya."),
                 RadioLanguage.T(" Komm sofort an die Box, wir richten das.", " Box now, we'll fix it.", " Entra a boxes ya, lo arreglamos."),
                 RadioLanguage.T(" Komm sofort an die Box, so geht es nicht weiter.", " Box now, we can't carry on like this.", " Entra a boxes ya, así no podemos seguir."),
-                RadioLanguage.T(" Komm sofort an die Box, die Crew steht bereit.", " Box now, the crew is ready.", " Entra a boxes ya, el equipo está listo.") };
+                RadioLanguage.T(" Komm sofort an die Box, die Crew steht bereit.", " Box now, the crew is ready.", " Entra a boxes ya, el equipo está listo."),
+                RadioLanguage.T(" Komm sofort an die Box, damit ist kein Rennen zu fahren.", " Box now, you can't race with that.", " Entra a boxes ya, así no se puede correr."),
+                RadioLanguage.T(" Komm sofort an die Box, wir kümmern uns darum.", " Box now, we'll take care of it.", " Entra a boxes ya, nos encargamos.") };
             string[] soon = {
                 RadioLanguage.T(" Sobald es passt, komm an die Box, so verlierst du viel Zeit.", " Box as soon as you can, you're losing a lot of time like this.", " En cuanto puedas, entra a boxes, así pierdes mucho tiempo."),
                 RadioLanguage.T(" Sobald es sicher geht, komm an die Box, das kostet sonst zu viel.", " Box when it's safe, otherwise it costs too much.", " Entra a boxes cuando sea seguro, si no cuesta demasiado."),
                 RadioLanguage.T(" Wenn es passt, komm an die Box, wir reparieren das.", " Box when it suits, we'll repair it.", " Entra a boxes cuando encaje, lo reparamos."),
-                RadioLanguage.T(" Bei nächster Gelegenheit komm an die Box, so ist das Auto zu langsam.", " Box at the next chance, the car is too slow like this.", " A la próxima entra a boxes, así el coche va demasiado lento.") };
+                RadioLanguage.T(" Bei nächster Gelegenheit komm an die Box, so ist das Auto zu langsam.", " Box at the next chance, the car is too slow like this.", " A la próxima entra a boxes, así el coche va demasiado lento."),
+                RadioLanguage.T(" Wenn sich die Chance ergibt, komm an die Box, wir bringen das in Ordnung.", " Box when the chance comes, we'll sort it out.", " Cuando tengas ocasión, entra a boxes, lo dejamos bien."),
+                RadioLanguage.T(" Plan dir den Weg ein und komm an die Box, so ist das Auto nicht konkurrenzfähig.", " Plan your way in and box, the car isn't competitive like this.", " Planifica la entrada a boxes, así el coche no es competitivo.") };
             return text + (destroyed ? urgent[v] : soon[v]);
         }
 
