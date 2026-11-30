@@ -57,7 +57,7 @@ namespace UnitTest.AiTeamTests
             {
                 RadioLanguage.Current = lang;
                 var texts = Enumerable.Range(0, MenuBriefing.Variants).Select(i => MenuBriefing.Compose(Menu(FieldSession.Qualify, 600, 20, 15), "Rob", "Ben", i)).ToList();
-                Assert.AreEqual(5, texts.Distinct().Count(), lang);
+                Assert.AreEqual(MenuBriefing.Variants, texts.Distinct().Count(), lang);
                 Assert.IsTrue(texts.All(t => char.IsUpper(t[0])), lang);
             }
             var driving = Menu(FieldSession.Practice); driving.InMenus = false; driving.PlayerInGarage = false; driving.Phase = FieldPhase.Green;
@@ -125,7 +125,7 @@ namespace UnitTest.AiTeamTests
             {
                 RadioLanguage.Current = lang;
                 var texts = Enumerable.Range(0, SessionDebrief.Variants).Select(i => SessionDebrief.Compose(Done(FieldSession.Practice, 113.784f, 113.784f, 60f), "Rob", 3.3f, 1, i)).ToList();
-                Assert.AreEqual(5, texts.Distinct().Count(), lang);
+                Assert.AreEqual(SessionDebrief.Variants, texts.Distinct().Count(), lang);
                 Assert.IsTrue(texts.All(t => char.IsUpper(t[0])), lang);
             }
             RadioLanguage.Current = RadioLanguage.German;
