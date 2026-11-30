@@ -109,7 +109,9 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Strafe abgesessen, das ist erledigt.", "Penalty served, that's done.", "Penalización cumplida, asunto cerrado."),
                 RadioLanguage.T("Sauber, die Strafe ist durch. Jetzt wieder Tempo.", "Good, the penalty's done. Back up to speed now.", "Bien, la penalización está cumplida. Ahora a recuperar ritmo."),
                 RadioLanguage.T("Die Rennleitung führt die Strafe als erledigt.", "Race control shows the penalty as served.", "Dirección de carrera da la penalización por cumplida."),
-                RadioLanguage.T("Strafe ist weg. Konzentrier dich wieder aufs Fahren.", "Penalty cleared. Focus back on driving.", "Penalización borrada. Vuelve a centrarte en conducir."));
+                RadioLanguage.T("Strafe ist weg. Konzentrier dich wieder aufs Fahren.", "Penalty cleared. Focus back on driving.", "Penalización borrada. Vuelve a centrarte en conducir."),
+                RadioLanguage.T("Strafe erledigt. Jetzt wieder angreifen.", "Penalty done. Time to attack again.", "Sanción cumplida. A atacar de nuevo."),
+                RadioLanguage.T("Das war die Strafe, abgehakt. Kopf frei.", "That was the penalty, done with. Clear head.", "Esa era la sanción, olvidada. Cabeza despejada."));
             if (stillOpen > 0)
                 text += " " + (stillOpen == 1 ? RadioLanguage.T("Eine ist noch offen.", "One is still open.", "Queda una pendiente.")
                     : RadioLanguage.T("Noch " + stillOpen + " offen.", stillOpen + " still open.", "Quedan " + stillOpen + " pendientes."));
@@ -231,7 +233,9 @@ namespace CrewChiefV4.AiTeam
                             RadioLanguage.T("Wir sind jetzt Platz " + nowPos + ", vorher " + before + ". ",
                                 "We're P" + nowPos + " now, we were P" + before + ". ", "Ahora somos P" + nowPos + ", antes P" + before + ". "),
                             RadioLanguage.T("Platz " + before + " ist weg, du bist jetzt " + nowPos + ". ",
-                                "P" + before + " is gone, you're P" + nowPos + " now. ", "Perdimos P" + before + ", ahora vas P" + nowPos + ". ")) + report;
+                                "P" + before + " is gone, you're P" + nowPos + " now. ", "Perdimos P" + before + ", ahora vas P" + nowPos + ". "),
+                                RadioLanguage.T("Von " + before + " runter auf " + nowPos + ". Das holen wir uns zurück. ", "Down from P" + before + " to P" + nowPos + ". We'll get that back. ", "De P" + before + " a P" + nowPos + ". Lo recuperaremos. "),
+                                RadioLanguage.T("Jetzt Platz " + nowPos + ", vorher " + before + ". Ruhig wieder reinfinden. ", "Now P" + nowPos + ", was P" + before + ". Settle back in calmly. ", "Ahora P" + nowPos + ", antes P" + before + ". Vuelve a entrar en ritmo con calma. ")) + report;
                     }
                     assessment = new DamageAssessment
                     {
@@ -263,7 +267,9 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T(" Der Hintermann lag zuletzt rund " + gap + " zurück.", " The car behind was last around " + gap + " back.",
                             " El de detrás estaba hace poco a unos " + gap + "."),
                         RadioLanguage.T(" Zuletzt etwa " + gap + " bis zum nächsten Auto hinter dir.", " Last gap to the next car behind was about " + gap + ".",
-                            " La última diferencia con el siguiente coche era de unos " + gap + "."));
+                            " La última diferencia con el siguiente coche era de unos " + gap + "."),
+                            RadioLanguage.T(" Nach hinten zuletzt rund " + gap + " Luft.", " Last gap behind was around " + gap + ".", " Detrás había unos " + gap + " de margen."),
+                            RadioLanguage.T(" Das nächste Auto lag zuletzt etwa " + gap + " zurück, vorsichtig wieder einfädeln.", " The next car was last about " + gap + " back, rejoin carefully.", " El siguiente coche iba a unos " + gap + ", reincorpórate con cuidado."));
                 }
                 if (!RecentCheck(nowUtc)) { result.Add(Say(TeamMember.Mik, text)); lastCheckUtc = nowUtc; LastStopCheckUtc = nowUtc; }
             }
@@ -337,7 +343,9 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T(" Sie muss in der Box abgesessen werden, ich behalte den Abstand nach hinten im Blick.", " It has to be served in the pits, I'm keeping an eye on the gap behind.", " Hay que cumplirla en boxes, vigilo la distancia por detrás."),
                     RadioLanguage.T(" Die holen wir in der Box ab, ich rechne mit dem Abstand nach hinten.", " We'll serve it in the pits, I'm working with the gap behind.", " La cumplimos en boxes, calculo con la distancia por detrás."),
                     RadioLanguage.T(" Muss durch die Box, ich sag dir, wann es am wenigsten kostet.", " It means a trip through the pits, I'll tell you when it costs least.", " Toca pasar por boxes, te digo cuándo cuesta menos."),
-                    RadioLanguage.T(" Wir müssen dafür in die Box, ich beobachte den Verkehr hinter dir.", " We have to take it in the pits, I'm watching the traffic behind.", " Hay que entrar a boxes para cumplirla, vigilo el tráfico detrás."));
+                    RadioLanguage.T(" Wir müssen dafür in die Box, ich beobachte den Verkehr hinter dir.", " We have to take it in the pits, I'm watching the traffic behind.", " Hay que entrar a boxes para cumplirla, vigilo el tráfico detrás."),
+                    RadioLanguage.T(" Dafür müssen wir durch die Box, ich sag dir den besten Moment.", " We have to go through the pits for it, I'll tell you the best moment.", " Hay que pasar por boxes, te diré el mejor momento."),
+                    RadioLanguage.T(" Die nehmen wir in der Box mit, ich halte den Verkehr hinter dir im Auge.", " We'll take it in the pits, I'm watching the traffic behind you.", " La cumplimos en boxes, vigilo el tráfico detrás de ti."));
                 // LMU 20.11.: Die Art kam nicht an („eine Strafe für uns“). Ehrlich sagen, wo Rob sie sieht.
                 string unknownType = p.NumOutstandingPenalties > pp.NumOutstandingPenalties && !serve && !p.HasTimeDeduction && !p.HasSlowDown &&
                     p.PenaltyType == PenatiesData.DetailedPenaltyType.NONE
@@ -487,17 +495,21 @@ namespace CrewChiefV4.AiTeam
             bool destroyed = PitDamageWatch.Destroyed(d) || d.OverallEngineDamage == DamageLevel.DESTROYED || wheelGone;
             // Rob 20.11.: nicht jedes Mal wortgleich. Die Formulierung wechselt mit jedem neuen Schadensereignis, bleibt aber für
             // dasselbe Ereignis gleich (die Gültigkeitsprüfung vergleicht den Text).
-            int v = (int)((uint)Volatile.Read(ref adviceVariant) % 4);
+            int v = (int)((uint)Volatile.Read(ref adviceVariant) % 6);
             string[] urgent = {
                 RadioLanguage.T(" Komm sofort an die Box.", " Box now.", " Entra a boxes ya."),
                 RadioLanguage.T(" Komm sofort an die Box, wir richten das.", " Box now, we'll fix it.", " Entra a boxes ya, lo arreglamos."),
                 RadioLanguage.T(" Komm sofort an die Box, so geht es nicht weiter.", " Box now, we can't carry on like this.", " Entra a boxes ya, así no podemos seguir."),
-                RadioLanguage.T(" Komm sofort an die Box, die Crew steht bereit.", " Box now, the crew is ready.", " Entra a boxes ya, el equipo está listo.") };
+                RadioLanguage.T(" Komm sofort an die Box, die Crew steht bereit.", " Box now, the crew is ready.", " Entra a boxes ya, el equipo está listo."),
+                RadioLanguage.T(" Komm sofort an die Box, damit ist kein Rennen zu fahren.", " Box now, you can't race with that.", " Entra a boxes ya, así no se puede correr."),
+                RadioLanguage.T(" Komm sofort an die Box, wir kümmern uns darum.", " Box now, we'll take care of it.", " Entra a boxes ya, nos encargamos.") };
             string[] soon = {
                 RadioLanguage.T(" Sobald es passt, komm an die Box, so verlierst du viel Zeit.", " Box as soon as you can, you're losing a lot of time like this.", " En cuanto puedas, entra a boxes, así pierdes mucho tiempo."),
                 RadioLanguage.T(" Sobald es sicher geht, komm an die Box, das kostet sonst zu viel.", " Box when it's safe, otherwise it costs too much.", " Entra a boxes cuando sea seguro, si no cuesta demasiado."),
                 RadioLanguage.T(" Wenn es passt, komm an die Box, wir reparieren das.", " Box when it suits, we'll repair it.", " Entra a boxes cuando encaje, lo reparamos."),
-                RadioLanguage.T(" Bei nächster Gelegenheit komm an die Box, so ist das Auto zu langsam.", " Box at the next chance, the car is too slow like this.", " A la próxima entra a boxes, así el coche va demasiado lento.") };
+                RadioLanguage.T(" Bei nächster Gelegenheit komm an die Box, so ist das Auto zu langsam.", " Box at the next chance, the car is too slow like this.", " A la próxima entra a boxes, así el coche va demasiado lento."),
+                RadioLanguage.T(" Wenn sich die Chance ergibt, komm an die Box, wir bringen das in Ordnung.", " Box when the chance comes, we'll sort it out.", " Cuando tengas ocasión, entra a boxes, lo dejamos bien."),
+                RadioLanguage.T(" Plan dir den Weg ein und komm an die Box, so ist das Auto nicht konkurrenzfähig.", " Plan your way in and box, the car isn't competitive like this.", " Planifica la entrada a boxes, así el coche no es competitivo.") };
             return text + (destroyed ? urgent[v] : soon[v]);
         }
 

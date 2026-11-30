@@ -85,9 +85,24 @@ namespace CrewChiefV4.AiTeam
         };
         internal static string[] ApproachingPhrases => RadioLanguage.Pick(ApproachingPhrasesDe, ApproachingPhrasesEn, ApproachingPhrasesEs);
         internal static string ClosingAheadPhrase => ClosingAheadPhrases[0];
-        private static readonly string[] ClosingAheadDe = { "Du holst auf den Wagen vor dir auf.", "Der Wagen vor dir kommt näher.", "Du läufst auf den Vordermann auf.", "Vorne wird es enger, du bist schneller." };
-        private static readonly string[] ClosingAheadEn = { "You're catching the car ahead.", "The car ahead is coming back to you.", "You're closing on the car in front.", "It's getting closer up front, you're quicker." };
-        private static readonly string[] ClosingAheadEs = { "Estás alcanzando al coche de delante.", "El coche de delante se acerca.", "Te estás echando encima del de delante.", "Delante se cierra el hueco, vas más rápido." };
+        private static readonly string[] ClosingAheadDe = { "Du holst auf den Wagen vor dir auf.", "Der Wagen vor dir kommt näher.", "Du läufst auf den Vordermann auf.", "Vorne wird es enger, du bist schneller.",
+            "Der Abstand nach vorn schmilzt.",
+            "Du bist schneller als der vor dir.",
+            "Der Vordermann rückt näher.",
+            "Du holst Stück für Stück auf."
+        };
+        private static readonly string[] ClosingAheadEn = { "You're catching the car ahead.", "The car ahead is coming back to you.", "You're closing on the car in front.", "It's getting closer up front, you're quicker.",
+            "The gap ahead is shrinking.",
+            "You're quicker than the car in front.",
+            "Car ahead getting closer.",
+            "You're reeling them in bit by bit."
+        };
+        private static readonly string[] ClosingAheadEs = { "Estás alcanzando al coche de delante.", "El coche de delante se acerca.", "Te estás echando encima del de delante.", "Delante se cierra el hueco, vas más rápido.",
+            "El hueco con el de delante se reduce.",
+            "Vas más rápido que el de delante.",
+            "El de delante está cada vez más cerca.",
+            "Le vas recortando poco a poco."
+        };
         /// <summary>Vorbereitete Sätze (Cache) für das gewöhnliche Auflaufen im Training/Quali, vier Formulierungen.</summary>
         internal static string[] ClosingAheadPhrases => RadioLanguage.Pick(ClosingAheadDe, ClosingAheadEn, ClosingAheadEs);
         public const double AlertSeconds=6;
@@ -178,7 +193,7 @@ namespace CrewChiefV4.AiTeam
                 // LMU 18.11. (Training): LMP2 überholte Rob, angesagt wurde nur „schneller Wagen“. Andere Klasse jetzt mit Klasse.
                 bool otherClass=MulticlassTraffic.OtherClass(car) && (topic=="traffic-approaching" || topic=="traffic-closing-ahead");
                 string text=otherClass ? (topic=="traffic-approaching" ? MulticlassTraffic.Rear(car.ClassLabel,variant++) : MulticlassTraffic.Ahead(car.ClassLabel,variant++)) :
-                    ordinaryClosing ? RadioVariants.Pick("closing-ahead",ClosingAheadPhrases) : phrases[variant++%phrases.Length];
+                    ordinaryClosing ? RadioVariants.Pick("closing-ahead",ClosingAheadPhrases) : RadioVariants.Cycle(null,ref variant,phrases);
                 int id=car.Id;string opponentKey=car.Key;bool stopped=topic=="traffic-catching" && car.SpeedMps<=1;int callEpoch=epoch;
                 pending=new ObservedRaceCall {
                     Topic=topic,Text=text,Evidence="practice_quali;continuous_route_positions_1.5s;speed_vs_route_consistent;intercept_within_" +

@@ -60,7 +60,9 @@ namespace CrewChiefV4.AiTeam
             "noch Formation. Lass dir Raum und geh ohne unnötiges Risiko in den Start.",
             "ruhig durch die Formation. Wir behalten den Verkehr im Blick.",
             "Fokus auf den Start. Bleib bei deinem Rhythmus und lass dir Platz.",
-            "wir sind bei dir. Formation sauber zu Ende bringen, dann geht es los."
+            "wir sind bei dir. Formation sauber zu Ende bringen, dann geht es los.",
+            "Formationsrunde. Ruhig atmen, die Crew ist bereit.",
+            "letzte Vorbereitung. Tief durchatmen, gleich geht es los."
         };
         private static readonly string[] FormationPhrasesEn = {
             "formation. Stay calm and hold your position cleanly.",
@@ -68,7 +70,9 @@ namespace CrewChiefV4.AiTeam
             "still formation. Give yourself room and go into the start without needless risk.",
             "easy through the formation. We're watching the traffic.",
             "focus on the start. Keep your rhythm and leave yourself space.",
-            "we're with you. Finish the formation cleanly, then we go."
+            "we're with you. Finish the formation cleanly, then we go.",
+            "formation lap. Breathe easy, the crew is ready.",
+            "final preparation. Deep breath, we're about to go."
         };
         private static readonly string[] FormationPhrasesEs = {
             "vuelta de formación. Tranquilo y mantén la posición limpio.",
@@ -76,7 +80,9 @@ namespace CrewChiefV4.AiTeam
             "todavía en formación. Déjate espacio y sal sin riesgos innecesarios.",
             "tranquilo en la formación. Vigilamos el tráfico.",
             "céntrate en la salida. Mantén tu ritmo y déjate espacio.",
-            "estamos contigo. Termina bien la formación y luego empezamos."
+            "estamos contigo. Termina bien la formación y luego empezamos.",
+            "vuelta de formación. Respira tranquilo, el equipo está listo.",
+            "última preparación. Respira hondo, ya casi empezamos."
         };
         private static string[] FormationPhrases => RadioLanguage.Pick(FormationPhrasesDe, FormationPhrasesEn, FormationPhrasesEs);
         private static readonly string[] StartPhrasesDe = {
@@ -84,21 +90,36 @@ namespace CrewChiefV4.AiTeam
             "das Rennen läuft. Bleib konzentriert.",
             "der Start ist frei. Lass dir Platz.",
             "grün. Ruhig bleiben, Blick nach vorn.",
-            "jetzt geht's los. Bleib bei deinem Rhythmus."
+            "jetzt geht's los. Bleib bei deinem Rhythmus.",
+            "los geht's! Kühlen Kopf behalten in der ersten Runde.",
+            "Rennen gestartet. Erst mal heil durch Kurve eins.",
+            "grünes Licht. Auf die anderen achten, kein Risiko in Runde eins.",
+            "wir sind unterwegs. Erste Runde mit Köpfchen.",
+            "Start ist durch. Position sichern, das Rennen wird nicht in Kurve eins entschieden."
         };
         private static readonly string[] StartPhrasesEn = {
             "green. Clean through the first corners.",
             "the race is on. Stay focused.",
             "the start is clear. Give yourself room.",
             "green. Stay calm, eyes forward.",
-            "here we go. Keep your rhythm."
+            "here we go. Keep your rhythm.",
+            "here we go! Keep a cool head on lap one.",
+            "race is underway. Get through turn one in one piece first.",
+            "green light. Watch the others, no risks on lap one.",
+            "we're off. Smart first lap.",
+            "start is done. Hold your ground, the race isn't won in turn one."
         };
         private static readonly string[] StartPhrasesEs = {
             "verde. Limpio en las primeras curvas.",
             "empieza la carrera. Concentrado.",
             "salida libre. Déjate espacio.",
             "verde. Tranquilo, mirada al frente.",
-            "allá vamos. Mantén tu ritmo."
+            "allá vamos. Mantén tu ritmo.",
+            "¡vamos allá! Cabeza fría en la primera vuelta.",
+            "carrera en marcha. Primero pasa la curva uno entero.",
+            "luz verde. Atento a los demás, sin riesgos en la primera vuelta.",
+            "estamos en marcha. Primera vuelta con cabeza.",
+            "salida hecha. Defiende tu sitio, la carrera no se gana en la curva uno."
         };
         private static string[] StartPhrases => RadioLanguage.Pick(StartPhrasesDe, StartPhrasesEn, StartPhrasesEs);
 

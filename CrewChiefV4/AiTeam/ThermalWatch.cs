@@ -262,7 +262,7 @@ namespace CrewChiefV4.AiTeam
                     engineSuppressionLogged=false;
                     var phrases=name=="both"?LiveWarningDispatcher.BothPhrases:oil?LiveWarningDispatcher.OilPhrases:LiveWarningDispatcher.WaterPhrases;
                     bool checkOil=oil,checkWater=water;string checkedKey=key,kind=name;
-                    output.Offer("warning-engine-"+name,phrases[variant++%phrases.Length],TeamMember.Mik,9,gs,now,
+                    output.Offer("warning-engine-"+name,RadioVariants.Cycle(null,ref variant,phrases),TeamMember.Mik,9,gs,now,
                         live=>Key(live)==checkedKey && (!checkOil || EngineHot(live,true,profile)) && (!checkWater || EngineHot(live,false,profile)),
                         profile.Source+";profiled_engine_temperature;oil="+oilC.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+
                             ";water="+waterC.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+

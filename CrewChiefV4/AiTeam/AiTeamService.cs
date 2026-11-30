@@ -530,7 +530,7 @@ namespace CrewChiefV4.AiTeam
                     if (FlagWatch.NamesIncident(call) && current.SessionData.SessionType == SessionType.Race)
                         RaceChronicle.Current.Add(current, now, ChronicleKind.Yellow, detail: FlagWatch.Kind(call), source: "flaggen",
                             subjectName: FlagWatch.IncidentName(current, now), dedupe: TimeSpan.FromSeconds(20));
-                    liveWarnings.Offer("warning-flag-"+Array.IndexOf(FlagWatch.Phrases,call),call,TeamMember.Sara,FlagWatch.Priority(call),current,now,
+                    liveWarnings.Offer("warning-flag-"+FlagWatch.IndexOf(call),call,TeamMember.Sara,FlagWatch.Priority(call),current,now,
                         live=>FlagWatch.StillRelevant(call,live),"mapped_flag_transition",
                         timed: (live, when) => FlagWatch.FreshClear(call, now, when),
                         opponentNameClip: incidentDriver == null ? null : RaceTrafficWatch.NameClipText(incidentDriver));
@@ -3937,7 +3937,7 @@ namespace CrewChiefV4.AiTeam
                     return PreparedVoiceStatus="Zuerst eigene Stimmen für die aktiven Crew-Mitglieder auswählen.";
                 PreparedVoiceStatus = "Originalclips werden geprüft/vorbereitet.";
                 int ready=0, failed=0;
-                var sara = SaraLocal.PreparedPhrases.Concat(FlagWatch.Phrases).Concat(NativeRaceControl.PreparedPhrases).Concat(SaraFlagPolicy.HazardLeadPhrases);
+                var sara = SaraLocal.PreparedPhrases.Concat(FlagWatch.AllPhrases).Concat(NativeRaceControl.PreparedPhrases).Concat(SaraFlagPolicy.HazardLeadPhrases);
                 var live = CrewChief.currentGameState;
                 var hazardSections = live == null ? Enumerable.Empty<string>() :
                     RaceTrafficWatch.SectionPhrases(live.SessionData.TrackDefinition, live.PositionAndMotionData.DistanceRoundTrack);

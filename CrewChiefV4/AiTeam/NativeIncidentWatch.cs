@@ -95,7 +95,7 @@ namespace CrewChiefV4.AiTeam
                 if(!SameCar(gs,car) || !IsAhead(gs,car.Key,car.Name,location,now))continue;
                 string name = names && item.Cars.Length == 1 && car.CanUseName ? RadioPhraseCatalog.SafeRivalName(car.Name) : "";
                 keys.Add(car.Key);
-                warnings.Offer("warning-native-incident-"+car.Key,Phrases[variant++%Phrases.Length],TeamMember.Ben,7,gs,now,
+                warnings.Offer("warning-native-incident-"+car.Key,RadioVariants.Cycle(null,ref variant,Phrases),TeamMember.Ben,7,gs,now,
                     live=>live.SessionData.SessionId==session && live.SessionData.SessionType==type &&
                         SameCar(live,captured) &&
                         !live.OpponentData[captured.Key].InPits && live.OpponentData[captured.Key].stoppedInLandmark==location,

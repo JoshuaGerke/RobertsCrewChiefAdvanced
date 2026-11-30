@@ -272,7 +272,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                                 "Buena noticia, vamos hasta el final. Quedan unas " + m + " vueltas de margen."),
                             RadioLanguage.T("Die Rechnung hat sich gedreht: Durchfahren geht, mit gut " + m + " Runden Luft.",
                                 "The numbers have turned: we can run to the end, with a good " + m + " laps spare.",
-                                "Las cuentas han cambiado: podemos llegar sin parar, con unas " + m + " vueltas de sobra."));
+                                "Las cuentas han cambiado: podemos llegar sin parar, con unas " + m + " vueltas de sobra."),
+                                RadioLanguage.T("Kein Stopp mehr nötig, wir schaffen es durch. Etwa " + m + " Runden Puffer.", "No stop needed anymore, we'll make it. About " + m + " laps of buffer.", "Ya no hace falta parar, llegamos. Unas " + m + " vueltas de colchón."),
+                                RadioLanguage.T("Durchfahren ist jetzt drin, Luft etwa " + m + " Runden. Sehr gut.", "Running to the end is on now, about " + m + " laps in hand. Very good.", "Ahora podemos llegar sin parar, unas " + m + " vueltas de margen. Muy bien."));
                     return RadioVariants.Pick("strategy-plan-through",
                         RadioLanguage.T("Strategie: Wir kommen ohne Stopp ins Ziel, aber nur mit etwa " + m + " Runden Luft.",
                             "Strategy: we make the finish without a stop, but only with about " + m + " laps in hand.",
@@ -285,7 +287,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                             "Vamos hasta el final. El margen es justo, unas " + m + " vueltas."),
                         RadioLanguage.T("Plan steht: durchfahren. Luft sind etwa " + m + " Runden, also sauber bleiben.",
                             "Plan is set: no stop. About " + m + " laps of margin, so keep it clean.",
-                            "El plan está claro: sin parar. Hay unas " + m + " vueltas de margen, así que sin errores."));
+                            "El plan está claro: sin parar. Hay unas " + m + " vueltas de margen, así que sin errores."),
+                            RadioLanguage.T("Ohne Stopp geht es, aber eng: rund " + m + " Runden Reserve.", "No stop works, but it's tight: around " + m + " laps in reserve.", "Sin parar se puede, pero justo: unas " + m + " vueltas de reserva."),
+                            RadioLanguage.T("Wir fahren durch, Reserve " + m + " Runden. Keine Ausflüge.", "We run to the end, " + m + " laps in reserve. No excursions.", "Llegamos sin parar, " + m + " vueltas de reserva. Nada de salidas."));
                 }
                 case "sparen":
                 {
@@ -302,7 +306,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                             "La energía nos limita. Si gastas " + save + " por ciento menos por vuelta, llegamos."),
                         RadioLanguage.T("Strategie: durchfahren mit Energiesparen. Zielwert " + target + " Prozent pro Runde.",
                             "Strategy: no stop, with energy saving. Target " + target + " percent per lap.",
-                            "Estrategia: sin parar, ahorrando energía. Objetivo " + target + " por ciento por vuelta."));
+                            "Estrategia: sin parar, ahorrando energía. Objetivo " + target + " por ciento por vuelta."),
+                            RadioLanguage.T("Energie ist das Limit. Wir brauchen " + target + " Prozent pro Runde, " + save + " weniger als jetzt.", "Energy is the limit. We need " + target + " percent a lap, " + save + " less than now.", "La energía es el límite. Necesitamos " + target + " por ciento por vuelta, " + save + " menos que ahora."),
+                            RadioLanguage.T("Spar etwas Energie: Zielwert " + target + " Prozent je Runde. Früher lupfen in die Bremszonen.", "Save a bit of energy: target " + target + " percent per lap. Lift a little earlier into the braking zones.", "Ahorra algo de energía: objetivo " + target + " por ciento por vuelta. Levanta antes en las frenadas."));
                 }
                 case "reifen_schonen":
                 {
@@ -319,7 +325,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                             "Sin parar solo sale si cuidas un poco los neumáticos. El " + corner + " es el crítico, quedan unas " + tyre + " vueltas."),
                         RadioLanguage.T("Strategie: durchfahren, aber mit Reifenmanagement. " + corner + " hat bei diesem Tempo etwa " + tyre + " Runden, Ziel ist in " + toGo + ".",
                             "Strategy: no stop, but manage the tyres. " + corner + " has about " + tyre + " laps at this pace, the finish is in " + toGo + ".",
-                            "Estrategia: sin parar, pero gestionando neumáticos. El " + corner + " tiene unas " + tyre + " vueltas a este ritmo, la meta está a " + toGo + "."));
+                            "Estrategia: sin parar, pero gestionando neumáticos. El " + corner + " tiene unas " + tyre + " vueltas a este ritmo, la meta está a " + toGo + "."),
+                            RadioLanguage.T("Die Reifen entscheiden heute. " + corner + " hat noch etwa " + tyre + " Runden, wir brauchen " + toGo + ".", "The tyres decide today. " + corner + " has about " + tyre + " laps left, we need " + toGo + ".", "Hoy deciden los neumáticos. El " + corner + " tiene unas " + tyre + " vueltas, necesitamos " + toGo + "."),
+                            RadioLanguage.T("Pass auf " + corner + " auf: noch rund " + tyre + " Runden bei diesem Abbau, " + toGo + " bis ins Ziel.", "Look after " + corner + ": around " + tyre + " laps left at this wear, " + toGo + " to the flag.", "Cuida el " + corner + ": unas " + tyre + " vueltas a este desgaste, " + toGo + " hasta meta."));
                 }
                 case "ein_stopp":
                 case "pflichtstopp":
@@ -338,7 +346,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                                 "Parada obligatoria pendiente: podemos hacerla hasta el final de la vuelta " + b + "."),
                             RadioLanguage.T("Strategie: Pflichtstopp, spätestens Runde " + b + ".",
                                 "Strategy: mandatory stop, lap " + b + " at the latest.",
-                                "Estrategia: parada obligatoria, como muy tarde en la vuelta " + b + "."));
+                                "Estrategia: parada obligatoria, como muy tarde en la vuelta " + b + "."),
+                                RadioLanguage.T("Pflichtstopp nicht vergessen, letzte Chance Ende Runde " + b + ".", "Don't forget the mandatory stop, last chance end of lap " + b + ".", "No olvides la parada obligatoria, última ocasión al final de la vuelta " + b + "."),
+                                RadioLanguage.T("Wir müssen noch zum Pflichtstopp. Fenster offen bis Runde " + b + ".", "We still have the mandatory stop to do. Window open until lap " + b + ".", "Aún nos falta la parada obligatoria. Ventana abierta hasta la vuelta " + b + "."));
                     if (p.WindowFirstLap == p.WindowLastLap)
                         return RadioVariants.Pick("strategy-plan-stop-fixed",
                             RadioLanguage.T("Strategie: ein Stopp, und zwar am Ende von Runde " + b + ". Vorher reicht ein Stopp nicht, später reicht " + limit + " nicht.",
@@ -352,7 +362,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                                 "La parada tiene que ser al final de la vuelta " + b + ", la ventana es solo esa vuelta."),
                             RadioLanguage.T("Plan: Box am Ende von Runde " + b + ". Begrenzt durch " + by + ".",
                                 "Plan: box at the end of lap " + b + ". Limited by " + limit + ".",
-                                "Plan: a boxes al final de la vuelta " + b + ". Limitados por " + limit + "."));
+                                "Plan: a boxes al final de la vuelta " + b + ". Limitados por " + limit + "."),
+                                RadioLanguage.T("Ein Stopp, Ende Runde " + b + ". Früher oder später geht es nicht auf.", "One stop, end of lap " + b + ". Earlier or later doesn't work out.", "Una parada, al final de la vuelta " + b + ". Antes o después no sale."),
+                                RadioLanguage.T("Box genau am Ende von Runde " + b + ", das ist unser einziges Fenster.", "Box exactly at the end of lap " + b + ", that's our only window.", "Boxes justo al final de la vuelta " + b + ", es nuestra única ventana."));
                     return RadioVariants.Pick("strategy-plan-stop",
                         RadioLanguage.T("Strategie: ein Stopp. Das Fenster geht von Runde " + a + " bis " + b + ", begrenzt durch " + by + ".",
                             "Strategy: one stop. The window runs from lap " + a + " to " + b + ", limited by " + limit + ".",
@@ -365,7 +377,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                             "Sin parar no alcanza " + limit + ". Basta una parada, ventana de la vuelta " + a + " a la " + b + "."),
                         RadioLanguage.T("Plan: ein Boxenstopp. Frühestens Ende Runde " + a + ", spätestens Ende Runde " + b + ".",
                             "Plan: one pit stop. End of lap " + a + " at the earliest, end of lap " + b + " at the latest.",
-                            "Plan: una parada. Como pronto al final de la vuelta " + a + ", como tarde al final de la " + b + "."));
+                            "Plan: una parada. Como pronto al final de la vuelta " + a + ", como tarde al final de la " + b + "."),
+                            RadioLanguage.T("Ein Stopp reicht. Fenster zwischen Runde " + a + " und " + b + ".", "One stop does it. Window between lap " + a + " and " + b + ".", "Basta una parada. Ventana entre la vuelta " + a + " y la " + b + "."),
+                            RadioLanguage.T("Boxenfenster: Runde " + a + " bis " + b + ". Wir suchen die beste Lücke.", "Pit window: lap " + a + " to " + b + ". We'll find the best gap.", "Ventana de boxes: vuelta " + a + " a la " + b + ". Buscamos el mejor hueco."));
                 }
                 case "zwei_stopps":
                 {
@@ -382,7 +396,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                             "Un depósito no llega a meta, tenemos que entrar dos veces. Primera parada como tarde en la vuelta " + b + "."),
                         RadioLanguage.T("Rechnung sagt zwei Stopps. Der erste muss bis Ende Runde " + b + " passieren.",
                             "The numbers say two stops. The first has to happen by the end of lap " + b + ".",
-                            "Las cuentas dicen dos paradas. La primera tiene que ser antes del final de la vuelta " + b + "."));
+                            "Las cuentas dicen dos paradas. La primera tiene que ser antes del final de la vuelta " + b + "."),
+                            RadioLanguage.T("Zwei Stopps sind nötig. Der erste bis spätestens Runde " + b + ".", "Two stops needed. The first by lap " + b + " at the latest.", "Hacen falta dos paradas. La primera como tarde en la vuelta " + b + "."),
+                            RadioLanguage.T("Wir müssen zweimal rein. Erster Halt bis Ende Runde " + b + ".", "We have to pit twice. First stop by the end of lap " + b + ".", "Tenemos que entrar dos veces. La primera antes del final de la vuelta " + b + "."));
                 }
                 default: return null;
             }
@@ -403,7 +419,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                     "Desde ahora estamos en la ventana de boxes. La última opción es el final de la vuelta " + b + "."),
                 RadioLanguage.T("Boxenfenster auf. Ein Stopp genügt jetzt, Zeit bis Runde " + b + ".",
                     "Pit window is open. One stop is enough now, we have until lap " + b + ".",
-                    "Ventana de boxes abierta. Ahora basta una parada, tenemos hasta la vuelta " + b + "."));
+                    "Ventana de boxes abierta. Ahora basta una parada, tenemos hasta la vuelta " + b + "."),
+                    RadioLanguage.T("Wir sind im Fenster. Ein Stopp reicht ab jetzt, spätestens Runde " + b + ".", "We're in the window. One stop is enough from now, lap " + b + " at the latest.", "Estamos en la ventana. Desde ya basta una parada, como tarde en la vuelta " + b + "."),
+                    RadioLanguage.T("Fenster ist auf, Box jederzeit bis Ende Runde " + b + ".", "Window's open, box any time until the end of lap " + b + ".", "Ventana abierta, boxes cuando quieras hasta el final de la vuelta " + b + "."));
         }
 
         internal static string WindowLast(StrategyPicture p)
@@ -421,7 +439,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                     "Esta vuelta y dentro. La vuelta " + b + " es la última que permite " + limit + "."),
                 RadioLanguage.T("Letzte Gelegenheit: Ende Runde " + b + " an die Box.",
                     "Last chance: pit at the end of lap " + b + ".",
-                    "Última oportunidad: a boxes al final de la vuelta " + b + "."));
+                    "Última oportunidad: a boxes al final de la vuelta " + b + "."),
+                    RadioLanguage.T("Jetzt oder nie: Box am Ende von Runde " + b + ".", "Now or never: box at the end of lap " + b + ".", "Ahora o nunca: boxes al final de la vuelta " + b + "."),
+                    RadioLanguage.T("Diese Runde rein, mehr gibt " + limit + " nicht her.", "In this lap, " + limit + " won't give us more.", "Entra esta vuelta, " + limit + " no da para más."));
         }
 
         internal static string PaceFade(StrategyPicture p)
@@ -445,7 +465,9 @@ namespace CrewChiefV4.AiTeam.Strategy
                     "Los tiempos van subiendo, " + amount + " por vuelta en " + n + " vueltas."),
                 RadioLanguage.T("Messung im Stint: pro Runde etwa " + amount + " langsamer, über " + n + " saubere Runden.",
                     "Stint measurement: about " + amount + " slower per lap, over " + n + " clean laps.",
-                    "Medición del stint: unas " + amount + " más lento por vuelta, en " + n + " vueltas limpias."));
+                    "Medición del stint: unas " + amount + " más lento por vuelta, en " + n + " vueltas limpias."),
+                    RadioLanguage.T("Seit " + n + " Runden geht die Zeit hoch, rund " + amount + " je Runde.", "For " + n + " laps the times have been creeping up, around " + amount + " a lap.", "Desde hace " + n + " vueltas los tiempos suben, unas " + amount + " por vuelta."),
+                    RadioLanguage.T("Tempo lässt nach: " + amount + " pro Runde über " + n + " Runden. Reifen im Blick behalten.", "Pace is fading: " + amount + " a lap over " + n + " laps. Keep an eye on the tyres.", "El ritmo cae: " + amount + " por vuelta en " + n + " vueltas. Vigila los neumáticos."));
         }
     }
 }

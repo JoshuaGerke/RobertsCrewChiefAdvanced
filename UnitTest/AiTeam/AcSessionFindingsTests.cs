@@ -185,7 +185,7 @@ namespace UnitTest.AiTeamTests
                         StringAssert.StartsWith("TheDarkSide ", call.Text);
                         texts.Add(call.Text);
                     }
-                    Assert.AreEqual(5, texts.Count, lang + ": fünf Formulierungen");
+                    Assert.That(texts.Count, Is.InRange(RadioVariants.Minimum, RadioVariants.Frequent), lang + ": sechs bis acht Formulierungen (Funkfeuer)");
                 }
             }
             finally { RadioLanguage.Current = RadioLanguage.German; RadioVariants.Deterministic = true; }
@@ -328,8 +328,8 @@ namespace UnitTest.AiTeamTests
             foreach (var lang in new[] { RadioLanguage.German, RadioLanguage.English, RadioLanguage.Spanish })
             {
                 RadioLanguage.Current = lang;
-                Assert.AreEqual(5, NativeRaceControl.Options("giveback:1").Distinct().Count(), lang);
-                Assert.AreEqual(4, NativeRaceControl.Options("giveback-done").Distinct().Count(), lang);
+                Assert.That(NativeRaceControl.Options("giveback:1").Distinct().Count(), Is.InRange(RadioVariants.Minimum, RadioVariants.Frequent), lang);
+                Assert.That(NativeRaceControl.Options("giveback-done").Distinct().Count(), Is.InRange(RadioVariants.Minimum, RadioVariants.Frequent), lang);
                 Assert.IsTrue(NativeRaceControl.Options("giveback:3").All(t => char.IsUpper(t[0])), lang);
             }
         }
@@ -360,7 +360,7 @@ namespace UnitTest.AiTeamTests
                 foreach (var k in new[] { "giveback:1:cut", "giveback:3:rc", "giveback:1:yellow", "giveback:2:cut:12" })
                 {
                     var options = NativeRaceControl.Options(k);
-                    Assert.AreEqual(5, options.Distinct().Count(), lang + " " + k);
+                    Assert.That(options.Distinct().Count(), Is.InRange(RadioVariants.Minimum, RadioVariants.Frequent), lang + " " + k);
                     Assert.IsTrue(options.All(t => char.IsUpper(t[0])), lang + " " + k);
                 }
             }

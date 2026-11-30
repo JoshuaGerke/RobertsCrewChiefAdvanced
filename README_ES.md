@@ -6,7 +6,17 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.41: iRacing en el centro, Sara en tiempo real hasta 200 metros.**
+> **Novedades de Alpha 0.42 «Funkfeuer»: la gran actualización de idiomas.**
+>
+> - **Mucha más variedad, en los tres idiomas.** Unas 700 formulaciones nuevas por idioma, más de 2.000 frases nuevas en total. Cada aviso tiene ahora de 6 a 8 versiones, los frecuentes 8. Se detecta exactamente lo que Crew Chief ya detectaba, solo cambian las palabras.
+> - **Azar con memoria.** El equipo elige cada versión al azar y evita las que se oyeron hace poco. Antes muchos avisos seguían un orden fijo. Las cifras actualizadas justo antes de hablar no cambian la versión elegida.
+> - **Las banderas de Sara.** Cada bandera tiene ocho versiones cortas, la amarilla sigue en tres palabras como máximo. Las frases más repetidas en los registros del 13 al 28 de noviembre (amarilla, fin de amarilla, accidente delante, tiempo restante) ya no se repiten palabra por palabra.
+> - **Podio en aumento.** El tercer puesto tiene sus propias frases de alegría, el segundo más emoción y la victoria la alegría completa con doce versiones. Además, frases nuevas para la victoria de clase, la remontada y la bandera a cuadros.
+> - **Salida y saludo.** Diez frases de salida, ocho para la formación, ocho frases de ánimo en el saludo para libres, clasificación y carrera, y ocho introducciones en el briefing del menú.
+> - **Balance de carrera y resumen intermedio.** El balance tras la carrera tiene ocho introducciones, ocho historias de duelos y adelantamientos y ocho cierres para carreras buenas y para carreras difíciles. El resumen intermedio tiene ocho cierres por estado de ánimo y más frases sobre distancias.
+> - **Rutina y avisos.** Tiempo restante, vueltas, última vuelta, tiempo, ritmo, posición, stint, límite de boxes, trompos, coches lentos, tráfico por detrás, doblados, puntos de incidente, sanciones, daños, estrategia y sistemas del coche tienen de 6 a 8 versiones.
+>
+> **Desde Alpha 0.41: iRacing en el centro, Sara en tiempo real hasta 200 metros.**
 >
 > - **Sara avisa de peligros hasta 200 m delante y detrás, pero al instante.** Trompos, coches parados y lentos llegan al momento, casi siempre en menos de un segundo, también detrás de ti. El aviso lejano hasta 1000 m desaparece. Sara mide «lento» con la velocidad habitual en ese punto exacto; un grupo que frena a la vez ya no es un trompo. En iRacing cuenta además el aviso «fuera de pista». Un coche calado en la salida se avisa 2 s después de arrancar.
 > - **Daños de iRacing en detalle.** iRacing no da valores por pieza, así que Mik dice reparación obligatoria u opcional, la fuerza del golpe en g y si fue contra el muro o un coche. En boxes da el tiempo de reparación y las reparaciones rápidas que quedan. Tras un golpe mide cuánto pierdes por vuelta y dice si la reparación compensa hasta el final. Si te falta velocidad punta, también lo dice. Antes, tras la bandera verde no se informaba de ningún daño.

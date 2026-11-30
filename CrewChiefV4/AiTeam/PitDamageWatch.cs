@@ -102,7 +102,7 @@ namespace CrewChiefV4.AiTeam
 
         private static string Who(string name, string fallback = "") => string.IsNullOrEmpty(name) ? fallback : name + ", ";
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
-        private static string Pick(string[] options, int variant) => options[((variant % options.Length) + options.Length) % options.Length];
+        private static string Pick(string[] options, int variant) => RadioVariants.At(variant, options);
 
         internal static string Urgent(string name, int corner, bool wheelGone, int variant)
         {
@@ -117,6 +117,7 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T(Cap(n + whatDe) + ". Komm direkt rein, wir richten das in der Box.", Cap(n + whatEn) + ". Come straight in, we'll fix it in the pits.", Cap(n + whatEs) + ". Entra directo, lo arreglamos en boxes."),
                 RadioLanguage.T("Ernst jetzt: " + whatDe + ". Diese Runde an die Box, nichts riskieren.", "This is serious: " + whatEn + ". Pit this lap, don't risk anything.", "Esto es serio: " + whatEs + ". A boxes esta vuelta, sin arriesgar."),
                 RadioLanguage.T(Cap(n + whatDe) + ". Wir brauchen dich in der Box, vorsichtig zurück und Spiegel im Blick.", Cap(n + whatEn) + ". We need you in the pits, bring it back carefully and watch your mirrors.", Cap(n + whatEs) + ". Te necesitamos en boxes, vuelve con cuidado y mira los espejos."),
+                RadioLanguage.T("Box, sofort! " + Cap(whatDe) + ". Kein Risiko, ruhig reinrollen.", "Box, right now! " + Cap(whatEn) + ". No risk, roll it in calmly.", "¡Boxes, ya! " + Cap(whatEs) + ". Sin riesgos, entra con calma."),
             }, variant);
         }
 
@@ -126,6 +127,8 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.T("Weiter Richtung Box, ruhig und kontrolliert. Wir stehen bereit.", "Keep heading for the pits, calm and controlled. We're ready.", "Sigue hacia boxes, tranquilo y con control. Estamos listos."),
             RadioLanguage.T("Nicht mehr pushen, nur noch heil in die Box bringen.", "No more pushing, just get it back to the pits in one piece.", "No aprietes más, solo trae el coche entero a boxes."),
             RadioLanguage.T("Die Crew wartet, Box diese Runde. Vorsicht beim Verkehr.", "Crew is waiting, box this lap. Watch the traffic.", "El equipo espera, box esta vuelta. Ojo con el tráfico."),
+            RadioLanguage.T("Komm rein, das Auto muss repariert werden. Ruhig und sauber.", "Come in, the car needs repairing. Calm and clean.", "Entra, hay que reparar el coche. Con calma y limpio."),
+            RadioLanguage.T("Box diese Runde. Abseits der Ideallinie, wir sind bereit.", "Box this lap. Off the racing line, we're ready.", "Boxes esta vuelta. Fuera de la trazada, estamos listos."),
         }, variant);
 
         internal static string Arrival(string name, int variant) => Pick(new[]
@@ -135,6 +138,7 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.T("Gut gemacht bis hierhin. Rein in die Gasse, wir kümmern uns um das Auto.", "Well done getting it here. Into the lane, we'll take care of the car.", "Bien hecho hasta aquí. Entra al pit lane, nosotros nos ocupamos del coche."),
             RadioLanguage.T("Du bist gleich da. Ruhig an den Stellplatz, die Reparatur ist vorbereitet.", "Almost there. Calmly to the box, the repair is prepared.", "Ya llegas. Tranquilo hasta tu box, la reparación está preparada."),
             RadioLanguage.T("Box-Einfahrt, sehr gut. Durchatmen, jetzt übernimmt die Crew.", "Pit entry, very good. Take a breath, the crew takes over now.", "Entrada a boxes, muy bien. Respira, ahora se encarga el equipo."),
+            RadioLanguage.T("Gleich bist du da. Limiter nicht vergessen, wir stehen bereit.", "Nearly there. Don't forget the limiter, we're standing by.", "Ya casi. No olvides el limitador, estamos preparados."),
         }, variant);
 
         internal static string RepairWait(int seconds, bool second, int variant)
@@ -148,6 +152,10 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T(s + " Sekunden Standzeit. Vorne ist das Rennen weg, aber wir können noch Daten sammeln. Entscheide in Ruhe.",
                     s + " seconds stationary. The front is gone, but we can still collect data. Decide calmly.",
                     s + " segundos parado. La cabeza se ha ido, pero aún podemos recoger datos. Decide con calma."),
+                    RadioLanguage.T("Lange Reparatur, schon " + s + " Sekunden. Wir fahren weiter, wenn du willst. Jede Runde zählt für die Erfahrung.", "Long repair, " + s + " seconds already. We carry on if you want. Every lap counts as experience.", "Reparación larga, ya " + s + " segundos. Seguimos si quieres. Cada vuelta cuenta como experiencia."),
+                    RadioLanguage.T(s + " Sekunden. Das Ergebnis ist schwer, aber aufgeben müssen wir nicht. Du entscheidest.", s + " seconds. The result is tough, but we don't have to give up. Your decision.", s + " segundos. El resultado es difícil, pero no hay que rendirse. Tú decides."),
+                    RadioLanguage.T("Schon " + s + " Sekunden in der Box. Wenn du weiterfährst, nutzen wir die Runden zum Lernen.", "Already " + s + " seconds in the pits. If you carry on, we use the laps to learn.", "Ya " + s + " segundos en boxes. Si sigues, usamos las vueltas para aprender."),
+                    RadioLanguage.T("Das dauert, " + s + " Sekunden bisher. Kopf hoch, das Auto wird wieder fahrbar.", "This takes time, " + s + " seconds so far. Head up, the car will be driveable again.", "Esto tarda, " + s + " segundos hasta ahora. Ánimo, el coche volverá a ir."),
             }, variant) : Pick(new[]
             {
                 RadioLanguage.T("Die Reparatur läuft, du stehst seit " + s + " Sekunden. Das wird ein langer Stopp.",
@@ -159,6 +167,9 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Noch nicht fertig, " + s + " Sekunden bisher. Wir sagen dir, wenn das Auto bereit ist.",
                     "Not done yet, " + s + " seconds so far. We'll tell you when the car is ready.",
                     "Aún no está, " + s + " segundos hasta ahora. Te avisamos cuando el coche esté listo."),
+                    RadioLanguage.T("Wir arbeiten noch, " + s + " Sekunden bisher. Hände ans Lenkrad, gleich geht's los.", "Still working, " + s + " seconds so far. Hands on the wheel, we'll go soon.", "Seguimos trabajando, " + s + " segundos. Manos al volante, enseguida sales."),
+                    RadioLanguage.T(s + " Sekunden Reparatur. Ruhig bleiben, die Crew gibt alles.", s + " seconds of repair. Stay calm, the crew is giving everything.", s + " segundos de reparación. Tranquilo, el equipo lo da todo."),
+                    RadioLanguage.T("Reparatur läuft, " + s + " Sekunden. Erster Gang rein, warte auf unser Zeichen.", "Repair running, " + s + " seconds. First gear in, wait for our call.", "Reparación en marcha, " + s + " segundos. Primera puesta, espera nuestra señal."),
             }, variant);
         }
 
@@ -184,6 +195,7 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Kopf hoch, das Auto ist wieder ganz. Jetzt zeigen wir, was es kann.", "Head up, the car is whole again. Now let's show what it can do.", "Cabeza alta, el coche vuelve a estar entero. Ahora a demostrar lo que vale."),
                 RadioLanguage.T("Ruhig rein in den Rhythmus, die schnellen Runden kommen von allein.", "Ease into the rhythm, the quick laps will come by themselves.", "Entra tranquilo en el ritmo, las vueltas rápidas llegarán solas."),
                 RadioLanguage.T("Wir sind wieder im Rennen. Konzentriert bleiben, jede Runde zählt.", "We're back in the race. Stay focused, every lap counts.", "Volvemos a estar en carrera. Concentrado, cada vuelta cuenta."),
+                RadioLanguage.T("Erst mal sauber ankommen, dann greifen wir wieder an.", "First settle in cleanly, then we attack again.", "Primero asiéntate limpio y luego volvemos a atacar."),
             }, variant);
             return Cap(Who(name) + RadioLanguage.T("du bist raus. ", "you're out. ", "ya estás fuera. ")) + pos + traffic + push;
         }
@@ -220,6 +232,8 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.T("Die Jungs sind bereit für den Stopp.", "The guys are ready for the stop.", "Los mecánicos están listos para la parada."),
             RadioLanguage.T("Boxencrew bereit. Komm rein, wenn es passt.", "Pit crew ready. Come in when it suits.", "Equipo de boxes listo. Entra cuando te venga bien."),
             RadioLanguage.T("Stopp ist vorbereitet, die Crew wartet auf dich.", "Stop is prepared, the crew is waiting for you.", "Parada preparada, el equipo te espera."),
+            RadioLanguage.T("Alles vorbereitet, Box ist frei.", "All prepared, the box is clear.", "Todo preparado, el box está libre."),
+            RadioLanguage.T("Wir sind bereit, komm rein.", "We're ready, come in.", "Estamos listos, entra."),
         }, variant);
 
         internal void Observe(GameStateData gs, TrackAwareness tracks, string name, DateTime now)
@@ -367,7 +381,10 @@ namespace CrewChiefV4.AiTeam
             return RadioVariants.At(variant,
                 RadioLanguage.T("Service eingestellt: " + list + ".", "Service set: " + list + ".", "Servicio preparado: " + list + "."),
                 RadioLanguage.T("Box ist bereit: " + list + ".", "Box is ready: " + list + ".", "Boxes listo: " + list + "."),
-                RadioLanguage.T("Wir machen: " + list + ".", "We're doing: " + list + ".", "Hacemos: " + list + "."));
+                RadioLanguage.T("Wir machen: " + list + ".", "We're doing: " + list + ".", "Hacemos: " + list + "."),
+                RadioLanguage.T("Stopp eingestellt: " + list + ".", "Stop set: " + list + ".", "Parada preparada: " + list + "."),
+                RadioLanguage.T("Das Programm in der Box: " + list + ".", "The pit stop plan: " + list + ".", "El plan de parada: " + list + "."),
+                RadioLanguage.T("Bestätigt, wir machen " + list + ".", "Confirmed, we're doing " + list + ".", "Confirmado, hacemos " + list + "."));
         }
 
         internal static string ServiceError(int status, int variant)
@@ -375,13 +392,29 @@ namespace CrewChiefV4.AiTeam
             switch (status)
             {
                 case 100: return RadioVariants.At(variant, RadioLanguage.T("Zu weit links, die Crew kommt nicht ran.", "Too far left, the crew can't get to the car.", "Demasiado a la izquierda, el equipo no llega."),
-                    RadioLanguage.T("Du stehst zu weit links in der Box.", "You're too far left in the box.", "Estás demasiado a la izquierda en el box."));
+                    RadioLanguage.T("Du stehst zu weit links in der Box.", "You're too far left in the box.", "Estás demasiado a la izquierda en el box."),
+                RadioLanguage.T("Links zu weit, die Crew erreicht das Auto nicht.", "Too far left, the crew can't reach the car.", "Muy a la izquierda, el equipo no alcanza el coche."),
+                RadioLanguage.T("Stellplatz verfehlt, du stehst links daneben.", "Missed the box, you're off to the left.", "Te has pasado del box, estás a la izquierda."),
+                RadioLanguage.T("Zu weit links! So kann die Crew nicht arbeiten.", "Too far left! The crew can't work like that.", "¡Muy a la izquierda! Así el equipo no puede trabajar."),
+                RadioLanguage.T("Links daneben, die Jungs kommen nicht ans Auto.", "Off to the left, the guys can't get to the car.", "A la izquierda, el equipo no llega al coche."));
                 case 101: return RadioVariants.At(variant, RadioLanguage.T("Zu weit rechts, die Crew kommt nicht ran.", "Too far right, the crew can't get to the car.", "Demasiado a la derecha, el equipo no llega."),
-                    RadioLanguage.T("Du stehst zu weit rechts in der Box.", "You're too far right in the box.", "Estás demasiado a la derecha en el box."));
+                    RadioLanguage.T("Du stehst zu weit rechts in der Box.", "You're too far right in the box.", "Estás demasiado a la derecha en el box."),
+                RadioLanguage.T("Rechts zu weit, die Crew erreicht das Auto nicht.", "Too far right, the crew can't reach the car.", "Muy a la derecha, el equipo no alcanza el coche."),
+                RadioLanguage.T("Stellplatz verfehlt, du stehst rechts daneben.", "Missed the box, you're off to the right.", "Te has pasado del box, estás a la derecha."),
+                RadioLanguage.T("Zu weit rechts! So kann die Crew nicht arbeiten.", "Too far right! The crew can't work like that.", "¡Muy a la derecha! Así el equipo no puede trabajar."),
+                RadioLanguage.T("Rechts daneben, die Jungs kommen nicht ans Auto.", "Off to the right, the guys can't get to the car.", "A la derecha, el equipo no llega al coche."));
                 case 102: return RadioVariants.At(variant, RadioLanguage.T("Zu weit vorn, die Crew kommt nicht ran.", "Too far forward, the crew can't get to the car.", "Demasiado adelante, el equipo no llega."),
-                    RadioLanguage.T("Du bist über die Markierung gerollt, zu weit vorn.", "You've rolled past the marks, too far forward.", "Te has pasado de la marca, demasiado adelante."));
+                    RadioLanguage.T("Du bist über die Markierung gerollt, zu weit vorn.", "You've rolled past the marks, too far forward.", "Te has pasado de la marca, demasiado adelante."),
+                RadioLanguage.T("Zu weit gerollt, die Crew kommt nicht ran.", "Rolled too far, the crew can't get to it.", "Te has pasado, el equipo no llega."),
+                RadioLanguage.T("Über die Markierung hinaus, so geht's nicht.", "Past the marks, that won't work.", "Más allá de la marca, así no se puede."),
+                RadioLanguage.T("Zu weit vorn! Die Jungs erreichen das Auto nicht.", "Too far forward! The guys can't reach the car.", "¡Muy adelante! El equipo no alcanza el coche."),
+                RadioLanguage.T("Du stehst vor der Markierung, die Crew kommt nicht ran.", "You're beyond the marks, the crew can't get to you.", "Estás por delante de la marca, el equipo no llega."));
                 case 103: return RadioVariants.At(variant, RadioLanguage.T("Zu weit hinten, die Crew kommt nicht ran.", "Too far back, the crew can't get to the car.", "Demasiado atrás, el equipo no llega."),
-                    RadioLanguage.T("Du stehst zu kurz, zu weit hinten.", "You've stopped short, too far back.", "Te has quedado corto, demasiado atrás."));
+                    RadioLanguage.T("Du stehst zu kurz, zu weit hinten.", "You've stopped short, too far back.", "Te has quedado corto, demasiado atrás."),
+                RadioLanguage.T("Zu früh angehalten, die Crew kommt nicht ran.", "Stopped too early, the crew can't get to it.", "Paraste demasiado pronto, el equipo no llega."),
+                RadioLanguage.T("Vor der Markierung stehen geblieben, so geht's nicht.", "Stopped short of the marks, that won't work.", "Te quedaste antes de la marca, así no se puede."),
+                RadioLanguage.T("Zu weit hinten! Die Jungs erreichen das Auto nicht.", "Too far back! The guys can't reach the car.", "¡Muy atrás! El equipo no alcanza el coche."),
+                RadioLanguage.T("Du stehst zu kurz, die Crew kommt nicht ran.", "You're short of the box, the crew can't get to you.", "Te has quedado corto, el equipo no llega."));
                 case 104: return RadioLanguage.T("Das Auto steht schräg, so kann die Crew nicht arbeiten.", "The car is at an angle, the crew can't work like that.", "El coche está torcido, así el equipo no puede trabajar.");
                 default: return RadioLanguage.T("Die Crew meldet: Das können wir hier nicht reparieren.", "The crew says: we can't fix that here.", "El equipo dice: eso no lo podemos reparar aquí.");
             }
@@ -425,11 +458,19 @@ namespace CrewChiefV4.AiTeam
             if (loss < .3f)
                 return RadioVariants.At(variant,
                     RadioLanguage.T("Der Treffer kostet kaum Zeit, deine Runden sind so schnell wie vorher.", "The hit barely costs time, your laps are as quick as before.", "El golpe apenas cuesta tiempo, tus vueltas son igual de rápidas."),
-                    RadioLanguage.T("Gute Nachricht: Seit dem Treffer keine messbar langsameren Runden.", "Good news: no measurably slower laps since the hit.", "Buena noticia: desde el golpe no hay vueltas más lentas."));
+                    RadioLanguage.T("Gute Nachricht: Seit dem Treffer keine messbar langsameren Runden.", "Good news: no measurably slower laps since the hit.", "Buena noticia: desde el golpe no hay vueltas más lentas."),
+                    RadioLanguage.T("Der Schaden kostet kaum etwas, das Tempo ist da.", "The damage barely costs anything, the pace is there.", "El daño apenas cuesta, el ritmo está ahí."),
+                    RadioLanguage.T("Seit dem Kontakt keine Zeit verloren. Gut so.", "No time lost since the contact. Good.", "Sin pérdida de tiempo desde el contacto. Bien."),
+                    RadioLanguage.T("Der Treffer hat dich nicht langsamer gemacht.", "The hit hasn't slowed you down.", "El golpe no te ha hecho más lento."),
+                    RadioLanguage.T("Rundenzeiten wie vorher, der Schaden ist kein Thema.", "Lap times as before, the damage isn't an issue.", "Tiempos como antes, el daño no es un problema."));
             string perLap = RadioLanguage.Num(loss, "0.0");
             string text = RadioVariants.At(variant,
                 RadioLanguage.T("Seit dem Treffer verlierst du etwa " + perLap + " Sekunden pro Runde.", "Since the hit you're losing about " + perLap + " seconds a lap.", "Desde el golpe pierdes unos " + perLap + " segundos por vuelta."),
-                RadioLanguage.T("Der Schaden kostet dich rund " + perLap + " Sekunden je Runde.", "The damage is costing you around " + perLap + " seconds a lap.", "El daño te cuesta alrededor de " + perLap + " segundos por vuelta."));
+                RadioLanguage.T("Der Schaden kostet dich rund " + perLap + " Sekunden je Runde.", "The damage is costing you around " + perLap + " seconds a lap.", "El daño te cuesta alrededor de " + perLap + " segundos por vuelta."),
+                RadioLanguage.T("Der Treffer kostet etwa " + perLap + " Sekunden je Runde.", "The hit is costing about " + perLap + " seconds a lap.", "El golpe cuesta unos " + perLap + " segundos por vuelta."),
+                RadioLanguage.T("Etwa " + perLap + " Sekunden langsamer pro Runde seit dem Schaden.", "About " + perLap + " seconds a lap slower since the damage.", "Unos " + perLap + " segundos por vuelta más lento desde el daño."),
+                RadioLanguage.T("Schaden: rund " + perLap + " Sekunden Verlust pro Runde.", "Damage: around " + perLap + " seconds lost per lap.", "Daño: unos " + perLap + " segundos perdidos por vuelta."),
+                RadioLanguage.T("Du verlierst ungefähr " + perLap + " Sekunden pro Runde durch den Schaden.", "You're losing roughly " + perLap + " seconds a lap to the damage.", "Pierdes unos " + perLap + " segundos por vuelta por el daño."));
             if (d == null || lapsLeft <= 0) return text;
             int outside = (int)Math.Round(loss * lapsLeft);
             if (d.RepairRequired == true && d.RepairSecondsRequired > 0)

@@ -299,12 +299,12 @@ namespace UnitTest.AiTeamTests
             foreach (var lang in new[] { RadioLanguage.German, RadioLanguage.English, RadioLanguage.Spanish })
             {
                 RadioLanguage.Current = lang;
-                var texts = Enumerable.Range(0, 5).Select(i => SessionDebrief.ComposeRace(Finish(), "Rob", Chronicle(), i)).ToList();
-                Assert.AreEqual(5, texts.Distinct().Count(), lang);
-                Assert.AreEqual(5, SessionDebrief.CloseGood().Distinct().Count(), lang);
-                Assert.AreEqual(5, SessionDebrief.CloseTough().Distinct().Count(), lang);
+                var texts = Enumerable.Range(0, SessionDebrief.Variants).Select(i => SessionDebrief.ComposeRace(Finish(), "Rob", Chronicle(), i)).ToList();
+                Assert.AreEqual(SessionDebrief.Variants, texts.Distinct().Count(), lang);
+                Assert.AreEqual(SessionDebrief.Variants, SessionDebrief.CloseGood().Distinct().Count(), lang);
+                Assert.AreEqual(SessionDebrief.Variants, SessionDebrief.CloseTough().Distinct().Count(), lang);
                 Assert.IsTrue(texts.Any(t => SessionDebrief.CloseGood().Any(t.EndsWith)), lang + ": Platz gewonnen = gute Motivation");
-                Assert.AreEqual(5, Enumerable.Range(0, 5).Select(i => SessionDebrief.Story(Chronicle(), i)).Distinct().Count(), lang + ": Rennbericht variiert");
+                Assert.AreEqual(SessionDebrief.Variants, Enumerable.Range(0, SessionDebrief.Variants).Select(i => SessionDebrief.Story(Chronicle(), i)).Distinct().Count(), lang + ": Rennbericht variiert");
             }
         }
 

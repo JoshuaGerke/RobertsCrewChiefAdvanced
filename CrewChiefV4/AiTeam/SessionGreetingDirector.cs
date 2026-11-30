@@ -66,23 +66,32 @@ namespace CrewChiefV4.AiTeam
         {
             bool race = type == SessionType.Race, quali = type == SessionType.Qualify || type == SessionType.PrivateQualify;
             string[] de = race ? new[] { "Sauber durch Kurve eins, entschieden wird hinten raus.", "Kopf frei, wir haben das Tempo. Lass uns Plätze holen.",
-                    "Konzentriert bleiben, die Chancen kommen. Wir sind jede Runde bei dir.", "Guter Start, saubere erste Runde, dann greifen wir an." }
+                    "Konzentriert bleiben, die Chancen kommen. Wir sind jede Runde bei dir.", "Guter Start, saubere erste Runde, dann greifen wir an.",
+                    "Ruhig bleiben am Start, das Rennen ist lang.", "Wir sind bereit. Gib alles, aber mit Köpfchen.", "Heute ist was drin. Sauber fahren, Chancen nutzen.", "Atme durch, genieß es. Wir sind die ganze Zeit am Funk." }
                 : quali ? new[] { "Eine saubere Runde reicht, und die hast du drauf.", "Reifen ins Fenster bringen, dann Attacke.",
-                    "Jetzt zählt's: volle Konzentration auf die eine Runde.", "Du kennst die Strecke, du kennst das Auto. Hol sie dir." }
+                    "Jetzt zählt's: volle Konzentration auf die eine Runde.", "Du kennst die Strecke, du kennst das Auto. Hol sie dir.",
+                    "Freie Bahn suchen, dann alles in die Runde legen.", "Locker bleiben, die schnelle Runde kommt von allein.", "Zeit für die Attacke. Wir drücken dir die Daumen.", "Fokus auf die Bremspunkte, der Rest kommt." }
                 : new[] { "Erst Reifen und Bremsen auf Temperatur, dann holen wir uns die Zeit.", "Runde für Runde schneller, so bauen wir das heute auf.",
-                    "Taste dich an die Grenze ran, wir liefern dir die Zahlen.", "Lass uns heute ein schnelles Auto draus machen." };
+                    "Taste dich an die Grenze ran, wir liefern dir die Zahlen.", "Lass uns heute ein schnelles Auto draus machen.",
+                    "Ganz entspannt einrollen, wir haben Zeit.", "Sammle Gefühl für die Strecke, wir schauen auf die Daten.", "Heute legen wir das Fundament fürs Rennen.", "Viel Spaß da draußen, wir begleiten jede Runde." };
             string[] en = race ? new[] { "Clean through turn one, this gets decided late.", "Clear head, we've got the pace. Let's gain some places.",
-                    "Stay focused, the chances will come. We're with you every lap.", "Good start, clean first lap, then we attack." }
+                    "Stay focused, the chances will come. We're with you every lap.", "Good start, clean first lap, then we attack.",
+                    "Stay calm at the start, it's a long race.", "We're ready. Give it everything, but be smart.", "There's something in it today. Drive clean, take the chances.", "Breathe, enjoy it. We're on the radio the whole way." }
                 : quali ? new[] { "One clean lap is all it takes, and you've got it in you.", "Get the tyres in the window, then go for it.",
-                    "This is it: full focus on that one lap.", "You know the track, you know the car. Go get it." }
+                    "This is it: full focus on that one lap.", "You know the track, you know the car. Go get it.",
+                    "Find clear air, then put it all into the lap.", "Stay loose, the fast lap will come by itself.", "Time to attack. Fingers crossed here.", "Focus on the braking points, the rest will follow." }
                 : new[] { "Tyres and brakes up to temperature first, then we go for time.", "Quicker lap by lap, that's how we build it today.",
-                    "Work your way up to the limit, we'll give you the numbers.", "Let's turn this into a fast car today." };
+                    "Work your way up to the limit, we'll give you the numbers.", "Let's turn this into a fast car today.",
+                    "Ease into it, we've got time.", "Get a feel for the track, we'll watch the data.", "Today we lay the groundwork for the race.", "Have fun out there, we're with you every lap." };
             string[] es = race ? new[] { "Limpio en la primera curva, esto se decide al final.", "Cabeza fría, tenemos ritmo. Vamos a ganar posiciones.",
-                    "Concentrado, las ocasiones llegarán. Estamos contigo cada vuelta.", "Buena salida, primera vuelta limpia y luego atacamos." }
+                    "Concentrado, las ocasiones llegarán. Estamos contigo cada vuelta.", "Buena salida, primera vuelta limpia y luego atacamos.",
+                    "Tranquilo en la salida, la carrera es larga.", "Estamos listos. Dalo todo, pero con cabeza.", "Hoy hay algo que rascar. Conduce limpio, aprovecha las ocasiones.", "Respira, disfrútalo. Estamos en la radio todo el rato." }
                 : quali ? new[] { "Basta una vuelta limpia, y la tienes.", "Neumáticos en su ventana y luego a por todas.",
-                    "Ahora cuenta: toda la concentración en esa vuelta.", "Conoces la pista, conoces el coche. Ve a por ella." }
+                    "Ahora cuenta: toda la concentración en esa vuelta.", "Conoces la pista, conoces el coche. Ve a por ella.",
+                    "Busca pista libre y luego todo en esa vuelta.", "Suelto, la vuelta rápida llegará sola.", "Hora de atacar. Cruzamos los dedos.", "Concéntrate en las frenadas, lo demás vendrá." }
                 : new[] { "Primero neumáticos y frenos a temperatura, luego vamos a por el tiempo.", "Vuelta a vuelta más rápido, así lo construimos hoy.",
-                    "Acércate al límite poco a poco, nosotros te damos los números.", "Hoy vamos a hacer de esto un coche rápido." };
+                    "Acércate al límite poco a poco, nosotros te damos los números.", "Hoy vamos a hacer de esto un coche rápido.",
+                    "Entra con calma, tenemos tiempo.", "Coge sensaciones de la pista, nosotros miramos los datos.", "Hoy ponemos la base para la carrera.", "Disfruta ahí fuera, estamos contigo cada vuelta." };
             var pool = RadioLanguage.Pick(de, en, es);
             return pool[((variant % pool.Length) + pool.Length) % pool.Length];
         }
@@ -190,7 +199,7 @@ namespace CrewChiefV4.AiTeam
                 (RaceRadioLanguage.SeparateClass(gs.SessionData) ? " in deiner Klasse. " : grid > 1 ? " von " + grid + ". " : ". ") :
                 RadioLanguage.T("", "Starting ", "Sales ") + RaceRadioLanguage.Rank(gs.SessionData, gs.SessionData.ClassPosition) +
                 (!RaceRadioLanguage.SeparateClass(gs.SessionData) && grid > 1 ? RadioLanguage.T("", " of " + grid, " de " + grid) : "") + ". ") : "";
-            string encouragement = Motivation(type, random.Next(4));
+            string encouragement = Motivation(type, random.Next(8));
             return new ObservedRaceCall {
                 Topic = "greeting", Text = opening + place + weather + field + start + encouragement,
                 Evidence = "confirmed_track_and_session; weather_only_when_fresh", Member = speaker, Priority = 3,

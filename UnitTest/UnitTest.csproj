@@ -162,6 +162,7 @@
     <Compile Include="AiTeam\RaceSpeechEvidenceTests.cs" />
     <Compile Include="AiTeam\AudioDeliveryAccuracyTests.cs" />
     <Compile Include="AiTeam\RaceRadioLanguageTests.cs" />
+    <Compile Include="AiTeam\FunkfeuerTests.cs" />
     <Compile Include="AiTeam\CrewVoiceReadinessTests.cs" />
     <Compile Include="AiTeam\LiveEventDeliveryTests.cs" />
     <Compile Include="AiTeam\LiveSessionFixTests.cs" />

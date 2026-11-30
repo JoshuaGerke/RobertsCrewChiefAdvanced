@@ -66,7 +66,7 @@ namespace UnitTest.AiTeamTests
                 {
                     var options = NativeRaceControl.Options(kind);
                     Assert.IsNotNull(options, kind);
-                    Assert.That(options.Length, Is.InRange(4, 6), language + " " + kind);
+                    Assert.That(options.Length, Is.InRange(6, 8), language + " " + kind);
                     Assert.AreEqual(options.Length, options.Distinct().Count(), language + " " + kind);
                     Assert.IsTrue(options.All(o => o.Contains("Rob") && !o.Contains("{n}")), language + " " + kind);
                 }

@@ -234,7 +234,7 @@ namespace UnitTest.AiTeamTests
             foreach (var lang in new[] { RadioLanguage.German, RadioLanguage.English, RadioLanguage.Spanish })
             {
                 RadioLanguage.Current = lang;
-                Assert.AreEqual(5, RaceTrafficWatch.SpinPhrases.Distinct().Count(), lang);
+                Assert.AreEqual(8, RaceTrafficWatch.SpinPhrases.Distinct().Count(), lang);
                 CollectionAssert.IsSubsetOf(RaceTrafficWatch.SpinPhrases, RaceTrafficWatch.PreparedPhrases.ToArray(), lang + ": vorbereitet, sofort abspielbar");
             }
             RadioLanguage.Current = RadioLanguage.German;

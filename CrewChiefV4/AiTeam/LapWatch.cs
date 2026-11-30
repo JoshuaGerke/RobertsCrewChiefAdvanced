@@ -37,9 +37,9 @@ namespace CrewChiefV4.AiTeam
         }
         private int lastLapVariant;
         private static string[] LastLapMotivation => RadioLanguage.Pick(
-            new[] { "Sauber ins Ziel.", "Konzentration bis zur Linie.", "Bring ihn sicher heim.", "Jetzt noch einmal alles, aber sauber.", "Letzte Runde – kühler Kopf, schnelle Hände." },
-            new[] { "Clean to the flag.", "Focus all the way to the line.", "Bring it home safely.", "Everything one more time, but clean.", "Last lap – cool head, quick hands." },
-            new[] { "Limpio hasta meta.", "Concentración hasta la línea.", "Llévalo a casa con seguridad.", "Todo una vez más, pero limpio.", "Última vuelta: cabeza fría, manos rápidas." });
+            new[] { "Sauber ins Ziel.", "Konzentration bis zur Linie.", "Bring ihn sicher heim.", "Jetzt noch einmal alles, aber sauber.", "Letzte Runde – kühler Kopf, schnelle Hände.", "Noch eine Runde, dann haben wir es.", "Gleich ist es geschafft, sauber bleiben.", "Alles, was sauber geht, bis zur Flagge." },
+            new[] { "Clean to the flag.", "Focus all the way to the line.", "Bring it home safely.", "Everything one more time, but clean.", "Last lap – cool head, quick hands.", "One more lap and we've got it.", "Almost there, keep it clean.", "Everything that's clean, all the way to the flag." },
+            new[] { "Limpio hasta meta.", "Concentración hasta la línea.", "Llévalo a casa con seguridad.", "Todo una vez más, pero limpio.", "Última vuelta: cabeza fría, manos rápidas.", "Una vuelta más y lo tenemos.", "Ya casi está, mantenlo limpio.", "Todo lo que sea limpio, hasta la bandera." });
         private readonly RaceRadioLanguage language = new RaceRadioLanguage();
 
         public void Reset(bool sameDisqualification = false)
@@ -241,7 +241,11 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Zielflagge ist draußen, bring die Runde sauber zu Ende.", "Chequered flag is out, bring the lap home clean.", "Bandera a cuadros, termina la vuelta limpio."),
                         RadioLanguage.T("Die Flagge ist draußen – diese Runde noch sauber ins Ziel.", "The flag is out – bring this one home clean.", "Bandera fuera: esta vuelta limpia hasta meta."),
                         RadioLanguage.T("Schachbrettflagge! Noch eine ruhige Runde.", "Chequered flag! One calm lap to go.", "¡Bandera a cuadros! Una vuelta tranquila más."),
-                        RadioLanguage.T("Zielflagge. Kein Risiko mehr, einfach heimbringen.", "Chequered flag. No more risk, just bring it home.", "Bandera a cuadros. Sin riesgos, llévalo a casa.")) +
+                        RadioLanguage.T("Zielflagge. Kein Risiko mehr, einfach heimbringen.", "Chequered flag. No more risk, just bring it home.", "Bandera a cuadros. Sin riesgos, llévalo a casa."),
+                        RadioLanguage.T("Zielflagge! Jetzt nur noch sauber über die Linie.", "Chequered flag! Just get it over the line clean.", "¡Bandera a cuadros! Solo crúzala limpio."),
+                        RadioLanguage.T("Flagge ist draußen. Eine Runde noch, ganz ruhig.", "Flag's out. One more lap, nice and calm.", "Bandera fuera. Una vuelta más, con calma."),
+                        RadioLanguage.T("Da ist die Zielflagge! Noch diese Runde, dann ist es geschafft.", "There's the chequered flag! This lap and it's done.", "¡Ahí está la bandera! Esta vuelta y listo."),
+                        RadioLanguage.T("Die Zielflagge wartet. Konzentriert bis über die Linie.", "The flag is waiting. Focused all the way over the line.", "La bandera te espera. Concentrado hasta cruzar la línea.")) +
                     (s.ClassPosition == 1 ? (separate ? RadioLanguage.T(" Du führst deine Klasse.", " You're leading your class.", " Lideras tu clase.") :
                         RadioLanguage.T(" Du führst, jetzt konzentriert nach Hause bringen.", " You're leading, bring it home focused.", " Vas líder, llévalo a casa concentrado.")) :
                     rank.Length > 0 ? " " + rank : "") + (finalTactic == null ? duel : " " + finalTactic);
@@ -267,8 +271,12 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Die Uhr ist abgelaufen" + nm + ". Das ist deine letzte Runde!", "The clock has run out" + nm + ". This is your last lap!", "Se acabó el tiempo" + nm + ". ¡Esta es tu última vuelta!"),
                         RadioLanguage.T("Zeit ist um" + nm + " – jetzt kommt die letzte Runde!", "Time's up" + nm + " – this is the final lap!", "Tiempo cumplido" + nm + ": ¡llega la última vuelta!"),
                         RadioLanguage.T("Uhr bei null" + nm + ". Letzte Runde, alles reinlegen!", "Clock's at zero" + nm + ". Last lap, give it everything!", "Reloj a cero" + nm + ". ¡Última vuelta, dalo todo!"),
-                        RadioLanguage.T("Die Zeit ist abgelaufen" + nm + ", das hier ist die Schlussrunde!", "Time has expired" + nm + ", this is the final lap!", "Se agotó el tiempo" + nm + ", ¡esta es la vuelta final!")) + (rank.Length > 0 ? " " + rank : "");
-                    if (s.ClassPosition != 1 && finalTactic == null) CoreCall += " " + LastLapMotivation[(lastLapVariant++) % LastLapMotivation.Length];
+                        RadioLanguage.T("Die Zeit ist abgelaufen" + nm + ", das hier ist die Schlussrunde!", "Time has expired" + nm + ", this is the final lap!", "Se agotó el tiempo" + nm + ", ¡esta es la vuelta final!"),
+                        RadioLanguage.T("Null auf der Uhr" + nm + "! Letzte Runde, jetzt alles!", "Zero on the clock" + nm + "! Last lap, everything now!", "¡Reloj a cero" + nm + "! ¡Última vuelta, ahora todo!"),
+                        RadioLanguage.T("Die Zeit ist um" + nm + ". Eine Runde noch, mach sie sauber!", "Time's run out" + nm + ". One more lap, make it clean!", "Se acabó el tiempo" + nm + ". Una vuelta más, ¡que sea limpia!"),
+                        RadioLanguage.T("Letzte Runde" + nm + "! Die Uhr ist durch, jetzt zählt's!", "Last lap" + nm + "! The clock's done, this is it!", "¡Última vuelta" + nm + "! El reloj ha terminado, ¡ahora cuenta!"),
+                        RadioLanguage.T("Uhr abgelaufen" + nm + ", Schlussrunde! Konzentration!", "Clock's expired" + nm + ", final lap! Focus!", "Tiempo agotado" + nm + ", ¡vuelta final! ¡Concentración!")) + (rank.Length > 0 ? " " + rank : "");
+                    if (s.ClassPosition != 1 && finalTactic == null) CoreCall += " " + RadioVariants.Cycle("lap-last-motivation", ref lastLapVariant, LastLapMotivation);
                     string front = FrontChase(current, preciseFront, gapAhead, rivalName);
                     IncludesFrontGap = front != null;
                     return CoreCall + (finalTactic == null ? front ?? duel : " " + finalTactic);
@@ -278,12 +286,16 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Die Uhr ist abgelaufen. Noch diese Runde, dann kommt die letzte.", "The clock has run out. Finish this lap, then one more.", "Se acabó el tiempo. Termina esta vuelta y queda una más."),
                         RadioLanguage.T("Zeit ist um – diese Runde und noch eine.", "Time's up – this lap and one more.", "Tiempo cumplido: esta vuelta y una más."),
                         RadioLanguage.T("Uhr bei null. Zwei Runden noch, diese mitgezählt.", "Clock's at zero. Two laps left, counting this one.", "Reloj a cero. Quedan dos vueltas, contando esta."),
-                        RadioLanguage.T("Rennzeit vorbei, aber es kommt noch eine volle Runde nach dieser.", "Race time is over, but there's one full lap after this.", "Se acabó el tiempo, pero queda una vuelta completa después de esta."));
+                        RadioLanguage.T("Rennzeit vorbei, aber es kommt noch eine volle Runde nach dieser.", "Race time is over, but there's one full lap after this.", "Se acabó el tiempo, pero queda una vuelta completa después de esta."),
+                        RadioLanguage.T("Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde.", "Time's up. This lap, then the final lap.", "Tiempo cumplido. Esta vuelta y luego la final."),
+                        RadioLanguage.T("Die Uhr steht. Zwei Runden bleiben, diese eingerechnet.", "The clock's stopped. Two laps left, including this one.", "El reloj se ha parado. Quedan dos vueltas, incluida esta."));
                 return RadioVariants.Pick("lap-clock-flag",
                     RadioLanguage.T("Die Rennzeit ist abgelaufen. Achte auf die Zielflagge.", "Race time is up. Watch for the chequered flag.", "Se acabó el tiempo de carrera. Atento a la bandera a cuadros."),
                     RadioLanguage.T("Zeit ist um. Halt Ausschau nach der Flagge.", "Time's up. Look out for the flag.", "Tiempo cumplido. Atento a la bandera."),
                     RadioLanguage.T("Uhr abgelaufen – gleich kommt die Zielflagge.", "Clock's run out – the flag is coming.", "Reloj agotado: llega la bandera."),
-                    RadioLanguage.T("Rennzeit vorbei. Sauber bleiben bis zur Flagge.", "Race time is over. Stay clean to the flag.", "Fin del tiempo de carrera. Limpio hasta la bandera."));
+                    RadioLanguage.T("Rennzeit vorbei. Sauber bleiben bis zur Flagge.", "Race time is over. Stay clean to the flag.", "Fin del tiempo de carrera. Limpio hasta la bandera."),
+                    RadioLanguage.T("Die Zeit ist um. Gleich wird abgewunken.", "Time's up. The flag is about to fall.", "Se acabó el tiempo. Enseguida la bandera."),
+                    RadioLanguage.T("Uhr bei null. Ruhig bis zur Zielflagge.", "Clock at zero. Calm to the chequered flag.", "Reloj a cero. Con calma hasta la bandera."));
             }
             if (s.IsNewLap && s.SessionPhase == SessionPhase.Green)
             {
@@ -317,7 +329,11 @@ namespace CrewChiefV4.AiTeam
                             RadioLanguage.T("Letzte Runde! ", "Last lap! ", "¡Última vuelta! "),
                             RadioLanguage.T("Das ist die letzte Runde! ", "This is the last lap! ", "¡Esta es la última vuelta! "),
                             RadioLanguage.T("Letzte Runde, jetzt zählt's! ", "Last lap, this is it! ", "¡Última vuelta, ahora cuenta! "),
-                            RadioLanguage.T("Finale Runde! ", "Final lap! ", "¡Vuelta final! "))) +
+                            RadioLanguage.T("Finale Runde! ", "Final lap! ", "¡Vuelta final! "),
+                            RadioLanguage.T("Letzte Runde, los! ", "Last lap, go! ", "¡Última vuelta, vamos! "),
+                            RadioLanguage.T("Die letzte Runde läuft! ", "The last lap is on! ", "¡En marcha la última vuelta! "),
+                            RadioLanguage.T("Schlussrunde! ", "Final lap, here we go! ", "¡Vuelta final, allá vamos! "),
+                            RadioLanguage.T("Letzte Runde, alles geben! ", "Last lap, give it everything! ", "¡Última vuelta, dalo todo! "))) +
                     (s.ClassPosition == 1 ? (separate ? RadioLanguage.T("Du führst deine Klasse. Bring es sauber nach Hause.", "You're leading your class. Bring it home clean.", "Lideras tu clase. Llévalo a casa limpio.") :
                         RadioLanguage.T("Du führst. Bleib ruhig, bring es sauber nach Hause.", "You're leading. Stay calm, bring it home clean.", "Vas líder. Tranquilo, llévalo a casa limpio.")) :
                         rank.Length > 0 ? rank : "");
@@ -328,8 +344,10 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Bleib konzentriert.", "Stay focused.", "Mantén la concentración."),
                         RadioLanguage.T("Noch eine Runde volle Konzentration.", "One more lap of full focus.", "Una vuelta más de máxima concentración."),
                         RadioLanguage.T("Jetzt keine Fehler mehr.", "No mistakes now.", "Ahora sin errores."),
-                        RadioLanguage.T("Sauber und konzentriert bis zur Linie.", "Clean and focused to the line.", "Limpio y concentrado hasta la línea.")) :
-                        " " + LastLapMotivation[(lastLapVariant++) % LastLapMotivation.Length];
+                        RadioLanguage.T("Sauber und konzentriert bis zur Linie.", "Clean and focused to the line.", "Limpio y concentrado hasta la línea."),
+                        RadioLanguage.T("Ruhig atmen, sauber fahren.", "Breathe, drive clean.", "Respira, conduce limpio."),
+                        RadioLanguage.T("Keine Experimente jetzt.", "No experiments now.", "Nada de experimentos ahora.")) :
+                        " " + RadioVariants.Cycle("lap-last-motivation", ref lastLapVariant, LastLapMotivation);
                 return CoreCall + (finalTactic == null ? front ?? duel : " " + finalTactic);
             }
             if (!minimalMode && left == 2)
@@ -342,7 +360,9 @@ namespace CrewChiefV4.AiTeam
                             RadioLanguage.T("Noch zwei Runden", "Two laps to go", "Quedan dos vueltas"),
                             RadioLanguage.T("Zwei Runden noch", "Two more laps", "Dos vueltas más"),
                             RadioLanguage.T("Vorletzte Runde", "Penultimate lap", "Penúltima vuelta"),
-                            RadioLanguage.T("Zwei Runden bis zur Flagge", "Two laps to the flag", "Dos vueltas hasta la bandera"))) +
+                            RadioLanguage.T("Zwei Runden bis zur Flagge", "Two laps to the flag", "Dos vueltas hasta la bandera"),
+                            RadioLanguage.T("Noch zwei Runden zu fahren", "Two laps left to run", "Quedan dos vueltas por rodar"),
+                            RadioLanguage.T("Zwei Runden trennen dich von der Flagge", "Two laps between you and the flag", "Dos vueltas te separan de la bandera"))) +
                     (rank.Length > 0 ? ", " + rank : ".");
                 return CoreCall + front;
             }

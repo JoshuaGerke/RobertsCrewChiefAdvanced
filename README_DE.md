@@ -6,7 +6,17 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.41: iRacing im Mittelpunkt, Sara in Echtzeit bis 200 Meter.**
+> **Neu in Alpha 0.42 „Funkfeuer“: das große Sprachen-Update.**
+>
+> - **Viel mehr Abwechslung, in allen drei Sprachen.** Rund 700 neue Formulierungen je Sprache, gut 2.000 neue Sätze insgesamt. Jede Ansage hat jetzt 6 bis 8 Fassungen, häufige Ansagen 8. Erkannt wird genau das, was Crew Chief schon bisher erkennt, nur die Worte sind neu.
+> - **Zufall mit Gedächtnis.** Die Crew wählt jede Fassung zufällig und meidet die zuletzt gehörten. Viele Ansagen liefen bisher in fester Reihenfolge. Frische Zahlen kurz vor dem Sprechen ändern die gewählte Fassung nicht.
+> - **Saras Flaggen.** Jede Flagge hat acht kurze Fassungen, Gelb bleibt bei höchstens drei Wörtern. Die häufigsten Sätze aus den Logs vom 13. bis 28.11. (Gelb, Gelb vorbei, Unfall voraus, Restzeit) wiederholen sich nicht mehr wörtlich.
+> - **Podium mit Steigerung.** Platz 3 hat eigene Freudensätze, Platz 2 noch mehr Emotion, der Sieg die volle Freude mit zwölf Fassungen. Dazu neue Sätze für Klassensieg, Aufholjagd und Zielflagge.
+> - **Start und Begrüßung.** Zehn Startsätze, acht für die Formation, acht Motivationen in der Begrüßung je Training, Quali und Rennen und acht Einleitungen im Menü-Briefing.
+> - **Rennfazit und Zwischenbilanz.** Die Auswertung nach dem Rennen hat acht Einleitungen, acht Zweikampf- und Überholgeschichten und je acht Schlusssätze für gute und schwere Rennen. Die Zwischenbilanz hat acht Schlusssätze je Stimmung und mehr Sätze zu Abständen.
+> - **Routine und Warnungen.** Restzeit, Runden, letzte Runde, Wetter, Tempo, Stand, Stint, Boxenlimit, Dreher, langsame Autos, Verkehr von hinten, Überrundete, Vorfallpunkte, Strafen, Schaden, Strategie und Fahrzeugsysteme haben 6 bis 8 Fassungen.
+>
+> **Seit Alpha 0.41: iRacing im Mittelpunkt, Sara in Echtzeit bis 200 Meter.**
 >
 > - **Sara meldet Gefahren bis 200 m vor und hinter dir, dafür sofort.** Dreher, stehende und langsame Autos kommen sofort, meist in unter einer Sekunde, auch hinter dir. Die Fernwarnung bis 1000 m ist weg. Ob ein Auto zu langsam ist, misst Sara am üblichen Tempo genau an dieser Stelle. Gemeinsames Bremsen im Pulk gilt nicht mehr als Dreher. In iRacing zählt zusätzlich die Meldung „neben der Strecke“. Ein Abwürger am Start kommt 2 s nach dem Losfahren.
 > - **Schaden in iRacing im Detail.** iRacing liefert keine Bauteilwerte. Mik sagt deshalb Pflicht- oder optionale Reparatur, die Wucht des Einschlags in g und ob es Mauer oder Auto war. In der Box nennt er die Reparaturzeit und die freien Fast Repairs. Nach dem Treffer misst er, wie viel Zeit du pro Runde verlierst, und sagt, ob sich die Reparatur bis zum Ende lohnt. Fehlt auf der Geraden Tempo, sagt er auch das. Der Schadensbefund nach Grün fehlte bisher ganz.

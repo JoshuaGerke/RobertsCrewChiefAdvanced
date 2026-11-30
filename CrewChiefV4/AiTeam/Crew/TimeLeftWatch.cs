@@ -67,13 +67,19 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Zwei Minuten auf der Uhr. Volle Konzentration, Platz " + p + ".", "Two minutes on the clock. Full focus, P" + p + ".", "Dos minutos en el reloj. Concentración total, P" + p + "."),
                     RadioLanguage.T("Letzte zwei Minuten. Du bist Platz " + p + ", keine Fehler jetzt.", "Final two minutes. You're P" + p + ", no mistakes now.", "Últimos dos minutos. Vas P" + p + ", nada de errores ahora."),
                     RadioLanguage.T("Noch zwei Minuten, Platz " + p + ". Gib alles, was sauber geht.", "Two minutes to go, P" + p + ". Give it everything that's clean.", "Dos minutos, P" + p + ". Dalo todo, pero limpio."),
-                    RadioLanguage.T("Zwei Minuten. Platz " + p + " halten, dann ist es geschafft.", "Two minutes. Hold P" + p + " and it's done.", "Dos minutos. Mantén la P" + p + " y está hecho."));
+                    RadioLanguage.T("Zwei Minuten. Platz " + p + " halten, dann ist es geschafft.", "Two minutes. Hold P" + p + " and it's done.", "Dos minutos. Mantén la P" + p + " y está hecho."),
+                    RadioLanguage.T("Zwei Minuten bleiben. Platz " + p + ", das bringen wir heim.", "Two minutes remain. P" + p + ", let's bring it home.", "Quedan dos minutos. P" + p + ", lo llevamos a casa."),
+                    RadioLanguage.T("Schlussphase, zwei Minuten. Platz " + p + ", ruhig bleiben.", "Closing stages, two minutes. P" + p + ", stay calm.", "Recta final, dos minutos. P" + p + ", con calma."),
+                    RadioLanguage.T("Zwei Minuten noch, Platz " + p + ". Jetzt jede Kurve sauber.", "Two minutes to go, P" + p + ". Every corner clean now.", "Dos minutos, P" + p + ". Cada curva limpia ahora."));
             return AiRadioSchedule.Of(variant,
                 RadioLanguage.T("Noch " + m + " Minuten. Du liegst auf Platz " + p + ".", m + " minutes left. You're P" + p + ".", "Quedan " + m + " minutos. Vas P" + p + "."),
                 RadioLanguage.T(m + " Minuten auf der Uhr, Platz " + p + ".", m + " minutes on the clock, P" + p + ".", m + " minutos en el reloj, P" + p + "."),
                 RadioLanguage.T("Zur Info: noch " + m + " Minuten. Platz " + p + ", weiter so.", "For info: " + m + " minutes to go. P" + p + ", keep it up.", "Para que lo sepas: quedan " + m + " minutos. P" + p + ", sigue así."),
                 RadioLanguage.T("Noch " + m + " Minuten Rennzeit. Platz " + p + ", Rhythmus halten.", m + " minutes of racing left. P" + p + ", hold the rhythm.", "Quedan " + m + " minutos de carrera. P" + p + ", mantén el ritmo."),
-                RadioLanguage.T(m + " Minuten noch. Du bist Platz " + p + ", das passt.", m + " minutes to go. You're P" + p + ", that's good.", "Faltan " + m + " minutos. Vas P" + p + ", va bien."));
+                RadioLanguage.T(m + " Minuten noch. Du bist Platz " + p + ", das passt.", m + " minutes to go. You're P" + p + ", that's good.", "Faltan " + m + " minutos. Vas P" + p + ", va bien."),
+                RadioLanguage.T("Restzeit " + m + " Minuten, du bist Platz " + p + ".", "Time left " + m + " minutes, you're P" + p + ".", "Tiempo restante " + m + " minutos, vas P" + p + "."),
+                RadioLanguage.T("Platz " + p + ", noch " + m + " Minuten zu fahren.", "P" + p + ", " + m + " minutes still to run.", "P" + p + ", quedan " + m + " minutos por rodar."),
+                RadioLanguage.T("Uhr-Check: " + m + " Minuten, Platz " + p + ". Schön dranbleiben.", "Clock check: " + m + " minutes, P" + p + ". Stay on it.", "Control de reloj: " + m + " minutos, P" + p + ". Sigue así."));
         }
     }
 }

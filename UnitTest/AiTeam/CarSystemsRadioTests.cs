@@ -60,9 +60,9 @@ namespace UnitTest.AiTeamTests
                 {
                     var options = NativeCarSystems.Options(kind);
                     Assert.IsNotNull(options, language + " " + kind);
-                    Assert.That(options.Distinct().Count(), Is.GreaterThanOrEqualTo(4), language + " " + kind);
+                    Assert.That(options.Distinct().Count(), Is.GreaterThanOrEqualTo(RadioVariants.Minimum), language + " " + kind);
                     var seen = Enumerable.Range(0, 60).Select(_ => NativeCarSystems.Text(kind)).Distinct().Count();
-                    Assert.That(seen, Is.GreaterThanOrEqualTo(4), language + " " + kind);
+                    Assert.That(seen, Is.GreaterThanOrEqualTo(RadioVariants.Minimum), language + " " + kind);
                 }
             }
         }

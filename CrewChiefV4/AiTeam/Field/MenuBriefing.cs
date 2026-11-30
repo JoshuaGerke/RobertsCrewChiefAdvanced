@@ -13,7 +13,7 @@ namespace CrewChiefV4.AiTeam.Field
     /// </summary>
     internal static class MenuBriefing
     {
-        internal const int Variants = 5;
+        internal const int Variants = 8;
 
         /// <summary>Kennung einer Session im Menü; dieselbe Kennung wird nur einmal begrüßt.</summary>
         internal static string Key(FieldView v) => v == null ? null : v.Sim + "|" + v.Track + "|" + v.Layout + "|" + v.Session;
@@ -83,12 +83,15 @@ namespace CrewChiefV4.AiTeam.Field
             int vv = Math.Abs(variant) % Variants;
             string[] intro = RadioLanguage.Pick(
                 new[] { name + ", heute sind wir in " + track + ".", "Hallo " + name + ", " + speakerName + " hier. Wir sind in " + track + ".",
-                        name + ", willkommen in " + track + ".", "Okay " + name + ", heute geht es nach " + track + ".", name + ", der Funk steht. Heute " + track + "." },
+                        name + ", willkommen in " + track + ".", "Okay " + name + ", heute geht es nach " + track + ".", name + ", der Funk steht. Heute " + track + ".",
+                        "Servus " + name + ", " + speakerName + " am Funk. Heute fahren wir " + track + ".", name + ", schön, dass du da bist. Heute wartet " + track + ".", "Guten Tag " + name + ", die Crew ist bereit. Ziel heute: " + track + "." },
                 new[] { name + ", today we're at " + track + ".", "Hello " + name + ", " + speakerName + " here. We're at " + track + ".",
-                        name + ", welcome to " + track + ".", "Okay " + name + ", " + track + " today.", name + ", radio's up. Today it's " + track + "." },
+                        name + ", welcome to " + track + ".", "Okay " + name + ", " + track + " today.", name + ", radio's up. Today it's " + track + ".",
+                        "Hey " + name + ", " + speakerName + " on the radio. Today we're driving " + track + ".", name + ", good to have you. " + track + " is waiting today.", "Hello " + name + ", the crew is ready. Today's target: " + track + "." },
                 new[] { name + ", hoy estamos en " + track + ".", "Hola " + name + ", aquí " + speakerName + ". Estamos en " + track + ".",
-                        name + ", bienvenido a " + track + ".", "Vale " + name + ", hoy toca " + track + ".", name + ", la radio funciona. Hoy, " + track + "." });
-            var parts = new List<string> { intro[vv] };
+                        name + ", bienvenido a " + track + ".", "Vale " + name + ", hoy toca " + track + ".", name + ", la radio funciona. Hoy, " + track + ".",
+                        "Hola " + name + ", " + speakerName + " en la radio. Hoy rodamos en " + track + ".", name + ", qué bien tenerte aquí. Hoy nos espera " + track + ".", "Buenas, " + name + ", el equipo está listo. Objetivo de hoy: " + track + "." });
+            var parts = new List<string> { RadioVariants.At(vv, intro) };
             string temps = Temperatures(v);
             if (temps != null) parts.Add(temps);
             int field = FieldSize(v);
@@ -110,12 +113,15 @@ namespace CrewChiefV4.AiTeam.Field
                     races.Count + " carreras después: " + Join(races, "y") + "."));
             string[] close = RadioLanguage.Pick(
                 new[] { "Dann starten wir mal unser Programm. Viel Erfolg, leg los!", "Wir arbeiten unser Programm Schritt für Schritt ab. Viel Erfolg!",
-                        "Wir sind bereit, wenn du es bist. Leg los!", "Ruhig reinfinden, dann angreifen. Wir begleiten dich.", "Alles bereit. Viel Erfolg, wir sind am Funk." },
+                        "Wir sind bereit, wenn du es bist. Leg los!", "Ruhig reinfinden, dann angreifen. Wir begleiten dich.", "Alles bereit. Viel Erfolg, wir sind am Funk.",
+                        "Auf geht's! Wir freuen uns auf die Session.", "Konzentriert rein, wir haben alles im Blick. Viel Spaß!", "Die Crew steht. Hol das Beste raus!" },
                 new[] { "Then let's start our programme. Good luck, go for it!", "We'll work through the programme step by step. Good luck!",
-                        "We're ready when you are. Off you go!", "Settle in, then attack. We're with you.", "All set. Good luck, we're on the radio." },
+                        "We're ready when you are. Off you go!", "Settle in, then attack. We're with you.", "All set. Good luck, we're on the radio.",
+                        "Let's go! We're looking forward to this session.", "Head in, we've got everything covered. Enjoy it!", "The crew is ready. Get the most out of it!" },
                 new[] { "Pues empezamos nuestro programa. ¡Suerte, adelante!", "Vamos paso a paso con el programa. ¡Suerte!",
-                        "Estamos listos cuando tú lo estés. ¡Adelante!", "Entra con calma y luego ataca. Estamos contigo.", "Todo listo. Suerte, estamos en la radio." });
-            parts.Add(close[(vv + 2) % close.Length]);
+                        "Estamos listos cuando tú lo estés. ¡Adelante!", "Entra con calma y luego ataca. Estamos contigo.", "Todo listo. Suerte, estamos en la radio.",
+                        "¡Vamos! Con ganas de esta sesión.", "Concentración, nosotros lo vigilamos todo. ¡Disfrútalo!", "El equipo está listo. ¡Saca lo mejor!" });
+            parts.Add(RadioVariants.At(vv + 2, close));
             return string.Join(" ", parts);
         }
 

@@ -140,14 +140,14 @@ namespace UnitTest.AiTeamTests
             StringAssert.Contains("Monza, Training.", call.Text);
             StringAssert.Contains("Luft 19 Grad, Strecke 25 Grad", call.Text);
             StringAssert.Contains("7 Autos im Feld, 4 davon gerade draußen.", call.Text);
-            var motivation = Enumerable.Range(0, 4).Select(v => SessionGreetingDirector.Motivation(SessionType.Practice, v)).ToList();
+            var motivation = Enumerable.Range(0, 8).Select(v => SessionGreetingDirector.Motivation(SessionType.Practice, v)).ToList();
             Assert.IsTrue(motivation.Any(m => call.Text.EndsWith(m)), "endet mit einem Satz, der anschiebt");
             Assert.IsTrue(call.IsValid(c.GameState, c.NowUtc), "Feldgröße ist kein Grund, die Begrüßung zu verwerfen");
             foreach (var lang in new[] { RadioLanguage.German, RadioLanguage.English, RadioLanguage.Spanish })
             {
                 RadioLanguage.Current = lang;
                 foreach (var type in new[] { SessionType.Practice, SessionType.Qualify, SessionType.Race })
-                    Assert.AreEqual(4, Enumerable.Range(0, 4).Select(v => SessionGreetingDirector.Motivation(type, v)).Distinct().Count(), lang + " " + type);
+                    Assert.AreEqual(8, Enumerable.Range(0, 8).Select(v => SessionGreetingDirector.Motivation(type, v)).Distinct().Count(), lang + " " + type);
             }
             RadioLanguage.Current = RadioLanguage.German;
         }
