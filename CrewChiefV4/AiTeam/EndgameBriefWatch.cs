@@ -68,7 +68,10 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Noch " + lapsLeft + " Runden, so sieht es aus.", "Still " + lapsLeft + " laps to go, here's the picture.", "Quedan " + lapsLeft + " vueltas, así está la cosa."),
                 RadioLanguage.T("Schlussphase, " + lapsLeft + " Runden.", "Closing stages, " + lapsLeft + " laps.", "Fase final, " + lapsLeft + " vueltas."),
                 RadioLanguage.T("Bis zur Flagge noch " + lapsLeft + " Runden.", "Flag in " + lapsLeft + " laps.", "Bandera en " + lapsLeft + " vueltas."),
-                RadioLanguage.T("Die letzten " + lapsLeft + " Runden.", "The last " + lapsLeft + " laps.", "Las últimas " + lapsLeft + " vueltas."));
+                RadioLanguage.T("Die letzten " + lapsLeft + " Runden.", "The last " + lapsLeft + " laps.", "Las últimas " + lapsLeft + " vueltas."),
+                RadioLanguage.T("Noch " + lapsLeft + " Runden. Jetzt zählt jede Kurve.", lapsLeft + " laps left. Every corner counts now.", "Quedan " + lapsLeft + " vueltas. Ahora cuenta cada curva."),
+                RadioLanguage.T("Letzte " + lapsLeft + " Runden. Konzentration hoch!", "Last " + lapsLeft + " laps. Full focus!", "Últimas " + lapsLeft + " vueltas. ¡Máxima concentración!"),
+                RadioLanguage.T(lapsLeft + " Runden bis zur Zielflagge, auf geht's.", lapsLeft + " laps to the chequered flag, let's go.", lapsLeft + " vueltas hasta la bandera a cuadros, vamos."));
             if (position == 1) intro += " " + RadioLanguage.T("Du führst.", "You're leading.", "Vas líder.");
             string text = intro + (front == null ? "" : " " + front) + (rear == null ? "" : " " + rear);
             if (rear != null && !string.IsNullOrEmpty(rearStory)) text += " " + rearStory;
@@ -101,7 +104,10 @@ namespace CrewChiefV4.AiTeam
                             Cap(who) + " está a tiro: " + gap + ", " + rate + " por vuelta a tu favor, en su parachoques en " + laps + "."),
                         RadioLanguage.T("Vorn geht was: " + who + " bei " + gap + ", du holst " + rate + " pro Runde.",
                             "There's something ahead: " + who + " at " + gap + ", you're taking " + rate + " a lap.",
-                            "Delante hay opción: " + who + " a " + gap + ", le sacas " + rate + " por vuelta."));
+                            "Delante hay opción: " + who + " a " + gap + ", le sacas " + rate + " por vuelta."),
+                            RadioLanguage.T("Das geht auf: " + gap + " auf " + who + ", du holst " + rate + " pro Runde. In " + laps + " bist du da.", "This works out: " + gap + " to " + who + ", you're gaining " + rate + " a lap. On him in " + laps + ".", "Sale la cuenta: " + gap + " a " + who + ", recortas " + rate + " por vuelta. En " + laps + " lo tienes."),
+                            RadioLanguage.T("Jagd läuft! " + Cap(who) + " " + gap + " vorn, " + rate + " pro Runde für dich.", "The hunt is on! " + Cap(who) + " " + gap + " ahead, " + rate + " a lap for you.", "¡A por él! " + Cap(who) + " a " + gap + ", " + rate + " por vuelta a tu favor."),
+                            RadioLanguage.T(Cap(who) + " kommt in Reichweite: " + gap + ", du bist " + rate + " pro Runde schneller. Hol ihn dir!", Cap(who) + " is coming into range: " + gap + ", you're " + rate + " a lap quicker. Go get him!", Cap(who) + " se pone a tiro: " + gap + ", eres " + rate + " por vuelta más rápido. ¡Ve a por él!"));
                 }
                 float needed = (x.GapAhead - GapTrendWatch.CatchMargin) / avail;
                 string need = GapTrendWatch.Rate(needed);
@@ -120,25 +126,38 @@ namespace CrewChiefV4.AiTeam
                         Cap(who) + " a " + gap + ": te acercas, pero " + rate + " por vuelta no basta antes de la bandera."),
                     RadioLanguage.T("Vorn " + who + ", " + gap + ". Du bist schneller, nur nicht genug: " + need + " pro Runde wären nötig.",
                         "Ahead " + who + ", " + gap + ". You're quicker, just not enough: " + need + " a lap would be needed.",
-                        "Delante " + who + ", a " + gap + ". Eres más rápido, pero no basta: harían falta " + need + " por vuelta."));
+                        "Delante " + who + ", a " + gap + ". Eres más rápido, pero no basta: harían falta " + need + " por vuelta."),
+                        RadioLanguage.T("Knapp: " + gap + " auf " + who + ". Mit " + need + " pro Runde wäre es drin, du holst " + rate + ".", "Close: " + gap + " to " + who + ". With " + need + " a lap it's on, you're gaining " + rate + ".", "Justo: " + gap + " a " + who + ". Con " + need + " por vuelta se podría, recortas " + rate + "."),
+                        RadioLanguage.T(Cap(who) + " ist " + gap + " weg. Noch ein bisschen mehr, " + need + " pro Runde, dann klappt es.", Cap(who) + " is " + gap + " away. A bit more, " + need + " a lap, and it happens.", Cap(who) + " está a " + gap + ". Un poco más, " + need + " por vuelta, y lo tienes."),
+                        RadioLanguage.T("Auf " + who + " wird es eng: " + gap + ", du brauchst " + need + " pro Runde. Alles reinwerfen!", "Tight on " + who + ": " + gap + ", you need " + need + " a lap. Throw everything at it!", "Justo con " + who + ": " + gap + ", necesitas " + need + " por vuelta. ¡Dalo todo!"));
             }
             if (x.FrontRate <= -GapTrendWatch.MinRate)
                 return Pick(variant,
                     RadioLanguage.T(Cap(who) + " zieht weg, " + gap + " vorn.", Cap(who) + " is pulling away, " + gap + " ahead.", Cap(who) + " se escapa, a " + gap + "."),
                     RadioLanguage.T("Vorn " + who + " mit " + gap + ", er ist gerade schneller.", "Ahead " + who + " at " + gap + ", he's quicker right now.", "Delante " + who + " a " + gap + ", ahora va más rápido."),
                     RadioLanguage.T("Nach vorn " + gap + " auf " + who + ", der Abstand wächst.", gap + " to " + who + ", the gap is growing.", gap + " hasta " + who + ", la diferencia crece."),
-                    RadioLanguage.T(Cap(who) + " ist " + gap + " vorn und legt zu.", Cap(who) + " is " + gap + " ahead and stretching it.", Cap(who) + " va a " + gap + " y amplía."));
+                    RadioLanguage.T(Cap(who) + " ist " + gap + " vorn und legt zu.", Cap(who) + " is " + gap + " ahead and stretching it.", Cap(who) + " va a " + gap + " y amplía."),
+                    RadioLanguage.T("Vorn wird es schwer, " + who + " " + gap + " und schneller.", "Tough at the front, " + who + " " + gap + " and quicker.", "Difícil delante, " + who + " a " + gap + " y más rápido."),
+                    RadioLanguage.T(Cap(who) + " " + gap + " voraus und davon. Wir schauen nach hinten.", Cap(who) + " " + gap + " up the road and gone. We look behind.", Cap(who) + " a " + gap + " y escapándose. Miramos atrás."),
+                    RadioLanguage.T("Nach vorn " + gap + " auf " + who + ", das wächst gerade.", "Forward " + gap + " to " + who + ", that's growing right now.", "Hacia delante " + gap + " a " + who + ", eso está creciendo."),
+                    RadioLanguage.T(Cap(who) + " hat gerade mehr Tempo, " + gap + ". Sauber weiterfahren.", Cap(who) + " has more pace right now, " + gap + ". Keep driving clean.", Cap(who) + " tiene ahora más ritmo, " + gap + ". Sigue limpio."));
             if (x.GapAhead <= 1.2f)
                 return Pick(variant,
                     RadioLanguage.T(Cap(who) + " ist in Reichweite, " + gap + ". Deine Chance kommt.", Cap(who) + " is in range, " + gap + ". Your chance is coming.", Cap(who) + " está a tiro, " + gap + ". Tu ocasión llegará."),
                     RadioLanguage.T("Vorn " + who + ", nur " + gap + ". Druck machen, er muss fehlerfrei bleiben.", "Ahead " + who + ", just " + gap + ". Keep the pressure on, he has to stay perfect.", "Delante " + who + ", solo " + gap + ". Presiona, no puede fallar."),
                     RadioLanguage.T(gap + " auf " + who + ". Ein Fehler von ihm reicht.", gap + " to " + who + ". One mistake from him is enough.", gap + " hasta " + who + ". Le basta un error."),
-                    RadioLanguage.T(Cap(who) + " direkt vor dir, " + gap + ". Bleib dran.", Cap(who) + " right in front, " + gap + ". Stay with him.", Cap(who) + " justo delante, " + gap + ". No lo sueltes."));
+                    RadioLanguage.T(Cap(who) + " direkt vor dir, " + gap + ". Bleib dran.", Cap(who) + " right in front, " + gap + ". Stay with him.", Cap(who) + " justo delante, " + gap + ". No lo sueltes."),
+                    RadioLanguage.T("Nur " + gap + " auf " + who + "! Bleib in seinem Windschatten.", "Only " + gap + " to " + who + "! Stay in the tow.", "¡Solo " + gap + " a " + who + "! Quédate en su rebufo."),
+                    RadioLanguage.T(Cap(who) + " " + gap + " vor dir. Zeig dich in jeder Bremszone.", Cap(who) + " " + gap + " ahead. Show your nose in every braking zone.", Cap(who) + " a " + gap + ". Asoma el morro en cada frenada."),
+                    RadioLanguage.T(gap + " zu " + who + ". Geduld, die Lücke kommt.", gap + " to " + who + ". Patience, the gap will come.", gap + " a " + who + ". Paciencia, el hueco llegará."),
+                    RadioLanguage.T("Dran an " + who + ", " + gap + ". Mach Druck, Fehler kommen unter Druck.", "On " + who + ", " + gap + ". Pressure him, mistakes come under pressure.", "Pegado a " + who + ", " + gap + ". Presiona, los errores llegan bajo presión."));
             return Pick(variant,
                 RadioLanguage.T("Vorn " + who + " bei " + gap + ", das bleibt ungefähr so.", "Ahead " + who + " at " + gap + ", that's about stable.", "Delante " + who + " a " + gap + ", más o menos estable."),
                 RadioLanguage.T("Auf " + who + " fehlen " + gap + ", gleiches Tempo.", gap + " to " + who + ", same pace.", "Te faltan " + gap + " hasta " + who + ", mismo ritmo."),
                 RadioLanguage.T(Cap(who) + " liegt " + gap + " vorn, stabil.", Cap(who) + " is " + gap + " ahead, steady.", Cap(who) + " va a " + gap + ", estable."),
-                RadioLanguage.T("Nach vorn " + gap + " auf " + who + ", keine Bewegung.", gap + " to " + who + ", no movement.", gap + " hasta " + who + ", sin cambios."));
+                RadioLanguage.T("Nach vorn " + gap + " auf " + who + ", keine Bewegung.", gap + " to " + who + ", no movement.", gap + " hasta " + who + ", sin cambios."),
+                RadioLanguage.T("Abstand zu " + who + " stabil, " + gap + ".", "Gap to " + who + " stable, " + gap + ".", "Distancia a " + who + " estable, " + gap + "."),
+                RadioLanguage.T(Cap(who) + " " + gap + " vorn, ihr fahrt das gleiche Tempo.", Cap(who) + " " + gap + " ahead, you're on the same pace.", Cap(who) + " a " + gap + ", lleváis el mismo ritmo."));
         }
 
         private static string Rear(RaceSituation x, int avail, string name, int variant)
@@ -164,7 +183,10 @@ namespace CrewChiefV4.AiTeam
                             Cap(who) + " se acerca, a " + gap + ". Será una pelea hasta la línea."),
                         RadioLanguage.T("Hinten wird es eng: " + who + " bei " + gap + ", " + rate + " pro Runde. Ruhig verteidigen.",
                             "It's getting tight behind: " + who + " at " + gap + ", " + rate + " a lap. Defend calmly.",
-                            "Detrás se complica: " + who + " a " + gap + ", " + rate + " por vuelta. Defiende con calma."));
+                            "Detrás se complica: " + who + " a " + gap + ", " + rate + " por vuelta. Defiende con calma."),
+                            RadioLanguage.T("Achtung hinten: " + who + " " + gap + ", " + rate + " pro Runde schneller. Mach die Tür zu.", "Watch behind: " + who + " " + gap + ", " + rate + " a lap quicker. Close the door.", "Ojo detrás: " + who + " a " + gap + ", " + rate + " por vuelta más rápido. Cierra la puerta."),
+                            RadioLanguage.T(Cap(who) + " kommt, " + gap + ". Ruhig bleiben, die Innenseite gehört dir.", Cap(who) + " is coming, " + gap + ". Stay calm, the inside is yours.", Cap(who) + " viene, a " + gap + ". Tranquilo, el interior es tuyo."),
+                            RadioLanguage.T("Er kommt, " + who + " bei " + gap + ". Keine Geschenke, sauber verteidigen.", "He's coming, " + who + " at " + gap + ". No gifts, defend clean.", "Viene, " + who + " a " + gap + ". Sin regalos, defiende limpio."));
                 return Pick(variant,
                     RadioLanguage.T("Hinten " + who + " kommt " + rate + " pro Runde näher, " + gap + ". Bis zur Flagge reicht es ihm nicht.",
                         "Behind, " + who + " is closing " + rate + " a lap, " + gap + ". It won't be enough for him by the flag.",
@@ -180,19 +202,30 @@ namespace CrewChiefV4.AiTeam
                         Cap(who) + " a " + gap + ", " + rate + " por vuelta. Sin errores no llega."),
                     RadioLanguage.T("Hinten " + gap + " auf " + who + ". Er wird nicht rechtzeitig dran sein.",
                         gap + " back to " + who + ". He won't get there in time.",
-                        gap + " sobre " + who + ". No llegará a tiempo."));
+                        gap + " sobre " + who + ". No llegará a tiempo."),
+                        RadioLanguage.T(Cap(who) + " holt " + rate + " pro Runde, aber " + gap + " Polster tragen dich ins Ziel.", Cap(who) + " gains " + rate + " a lap, but " + gap + " of cushion gets you home.", Cap(who) + " recorta " + rate + " por vuelta, pero " + gap + " de colchón te llevan a meta."),
+                        RadioLanguage.T("Hinten " + who + ", " + gap + ". Ruhig bleiben, das reicht bis zur Flagge.", "Behind, " + who + ", " + gap + ". Stay calm, that's enough to the flag.", "Detrás " + who + ", a " + gap + ". Tranquilo, llega hasta la bandera."),
+                        RadioLanguage.T("Polster nach hinten: " + gap + " auf " + who + ". Fehlerfrei heimbringen.", "Cushion behind: " + gap + " to " + who + ". Bring it home without mistakes.", "Colchón detrás: " + gap + " a " + who + ". Llévalo a casa sin errores."));
             }
             if (x.GapBehind <= 1.2f)
                 return Pick(variant,
                     RadioLanguage.T(Cap(who) + " sitzt dir mit " + gap + " im Nacken.", Cap(who) + " is right on your tail at " + gap + ".", Cap(who) + " te pisa los talones a " + gap + "."),
                     RadioLanguage.T("Hinten " + who + ", " + gap + ". Keine Fehler jetzt.", "Behind " + who + ", " + gap + ". No mistakes now.", "Detrás " + who + ", a " + gap + ". Nada de errores ahora."),
                     RadioLanguage.T(Cap(who) + " " + gap + " hinter dir, Spiegel im Blick.", Cap(who) + " " + gap + " behind, eyes in the mirrors.", Cap(who) + " a " + gap + ", ojo a los retrovisores."),
-                    RadioLanguage.T("Nur " + gap + " auf " + who + ". Bremspunkte sauber.", "Just " + gap + " to " + who + ". Clean braking.", "Solo " + gap + " sobre " + who + ". Frenadas limpias."));
+                    RadioLanguage.T("Nur " + gap + " auf " + who + ". Bremspunkte sauber.", "Just " + gap + " to " + who + ". Clean braking.", "Solo " + gap + " sobre " + who + ". Frenadas limpias."),
+                    RadioLanguage.T(Cap(who) + " klebt hinten dran, " + gap + ". Konzentration!", Cap(who) + " is glued to you, " + gap + ". Focus!", Cap(who) + " va pegado, " + gap + ". ¡Concentración!"),
+                    RadioLanguage.T("Nur " + gap + " Luft auf " + who + ". Saubere Linie, keine Lücke.", "Only " + gap + " to " + who + ". Clean line, no gap.", "Solo " + gap + " sobre " + who + ". Trazada limpia, sin huecos."),
+                    RadioLanguage.T("Druck von hinten, " + who + " bei " + gap + ". Du hast die Position, halt sie.", "Pressure from behind, " + who + " at " + gap + ". You've got the position, hold it.", "Presión detrás, " + who + " a " + gap + ". Tienes la posición, mantenla."),
+                    RadioLanguage.T(Cap(who) + " " + gap + " hinter dir. Innen zumachen, Ausgang sauber.", Cap(who) + " " + gap + " behind. Cover the inside, clean exit.", Cap(who) + " a " + gap + " detrás. Cubre el interior, salida limpia."));
             return Pick(variant,
                 RadioLanguage.T("Hinten hast du " + gap + " Luft.", "You've got " + gap + " behind.", "Detrás tienes " + gap + " de margen."),
                 RadioLanguage.T("Nach hinten " + gap + ", das reicht.", gap + " back, that's enough.", gap + " por detrás, basta."),
                 RadioLanguage.T(Cap(who) + " ist " + gap + " zurück, ruhig nach Hause bringen.", Cap(who) + " is " + gap + " back, bring it home calmly.", Cap(who) + " está a " + gap + ", llévalo a casa con calma."),
-                RadioLanguage.T("Hinten " + gap + " Polster.", "A " + gap + " cushion behind.", "Detrás " + gap + " de colchón."));
+                RadioLanguage.T("Hinten " + gap + " Polster.", "A " + gap + " cushion behind.", "Detrás " + gap + " de colchón."),
+                RadioLanguage.T(gap + " Luft nach hinten, alles im Griff.", gap + " behind, all under control.", gap + " de margen detrás, todo controlado."),
+                RadioLanguage.T("Hinten ist Ruhe, " + gap + " Vorsprung.", "Quiet behind, " + gap + " of a lead.", "Tranquilo detrás, " + gap + " de ventaja."),
+                RadioLanguage.T("Nach hinten " + gap + ". Sauber nach Hause.", gap + " behind. Bring it home clean.", gap + " detrás. Llévalo limpio a casa."),
+                RadioLanguage.T(Cap(who) + " liegt " + gap + " zurück. Kein Stress.", Cap(who) + " is " + gap + " back. No stress.", Cap(who) + " está a " + gap + ". Sin estrés."));
         }
     }
 }
