@@ -1139,28 +1139,42 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Du führst. ", "You're leading. ", "Vas líder. "),
                 RadioLanguage.T("Du führst, vorne ist frei. ", "You're leading, clear road ahead. ", "Vas líder, pista libre delante. "),
                 RadioLanguage.T("Du führst das Feld an. ", "You're leading the field. ", "Encabezas el grupo. "),
-                RadioLanguage.T("Du führst, alles in deiner Hand. ", "You're leading, it's all in your hands. ", "Vas líder, todo en tus manos. "));
+                RadioLanguage.T("Du führst, alles in deiner Hand. ", "You're leading, it's all in your hands. ", "Vas líder, todo en tus manos. "),
+                RadioLanguage.T("Du führst das Rennen an. ", "You're leading the race. ", "Lideras la carrera. "),
+                RadioLanguage.T("Platz eins, du bestimmst das Tempo. ", "P1, you set the pace. ", "Primero, tú marcas el ritmo. "),
+                RadioLanguage.T("Ganz vorne, schön ruhig bleiben. ", "Out in front, stay nice and calm. ", "En cabeza, mantén la calma. "),
+                RadioLanguage.T("Führung! Sauber weiterfahren. ", "Leading! Keep it clean. ", "¡Líder! Sigue limpio. "));
             if (pos <= 3) return RadioVariants.Pick("assess-podium",
                 RadioLanguage.T("Das ist ein Podiumsplatz. ", "That's a podium place. ", "Es puesto de podio. "),
                 RadioLanguage.T("Damit stehst du auf dem Podium. ", "That puts you on the podium. ", "Con eso estás en el podio. "),
                 RadioLanguage.T("Podiumsplatz, festhalten. ", "Podium place, hold on to it. ", "Puesto de podio, a mantenerlo. "),
-                RadioLanguage.T("Wir sind auf Podiumskurs. ", "We're on course for the podium. ", "Vamos camino del podio. "));
+                RadioLanguage.T("Wir sind auf Podiumskurs. ", "We're on course for the podium. ", "Vamos camino del podio. "),
+                RadioLanguage.T("Podium in Reichweite, dranbleiben. ", "Podium in hand, stay on it. ", "Podio al alcance, sigue así. "),
+                RadioLanguage.T("Top drei, genau da wollen wir sein. ", "Top three, right where we want to be. ", "Top tres, justo donde queremos estar. "),
+                RadioLanguage.T("Treppchenplatz, jetzt keine Fehler. ", "Podium spot, no mistakes now. ", "Puesto de podio, ahora sin errores. "),
+                RadioLanguage.T("Du fährst auf dem Podium, stark. ", "You're running on the podium, strong. ", "Vas en el podio, muy bien. "));
             if (cars < 6) return "";
             if (pos <= Math.Max(4, cars / 3)) return RadioVariants.Pick("assess-front",
                 RadioLanguage.T("Damit bist du im vorderen Feld. ", "That's the front part of the field. ", "Estás en la parte delantera. "),
                 RadioLanguage.T("Das ist vorderes Feld, gute Lage. ", "That's up near the front, good spot. ", "Es la parte delantera, buena posición. "),
                 RadioLanguage.T("Wir sind im vorderen Feld unterwegs. ", "We're running near the front. ", "Rodamos en la zona delantera. "),
-                RadioLanguage.T("Vorderes Feld, da wollen wir bleiben. ", "Front part of the field, let's stay there. ", "Zona delantera, ahí queremos quedarnos. "));
+                RadioLanguage.T("Vorderes Feld, da wollen wir bleiben. ", "Front part of the field, let's stay there. ", "Zona delantera, ahí queremos quedarnos. "),
+                RadioLanguage.T("Vorne mit dabei, gut so. ", "Right up there, good. ", "Ahí delante, bien. "),
+                RadioLanguage.T("Gute Position, vorderes Feld. ", "Good position, front of the field. ", "Buena posición, parte delantera. "));
             if (pos <= cars * 2 / 3) return RadioVariants.Pick("assess-mid",
                 RadioLanguage.T("Das ist Mittelfeld, da geht noch was. ", "That's midfield, there's more to come. ", "Es zona media, aún hay margen. "),
                 RadioLanguage.T("Mittelfeld, nach vorn ist Luft. ", "Midfield, there's room to move up. ", "Zona media, hay margen para subir. "),
                 RadioLanguage.T("Wir stecken im Mittelfeld, Geduld bringt Plätze. ", "We're in the midfield, patience brings places. ", "Estamos en zona media, la paciencia da puestos. "),
-                RadioLanguage.T("Mittelfeld, hier wird viel gekämpft, bleib sauber. ", "Midfield, lots of fighting here, stay clean. ", "Zona media, aquí se pelea mucho, limpio. "));
+                RadioLanguage.T("Mittelfeld, hier wird viel gekämpft, bleib sauber. ", "Midfield, lots of fighting here, stay clean. ", "Zona media, aquí se pelea mucho, limpio. "),
+                RadioLanguage.T("Mitten im Feld, Augen auf beim Überholen. ", "Right in the pack, eyes open when passing. ", "En mitad del grupo, atento al adelantar. "),
+                RadioLanguage.T("Mittelfeld, Schritt für Schritt nach vorn. ", "Midfield, step by step forward. ", "Zona media, paso a paso hacia delante. "));
             return RadioVariants.Pick("assess-back",
                 RadioLanguage.T("Wir sind im hinteren Feld, Platz für Platz nach vorn. ", "We're towards the back, one place at a time. ", "Vamos atrás, posición a posición hacia delante. "),
                 RadioLanguage.T("Hinteres Feld, wir arbeiten uns nach vorn. ", "Towards the back, we'll work our way up. ", "Zona trasera, vamos escalando. "),
                 RadioLanguage.T("Noch hinten, aber das Rennen ist nicht vorbei. ", "Still at the back, but the race isn't over. ", "Aún atrás, pero la carrera no ha terminado. "),
-                RadioLanguage.T("Hinteres Feld, jeder saubere Überholer zählt. ", "Towards the back, every clean pass counts. ", "Zona trasera, cada adelantamiento limpio cuenta. "));
+                RadioLanguage.T("Hinteres Feld, jeder saubere Überholer zählt. ", "Towards the back, every clean pass counts. ", "Zona trasera, cada adelantamiento limpio cuenta. "),
+                RadioLanguage.T("Hinten, aber noch viel Rennen vor uns. ", "At the back, but plenty of race left. ", "Atrás, pero queda mucha carrera. "),
+                RadioLanguage.T("Hinteres Feld, sauber fahren, die Plätze kommen. ", "Back of the field, drive clean, places will come. ", "Zona trasera, conduce limpio, las posiciones llegarán. "));
         }
 
         public static string Summary(GameStateData gs, IReadOnlyList<LapRecord> laps, int start, string name)
@@ -1190,12 +1204,16 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T(" Sekunden. Weiter so.", " seconds. Keep it up.", " segundos. Sigue así."),
                         RadioLanguage.T(" Sekunden. Sehr konstant.", " seconds. Very consistent.", " segundos. Muy constante."),
                         RadioLanguage.T(" Sekunden. Genau so weiter.", " seconds. Exactly like that.", " segundos. Justo así."),
-                        RadioLanguage.T(" Sekunden. Schöner Rhythmus.", " seconds. Nice rhythm.", " segundos. Buen ritmo."));
+                        RadioLanguage.T(" Sekunden. Schöner Rhythmus.", " seconds. Nice rhythm.", " segundos. Buen ritmo."),
+                        RadioLanguage.T(" Sekunden. Wie ein Uhrwerk.", " seconds. Like clockwork.", " segundos. Como un reloj."),
+                        RadioLanguage.T(" Sekunden. Super gleichmäßig.", " seconds. Super consistent.", " segundos. Súper regular."));
                 else text += RadioVariants.Pick("summary-inconsistent",
                     RadioLanguage.T("Die letzten Rundenzeiten schwanken noch.", "Lap times are still inconsistent.", "Los tiempos por vuelta todavía varían."),
                     RadioLanguage.T("Die Rundenzeiten sind noch unruhig.", "The lap times are still up and down.", "Los tiempos aún suben y bajan."),
                     RadioLanguage.T("Bei den Zeiten fehlt noch die Konstanz.", "Consistency is still missing in the times.", "Todavía falta constancia en los tiempos."),
-                    RadioLanguage.T("Die Zeiten springen noch, Rhythmus suchen.", "The times are still jumping, find a rhythm.", "Los tiempos aún saltan, busca el ritmo."));
+                    RadioLanguage.T("Die Zeiten springen noch, Rhythmus suchen.", "The times are still jumping, find a rhythm.", "Los tiempos aún saltan, busca el ritmo."),
+                    RadioLanguage.T("Noch kein gleichmäßiger Rhythmus.", "No steady rhythm yet.", "Aún sin un ritmo regular."),
+                    RadioLanguage.T("Die Zeiten streuen noch, ruhig reinfinden.", "Times still spread out, settle in calmly.", "Los tiempos aún varían, entra en ritmo con calma."));
             }
             // No claim about a plan, tyre advantage, race finish or corner attack without supporting measurements.
             return text.Trim();

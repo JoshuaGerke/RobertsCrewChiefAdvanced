@@ -152,7 +152,11 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("An " + who + " vorbei.", "Past " + who + ".", "Has pasado a " + who + "."),
                     RadioLanguage.T(Cap(who) + (passed.Count == 1 ? " liegt" : " liegen") + " jetzt hinter dir.", Cap(who) + (passed.Count == 1 ? " is" : " are") + " behind you now.", Cap(who) + (passed.Count == 1 ? " va" : " van") + " ahora detrás."),
                     RadioLanguage.T("Geschnappt: " + who + ".", "Picked off: " + who + ".", "Cazados: " + who + "."),
-                    RadioLanguage.T("Du hast " + who + " eingesammelt.", "You've picked up " + who + ".", "Te has llevado a " + who + "."));
+                    RadioLanguage.T("Du hast " + who + " eingesammelt.", "You've picked up " + who + ".", "Te has llevado a " + who + "."),
+                    RadioLanguage.T("Überholt: " + who + ". Stark!", "Overtaken: " + who + ". Nice!", "Adelantado: " + who + ". ¡Bien!"),
+                    RadioLanguage.T("Sauber vorbei an " + who + ".", "Clean move past " + who + ".", "Adelantamiento limpio a " + who + "."),
+                    RadioLanguage.T("Gut gemacht, " + who + " ist abgehakt.", "Nice one, " + who + " dealt with.", "Bien hecho, ya tienes a " + who + " detrás."),
+                    RadioLanguage.T("Plätze gutgemacht: " + who + " liegt hinter uns.", "Places made: " + who + " behind us now.", "Posiciones ganadas: " + who + " queda atrás."));
             }
             if (lostTo.Count > 0)
             {
@@ -161,7 +165,11 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T(Cap(who) + (lostTo.Count == 1 ? " ist" : " sind") + " vorbeigekommen.", Cap(who) + (lostTo.Count == 1 ? " got" : " got") + " through.", Cap(who) + (lostTo.Count == 1 ? " ha pasado." : " han pasado.")),
                     RadioLanguage.T("Vorbei " + (lostTo.Count == 1 ? "ist " : "sind ") + who + ".", who + (lostTo.Count == 1 ? " made it past." : " made it past."), "Te " + (lostTo.Count == 1 ? "ha" : "han") + " pasado " + who + "."),
                     RadioLanguage.T("Verloren an " + who + ".", "Lost out to " + who + ".", "Perdido frente a " + who + "."),
-                    RadioLanguage.T(Cap(who) + (lostTo.Count == 1 ? " hat" : " haben") + " dich erwischt.", Cap(who) + " caught you.", Cap(who) + (lostTo.Count == 1 ? " te ha pillado." : " te han pillado.")));
+                    RadioLanguage.T(Cap(who) + (lostTo.Count == 1 ? " hat" : " haben") + " dich erwischt.", Cap(who) + " caught you.", Cap(who) + (lostTo.Count == 1 ? " te ha pillado." : " te han pillado.")),
+                    RadioLanguage.T("Platz verloren an " + who + ". Dranbleiben.", "Lost the place to " + who + ". Stay with it.", "Posición perdida con " + who + ". Sigue ahí."),
+                    RadioLanguage.T("Das holen wir uns von " + who + " zurück.", "We'll get that back from " + who + ".", "Eso se lo recuperamos a " + who + "."),
+                    RadioLanguage.T("Überholt worden von " + who + ". Kopf oben behalten.", "Passed by " + who + ". Keep your head up.", "Adelantamiento de " + who + ". Cabeza alta."),
+                    RadioLanguage.T("Gegenangriff vorbereiten, Platz an " + who + " verloren.", "Line up the counterattack, place lost to " + who + ".", "Prepara el contraataque, posición perdida con " + who + "."));
             }
             return "";
         }
@@ -207,23 +215,31 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Auf der Strecke bisher " + g + ", kein Platz hergegeben.", "On track so far " + g + ", no place given away.", "En pista llevas " + g + ", sin ceder ninguna posición."),
                 RadioLanguage.T("Bisher " + g + " auf der Strecke und keiner an dir vorbei.", "So far " + g + " on track and nobody past you.", "Hasta ahora " + g + " en pista y nadie te ha pasado."),
                 RadioLanguage.T(Cap(g) + " auf der Strecke, sauber verteidigt.", Cap(g) + " on track, defended cleanly.", Cap(g) + " en pista, defensa limpia."),
-                RadioLanguage.T("Bilanz auf der Strecke: " + g + ", nichts verloren.", "Track tally: " + g + ", nothing lost.", "Balance en pista: " + g + ", nada perdido."));
+                RadioLanguage.T("Bilanz auf der Strecke: " + g + ", nichts verloren.", "Track tally: " + g + ", nothing lost.", "Balance en pista: " + g + ", nada perdido."),
+                RadioLanguage.T("Nur nach vorn bisher: " + g + ".", "Only forwards so far: " + g + ".", "Solo hacia delante hasta ahora: " + g + "."),
+                RadioLanguage.T("Starke Bilanz: " + g + " und keiner kam vorbei.", "Strong tally: " + g + " and nobody got past.", "Gran balance: " + g + " y nadie te ha pasado."));
             else if (gained == 0) balance = Pick(variant,
                 RadioLanguage.T("Auf der Strecke bisher " + l + ".", "On track you've been " + l + " so far.", "En pista " + l + " hasta ahora."),
                 RadioLanguage.T("Bilanz auf der Strecke: " + l + ", da holen wir uns was zurück.", "Track tally: " + l + ", we'll win some back.", "Balance en pista: " + l + ", algo recuperaremos."),
                 RadioLanguage.T("Bisher " + l + ", noch kein eigenes Manöver.", "So far " + l + ", no move of your own yet.", "Hasta ahora " + l + ", todavía sin adelantar."),
-                RadioLanguage.T("Auf der Strecke " + l + ", ruhig bleiben, die Chancen kommen.", "On track " + l + ", stay calm, chances will come.", "En pista " + l + ", calma, llegarán ocasiones."));
+                RadioLanguage.T("Auf der Strecke " + l + ", ruhig bleiben, die Chancen kommen.", "On track " + l + ", stay calm, chances will come.", "En pista " + l + ", calma, llegarán ocasiones."),
+                RadioLanguage.T("Bisher " + l + ". Geduld, die Gelegenheit kommt.", "So far " + l + ". Patience, the chance will come.", "Hasta ahora " + l + ". Paciencia, la ocasión llegará."),
+                RadioLanguage.T("Stand auf der Strecke: " + l + ". Wir schlagen zurück.", "Track tally: " + l + ". We'll hit back.", "En pista: " + l + ". Vamos a responder."));
             else balance = Pick(variant,
                 RadioLanguage.T("Auf der Strecke " + g + ", " + l + ".", "On track " + g + ", " + l + ".", "En pista " + g + ", " + l + "."),
                 RadioLanguage.T("Bilanz auf der Strecke: " + g + " und " + l + ".", "Track tally: " + g + " and " + l + ".", "Balance en pista: " + g + " y " + l + "."),
                 RadioLanguage.T("Bisher " + g + ", dafür " + l + ".", "So far " + g + ", and " + l + ".", "Hasta ahora " + g + ", y " + l + "."),
-                RadioLanguage.T("Viel los: " + g + ", " + l + ".", "Busy race: " + g + ", " + l + ".", "Mucho movimiento: " + g + ", " + l + "."));
+                RadioLanguage.T("Viel los: " + g + ", " + l + ".", "Busy race: " + g + ", " + l + ".", "Mucho movimiento: " + g + ", " + l + "."),
+                RadioLanguage.T("Hin und her: " + g + ", " + l + ".", "Back and forth: " + g + ", " + l + ".", "Ida y vuelta: " + g + ", " + l + "."),
+                RadioLanguage.T("Richtig Racing bisher: " + g + ", " + l + ".", "Proper racing so far: " + g + ", " + l + ".", "Carrera de verdad: " + g + ", " + l + "."));
             if (!names || rival == null) return balance;
             return balance + " " + Pick(variant,
                 RadioLanguage.T("Dein Hauptgegner ist " + rival + ", " + swaps + " Platztausche.", "Your main rival is " + rival + ", " + swaps + " swaps.", "Tu rival principal es " + rival + ", " + swaps + " intercambios."),
                 RadioLanguage.T("Mit " + rival + " hast du " + swaps + "-mal getauscht.", "You've swapped " + swaps + " times with " + rival + ".", "Con " + rival + " has intercambiado " + swaps + " veces."),
                 RadioLanguage.T(rival + " ist dein Dauerduell, " + swaps + " Wechsel.", rival + " is your running duel, " + swaps + " swaps.", rival + " es tu duelo constante, " + swaps + " cambios."),
-                RadioLanguage.T("Das Duell mit " + rival + " zählt " + swaps + " Wechsel.", "The duel with " + rival + " stands at " + swaps + " swaps.", "El duelo con " + rival + " va por " + swaps + " cambios."));
+                RadioLanguage.T("Das Duell mit " + rival + " zählt " + swaps + " Wechsel.", "The duel with " + rival + " stands at " + swaps + " swaps.", "El duelo con " + rival + " va por " + swaps + " cambios."),
+                RadioLanguage.T("Dein Dauerbrenner heute: " + rival + ", " + swaps + " Wechsel.", "Your running battle today: " + rival + ", " + swaps + " swaps.", "Tu batalla de hoy: " + rival + ", " + swaps + " cambios."),
+                RadioLanguage.T(rival + " und du, schon " + swaps + " Platzwechsel.", rival + " and you, " + swaps + " swaps already.", rival + " y tú, ya " + swaps + " cambios."));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
