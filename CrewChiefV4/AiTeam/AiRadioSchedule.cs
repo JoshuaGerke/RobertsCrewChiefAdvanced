@@ -617,17 +617,19 @@ namespace CrewChiefV4.AiTeam
         internal static string FuelEstimateLine(float perLap, float laps, int variant)
         {
             string l = Number(perLap), r = ((int)Math.Floor(laps)).ToString(RadioLanguage.Culture);
-            switch (((variant % 4) + 4) % 4)
-            {
-                case 0: return RadioLanguage.T("Grob geschätzt " + l + " Liter pro Runde, das wird mit jeder Kurve genauer.",
-                    "Rough estimate " + l + " litres a lap, it sharpens every corner.", "Estimación aproximada: " + l + " litros por vuelta, se afina en cada curva.");
-                case 1: return RadioLanguage.T("Hochgerechnet etwa " + l + " Liter pro Runde, noch eine Schätzung.",
-                    "Projected about " + l + " litres a lap, still an estimate.", "Proyectado unos " + l + " litros por vuelta, aún es una estimación.");
-                case 2: return RadioLanguage.T("Erste Schätzung: rund " + l + " Liter pro Runde, reicht damit für etwa " + r + " Runden.",
-                    "First estimate: around " + l + " litres a lap, good for about " + r + " laps.", "Primera estimación: unos " + l + " litros por vuelta, da para unas " + r + " vueltas.");
-                default: return RadioLanguage.T("Nach den bisherigen Metern geschätzt " + l + " Liter pro Runde, gemessen ist es noch nicht.",
-                    "Going by the distance so far, an estimated " + l + " litres a lap, not measured yet.", "Por los metros recorridos, estimados " + l + " litros por vuelta, aún sin medir.");
-            }
+            return Of(variant,
+                RadioLanguage.T("Grob geschätzt " + l + " Liter pro Runde, das wird mit jeder Kurve genauer.",
+                    "Rough estimate " + l + " litres a lap, it sharpens every corner.", "Estimación aproximada: " + l + " litros por vuelta, se afina en cada curva."),
+                RadioLanguage.T("Hochgerechnet etwa " + l + " Liter pro Runde, noch eine Schätzung.",
+                    "Projected about " + l + " litres a lap, still an estimate.", "Proyectado unos " + l + " litros por vuelta, aún es una estimación."),
+                RadioLanguage.T("Erste Schätzung: rund " + l + " Liter pro Runde, reicht damit für etwa " + r + " Runden.",
+                    "First estimate: around " + l + " litres a lap, good for about " + r + " laps.", "Primera estimación: unos " + l + " litros por vuelta, da para unas " + r + " vueltas."),
+                RadioLanguage.T("Nach den bisherigen Metern geschätzt " + l + " Liter pro Runde, gemessen ist es noch nicht.",
+                    "Going by the distance so far, an estimated " + l + " litres a lap, not measured yet.", "Por los metros recorridos, estimados " + l + " litros por vuelta, aún sin medir."),
+                RadioLanguage.T("Vorläufig etwa " + l + " Liter pro Runde. Die echte Messung kommt nach der ersten vollen Runde.",
+                    "Provisionally about " + l + " litres a lap. The real figure comes after the first full lap.", "Provisionalmente unos " + l + " litros por vuelta. La medida real llega tras la primera vuelta completa."),
+                RadioLanguage.T("Schätzwert: " + l + " Liter pro Runde, das wären rund " + r + " Runden. Noch nicht gemessen.",
+                    "Estimate: " + l + " litres a lap, roughly " + r + " laps. Not measured yet.", "Estimación: " + l + " litros por vuelta, unas " + r + " vueltas. Aún sin medir."));
         }
         private static string FuelGroup(RaceDataContext ctx) =>
             Good(ctx.Memory?.AverageFuelPerLap() ?? -1, .1, 100) ? "fuel-range" : "fuel-tank";
@@ -660,7 +662,7 @@ namespace CrewChiefV4.AiTeam
         private int NextTurn(string topic) { topicTurns.TryGetValue(topic, out int n); topicTurns[topic] = n + 1; return n; }
 
         /// <summary>Wählt Formulierung Nummer <paramref name="variant"/> (zyklisch) aus mehreren gleichwertigen.</summary>
-        internal static string Of(int variant, params string[] options) => options[((variant % options.Length) + options.Length) % options.Length];
+        internal static string Of(int variant, params string[] options) => RadioVariants.At(variant, options);
 
         private static string Capitalize(string s) { return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
         private static bool Good(double n, double min, double max) { return !double.IsNaN(n) && !double.IsInfinity(n) && n >= min && n <= max; }
@@ -875,7 +877,10 @@ namespace CrewChiefV4.AiTeam
                 string w = string.Join(", ", parts);
                 return Of(variant, Capitalize(w + "."), RadioLanguage.T("Wetter-Update: ", "Weather update: ", "Parte del tiempo: ") + w + ".",
                     RadioLanguage.T("Zu den Bedingungen: ", "Conditions: ", "Condiciones: ") + w + ".", RadioLanguage.T("Kurz zum Wetter – ", "Quick weather note – ", "Apunte del tiempo: ") + w + ".",
-                    RadioLanguage.T("Bedingungen aktuell: ", "Current conditions: ", "Condiciones ahora: ") + w + ".");
+                    RadioLanguage.T("Bedingungen aktuell: ", "Current conditions: ", "Condiciones ahora: ") + w + ".",
+                    RadioLanguage.T("Wetterlage: ", "Weather picture: ", "Situación meteorológica: ") + w + ".",
+                    RadioLanguage.T("Info vom Wetterradar: ", "From the weather radar: ", "Del radar meteorológico: ") + w + ".",
+                    RadioLanguage.T("Stand der Dinge draußen: ", "Out there right now: ", "Ahí fuera ahora mismo: ") + w + ".");
             }
             if (topic == "fuel")
             {
@@ -943,7 +948,10 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Dein Schnitt über drei saubere Runden: " + avg + ", Spanne " + spread + " Sekunden.", "Your average over three clean laps: " + avg + ", spread " + spread + " seconds.", "Tu media en tres vueltas limpias: " + avg + ", margen de " + spread + " segundos."),
                     RadioLanguage.T("Konstanz-Check: " + spread + " Sekunden zwischen schnellster und langsamster der letzten drei Runden, Schnitt " + avg + ".", "Consistency check: " + spread + " seconds between your fastest and slowest of the last three, average " + avg + ".", "Control de constancia: " + spread + " segundos entre la más rápida y la más lenta de las tres últimas, media " + avg + "."),
                     RadioLanguage.T("Rundenzeiten zuletzt im Mittel " + avg + ", alle drei innerhalb von " + spread + " Sekunden.", "Recent laps average " + avg + ", all three within " + spread + " seconds.", "Últimas vueltas de media " + avg + ", las tres dentro de " + spread + " segundos."),
-                    RadioLanguage.T("Tempo-Check: " + avg + " im Schnitt der letzten drei Runden, Spanne " + spread + " Sekunden.", "Pace check: " + avg + " average over the last three, spread " + spread + " seconds.", "Ritmo: " + avg + " de media en las tres últimas, margen de " + spread + " segundos."));
+                    RadioLanguage.T("Tempo-Check: " + avg + " im Schnitt der letzten drei Runden, Spanne " + spread + " Sekunden.", "Pace check: " + avg + " average over the last three, spread " + spread + " seconds.", "Ritmo: " + avg + " de media en las tres últimas, margen de " + spread + " segundos."),
+                    RadioLanguage.T("Schöner Rhythmus. " + avg + " im Schnitt, nur " + spread + " Sekunden Streuung.", "Nice rhythm. " + avg + " average, only " + spread + " seconds of spread.", "Buen ritmo. " + avg + " de media, solo " + spread + " segundos de diferencia."),
+                    RadioLanguage.T("Drei Runden am Stück sauber: Mittel " + avg + ", Spanne " + spread + ".", "Three clean in a row: average " + avg + ", spread " + spread + ".", "Tres limpias seguidas: media " + avg + ", margen " + spread + "."),
+                    RadioLanguage.T("Zum Tempo: " + avg + " über die letzten drei, Unterschied " + spread + " Sekunden.", "On pace: " + avg + " over the last three, " + spread + " seconds between them.", "Sobre el ritmo: " + avg + " en las tres últimas, " + spread + " segundos entre ellas."));
             }
             if (topic == "status") {
                 if (gs.SessionData.SessionType == SessionType.Race)
@@ -970,7 +978,19 @@ namespace CrewChiefV4.AiTeam
                             "Clasificación: " + rank + ". Respecto a la salida, " + (gained ? "más " : "menos ") + count + "."),
                         rank + RadioLanguage.T(gained ? " – seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + " nach vorn gefahren." : " – seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + " abgegeben.",
                             gained ? " – you've moved up " + count + " since the start." : " – " + count + " given away since the start.",
-                            gained ? ": has remontado " + count + " desde la salida." : ": has cedido " + count + " desde la salida."));
+                            gained ? ": has remontado " + count + " desde la salida." : ": has cedido " + count + " desde la salida."),
+                        RadioLanguage.T("Du liegst " + rank + ". " + (gained ? "Gestartet bist du " + count + (count == 1 ? " Platz" : " Plätze") + " weiter hinten." : "Gestartet bist du " + count + (count == 1 ? " Platz" : " Plätze") + " weiter vorn."),
+                            "You're running " + rank + ". " + (gained ? "You started " + count + " further back." : "You started " + count + " further up."),
+                            "Vas " + rank + ". " + (gained ? "Saliste " + count + (count == 1 ? " puesto" : " puestos") + " más atrás." : "Saliste " + count + (count == 1 ? " puesto" : " puestos") + " más adelante.")),
+                        rank + RadioLanguage.T(gained ? ". Bilanz seit dem Start: " + count + " nach vorn. Weiter so." : ". Bilanz seit dem Start: " + count + " verloren. Ruhig bleiben, das Rennen ist lang.",
+                            gained ? ". Tally since the start: up " + count + ". Keep it going." : ". Tally since the start: down " + count + ". Stay calm, long way to go.",
+                            gained ? ". Balance desde la salida: " + count + " arriba. Sigue así." : ". Balance desde la salida: " + count + " abajo. Calma, queda carrera."),
+                        RadioLanguage.T("Positionscheck: " + rank + ", " + (gained ? count + " gewonnen" : count + " abgegeben") + " seit der Startampel.",
+                            "Position check: " + rank + ", " + (gained ? count + " gained" : count + " dropped") + " since the lights.",
+                            "Control de posición: " + rank + ", " + (gained ? count + " " + (count == 1 ? "ganada" : "ganadas") : count + " " + (count == 1 ? "perdida" : "perdidas")) + " desde el semáforo."),
+                        RadioLanguage.T(gained ? "Gut gemacht: " + count + (count == 1 ? " Platz" : " Plätze") + " gewonnen, jetzt " + rank + "." : rank + " im Moment, " + count + " hinter dem Startplatz. Da geht noch was.",
+                            gained ? "Good work: " + count + " gained, now " + rank + "." : rank + " for now, " + count + " behind where you started. There's more in it.",
+                            gained ? "Bien hecho: " + count + " ganadas, ahora " + rank + "." : rank + " por ahora, " + count + " detrás de tu salida. Aún hay margen."));
                 }
                 var s=gs.SessionData;
                 if (!Good(s.PlayerLapTimeSessionBest,10,3600)) return null;
@@ -993,7 +1013,11 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Bestzeit bisher " + best + (pos ? ", damit " + de + p : "") + ".", "Best so far " + best + (pos ? ", that's P" + p + tail : "") + ".", "Mejor tiempo hasta ahora " + best + (pos ? ", eso es P" + p + tail : "") + "."),
                     pos ? RadioLanguage.T("Zeitenliste: " + de + p + " mit " + best + ".", "Timesheet: P" + p + tail + " with " + best + ".", "Tabla de tiempos: P" + p + tail + " con " + best + ".")
                         : RadioLanguage.T("Deine Marke: " + best + ".", "Your benchmark: " + best + ".", "Tu marca: " + best + "."),
-                    RadioLanguage.T("Deine Marke steht bei " + best + (pos ? " – das ist " + de + p : "") + ".", "Your mark stands at " + best + (pos ? " – that's P" + p + tail : "") + ".", "Tu marca está en " + best + (pos ? ": eso es P" + p + tail : "") + "."));
+                    RadioLanguage.T("Deine Marke steht bei " + best + (pos ? " – das ist " + de + p : "") + ".", "Your mark stands at " + best + (pos ? " – that's P" + p + tail : "") + ".", "Tu marca está en " + best + (pos ? ": eso es P" + p + tail : "") + "."),
+                    RadioLanguage.T("Schnellste Runde von dir heute: " + best + (pos ? ", " + de + p : "") + ".", "Your quickest lap today: " + best + (pos ? ", P" + p + tail : "") + ".", "Tu vuelta más rápida hoy: " + best + (pos ? ", P" + p + tail : "") + "."),
+                    RadioLanguage.T("Referenzzeit " + best + "." + (pos ? " Reicht im Moment für " + de + p + "." : ""), "Reference time " + best + "." + (pos ? " Good for P" + p + tail + " right now." : ""), "Tiempo de referencia " + best + "." + (pos ? " Ahora mismo vale P" + p + tail + "." : "")),
+                    RadioLanguage.T((pos ? de + p + " mit deiner " : "Deine Bestzeit: ") + best + ".", (pos ? "P" + p + tail + " with your " : "Your best: ") + best + ".", (pos ? "P" + p + tail + " con tu " : "Tu mejor: ") + best + "."),
+                    RadioLanguage.T("Kurz zur Zeitenliste: " + best + " ist deine Beste" + (pos ? ", " + de + p : "") + ".", "Quick timesheet note: " + best + " is your best" + (pos ? ", P" + p + tail : "") + ".", "Apunte de tiempos: " + best + " es tu mejor" + (pos ? ", P" + p + tail : "") + "."));
             }
             if (topic == "vehicle") return VehicleCheck(gs, variant) ?? VehicleReport(gs, brief: true);
             if (topic == "progress") {
@@ -1002,15 +1026,16 @@ namespace CrewChiefV4.AiTeam
                     // LMU 18.11.: „noch 29 Minuten“ bei 28:10 auf der Anzeige. Abrunden wie die Uhr im Spiel.
                     double minutes=Math.Floor(s.SessionTimeRemaining/60);
                     string m=minutes+(minutes==1?" Minute":" Minuten"), me=minutes+(minutes==1?" minute":" minutes"), ms=minutes+(minutes==1?" minuto":" minutos");
-                    switch(((variant%5)+5)%5) {
-                        case 1: return RadioLanguage.T("Uhr läuft: noch "+m+".", "Clock check: "+me+" to go.", "Reloj: quedan "+ms+".");
-                        case 2: return RadioLanguage.T("Noch "+m+" in dieser Sitzung.", me+" left in this session.", "Quedan "+ms+" en esta sesión.");
-                        case 3: return RadioLanguage.T("Restzeit: "+m+".", "Time remaining: "+me+".", "Tiempo restante: "+ms+".");
-                        case 4: return RadioLanguage.T(m+" bleiben dir noch.", me+" still to use.", "Te quedan "+ms+".");
-                    }
-                    return RadioLanguage.T("Noch etwa "+minutes+(minutes==1?" Minute":" Minuten")+" auf der Uhr.",
-                        "About "+minutes+(minutes==1?" minute":" minutes")+" left on the clock.",
-                        minutes==1?"Queda más o menos 1 minuto en el reloj.":"Quedan unos "+minutes+" minutos en el reloj.");
+                    // Funkfeuer 30.11.: „Noch etwa # Minuten auf der Uhr.“ fiel in den Logs 40-mal wörtlich gleich. Acht Fassungen, zufällig.
+                    return Of(variant,
+                        RadioLanguage.T("Noch etwa "+m+" auf der Uhr.", "About "+me+" left on the clock.", "Quedan unos "+ms+" en el reloj."),
+                        RadioLanguage.T("Uhr läuft: noch "+m+".", "Clock check: "+me+" to go.", "Reloj: quedan "+ms+"."),
+                        RadioLanguage.T("Noch "+m+" in dieser Sitzung.", me+" left in this session.", "Quedan "+ms+" en esta sesión."),
+                        RadioLanguage.T("Restzeit: "+m+".", "Time remaining: "+me+".", "Tiempo restante: "+ms+"."),
+                        RadioLanguage.T(m+" bleiben dir noch.", me+" still to use.", "Te quedan "+ms+"."),
+                        RadioLanguage.T("Blick auf die Uhr: "+m+" noch.", "Eye on the clock: "+me+" left.", "Mirando el reloj: quedan "+ms+"."),
+                        RadioLanguage.T("Es bleiben "+m+". Gut einteilen.", me+" remaining. Use them well.", "Quedan "+ms+". Aprovéchalos bien."),
+                        RadioLanguage.T("Zeitcheck: noch "+m+" zu fahren.", "Time check: "+me+" still to run.", "Control de tiempo: quedan "+ms+" por rodar."));
                 }
                 if(!s.SessionHasFixedTime && s.SessionNumberOfLaps>0 && s.SessionLapsRemaining>0 && s.SessionLapsRemaining<10000)
                 {
@@ -1020,13 +1045,23 @@ namespace CrewChiefV4.AiTeam
                     if(n<0) return null;
                     if(n==0) return Of(variant,
                         RadioLanguage.T("Das ist die letzte Runde.", "This is the last lap.", "Es la última vuelta."),
-                        RadioLanguage.T("Letzte Runde läuft.", "Final lap running.", "Vuelta final en curso."));
+                        RadioLanguage.T("Letzte Runde läuft.", "Final lap running.", "Vuelta final en curso."),
+                        RadioLanguage.T("Letzte Runde! Jetzt sauber nach Hause.", "Last lap! Bring it home clean.", "¡Última vuelta! Llévalo a casa limpio."),
+                        RadioLanguage.T("Das ist sie, die letzte Runde.", "This is it, final lap.", "Ya está, última vuelta."),
+                        RadioLanguage.T("Letzte Runde. Konzentriert bleiben bis zur Flagge.", "Final lap. Stay focused to the flag.", "Última vuelta. Concentrado hasta la bandera."),
+                        RadioLanguage.T("Eine noch, die letzte. Gib alles, aber bleib auf der Strecke.", "One more, the last one. Give it everything, but keep it on the track.", "Una más, la última. Dalo todo, pero sin salirte."),
+                        RadioLanguage.T("Letzte Runde läuft. Keine Fehler jetzt.", "Last lap underway. No mistakes now.", "Última vuelta en marcha. Sin errores ahora."),
+                        RadioLanguage.T("Letzte Runde. Bring ihn heim.", "Last lap, bring it home.", "Última vuelta, tráelo a casa."));
                     bool one=n==1;
                     return Of(variant,
                         RadioLanguage.T("Nach dieser Runde noch "+n+".", "After this one, "+n+" more.", "Después de esta, "+(one?"queda 1.":"quedan "+n+".")),
                         RadioLanguage.T("Nach dieser noch "+n+(one?" Runde":" Runden")+" bis zur Flagge.", n+(one?" more lap":" more laps")+" after this one to the flag.", (one?"1 vuelta más":n+" vueltas más")+" después de esta hasta la bandera."),
                         RadioLanguage.T("Rundenstand: diese und noch "+n+".", "Lap count: this one and "+n+" more.", "Vueltas: esta y "+n+" más."),
-                        RadioLanguage.T("Diese Runde, dann noch "+n+(one?" Runde":" Runden")+" zu fahren.", "This lap, then "+n+(one?" lap":" laps")+" still to run.", "Esta vuelta y luego "+(one?"queda 1":"quedan "+n)+" por rodar."));
+                        RadioLanguage.T("Diese Runde, dann noch "+n+(one?" Runde":" Runden")+" zu fahren.", "This lap, then "+n+(one?" lap":" laps")+" still to run.", "Esta vuelta y luego "+(one?"queda 1":"quedan "+n)+" por rodar."),
+                        RadioLanguage.T("Noch "+n+(one?" Runde":" Runden")+" nach dieser.", n+(one?" lap":" laps")+" left after this.", (one?"Queda 1 vuelta":"Quedan "+n+" vueltas")+" después de esta."),
+                        RadioLanguage.T("Rundenzähler: nach dieser noch "+n+".", "Lap counter: "+n+" after this one.", "Contador: "+n+" después de esta."),
+                        RadioLanguage.T("Diese hier und "+n+(one?" weitere":" weitere")+". Dranbleiben.", "This one and "+n+" more. Stay with it.", "Esta y "+n+" más. Sigue ahí."),
+                        RadioLanguage.T("Zur Info: "+n+(one?" Runde":" Runden")+" kommen nach dieser noch.", "For info: "+n+(one?" lap":" laps")+" to come after this one.", "Para que lo sepas: "+(one?"queda 1 vuelta":"quedan "+n+" vueltas")+" tras esta."));
                 }
                 return null;
             }
@@ -1040,7 +1075,11 @@ namespace CrewChiefV4.AiTeam
                 string lower=char.ToLower(joined[0], RadioLanguage.Culture)+joined.Substring(1);
                 return Of(variant, joined, RadioLanguage.T("Stint-Zwischenstand: ","Stint update: ","Resumen del stint: ")+lower,
                     RadioLanguage.T("Aus dem Stint bisher: ","From the stint so far: ","Del stint hasta ahora: ")+lower,
-                    RadioLanguage.T("Zahlen zum Stint – ","Stint numbers – ","Datos del stint: ")+lower);
+                    RadioLanguage.T("Zahlen zum Stint – ","Stint numbers – ","Datos del stint: ")+lower,
+                    RadioLanguage.T("Kurzer Stint-Check: ","Quick stint check: ","Repaso rápido del stint: ")+lower,
+                    RadioLanguage.T("Aus den Daten: ","From the data: ","Según los datos: ")+lower,
+                    RadioLanguage.T("Stint-Bilanz bis hier: ","Stint tally so far: ","Balance del stint hasta aquí: ")+lower,
+                    RadioLanguage.T("Telemetrie zum Stint: ","Stint telemetry: ","Telemetría del stint: ")+lower);
             }
             return null;
         }
@@ -1077,31 +1116,49 @@ namespace CrewChiefV4.AiTeam
                 return Rain ? AiRadioSchedule.Of(variant, RadioLanguage.T("Es wird Regen gemeldet. Vorsicht, die Strecke verliert Grip.", "Rain is being reported. Careful, the track is losing grip.", "Se informa de lluvia. Cuidado, la pista pierde agarre."),
                         RadioLanguage.T("Regen kommt. Bremspunkte etwas früher, der Grip lässt nach.", "Rain's arriving. Brake a bit earlier, grip is dropping.", "Llega la lluvia. Frena algo antes, el agarre baja."),
                         RadioLanguage.T("Achtung, Regen gemeldet. Weiße Linien und Randsteine meiden.", "Heads up, rain reported. Stay off white lines and kerbs.", "Atención, lluvia. Evita líneas blancas y pianos."),
-                        RadioLanguage.T("Es fängt an zu regnen. Ruhig bleiben, sanft mit den Pedalen.", "It's starting to rain. Stay calm, smooth on the pedals.", "Empieza a llover. Tranquilo, suave con los pedales."))
+                        RadioLanguage.T("Es fängt an zu regnen. Ruhig bleiben, sanft mit den Pedalen.", "It's starting to rain. Stay calm, smooth on the pedals.", "Empieza a llover. Tranquilo, suave con los pedales."),
+                        RadioLanguage.T("Regen gemeldet. Sanft lenken, sanft Gas geben.", "Rain reported. Gentle steering, gentle throttle.", "Lluvia. Suave con el volante y el gas."),
+                        RadioLanguage.T("Die ersten Tropfen sind da. Die Strecke wird schnell rutschig.", "First drops are here. Track will get slippery fast.", "Caen las primeras gotas. La pista se pondrá resbaladiza pronto."),
+                        RadioLanguage.T("Regen setzt ein. Mehr Abstand halten, die Bremswege werden länger.", "Rain setting in. Leave more room, braking distances get longer.", "Empieza la lluvia. Deja más espacio, las frenadas se alargan."),
+                        RadioLanguage.T("Achtung, es regnet. Erst mal Gefühl für den Grip holen.", "Careful, it's raining. Feel out the grip first.", "Cuidado, llueve. Primero tantea el agarre."))
                     : AiRadioSchedule.Of(variant, RadioLanguage.T("Kein Regen mehr gemeldet. Die Strecke trocknet ab.", "No more rain reported. The track is drying.", "Ya no se informa de lluvia. La pista se está secando."),
                         RadioLanguage.T("Der Regen hat aufgehört. Die Ideallinie wird zuerst trocken.", "Rain has stopped. The racing line will dry first.", "Ha parado de llover. La trazada se secará primero."),
                         RadioLanguage.T("Kein Regen mehr. Grip kommt Runde für Runde zurück.", "No more rain. Grip will come back lap by lap.", "Ya no llueve. El agarre volverá vuelta a vuelta."),
-                        RadioLanguage.T("Trocken von oben. Abseits der Linie bleibt es noch eine Weile rutschig.", "Dry from above now. Off-line stays slippery for a while.", "Ya no cae agua. Fuera de la trazada seguirá resbaladizo un rato."));
+                        RadioLanguage.T("Trocken von oben. Abseits der Linie bleibt es noch eine Weile rutschig.", "Dry from above now. Off-line stays slippery for a while.", "Ya no cae agua. Fuera de la trazada seguirá resbaladizo un rato."),
+                        RadioLanguage.T("Regen vorbei. Die Linie wird schneller, Runde für Runde.", "Rain's over. The line gets quicker every lap.", "Se acabó la lluvia. La trazada irá más rápida cada vuelta."),
+                        RadioLanguage.T("Es hat aufgehört zu regnen. Auf trockene Stellen achten.", "It's stopped raining. Look for the dry patches.", "Ha dejado de llover. Busca las zonas secas."),
+                        RadioLanguage.T("Kein Regen mehr. Die Strecke kommt langsam zurück.", "Rain's gone. The track is slowly coming back.", "Sin lluvia ya. La pista vuelve poco a poco."),
+                        RadioLanguage.T("Regen hat nachgelassen. Grip baut sich wieder auf, nicht zu früh übertreiben.", "Rain has eased. Grip is building, don't push too early.", "La lluvia ha cesado. El agarre vuelve, no te pases antes de tiempo."));
             if (float.IsNaN(Track) || float.IsNaN(old.Track)) return null;
             float d = Track - old.Track;
             if (Math.Abs(d) < 1.5f) return null;
             string delta = N(Math.Abs(d));
             bool warmer = d > 0;
-            switch (((variant % 4) + 4) % 4)
-            {
-                case 3: return RadioLanguage.T("Asphalt jetzt " + N(Track) + " Grad, " + (warmer ? "plus " : "minus ") + delta + ". " + (warmer ? "Auf den Reifendruck achten." : "Die Reifen kühlen schneller ab."),
-                    "Tarmac now " + N(Track) + " degrees, " + (warmer ? "up " : "down ") + delta + ". " + (warmer ? "Keep an eye on tyre pressures." : "Tyres will cool faster."),
-                    "Asfalto ahora a " + N(Track) + " grados, " + (warmer ? "sube " : "baja ") + delta + ". " + (warmer ? "Ojo a las presiones." : "Los neumáticos se enfriarán antes."));
-                case 0: return RadioLanguage.T("Die Strecke ist " + delta + " Grad " + (warmer ? "wärmer" : "kühler") + " geworden, jetzt " + N(Track) + " Grad.",
+            return AiRadioSchedule.Of(variant,
+                RadioLanguage.T("Die Strecke ist " + delta + " Grad " + (warmer ? "wärmer" : "kühler") + " geworden, jetzt " + N(Track) + " Grad.",
                     "The track has got " + delta + " degrees " + (warmer ? "warmer" : "cooler") + ", now " + N(Track) + " degrees.",
-                    "La pista está " + delta + " grados más " + (warmer ? "caliente" : "fría") + ", ahora " + N(Track) + " grados.");
-                case 1: return RadioLanguage.T("Streckentemperatur " + (warmer ? "steigt" : "fällt") + ": " + N(Track) + " Grad, " + delta + " " + (warmer ? "mehr" : "weniger") + " als vorhin.",
+                    "La pista está " + delta + " grados más " + (warmer ? "caliente" : "fría") + ", ahora " + N(Track) + " grados."),
+                RadioLanguage.T("Streckentemperatur " + (warmer ? "steigt" : "fällt") + ": " + N(Track) + " Grad, " + delta + " " + (warmer ? "mehr" : "weniger") + " als vorhin.",
                     "Track temperature " + (warmer ? "rising" : "dropping") + ": " + N(Track) + " degrees, " + delta + " " + (warmer ? "more" : "less") + " than before.",
-                    "Temperatura de pista " + (warmer ? "subiendo" : "bajando") + ": " + N(Track) + " grados, " + delta + " " + (warmer ? "más" : "menos") + " que antes.");
-                default: return RadioLanguage.T("Info zur Strecke: jetzt " + N(Track) + " Grad" + (float.IsNaN(Air) ? "" : ", Luft " + N(Air)) + ". " + (warmer ? "Die Reifen werden schneller warm." : "Die Reifen brauchen etwas länger auf Temperatur."),
+                    "Temperatura de pista " + (warmer ? "subiendo" : "bajando") + ": " + N(Track) + " grados, " + delta + " " + (warmer ? "más" : "menos") + " que antes."),
+                RadioLanguage.T("Info zur Strecke: jetzt " + N(Track) + " Grad" + (float.IsNaN(Air) ? "" : ", Luft " + N(Air)) + ". " + (warmer ? "Die Reifen werden schneller warm." : "Die Reifen brauchen etwas länger auf Temperatur."),
                     "Track info: now " + N(Track) + " degrees" + (float.IsNaN(Air) ? "" : ", air " + N(Air)) + ". " + (warmer ? "Tyres will warm up quicker." : "Tyres need a little longer to come in."),
-                    "Info de pista: ahora " + N(Track) + " grados" + (float.IsNaN(Air) ? "" : ", aire " + N(Air)) + ". " + (warmer ? "Los neumáticos se calentarán antes." : "Los neumáticos tardan algo más en coger temperatura."));
-            }
+                    "Info de pista: ahora " + N(Track) + " grados" + (float.IsNaN(Air) ? "" : ", aire " + N(Air)) + ". " + (warmer ? "Los neumáticos se calentarán antes." : "Los neumáticos tardan algo más en coger temperatura.")),
+                RadioLanguage.T("Asphalt jetzt " + N(Track) + " Grad, " + (warmer ? "plus " : "minus ") + delta + ". " + (warmer ? "Auf den Reifendruck achten." : "Die Reifen kühlen schneller ab."),
+                    "Tarmac now " + N(Track) + " degrees, " + (warmer ? "up " : "down ") + delta + ". " + (warmer ? "Keep an eye on tyre pressures." : "Tyres will cool faster."),
+                    "Asfalto ahora a " + N(Track) + " grados, " + (warmer ? "sube " : "baja ") + delta + ". " + (warmer ? "Ojo a las presiones." : "Los neumáticos se enfriarán antes.")),
+                RadioLanguage.T("Temperatur-Update Strecke: " + N(Track) + " Grad, " + (warmer ? "wärmer" : "kühler") + " um " + delta + ".",
+                    "Track temp update: " + N(Track) + " degrees, " + (warmer ? "warmer" : "cooler") + " by " + delta + ".",
+                    "Actualización de temperatura de pista: " + N(Track) + " grados, " + delta + " más " + (warmer ? "caliente" : "fría") + "."),
+                RadioLanguage.T("Asphalt " + (warmer ? "heizt sich auf" : "kühlt ab") + ", jetzt " + N(Track) + " Grad. " + (warmer ? "Hinten kann es etwas mehr rutschen." : "Bremsen und Reifen etwas sanfter."),
+                    "Tarmac " + (warmer ? "heating up" : "cooling down") + ", now " + N(Track) + " degrees. " + (warmer ? "Rear may slide a bit more." : "Be a touch gentler on brakes and tyres."),
+                    "El asfalto se " + (warmer ? "calienta" : "enfría") + ", ahora " + N(Track) + " grados. " + (warmer ? "Puede deslizar algo más atrás." : "Algo más suave con frenos y neumáticos.")),
+                RadioLanguage.T((warmer ? "Es wird wärmer" : "Es kühlt ab") + " draußen: Strecke " + N(Track) + " Grad, " + delta + " Grad Unterschied.",
+                    (warmer ? "It's warming up" : "It's cooling off") + " out there: track " + N(Track) + " degrees, " + delta + " degrees change.",
+                    (warmer ? "Hace más calor" : "Refresca") + " ahí fuera: pista a " + N(Track) + " grados, " + delta + " grados de cambio."),
+                RadioLanguage.T("Strecke jetzt " + N(Track) + " Grad. " + (warmer ? "Der Grip kann etwas nachlassen." : "Der Grip kann etwas zulegen, wenn die Reifen warm bleiben."),
+                    "Track now " + N(Track) + " degrees. " + (warmer ? "Grip may fade a little." : "Grip may pick up if you keep the tyres warm."),
+                    "Pista ahora a " + N(Track) + " grados. " + (warmer ? "El agarre puede caer un poco." : "El agarre puede mejorar si mantienes los neumáticos calientes.")));
         }
     }
 }
