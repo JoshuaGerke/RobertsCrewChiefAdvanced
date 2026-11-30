@@ -636,18 +636,24 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Box: " + list + " fahren rein.", "Pit lane: " + list + " are coming in.", "Boxes: entran " + list + "."),
                     RadioLanguage.T(list + " gehen gerade an die Box.", list + " are pitting now.", list + " entran ahora a boxes."),
                     RadioLanguage.T("Boxenstopps: " + list + ".", "Pit stops: " + list + ".", "Paradas: " + list + "."),
-                    RadioLanguage.T("In der Boxengasse jetzt " + list + ".", "In the pit lane now: " + list + ".", "Ahora en el pit lane: " + list + "."));
+                    RadioLanguage.T("In der Boxengasse jetzt " + list + ".", "In the pit lane now: " + list + ".", "Ahora en el pit lane: " + list + "."),
+                    RadioLanguage.T("Rein in die Box gehen " + list + ".", "Heading into the pits: " + list + ".", "Entran a boxes: " + list + "."),
+                    RadioLanguage.T("Stopps im Feld: " + list + ".", "Stops in the field: " + list + ".", "Paradas en el grupo: " + list + "."));
             if (family == "pit-exit")
                 return RadioVariants.At(variant,
                     RadioLanguage.T(list + " kommen aus der Box.", list + " are out of the pits.", list + " salen de boxes."),
                     RadioLanguage.T("Boxenausfahrt: " + list + ".", "Pit exit: " + list + ".", "Salida de boxes: " + list + "."),
                     RadioLanguage.T("Wieder draußen sind " + list + ".", "Back out on track: " + list + ".", "De vuelta en pista: " + list + "."),
-                    RadioLanguage.T(list + " haben ihren Stopp erledigt.", list + " have done their stops.", list + " han hecho su parada."));
+                    RadioLanguage.T(list + " haben ihren Stopp erledigt.", list + " have done their stops.", list + " han hecho su parada."),
+                    RadioLanguage.T("Zurück auf der Strecke: " + list + ".", "Back on track: " + list + ".", "De vuelta en pista: " + list + "."),
+                    RadioLanguage.T("Aus der Box raus sind " + list + ".", "Out of the pits now: " + list + ".", "Ya fuera de boxes: " + list + "."));
             return RadioVariants.At(variant,
                 RadioLanguage.T("Raus sind " + list + ".", "Out of the race: " + list + ".", "Fuera de carrera: " + list + "."),
                 RadioLanguage.T(list + " sind nicht mehr dabei.", list + " are no longer running.", list + " ya no siguen."),
                 RadioLanguage.T("Ausfälle: " + list + ".", "Retirements: " + list + ".", "Abandonos: " + list + "."),
-                RadioLanguage.T("Nicht mehr im Rennen: " + list + ".", "No longer in the race: " + list + ".", "Ya no están en carrera: " + list + "."));
+                RadioLanguage.T("Nicht mehr im Rennen: " + list + ".", "No longer in the race: " + list + ".", "Ya no están en carrera: " + list + "."),
+                RadioLanguage.T("Ausgefallen sind " + list + ".", "Retired: " + list + ".", "Han abandonado: " + list + "."),
+                RadioLanguage.T("Nicht mehr im Feld: " + list + ".", "No longer in the field: " + list + ".", "Ya no están en carrera: " + list + "."));
         }
 
         /// <summary>
@@ -662,13 +668,17 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Jetzt hast du freie Bahn, drück ein paar schnelle Runden.", "You've got a clear track now, push for a few quick laps.", "Ahora tienes pista libre, aprieta unas vueltas rápidas."),
                     RadioLanguage.T("Freie Strecke vor dir, das ist die Zeit für schnelle Runden.", "Clear track ahead, this is the time for quick laps.", "Pista libre delante, es el momento de vueltas rápidas."),
                     RadioLanguage.T("Nutz die freie Luft, jede Zehntel zählt jetzt.", "Use the clean air, every tenth counts now.", "Aprovecha el aire limpio, cada décima cuenta ahora."),
-                    RadioLanguage.T("Das ist dein Fenster: Qualirunden, solange er in der Box steht.", "This is your window: quali laps while he's in the pits.", "Esta es tu ventana: vueltas de clasificación mientras él está en boxes."));
+                    RadioLanguage.T("Das ist dein Fenster: Qualirunden, solange er in der Box steht.", "This is your window: quali laps while he's in the pits.", "Esta es tu ventana: vueltas de clasificación mientras él está en boxes."),
+                    RadioLanguage.T("Freie Luft! Jetzt Runden wie in der Quali.", "Clean air! Now give me quali laps.", "¡Aire limpio! Ahora vueltas de clasificación."),
+                    RadioLanguage.T("Keiner vor dir, das ist der Moment. Druck machen!", "Nobody ahead, this is the moment. Push!", "Nadie delante, es el momento. ¡Aprieta!"));
             if (source == "car_behind_is_pitting")
                 return " " + RadioVariants.At(variant,
                     RadioLanguage.T("Er versucht womöglich den Undercut, halt das Tempo hoch.", "He may be trying the undercut, keep the pace up.", "Puede que intente el undercut, mantén el ritmo."),
                     RadioLanguage.T("Achtung Undercut, die nächsten Runden zählen.", "Watch the undercut, the next laps count.", "Ojo al undercut, las próximas vueltas cuentan."),
                     RadioLanguage.T("Jetzt keine Zeit verschenken, saubere schnelle Runden.", "Don't give away any time now, clean quick laps.", "No regales tiempo ahora, vueltas rápidas y limpias."),
-                    RadioLanguage.T("Mit frischen Reifen wird er schnell sein – jetzt Polster aufbauen.", "On fresh tyres he'll be quick – build a cushion now.", "Con neumáticos nuevos irá rápido: haz colchón ahora."));
+                    RadioLanguage.T("Mit frischen Reifen wird er schnell sein – jetzt Polster aufbauen.", "On fresh tyres he'll be quick – build a cushion now.", "Con neumáticos nuevos irá rápido: haz colchón ahora."),
+                    RadioLanguage.T("Undercut-Gefahr. Jetzt jede Runde voll.", "Undercut threat. Every lap flat out now.", "Peligro de undercut. Ahora cada vuelta a tope."),
+                    RadioLanguage.T("Die nächsten zwei Runden entscheiden, ob der Undercut klappt. Gib alles.", "The next two laps decide whether the undercut works. Give it everything.", "Las próximas dos vueltas deciden si funciona el undercut. Dalo todo."));
             return "";
         }
 
@@ -682,33 +692,43 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T(" ist wieder draußen, Boxenausfahrt."," is back out, pit exit."," vuelve a pista, salida de boxes."),
                 RadioLanguage.T(" fährt gerade aus der Box raus."," is just leaving the pit lane."," está saliendo del pit lane."),
                 RadioLanguage.T(" hat seinen Stopp erledigt und ist zurück auf der Strecke."," has done his stop and is back on track."," ha hecho su parada y vuelve a la pista."),
-                RadioLanguage.T(" ist aus der Box zurück, behalt ihn im Blick."," is back from the pits, keep an eye on him."," vuelve de boxes, no le pierdas de vista."));
+                RadioLanguage.T(" ist aus der Box zurück, behalt ihn im Blick."," is back from the pits, keep an eye on him."," vuelve de boxes, no le pierdas de vista."),
+                RadioLanguage.T(" ist zurück auf der Strecke, Stopp erledigt.", " is back on track, stop done.", " vuelve a pista, parada hecha."));
             if(f.Kind=="leader")return who+RadioVariants.Pick("field-leader",
                 RadioLanguage.T(" führt jetzt unsere Klasse an."," now leads our class."," lidera ahora nuestra clase."),
                 RadioLanguage.T(" ist neuer Klassenführender."," is the new class leader."," es el nuevo líder de la clase."),
                 RadioLanguage.T(" übernimmt die Spitze in unserer Klasse."," takes the lead in our class."," toma el mando en nuestra clase."),
-                RadioLanguage.T(" liegt jetzt vorn in der Klasse."," is now in front in our class."," va ahora primero en la clase."));
+                RadioLanguage.T(" liegt jetzt vorn in der Klasse."," is now in front in our class."," va ahora primero en la clase."),
+                RadioLanguage.T(" ist jetzt Erster in unserer Klasse.", " is now first in our class.", " es ahora primero en nuestra clase."),
+                RadioLanguage.T(" hat die Klassenführung übernommen.", " has taken the class lead.", " toma el liderato de la clase."));
             if(f.Kind=="retired")return who+RadioVariants.Pick("field-retired",
                 RadioLanguage.T(" ist ausgefallen."," is out of the race."," ha abandonado."),
                 RadioLanguage.T(" ist raus aus dem Rennen."," has retired."," se ha retirado."),
                 RadioLanguage.T(" hat aufgegeben, ein Gegner weniger."," has retired, one rival fewer."," ha abandonado, un rival menos."),
-                RadioLanguage.T(" ist nicht mehr dabei."," is no longer running."," ya no sigue en carrera."));
+                RadioLanguage.T(" ist nicht mehr dabei."," is no longer running."," ya no sigue en carrera."),
+                RadioLanguage.T(" ist ausgeschieden.", " has retired.", " se ha retirado."),
+                RadioLanguage.T(" hat das Auto abgestellt, ausgefallen.", " has parked the car, retired.", " ha aparcado el coche, retirado."));
             if(f.Kind=="left")return who+RadioVariants.Pick("field-left",
                 RadioLanguage.T(" hat den Server verlassen."," has left the server."," ha abandonado el servidor."),
                 RadioLanguage.T(" ist nicht mehr auf dem Server."," is no longer on the server."," ya no está en el servidor."),
                 RadioLanguage.T(" hat das Rennen verlassen, ein Auto weniger auf der Strecke."," has left the race, one car fewer on track."," ha dejado la carrera, un coche menos en pista."),
                 RadioLanguage.T(" ist vom Server gegangen."," has dropped off the server."," se ha ido del servidor."),
-                RadioLanguage.T(" ist raus, er hat den Server verlassen."," is out, he's left the server."," está fuera, ha dejado el servidor."));
+                RadioLanguage.T(" ist raus, er hat den Server verlassen."," is out, he's left the server."," está fuera, ha dejado el servidor."),
+                RadioLanguage.T(" ist offline gegangen.", " has gone offline.", " se ha desconectado."));
             if(f.Kind=="dq")return who+RadioVariants.Pick("field-dq",
                 RadioLanguage.T(" wurde disqualifiziert."," has been disqualified."," ha sido descalificado."),
                 RadioLanguage.T(" ist disqualifiziert worden."," is disqualified."," queda descalificado."),
                 RadioLanguage.T(" bekommt die Disqualifikation."," has been handed a disqualification."," recibe la descalificación."),
-                RadioLanguage.T(" ist aus der Wertung genommen."," has been removed from the results."," queda fuera de la clasificación."));
+                RadioLanguage.T(" ist aus der Wertung genommen."," has been removed from the results."," queda fuera de la clasificación."),
+                RadioLanguage.T(" ist raus, Disqualifikation.", " is out, disqualified.", " está fuera, descalificado."),
+                RadioLanguage.T(" wurde von der Rennleitung disqualifiziert.", " has been disqualified by race control.", " ha sido descalificado por dirección de carrera."));
             if(f.Kind=="tyres")return who+RadioVariants.Pick("field-tyres",
                 RadioLanguage.T(" hat die Reifenmischung gewechselt."," has changed tyre compound."," ha cambiado de compuesto de neumáticos."),
                 RadioLanguage.T(" ist jetzt auf einer anderen Mischung unterwegs."," is now on a different compound."," rueda ahora con otro compuesto."),
                 RadioLanguage.T(" hat andere Reifen aufziehen lassen."," has gone for a different tyre."," ha montado otros neumáticos."),
-                RadioLanguage.T(" fährt jetzt eine andere Reifenmischung."," is running a different compound now."," lleva ahora otro compuesto."));
+                RadioLanguage.T(" fährt jetzt eine andere Reifenmischung."," is running a different compound now."," lleva ahora otro compuesto."),
+                RadioLanguage.T(" ist jetzt auf anderen Reifen.", " is now on different tyres.", " va ahora con otros neumáticos."),
+                RadioLanguage.T(" hat beim Stopp die Mischung geändert.", " changed compound at the stop.", " cambió de compuesto en la parada."));
             if(f.Kind=="fastest" && f.Seconds>10 && f.Seconds<3600)
                 return RadioPhraseCatalog.Current.Format("race-class-best", variant, who, LocalAnswers.LapTime((float)f.Seconds));
             if(f.Kind=="fastest-overall" && f.Seconds>10 && f.Seconds<3600)
