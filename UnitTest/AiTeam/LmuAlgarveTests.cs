@@ -176,12 +176,12 @@ namespace UnitTest.AiTeamTests
                 foreach (var flags in new[] { new[] { true, false }, new[] { true, true }, new[] { false, true } })
                 {
                     var options = SaraFlagPolicy.LeadOptions(flags[0], flags[1]);
-                    Assert.That(options.Distinct().Count(), Is.InRange(4, 6), language + " " + string.Join(",", flags));
+                    Assert.That(options.Distinct().Count(), Is.InRange(6, 8), language + " " + string.Join(",", flags));
                     Assert.IsTrue(options.All(t => !char.IsDigit(t[0]) && (char.IsUpper(t[0]) || t[0] == '¡' && char.IsUpper(t[1]))), language.ToString());
                 }
             }
             RadioLanguage.Current = RadioLanguage.German;
-            Assert.AreEqual(15, SaraFlagPolicy.HazardLeadPhrases.Distinct().Count(), "alle Auftakte werden in Saras Stimme vorbereitet");
+            Assert.AreEqual(24, SaraFlagPolicy.HazardLeadPhrases.Distinct().Count(), "alle Auftakte werden in Saras Stimme vorbereitet");
         }
 
         [Test]

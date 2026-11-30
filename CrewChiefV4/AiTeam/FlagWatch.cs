@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using CrewChiefV4.GameState;
 
@@ -28,6 +29,57 @@ namespace CrewChiefV4.AiTeam
         // Index in all three arrays: 0 local yellow, 1 yellow clear, 2 sector yellow, 3 double yellow, 4 blue, 5 black, 6 FCY, 7 green, 8 incident.
         public static string[] Phrases => RadioLanguage.Pick(PhrasesDe, PhrasesEn, PhrasesEs);
 
+        /// <summary>
+        /// „Funkfeuer“ (Rob 30.11.): Saras Flaggen kamen in den Logs vom 13.–28.11. am häufigsten wörtlich gleich („Gelb!“ 91-mal,
+        /// „Unfall voraus!“ 58-mal). Jede Flagge hat jetzt acht kurze Formulierungen; die erste ist immer <see cref="Phrases"/>.
+        /// Gelb-Sätze (0–2) bleiben höchstens drei Wörter lang (LMU 22.11.: „ganz kurz“).
+        /// </summary>
+        private static readonly string[][] VariantsDe =
+        {
+            new[] { "Gelb! Nicht überholen.", "Gelb, Gelb!", "Gelb! Vom Gas.", "Achtung, Gelb!", "Gelb! Kein Überholen.", "Gelb, vorsichtig!", "Gelb! Langsam machen.", "Gelb! Ruhig bleiben." },
+            new[] { "Gelb aufgehoben.", "Gelb ist weg.", "Wieder frei.", "Gelb vorbei.", "Strecke wieder frei.", "Kein Gelb mehr.", "Gelb aufgehoben, weiter.", "Frei, weiter geht's." },
+            new[] { "Gelb voraus.", "Gelb vor dir.", "Vorne Gelb.", "Gelb kommt.", "Gelb im Sektor.", "Gelber Sektor voraus.", "Achtung, Gelb voraus.", "Gelb voraus, aufpassen." },
+            new[] { "Doppelt Gelb, Vorsicht.", "Doppelt Gelb!", "Doppelt Gelb, ganz ruhig.", "Doppelt Gelb, runter vom Gas.", "Achtung, doppelt Gelb.", "Doppelt Gelb, bereit zum Anhalten.", "Doppelt Gelb, sehr vorsichtig.", "Doppelt Gelb, Tempo raus." },
+            new[] { "Blaue Flagge, lass ihn vorbei.", "Blau, lass ihn durch.", "Blaue Flagge. Mach Platz.", "Blau für dich, lass ihn vorbei.", "Blaue Flagge, Linie halten, er geht vorbei.", "Blau. Berechenbar bleiben, lass ihn durch.", "Blaue Flagge, gib ihm den Weg frei.", "Blau, kein Kampf, lass ihn ziehen." },
+            new[] { "Schwarze Flagge.", "Schwarze Flagge für uns.", "Schwarze Flagge, komm rein.", "Wir haben Schwarz.", "Schwarze Flagge gezeigt.", "Schwarz für uns. Box ansteuern.", "Schwarze Flagge. Diese Runde in die Box.", "Achtung, schwarze Flagge." },
+            new[] { "Full Course Yellow, Tempo runter.", "Full Course Yellow! Runter vom Gas.", "Full Course Yellow. Delta einhalten.", "Achtung, Full Course Yellow.", "Gelbphase auf der ganzen Strecke. Tempo raus.", "Full Course Yellow, nicht überholen.", "Full Course Yellow. Ruhig bleiben, Abstand halten.", "Ganze Strecke Gelb. Langsam." },
+            new[] { "Grün, wieder freie Fahrt.", "Grün! Los geht's.", "Grün, Grün, Grün!", "Wieder grün, Feuer frei.", "Grüne Flagge, Attacke.", "Grün. Wir sind wieder im Rennen.", "Freie Fahrt, Grün!", "Grün. Jetzt wieder pushen." },
+            new[] { "Unfall voraus!", "Unfall vor dir!", "Vorsicht, Unfall voraus!", "Achtung, Unfall vorne!", "Da vorne hat's gekracht!", "Unfall! Langsam machen.", "Unfall voraus, aufpassen!", "Vorne Unfall, Vorsicht!" },
+        };
+        private static readonly string[][] VariantsEn =
+        {
+            new[] { "Yellow! No overtaking.", "Yellow, yellow!", "Yellow! Lift.", "Careful, yellow!", "Yellow! No passing.", "Yellow, careful now!", "Yellow! Ease off.", "Yellow! Stay calm." },
+            new[] { "Yellow lifted.", "Yellow's gone.", "Clear again.", "Yellow's clear.", "Track's clear again.", "No more yellow.", "Yellow lifted, go.", "Clear, keep going." },
+            new[] { "Yellow ahead.", "Yellow in front.", "Yellow up ahead.", "Yellow coming.", "Yellow next sector.", "Yellow sector ahead.", "Careful, yellow ahead.", "Yellow ahead, careful." },
+            new[] { "Double yellow, careful.", "Double yellow!", "Double yellow, easy now.", "Double yellow, off the throttle.", "Careful, double yellow.", "Double yellow, be ready to stop.", "Double yellow, take it very easy.", "Double yellow, slow it down." },
+            new[] { "Blue flag, let him by.", "Blue, let him through.", "Blue flag. Make room.", "Blue for you, let him by.", "Blue flag, hold your line, he's coming past.", "Blue. Stay predictable, let him through.", "Blue flag, give him the room.", "Blue, don't fight it, let him go." },
+            new[] { "Black flag.", "Black flag for us.", "Black flag, come in.", "We've got the black flag.", "Black flag shown.", "Black flag for us. Head for the pits.", "Black flag. Box this lap.", "Careful, black flag." },
+            new[] { "Full course yellow, slow down.", "Full course yellow! Off the throttle.", "Full course yellow. Watch your delta.", "Careful, full course yellow.", "Yellow across the whole track. Slow it down.", "Full course yellow, no overtaking.", "Full course yellow. Stay calm, keep the gap.", "Whole track yellow. Slow down." },
+            new[] { "Green, track is clear.", "Green! Here we go.", "Green, green, green!", "Back to green, go racing.", "Green flag, attack.", "Green. We're racing again.", "Track's clear, green!", "Green. Push again now." },
+            new[] { "Incident ahead!", "Accident ahead of you!", "Careful, crash ahead!", "Watch out, incident in front!", "There's been a crash up ahead!", "Incident! Slow it down.", "Crash ahead, careful!", "Incident in front, watch it!" },
+        };
+        private static readonly string[][] VariantsEs =
+        {
+            new[] { "¡Amarilla! No adelantes.", "¡Amarilla, amarilla!", "¡Amarilla! Levanta.", "¡Cuidado, amarilla!", "¡Amarilla! Sin adelantar.", "¡Amarilla, con cuidado!", "¡Amarilla! Afloja.", "¡Amarilla! Con calma." },
+            new[] { "Amarilla retirada.", "Fin de amarilla.", "Sin amarilla.", "Pista libre.", "Todo despejado.", "Amarilla fuera, sigue.", "Libre, seguimos.", "Despejado, adelante." },
+            new[] { "Amarilla delante.", "Amarilla por delante.", "Amarilla más adelante.", "Viene amarilla.", "Sector amarillo delante.", "Cuidado, amarilla delante.", "Amarilla delante, ojo.", "Ojo, amarilla delante." },
+            new[] { "Doble amarilla, cuidado.", "¡Doble amarilla!", "Doble amarilla, con calma.", "Doble amarilla, fuera del gas.", "Cuidado, doble amarilla.", "Doble amarilla, listo para parar.", "Doble amarilla, muy despacio.", "Doble amarilla, baja el ritmo." },
+            new[] { "Bandera azul, déjale pasar.", "Azul, déjale pasar.", "Bandera azul. Haz sitio.", "Azul para ti, déjale pasar.", "Bandera azul, mantén la línea, te va a pasar.", "Azul. Sé predecible, déjale pasar.", "Bandera azul, dale espacio.", "Azul, no pelees, déjale ir." },
+            new[] { "Bandera negra.", "Bandera negra para nosotros.", "Bandera negra, entra.", "Tenemos bandera negra.", "Nos muestran la negra.", "Bandera negra. Entra a boxes.", "Bandera negra. Box en esta vuelta.", "Cuidado, bandera negra." },
+            new[] { "Full course yellow, baja el ritmo.", "¡Full course yellow! Fuera del gas.", "Full course yellow. Vigila el delta.", "Cuidado, full course yellow.", "Amarilla en todo el circuito. Baja el ritmo.", "Full course yellow, no adelantes.", "Full course yellow. Con calma, mantén la distancia.", "Todo el circuito en amarilla. Despacio." },
+            new[] { "Verde, vía libre.", "¡Verde! Vamos.", "¡Verde, verde, verde!", "Otra vez verde, a correr.", "Bandera verde, al ataque.", "Verde. Volvemos a correr.", "¡Vía libre, verde!", "Verde. Ahora, a apretar." },
+            new[] { "¡Accidente delante!", "¡Accidente delante de ti!", "¡Cuidado, accidente delante!", "¡Ojo, accidente por delante!", "¡Ha habido un choque delante!", "¡Accidente! Baja el ritmo.", "¡Choque delante, cuidado!", "¡Accidente por delante, atento!" },
+        };
+
+        /// <summary>Alle Formulierungen der Flagge <paramref name="index"/> in der aktuellen Funksprache (die erste = <see cref="Phrases"/>).</summary>
+        internal static string[] Variants(int index) => RadioLanguage.Pick(VariantsDe, VariantsEn, VariantsEs)[index];
+
+        /// <summary>Alle Flaggensätze der aktuellen Sprache (zum Vorbereiten in Saras Stimme).</summary>
+        internal static string[] AllPhrases => RadioLanguage.Pick(VariantsDe, VariantsEn, VariantsEs).SelectMany(v => v).Distinct().ToArray();
+
+        /// <summary>Zufällige Formulierung der Flagge, ohne die zuletzt gehörten (in den Tests immer die erste).</summary>
+        internal static string Say(int index) => RadioVariants.Pick("flag-" + index, Variants(index));
+
         // LMU 22.11. (Rob): „Ein ganz kurzes Rob, Gelb – das reicht. Gelb aufgehoben auch kurz.“ Die früheren, längeren Sätze
         // (vor diesem Build vorbereitet oder in der Chronik) werden weiter erkannt.
         private static readonly string[] LegacyPhrases =
@@ -38,13 +90,22 @@ namespace CrewChiefV4.AiTeam
         };
 
         // A phrase offered before a language switch is still recognised.
-        private static int IndexOf(string phrase)
+        internal static int IndexOf(string phrase)
         {
             int i = Array.IndexOf(PhrasesDe, phrase);
             if (i < 0) i = Array.IndexOf(PhrasesEn, phrase);
             if (i < 0) i = Array.IndexOf(PhrasesEs, phrase);
+            if (i < 0) i = VariantIndex(VariantsDe, phrase);
+            if (i < 0) i = VariantIndex(VariantsEn, phrase);
+            if (i < 0) i = VariantIndex(VariantsEs, phrase);
             if (i < 0) { int legacy = Array.IndexOf(LegacyPhrases, phrase); if (legacy >= 0) i = legacy % 3; }
             return i;
+        }
+
+        private static int VariantIndex(string[][] table, string phrase)
+        {
+            for (int i = 0; i < table.Length; i++) if (Array.IndexOf(table[i], phrase) >= 0) return i;
+            return -1;
         }
 
         private DateTime lastIncidentCallUtc = DateTime.MinValue;
@@ -212,12 +273,12 @@ namespace CrewChiefV4.AiTeam
             // Full Course Yellow / Safety Car
             if (f.isFullCourseYellow && !pf.isFullCourseYellow)
             {
-                result.Add(Phrases[6]);
+                result.Add(Say(6));
                 return result;
             }
             if (!f.isFullCourseYellow && pf.isFullCourseYellow)
             {
-                result.Add(Phrases[7]);
+                result.Add(Say(7));
                 return result;
             }
 
@@ -227,20 +288,20 @@ namespace CrewChiefV4.AiTeam
             if (d > 0 && d < 250 && (pd <= 0 || pd >= 250) && nowUtc - lastIncidentCallUtc > TimeSpan.FromSeconds(20))
             {
                 lastIncidentCallUtc = nowUtc;
-                result.Add(Phrases[8]);
+                result.Add(Say(8));
             }
 
             // lokale Gelbphase
             if (f.isLocalYellow && !pf.isLocalYellow)
             {
                 localYellowSinceUtc = nowUtc;
-                result.Add(Phrases[0]);
+                result.Add(Say(0));
             }
             else if (!f.isLocalYellow && pf.isLocalYellow)
             {
                 // RaceRoom Monza 17.11.: „Gelb!“ und zwei Sekunden später „Gelb vorbei“ im Minutentakt. Ein Gelb, das kürzer als
                 // vier Sekunden stand, braucht kein eigenes „vorbei“.
-                if (localYellowSinceUtc == DateTime.MinValue || nowUtc - localYellowSinceUtc >= ShortYellow) result.Add(Phrases[1]);
+                if (localYellowSinceUtc == DateTime.MinValue || nowUtc - localYellowSinceUtc >= ShortYellow) result.Add(Say(1));
                 localYellowSinceUtc = DateTime.MinValue;
             }
 
@@ -257,7 +318,7 @@ namespace CrewChiefV4.AiTeam
                 // Rob fährt schon unter lokalem Gelb: das „Gelb!“ dafür reicht.
                 if (!f.isLocalYellow && !pf.isLocalYellow)
                 {
-                    result.Add(Phrases[2]);
+                    result.Add(Say(2));
                     announcedSector = yellowSector >= 0 ? yellowSector : 3; // 3 = Flagge des eigenen Wagens
                     sectorAnnouncedUtc = nowUtc; sectorClearSinceUtc = DateTime.MinValue;
                 }
@@ -276,8 +337,8 @@ namespace CrewChiefV4.AiTeam
                     bool longEnough = sectorClearSinceUtc - sectorAnnouncedUtc >= ShortYellow;
                     announcedSector = -1; sectorClearSinceUtc = DateTime.MinValue;
                     if (longEnough && !f.isLocalYellow && !f.isFullCourseYellow && YellowSectorAhead(current) < 0 && flag != FlagEnum.YELLOW &&
-                        !result.Contains(Phrases[1]))
-                        result.Add(Phrases[1]);
+                        !result.Any(r => IndexOf(r) == 1))
+                        result.Add(Say(1));
                 }
             }
             if (flag != prevFlag)
@@ -287,7 +348,7 @@ namespace CrewChiefV4.AiTeam
                     case FlagEnum.YELLOW:
                         break;
                     case FlagEnum.DOUBLE_YELLOW:
-                        result.Add(Phrases[3]);
+                        result.Add(Say(3));
                         break;
                     case FlagEnum.BLUE:
                         // Multiclass (LMU 18.11.): Hat die Crew den schnelleren Wagen der anderen Klasse gerade mit Klasse angekündigt,
@@ -295,11 +356,11 @@ namespace CrewChiefV4.AiTeam
                         if (nowUtc - lastBlueUtc > TimeSpan.FromSeconds(15) && !BlueCoveredByClassCall(nowUtc))
                         {
                             lastBlueUtc = nowUtc;
-                            result.Add(Phrases[4]);
+                            result.Add(Say(4));
                         }
                         break;
                     case FlagEnum.BLACK:
-                        result.Add(Phrases[5]);
+                        result.Add(Say(5));
                         break;
                 }
             }

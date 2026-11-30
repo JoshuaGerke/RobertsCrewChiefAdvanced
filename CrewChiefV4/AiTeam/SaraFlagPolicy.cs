@@ -116,21 +116,30 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Gelb! Unfall vor dir!", "Yellow! Accident ahead!", "¡Amarilla! ¡Accidente delante!"),
                     RadioLanguage.T("Gelb, da vorne hat es gekracht!", "Yellow, there's been a crash up ahead!", "¡Amarilla, ha habido un choque delante!"),
                     RadioLanguage.T("Achtung, Gelb, Unfall voraus!", "Careful, yellow, crash ahead!", "¡Cuidado, amarilla, accidente delante!"),
-                    RadioLanguage.T("Gelbe Flagge, vorne ein Unfall!", "Yellow flag, accident ahead!", "¡Bandera amarilla, accidente delante!") };
+                    RadioLanguage.T("Gelbe Flagge, vorne ein Unfall!", "Yellow flag, accident ahead!", "¡Bandera amarilla, accidente delante!"),
+                    RadioLanguage.T("Gelb, Unfall vorne!", "Yellow, crash in front!", "¡Amarilla, choque delante!"),
+                    RadioLanguage.T("Gelb! Da vorne hat's gekracht!", "Yellow! Somebody's crashed up ahead!", "¡Amarilla! ¡Alguien ha chocado delante!"),
+                    RadioLanguage.T("Gelb, Vorsicht, Unfall!", "Yellow, careful, incident!", "¡Amarilla, ojo, accidente!") };
             if (crash)
                 return new[] {
                     RadioLanguage.T("Vorne ist ein Unfall!", "There's a crash ahead!", "¡Hay un accidente delante!"),
                     RadioLanguage.T("Unfall vor dir!", "Accident ahead of you!", "¡Accidente delante de ti!"),
                     RadioLanguage.T("Da vorne hat es gekracht!", "There's been a crash up ahead!", "¡Ha habido un choque delante!"),
                     RadioLanguage.T("Achtung, Unfall voraus!", "Careful, crash ahead!", "¡Cuidado, accidente delante!"),
-                    RadioLanguage.T("Vorsicht, vorne ein Unfall!", "Watch out, accident ahead!", "¡Ojo, accidente delante!") };
+                    RadioLanguage.T("Vorsicht, vorne ein Unfall!", "Watch out, accident ahead!", "¡Ojo, accidente delante!"),
+                    RadioLanguage.T("Unfall vorne, Vorsicht!", "Crash in front, careful!", "¡Accidente delante, cuidado!"),
+                    RadioLanguage.T("Da vorne ist was passiert!", "Something's happened up ahead!", "¡Algo ha pasado delante!"),
+                    RadioLanguage.T("Achtung, da vorne hat es eingeschlagen!", "Heads up, someone's hit it up ahead!", "¡Atento, alguien se ha estrellado delante!") };
             if (yellow)
                 return new[] {
                     RadioLanguage.T("Gelb!", "Yellow!", "¡Amarilla!"),
                     RadioLanguage.T("Gelb vorne!", "Yellow ahead!", "¡Amarilla delante!"),
                     RadioLanguage.T("Achtung, Gelb!", "Careful, yellow!", "¡Cuidado, amarilla!"),
                     RadioLanguage.T("Gelbe Flagge!", "Yellow flag!", "¡Bandera amarilla!"),
-                    RadioLanguage.T("Gelb, Gelb!", "Yellow, yellow!", "¡Amarilla, amarilla!") };
+                    RadioLanguage.T("Gelb, Gelb!", "Yellow, yellow!", "¡Amarilla, amarilla!"),
+                    RadioLanguage.T("Gelb, aufpassen!", "Yellow, heads up!", "¡Amarilla, atento!"),
+                    RadioLanguage.T("Gelb voraus!", "Yellow up ahead!", "¡Amarilla por delante!"),
+                    RadioLanguage.T("Vorsicht, Gelb!", "Watch it, yellow!", "¡Ojo, amarilla!") };
             return new string[0];
         }
 
