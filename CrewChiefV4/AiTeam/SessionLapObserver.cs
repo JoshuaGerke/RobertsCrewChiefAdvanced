@@ -111,7 +111,9 @@ namespace CrewChiefV4.AiTeam
                 return Of(variant, RadioLanguage.T("Du hältst die Bestzeit. Weiter so.", "You've got the fastest time. Keep it up.", "Tienes el mejor tiempo. Sigue así."),
                     RadioLanguage.T("Ganz vorn in der Zeitenliste. Jetzt nachlegen, wenn es geht.", "Top of the timesheet. Add to it if you can.", "Primero en la tabla. Mejóralo si puedes."),
                     RadioLanguage.T("Die Bestzeit gehört dir. Die anderen müssen jetzt kommen.", "Fastest time is yours. The others have to respond now.", "El mejor tiempo es tuyo. Ahora les toca a los demás."),
-                    RadioLanguage.T("P1 steht. Sauber weiterfahren.", "P1 for now. Keep it clean.", "P1 por ahora. Sigue limpio."));
+                    RadioLanguage.T("P1 steht. Sauber weiterfahren.", "P1 for now. Keep it clean.", "P1 por ahora. Sigue limpio."),
+                    RadioLanguage.T("Platz eins in der Zeitenliste. Bleib dran.", "Top of the timesheet. Stay on it.", "Primero en la tabla de tiempos. No aflojes."),
+                    RadioLanguage.T("Die schnellste Zeit steht auf deinem Namen. Stark!", "The fastest time has your name on it. Strong!", "El tiempo más rápido lleva tu nombre. ¡Muy bien!"));
             return Of(variant,
                 RadioLanguage.T((p != null ? "Stand jetzt Platz " + p + ". " : "") + "Auf die Bestzeit fehlen dir noch " + g + " Sekunden.",
                     (p != null ? "Currently P" + p + ". " : "") + "You're " + g + " seconds off the best time.",
@@ -125,6 +127,10 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Die Bestzeit ist " + g + " Sekunden weg. Stück für Stück ran.",
                     "Best time is " + g + " seconds away. Chip away at it.",
                     "El mejor tiempo está a " + g + " segundos. Poco a poco."),
+                    RadioLanguage.T("Stand jetzt: " + (p != null ? "P" + p + ", " : "") + g + " auf die Bestzeit. Da ist noch Luft.", "Right now: " + (p != null ? "P" + p + ", " : "") + g + " to the best. There's time to find.", "Ahora mismo: " + (p != null ? "P" + p + ", " : "") + g + " al mejor tiempo. Hay margen."),
+                    RadioLanguage.T((p != null ? "P" + p + ". " : "") + "Auf die Bestzeit fehlen " + g + ". Runde für Runde näher.", (p != null ? "P" + p + ". " : "") + "You're " + g + " off the best. Closer every lap.", (p != null ? "P" + p + ". " : "") + "Estás a " + g + " del mejor. Cada vuelta más cerca."),
+                    RadioLanguage.T("Bis zur Bestzeit sind es " + g + ". Ruhig aufbauen, die Zeit kommt.", "It's " + g + " to the best time. Build it calmly, the time will come.", "Hasta el mejor tiempo hay " + g + ". Con calma, el tiempo llegará."),
+                    RadioLanguage.T("Abstand zur Spitze: " + g + (p != null ? ", das ist P" + p : "") + ". Da liegt noch was.", "Gap to the top: " + g + (p != null ? ", that's P" + p : "") + ". There's more in it.", "Distancia a la cabeza: " + g + (p != null ? ", eso es P" + p : "") + ". Queda más."),
                 RadioLanguage.T((who != null ? who + " hat die Bestzeit, " : "Bis zur Bestzeit ") + g + (who != null ? " vor dir." : " Sekunden.") + " Ruhig weiter aufbauen.",
                     (who != null ? who + " has the best time, " + g + " ahead." : g + " seconds to the best time.") + " Keep building calmly.",
                     (who != null ? who + " tiene el mejor tiempo, " + g + " por delante." : g + " segundos al mejor tiempo.") + " Sigue construyendo con calma."));
@@ -311,7 +317,9 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Erste volle Runde, " + used + " verbraucht.", "First full lap, " + used + " used.", "Primera vuelta completa, " + used + " gastados."),
                         RadioLanguage.T("Erste Messrunde: " + used + " Sprit.", "First measured lap: " + used + " of fuel.", "Primera vuelta medida: " + used + " de combustible."),
                         RadioLanguage.T("Verbrauch der ersten vollen Runde: " + used + ".", "Fuel on the first full lap: " + used + ".", "Consumo de la primera vuelta completa: " + used + "."),
-                        RadioLanguage.T("Die erste ganze Runde hat " + used + " gekostet.", "The first full lap took " + used + ".", "La primera vuelta entera se ha llevado " + used + ".")),
+                        RadioLanguage.T("Die erste ganze Runde hat " + used + " gekostet.", "The first full lap took " + used + ".", "La primera vuelta entera se ha llevado " + used + "."),
+                        RadioLanguage.T("Die erste volle Runde: " + used + " Verbrauch.", "First full lap: " + used + " consumption.", "Primera vuelta completa: " + used + " de consumo."),
+                        RadioLanguage.T("Erster echter Messwert: " + used + " für eine Runde.", "First real reading: " + used + " for one lap.", "Primera medición real: " + used + " por vuelta.")),
                         "measured_first_full_lap_fuel", 4);
                 }
                 if (race && green && !fuelBaselineReported && !completed.InPitLap && !gs.PitData.InPitlane &&
@@ -334,7 +342,9 @@ namespace CrewChiefV4.AiTeam
                                     "Tres vueltas limpias, de media " + consumption + " por vuelta."),
                                 RadioLanguage.T("Gemessener Schnitt nach drei Runden: " + consumption + " je Runde.",
                                     "Measured average after three laps: " + consumption + " a lap.",
-                                    "Media medida tras tres vueltas: " + consumption + " por vuelta.")),
+                                    "Media medida tras tres vueltas: " + consumption + " por vuelta."),
+                                    RadioLanguage.T("Nach drei Runden steht der Verbrauch: " + consumption + " pro Runde.", "After three laps the fuel use is set: " + consumption + " per lap.", "Tras tres vueltas el consumo está claro: " + consumption + " por vuelta."),
+                                    RadioLanguage.T("Drei Runden gemessen, du brauchst " + consumption + " je Runde.", "Three laps measured, you're using " + consumption + " a lap.", "Tres vueltas medidas, gastas " + consumption + " por vuelta.")),
                             "three_measured_full_laps", 4);
                         call.AdditionalValidity = live => live.FuelData.FuelUseActive && !live.FlagData.isLocalYellow;
                     }
@@ -359,7 +369,9 @@ namespace CrewChiefV4.AiTeam
                                 RadioLanguage.T(" Klassenbestzeit an der Linie.", " That's the class best!", " ¡Es el mejor tiempo de la clase!"),
                                 RadioLanguage.T(" Damit hast du die Klassenbestzeit!", " That's the fastest in class!", " ¡Con eso tienes el mejor tiempo de la clase!"),
                                 RadioLanguage.T(" Schnellster in der Klasse!", " Quickest in class!", " ¡El más rápido de la clase!"),
-                                RadioLanguage.T(" Ganz oben in der Klasse.", " Top of the class.", " Primero de la clase.")) :
+                                RadioLanguage.T(" Ganz oben in der Klasse.", " Top of the class.", " Primero de la clase."),
+                                RadioLanguage.T(" Klassenbestzeit, sauber!", " Class best, lovely!", " ¡Mejor tiempo de la clase, perfecto!"),
+                                RadioLanguage.T(" Und das ist die beste Zeit in der Klasse.", " And that's the best time in class.", " Y es el mejor tiempo de la clase.")) :
                                 first ? FirstLapComparison(gs, time, names, firstComparisonVariant++) : "");
                         // Rob 24.11.: Bei der neuen schnellsten Runde im Training/Qualifying kurzes Lob und Motivation.
                         if (!race && !first) text += " " + RadioVariants.Pick("lap-best-motivation", SessionBestPhrases.LapBestMotivation);
@@ -885,20 +897,24 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Genau so schnell wie " + who + " auf der schnellsten Runde der Klasse.", "Exactly as quick as " + who + " on the fastest lap of the class.", "Igual de rápido que " + who + " en la vuelta más rápida de la clase."),
                     RadioLanguage.T("Gleichauf mit " + who + " auf seiner Bestrunde.", "Level with " + who + " on their best lap.", "Empatado con " + who + " en su mejor vuelta."),
                     RadioLanguage.T("Auf die Tausendstel wie " + who + " auf der Klassenbestzeit.", "To the thousandth like " + who + " on the class best.", "Al milésimo como " + who + " en el mejor tiempo de la clase."),
-                    RadioLanguage.T("Das ist exakt die Zeit von " + who + " auf der Klassenbestzeit.", "That's exactly " + who + "'s time on the class best.", "Es exactamente el tiempo de " + who + " en el mejor de la clase."));
+                    RadioLanguage.T("Das ist exakt die Zeit von " + who + " auf der Klassenbestzeit.", "That's exactly " + who + "'s time on the class best.", "Es exactamente el tiempo de " + who + " en el mejor de la clase."),
+                    RadioLanguage.T("Zeitgleich mit " + who + " auf der Klassenbestzeit.", "Dead level with " + who + " on the class best.", "Empatado con " + who + " en el mejor tiempo de la clase."),
+                    RadioLanguage.T("Keine Differenz zu " + who + " auf dessen schnellster Runde.", "No difference to " + who + " on his fastest lap.", "Sin diferencia con " + who + " en su vuelta más rápida."));
             if (delta < 0)
                 return RadioVariants.Pick("sector-class-faster",
                     RadioLanguage.T("Schneller als " + who + " auf der schnellsten Runde der Klasse, " + d + " besser.", "Quicker than " + who + " on the fastest lap of the class, " + d + " better.", "Más rápido que " + who + " en la vuelta más rápida de la clase, " + d + " mejor."),
                     RadioLanguage.T("Das schlägt " + who + " auf der Klassenbestzeit um " + d + ".", "That beats " + who + " on the class best by " + d + ".", "Eso supera a " + who + " en el mejor de la clase por " + d + "."),
                     RadioLanguage.T("Hier bist du " + d + " schneller als " + who + " auf seiner Bestrunde.", "Here you're " + d + " quicker than " + who + " on their best lap.", "Aquí eres " + d + " más rápido que " + who + " en su mejor vuelta."),
                     RadioLanguage.T("Klassenbestzeit hier geschlagen: " + d + " vor " + who + ".", "Class best beaten here: " + d + " ahead of " + who + ".", "Mejor de la clase batido aquí: " + d + " por delante de " + who + "."),
-                    RadioLanguage.T("Besser als " + who + " auf der schnellsten Runde, um " + d + ".", "Better than " + who + " on the fastest lap, by " + d + ".", "Mejor que " + who + " en la vuelta más rápida, por " + d + "."));
+                    RadioLanguage.T("Besser als " + who + " auf der schnellsten Runde, um " + d + ".", "Better than " + who + " on the fastest lap, by " + d + ".", "Mejor que " + who + " en la vuelta más rápida, por " + d + "."),
+                    RadioLanguage.T(d + " schneller als " + who + " auf der Klassenbestzeit. Stark!", d + " quicker than " + who + " on the class best. Strong!", d + " más rápido que " + who + " en el mejor de la clase. ¡Muy bien!"));
             return RadioVariants.Pick("sector-class-slower",
                 RadioLanguage.T("Auf der schnellsten Runde der Klasse hatte " + who + " hier " + r + ". Dir fehlen " + d + ".", "On the fastest lap of the class " + who + " had " + r + " here. You're " + d + " off.", "En la vuelta más rápida de la clase " + who + " hizo " + r + " aquí. Te faltan " + d + "."),
                 RadioLanguage.T("Zur Klassenbestzeit fehlen hier noch " + d + ", " + who + " hatte " + r + ".", "To the class best you're still " + d + " off here, " + who + " did " + r + ".", "Al mejor de la clase te faltan " + d + " aquí, " + who + " hizo " + r + "."),
                 RadioLanguage.T("Vergleich mit " + who + " auf seiner Bestrunde: " + d + " langsamer.", "Compared with " + who + " on their best lap: " + d + " slower.", "Comparado con " + who + " en su mejor vuelta: " + d + " más lento."),
                 RadioLanguage.T("Mit der Klassenbestzeit hatte " + who + " hier " + r + ", das sind noch " + d + " für dich.", "On the class best " + who + " had " + r + " here, that's " + d + " still to find.", "Con el mejor de la clase " + who + " marcó " + r + " aquí, te quedan " + d + "."),
-                RadioLanguage.T("Noch " + d + " hinter " + who + " auf der schnellsten Runde der Klasse.", "Still " + d + " behind " + who + " on the class fastest lap.", "Aún " + d + " detrás de " + who + " en la vuelta más rápida de la clase."));
+                RadioLanguage.T("Noch " + d + " hinter " + who + " auf der schnellsten Runde der Klasse.", "Still " + d + " behind " + who + " on the class fastest lap.", "Aún " + d + " detrás de " + who + " en la vuelta más rápida de la clase."),
+                RadioLanguage.T(who + " war hier auf der Klassenbestzeit " + d + " schneller, mit " + r + ".", who + " was " + d + " quicker here on the class best, with " + r + ".", who + " fue " + d + " más rápido aquí en el mejor de la clase, con " + r + "."));
         }
 
         /// <summary>Gewinn gegenüber der bisherigen eigenen Sektorbestzeit, null ohne belegten Gewinn.</summary>
@@ -911,7 +927,10 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Das sind " + g + " Gewinn auf deine alte persönliche Bestmarke.", "That's " + g + " gained on your old mark.", "Son " + g + " ganados sobre tu marca anterior."),
                 RadioLanguage.T("Verbessert um " + g + ".", "Improved by " + g + ".", "Mejorado en " + g + "."),
                 RadioLanguage.T(g + " besser als vorher.", g + " better than before.", g + " mejor que antes."),
-                RadioLanguage.T("Gegenüber deinem alten Bestsektor " + g + " gefunden.", g + " found on your previous best.", g + " encontrados respecto a tu mejor anterior."));
+                RadioLanguage.T("Gegenüber deinem alten Bestsektor " + g + " gefunden.", g + " found on your previous best.", g + " encontrados respecto a tu mejor anterior."),
+                RadioLanguage.T(g + " schneller als deine alte Bestmarke.", g + " quicker than your old best.", g + " más rápido que tu mejor marca anterior."),
+                RadioLanguage.T("Da hast du " + g + " gefunden. Sehr gut.", "You found " + g + " there. Very good.", "Ahí has encontrado " + g + ". Muy bien."),
+                RadioLanguage.T("Neue Marke, " + g + " besser als vorher.", "New mark, " + g + " better than before.", "Nueva marca, " + g + " mejor que antes."));
         }
         private readonly RadioVariantCursor pushVariants = new RadioVariantCursor();
 
@@ -1176,23 +1195,34 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Hinter dir kommt einer auf schneller Runde, " + b + " Sekunden. Lass ihn vorbei, dann hast du freie Bahn.", "Car behind on a flying lap, " + b + " seconds. Let him by, then you've got clear track.", "Detrás viene uno en vuelta rápida, a " + b + " segundos. Déjale pasar y tendrás pista libre."),
                     RadioLanguage.T("Achtung, schnelles Auto hinten, " + b + " Sekunden. Platz machen, nicht im Weg stehen.", "Heads up, fast car behind, " + b + " seconds. Make room, don't hold him up.", "Atención, coche rápido detrás, a " + b + " segundos. Hazle sitio, no le estorbes."),
                     RadioLanguage.T(b + " Sekunden hinter dir einer auf seiner schnellen Runde. Erst vorbeilassen, dann starten.", b + " seconds behind you, someone on a flying lap. Let him through, then start yours.", "A " + b + " segundos detrás, uno en su vuelta rápida. Déjale pasar y luego empieza la tuya."),
-                    RadioLanguage.T("Schneller Verkehr von hinten, " + b + " Sekunden. Ideallinie freigeben.", "Fast traffic behind, " + b + " seconds. Give him the racing line.", "Tráfico rápido detrás, " + b + " segundos. Déjale la trazada."));
+                    RadioLanguage.T("Schneller Verkehr von hinten, " + b + " Sekunden. Ideallinie freigeben.", "Fast traffic behind, " + b + " seconds. Give him the racing line.", "Tráfico rápido detrás, " + b + " segundos. Déjale la trazada."),
+                    RadioLanguage.T("Schnelles Auto hinten, " + b + " Sekunden. Kurz Platz machen, dann ist frei.", "Quick car behind, " + b + " seconds. Give him room, then you're clear.", "Coche rápido detrás, a " + b + " segundos. Hazle sitio y tendrás pista libre."),
+                    RadioLanguage.T("Von hinten kommt einer auf seiner Runde, " + b + " Sekunden. Nicht blockieren.", "Someone's on a lap behind you, " + b + " seconds. Don't block him.", "Viene uno en vuelta rápida detrás, a " + b + " segundos. No le bloquees."),
+                    RadioLanguage.T("Hinter dir " + b + " Sekunden, der ist auf Zeitenjagd. Rechtzeitig zur Seite.", "Behind you " + b + " seconds, he's chasing a time. Move over in good time.", "Detrás a " + b + " segundos, va a por tiempo. Apártate a tiempo."));
             if (ahead > 0 && ahead < 5)
                 return aheadFlying ? Of(variant,
                     RadioLanguage.T("Vor dir nur " + a + " Sekunden, der ist auf schneller Runde. Etwas rausnehmen, Lücke schaffen.", "Only " + a + " seconds to the car ahead, he's on a flying lap. Back off a bit, make a gap.", "Solo " + a + " segundos al de delante, va en vuelta rápida. Levanta un poco, haz hueco."),
                     RadioLanguage.T(a + " Sekunden zum Vordermann, das ist zu knapp. Lass dir Luft für deine Runde.", a + " seconds to the car ahead, that's too close. Give yourself room for your lap.", a + " segundos al de delante, demasiado cerca. Date espacio para tu vuelta."),
                     RadioLanguage.T("Zu dicht dran, " + a + " Sekunden. Etwas Abstand, sonst fährst du in seiner Luftverwirbelung.", "Too close, " + a + " seconds. Drop back a little or you'll be in his dirty air.", "Demasiado cerca, " + a + " segundos. Deja algo de distancia o irás en su aire sucio."),
-                    RadioLanguage.T("Vorne " + a + " Sekunden. Lücke auf mindestens fünf aufmachen.", "Ahead " + a + " seconds. Open the gap to at least five.", "Delante " + a + " segundos. Abre el hueco a por lo menos cinco.")) : Of(variant,
+                    RadioLanguage.T("Vorne " + a + " Sekunden. Lücke auf mindestens fünf aufmachen.", "Ahead " + a + " seconds. Open the gap to at least five.", "Delante " + a + " segundos. Abre el hueco a por lo menos cinco."),
+                    RadioLanguage.T("Nur " + a + " Sekunden zum Vordermann auf seiner Runde. Etwas Luft lassen.", "Just " + a + " seconds to the car ahead on his lap. Leave some room.", "Solo " + a + " segundos al de delante en su vuelta. Deja algo de aire."),
+                    RadioLanguage.T(a + " Sekunden vorne, das ist zu knapp. Lücke aufmachen.", a + " seconds ahead, that's too close. Open the gap.", a + " segundos delante, demasiado cerca. Abre hueco."),
+                    RadioLanguage.T("Vordermann auf schneller Runde, " + a + " Sekunden. Kurz rausnehmen.", "Car ahead on a flyer, " + a + " seconds. Back off briefly.", "El de delante va en vuelta rápida, a " + a + " segundos. Levanta un momento.")) : Of(variant,
                     RadioLanguage.T("Vor dir einer auf der Aufwärmrunde, " + a + " Sekunden. Lücke schaffen, bevor du loslegst.", "Car ahead on his out lap, " + a + " seconds. Make a gap before you go.", "Delante uno en vuelta de salida, a " + a + " segundos. Haz hueco antes de empezar."),
                     RadioLanguage.T(a + " Sekunden zu einem langsamen Auto vorne. Zurückfallen lassen, freie Runde ist wichtiger.", a + " seconds to a slow car ahead. Drop back, a clear lap matters more.", a + " segundos a un coche lento delante. Quédate atrás, importa más una vuelta libre."),
                     RadioLanguage.T("Vorne bummelt einer, " + a + " Sekunden. Abstand halten, sonst kostet es dich die Runde.", "Someone's cruising ahead, " + a + " seconds. Keep your distance or it'll cost you the lap.", "Uno va despacio delante, a " + a + " segundos. Mantén distancia o te costará la vuelta."),
-                    RadioLanguage.T("Verkehr vor dir, " + a + " Sekunden. Nimm etwas raus und such dir eine freie Lücke.", "Traffic ahead, " + a + " seconds. Ease off and find a clean gap.", "Tráfico delante, a " + a + " segundos. Levanta y busca un hueco libre."));
+                    RadioLanguage.T("Verkehr vor dir, " + a + " Sekunden. Nimm etwas raus und such dir eine freie Lücke.", "Traffic ahead, " + a + " seconds. Ease off and find a clean gap.", "Tráfico delante, a " + a + " segundos. Levanta y busca un hueco libre."),
+                    RadioLanguage.T("Vorne einer auf seiner Outlap, " + a + " Sekunden. Erst Platz schaffen, dann Gas.", "Car ahead on his out lap, " + a + " seconds. Make space first, then go.", "Delante uno en vuelta de salida, a " + a + " segundos. Primero haz hueco, luego a fondo."),
+                    RadioLanguage.T(a + " Sekunden zu einem langsamen Auto vorne. Mehr Abstand für die Runde.", a + " seconds to a slow car ahead. More space for your lap.", a + " segundos a un coche lento delante. Más espacio para tu vuelta."),
+                    RadioLanguage.T("Langsamer Verkehr vorne, " + a + " Sekunden. Lass dich zurückfallen.", "Slow traffic ahead, " + a + " seconds. Drop back a bit.", "Tráfico lento delante, a " + a + " segundos. Déjate caer un poco."));
             if ((ahead < 0 || ahead >= 8) && (behind < 0 || behind >= 6) && (ahead > 0 || behind > 0))
                 return Of(variant,
                     RadioLanguage.T("Gute Lücke für die schnelle Runde" + (a != null ? ", vorne " + a + " Sekunden" : "") + (b != null ? ", hinten " + b + " Sekunden" : "") + ".", "Good gap for the flying lap" + (a != null ? ", " + a + " seconds ahead" : "") + (b != null ? ", " + b + " seconds behind" : "") + ".", "Buen hueco para la vuelta rápida" + (a != null ? ", " + a + " segundos delante" : "") + (b != null ? ", " + b + " segundos detrás" : "") + "."),
                     RadioLanguage.T("Freie Bahn vor dir. Reifen und Bremsen vorbereiten, dann voll.", "Clear track ahead. Get tyres and brakes ready, then go flat out.", "Pista libre delante. Prepara neumáticos y frenos y luego a fondo."),
                     RadioLanguage.T("Die Lücke passt" + (a != null ? ", " + a + " Sekunden nach vorn" : "") + ". Das wird eine saubere Runde.", "The gap is good" + (a != null ? ", " + a + " seconds ahead" : "") + ". That'll be a clean lap.", "El hueco es bueno" + (a != null ? ", " + a + " segundos delante" : "") + ". Será una vuelta limpia."),
-                    RadioLanguage.T("Platz nach vorn und hinten. Bereit machen für deine Runde.", "Room ahead and behind. Get ready for your lap.", "Espacio delante y detrás. Prepárate para tu vuelta."));
+                    RadioLanguage.T("Platz nach vorn und hinten. Bereit machen für deine Runde.", "Room ahead and behind. Get ready for your lap.", "Espacio delante y detrás. Prepárate para tu vuelta."),
+                    RadioLanguage.T("Saubere Lücke. Jetzt die Runde zusammensetzen.", "Clean gap. Now put the lap together.", "Hueco limpio. Ahora junta la vuelta."),
+                    RadioLanguage.T("Niemand im Weg. Reifen auf Temperatur, dann alles geben.", "Nobody in the way. Tyres up to temp, then give it everything.", "Nadie en medio. Neumáticos a temperatura y luego todo."));
             return null;
         }
 
@@ -1215,13 +1245,15 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Zwei Versuche bleiben, diese und eine weitere.", "Two attempts left, this one and one more.", "Quedan dos intentos, esta y una más."),
                     RadioLanguage.T("Die Uhr gibt noch eine Runde nach dieser her.", "The clock gives you one more lap after this.", "El reloj da para una vuelta más después de esta."),
                     RadioLanguage.T("Eine Chance noch nach dieser. Jetzt die Zeit hinstellen.", "One more chance after this. Get the time in now.", "Una oportunidad más después de esta. Marca el tiempo ahora."),
-                    RadioLanguage.T("Danach noch ein Versuch, also diese Runde sauber durchbringen.", "One more go after this, so bring this lap home clean.", "Después queda un intento, así que termina esta vuelta limpia."));
+                    RadioLanguage.T("Danach noch ein Versuch, also diese Runde sauber durchbringen.", "One more go after this, so bring this lap home clean.", "Después queda un intento, así que termina esta vuelta limpia."),
+                    RadioLanguage.T("Nach dieser Runde noch ein Versuch.", "One more go after this lap.", "Un intento más después de esta vuelta."));
             return Of(variant,
                 RadioLanguage.T("Nach dieser Runde ist noch Zeit für zwei Versuche.", "After this lap there's time for two more attempts.", "Después de esta vuelta queda tiempo para dos intentos."),
                 RadioLanguage.T("Drei Runden passen noch rein, diese eingerechnet.", "Three laps still fit in, this one included.", "Aún caben tres vueltas, contando esta."),
                 RadioLanguage.T("Zeit für diese und zwei weitere. Aufbauen, dann zuschlagen.", "Time for this one and two more. Build up, then strike.", "Tiempo para esta y dos más. Construye y luego ataca."),
                 RadioLanguage.T("Zwei Chancen nach dieser. Keine Hektik.", "Two chances after this. No rush.", "Dos oportunidades después de esta. Sin prisa."),
-                RadioLanguage.T("Die Restzeit reicht noch für zwei schnelle Runden nach dieser.", "Remaining time covers two more flying laps after this.", "El tiempo restante da para dos vueltas rápidas más después de esta."));
+                RadioLanguage.T("Die Restzeit reicht noch für zwei schnelle Runden nach dieser.", "Remaining time covers two more flying laps after this.", "El tiempo restante da para dos vueltas rápidas más después de esta."),
+                RadioLanguage.T("Zwei Runden bleiben nach dieser. Ruhig aufbauen.", "Two laps left after this one. Build it calmly.", "Quedan dos vueltas después de esta. Con calma."));
         }
         private DateTime lastAnalysisUtc = DateTime.MinValue;
 
@@ -1235,12 +1267,15 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Grüner Sektor " + n + ", minus " + d + " auf die Bestzeit.", "Green sector " + n + ", minus " + d + " to the best time.", "Sector " + n + " en verde, menos " + d + " respecto al mejor tiempo."),
                     RadioLanguage.T("Du bist " + d + " vorn nach Sektor " + n + ". Jetzt nicht nachlassen.", "You're " + d + " up after sector " + n + ". Don't back off now.", "Vas " + d + " por delante tras el sector " + n + ". No aflojes."),
                     RadioLanguage.T("Sektor " + n + " schneller als alle anderen, " + d + " Vorsprung. Sauber zu Ende bringen.", "Sector " + n + " quicker than everyone, " + d + " up. Bring it home clean.", "Sector " + n + " más rápido que todos, " + d + " de ventaja. Termínala limpia."),
-                    RadioLanguage.T("Minus " + d + " nach Sektor " + n + ". Das ist Pole-Tempo.", "Minus " + d + " after sector " + n + ". That's pole pace.", "Menos " + d + " tras el sector " + n + ". Eso es ritmo de pole."));
+                    RadioLanguage.T("Minus " + d + " nach Sektor " + n + ". Das ist Pole-Tempo.", "Minus " + d + " after sector " + n + ". That's pole pace.", "Menos " + d + " tras el sector " + n + ". Eso es ritmo de pole."),
+                    RadioLanguage.T("Lila in Sektor " + n + ", " + d + " unter der Bestzeit!", "Purple in sector " + n + ", " + d + " under the best!", "¡Morado en el sector " + n + ", " + d + " bajo el mejor!"));
             return Of(variant,
                 RadioLanguage.T("Sektor " + n + ": plus " + d + " auf die Bestzeit.", "Sector " + n + ": plus " + d + " to the best time.", "Sector " + n + ": más " + d + " respecto al mejor tiempo."),
                 RadioLanguage.T("Nach Sektor " + n + " " + d + " hinter der Bestzeit. Weiter pushen.", "After sector " + n + ", " + d + " behind the best time. Keep pushing.", "Tras el sector " + n + ", " + d + " detrás del mejor tiempo. Sigue apretando."),
                 RadioLanguage.T("Sektor " + n + " kostet " + d + " auf die Spitze. Da geht noch was.", "Sector " + n + " costs " + d + " to the top. There's more there.", "El sector " + n + " cuesta " + d + " respecto a la cabeza. Hay margen."),
                 RadioLanguage.T("Plus " + d + " in Sektor " + n + ". Ruhig bleiben, die Runde ist noch offen.", "Plus " + d + " in sector " + n + ". Stay calm, the lap is still open.", "Más " + d + " en el sector " + n + ". Tranquilo, la vuelta sigue abierta."),
+                RadioLanguage.T("Sektor " + n + ", " + d + " zu langsam für die Bestzeit. Weiter.", "Sector " + n + ", " + d + " shy of the best. Keep going.", "Sector " + n + ", a " + d + " del mejor. Sigue."),
+                RadioLanguage.T(d + " hinter der Bestzeit nach Sektor " + n + ". Hol es dir zurück.", d + " behind the best after sector " + n + ". Get it back.", d + " detrás del mejor tras el sector " + n + ". Recupéralo."),
                 RadioLanguage.T(d + " Rückstand nach Sektor " + n + ". Hol es dir im nächsten zurück.", d + " down after sector " + n + ". Get it back in the next one.", d + " de desventaja tras el sector " + n + ". Recupéralo en el siguiente."));
         }
 
@@ -1255,7 +1290,9 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Noch keine Zeit auf der Uhr. Du setzt die Marke.", "No times on the board yet. You set the benchmark.", "Aún no hay tiempos. Tú marcas la referencia."),
                     RadioLanguage.T("Die Zeitenliste ist leer. Erste Referenz gehört dir.", "The timesheet is empty. First reference is yours.", "La tabla está vacía. La primera referencia es tuya."),
                     RadioLanguage.T("Freie Bahn auf der Zeitenliste. Bau eine saubere Runde auf.", "Clear timesheet. Build a clean lap.", "Tabla libre. Construye una vuelta limpia."),
-                    RadioLanguage.T("Keiner hat bisher eine Zeit. Leg vor.", "Nobody's set a time yet. Put one in.", "Nadie tiene tiempo todavía. Pon uno."));
+                    RadioLanguage.T("Keiner hat bisher eine Zeit. Leg vor.", "Nobody's set a time yet. Put one in.", "Nadie tiene tiempo todavía. Pon uno."),
+                    RadioLanguage.T("Leere Zeitenliste. Die erste Zeit gehört uns.", "Empty timesheet. The first time is ours.", "Tabla vacía. El primer tiempo es nuestro."),
+                    RadioLanguage.T("Noch keine Referenz. Setz eine saubere Runde hin.", "No reference yet. Put a clean lap in.", "Aún sin referencia. Marca una vuelta limpia."));
             string b = LocalAnswers.LapTime(best);
             string who = string.IsNullOrWhiteSpace(bestName) ? "" : bestName;
             if (!Good(mine) || position <= 0)
@@ -1263,14 +1300,19 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Die Bestzeit steht bei " + b + (who.Length > 0 ? " von " + who : "") + ". Das ist unsere Referenz.", "Best time is " + b + (who.Length > 0 ? " from " + who : "") + ". That's our reference.", "El mejor tiempo es " + b + (who.Length > 0 ? " de " + who : "") + ". Esa es nuestra referencia."),
                     RadioLanguage.T("Referenz: " + b + ". Erst mal eine saubere Zeit hinstellen.", "Reference: " + b + ". Get a clean time on the board first.", "Referencia: " + b + ". Primero un tiempo limpio."),
                     RadioLanguage.T((who.Length > 0 ? who + " führt mit " : "Vorne steht eine ") + b + ". Bau dich da ran.", (who.Length > 0 ? who + " leads with " : "Top time is ") + b + ". Build up to it.", (who.Length > 0 ? who + " lidera con " : "Arriba hay un ") + b + ". Acércate."),
-                    RadioLanguage.T("Zielmarke " + b + ". Rhythmus finden, dann angreifen.", "Benchmark " + b + ". Find your rhythm, then attack.", "Marca a batir " + b + ". Coge el ritmo y ataca."));
+                    RadioLanguage.T("Zielmarke " + b + ". Rhythmus finden, dann angreifen.", "Benchmark " + b + ". Find your rhythm, then attack.", "Marca a batir " + b + ". Coge el ritmo y ataca."),
+                    RadioLanguage.T("Die Marke liegt bei " + b + (who.Length > 0 ? ", gesetzt von " + who : "") + ".", "The mark is " + b + (who.Length > 0 ? ", set by " + who : "") + ".", "La marca está en " + b + (who.Length > 0 ? ", de " + who : "") + "."),
+                    RadioLanguage.T("Bestzeit bisher " + b + ". Daran messen wir uns.", "Best so far " + b + ". That's what we measure against.", "Mejor tiempo hasta ahora " + b + ". Con eso nos medimos."),
+                    RadioLanguage.T("Vorne steht eine " + b + (who.Length > 0 ? " von " + who : "") + ". Schritt für Schritt ran.", "Top time is a " + b + (who.Length > 0 ? " from " + who : "") + ". Step by step.", "Arriba hay un " + b + (who.Length > 0 ? " de " + who : "") + ". Paso a paso."));
             string p = position.ToString(RadioLanguage.Culture), m = LocalAnswers.LapTime(mine);
             if (position == 1)
                 return Of(variant,
                     RadioLanguage.T("Du stehst auf Pole mit " + m + ". Jede Zehntel mehr macht es sicherer.", "You're on pole with " + m + ". Every tenth makes it safer.", "Estás en la pole con " + m + ". Cada décima la hace más segura."),
                     RadioLanguage.T("P1 mit " + m + ". Bau den Vorsprung aus.", "P1 with " + m + ". Extend the margin.", "P1 con " + m + ". Amplía la ventaja."),
                     RadioLanguage.T("Pole steht, " + m + ". Jetzt noch eine Schippe drauf.", "Pole is yours, " + m + ". Now add a bit more.", "La pole es tuya, " + m + ". Ahora un poco más."),
-                    RadioLanguage.T("Ganz vorn mit " + m + ". Die anderen kommen noch, leg nach.", "Top with " + m + ". The others are still coming, go again.", "Arriba con " + m + ". Los demás aún vienen, mejora."));
+                    RadioLanguage.T("Ganz vorn mit " + m + ". Die anderen kommen noch, leg nach.", "Top with " + m + ". The others are still coming, go again.", "Arriba con " + m + ". Los demás aún vienen, mejora."),
+                    RadioLanguage.T("Pole-Position mit " + m + "! Nachlegen, wenn es geht.", "Pole position with " + m + "! Go again if you can.", "¡Pole con " + m + "! Mejórala si puedes."),
+                    RadioLanguage.T("Du bist ganz vorn, " + m + ". Halt die anderen auf Abstand.", "You're on top, " + m + ". Keep them at bay.", "Estás arriba, " + m + ". Mantenlos a raya."));
             string t = Good(targetTime) ? LocalAnswers.LapTime(targetTime) : null;
             string goal = targetPos == 1 ? RadioLanguage.T("die Pole", "pole", "la pole") : RadioLanguage.T("Platz " + targetPos, "P" + targetPos, "P" + targetPos);
             if (t == null)
@@ -1278,13 +1320,18 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Du bist P" + p + " mit " + m + ", die Bestzeit ist " + b + ".", "You're P" + p + " with " + m + ", best time is " + b + ".", "Vas P" + p + " con " + m + ", el mejor tiempo es " + b + "."),
                     RadioLanguage.T("Stand P" + p + ", " + m + ". Vorne steht " + b + ".", "P" + p + " right now, " + m + ". Top time " + b + ".", "Ahora P" + p + ", " + m + ". Arriba " + b + "."),
                     RadioLanguage.T(b + " ist die Marke, du hast " + m + ". Angriff.", b + " is the mark, you've got " + m + ". Attack.", b + " es la marca, tienes " + m + ". Al ataque."),
-                    RadioLanguage.T("P" + p + " im Moment. Bis " + b + " ist noch Luft, hol sie dir.", "P" + p + " at the moment. There's a gap to " + b + ", go get it.", "P" + p + " ahora mismo. Hay margen hasta " + b + ", ve a por él."));
+                    RadioLanguage.T("P" + p + " im Moment. Bis " + b + " ist noch Luft, hol sie dir.", "P" + p + " at the moment. There's a gap to " + b + ", go get it.", "P" + p + " ahora mismo. Hay margen hasta " + b + ", ve a por él."),
+                    RadioLanguage.T("P" + p + " mit " + m + ". Ziel ist die " + b + ".", "P" + p + " with " + m + ". Target is the " + b + ".", "P" + p + " con " + m + ". El objetivo es el " + b + "."),
+                    RadioLanguage.T("Aktuell P" + p + ", deine Zeit " + m + ", Bestzeit " + b + ".", "Currently P" + p + ", your time " + m + ", best " + b + ".", "Ahora P" + p + ", tu tiempo " + m + ", el mejor " + b + "."),
+                    RadioLanguage.T("Mit " + m + " bist du P" + p + ". Die Spitze hat " + b + ", da geht was.", "With " + m + " you're P" + p + ". The top is " + b + ", there's more there.", "Con " + m + " vas P" + p + ". Arriba hay " + b + ", se puede."));
             return Of(variant,
                 RadioLanguage.T("Du bist P" + p + " mit " + m + ". Für " + goal + " brauchst du eine " + t + ", Bestzeit " + b + ".", "You're P" + p + " with " + m + ". For " + goal + " you need a " + t + ", best is " + b + ".", "Vas P" + p + " con " + m + ". Para " + goal + " necesitas un " + t + ", el mejor es " + b + "."),
                 RadioLanguage.T("Ziel: " + t + ", das reicht für " + goal + ". Aktuell P" + p + ".", "Target: " + t + ", that's " + goal + ". Currently P" + p + ".", "Objetivo: " + t + ", eso da " + goal + ". Ahora P" + p + "."),
                 RadioLanguage.T(t + " bringt dich auf " + goal + ". Du hast " + m + ", das ist drin.", t + " puts you on " + goal + ". You've got " + m + ", it's in there.", t + " te pone en " + goal + ". Tienes " + m + ", se puede."),
                 RadioLanguage.T("P" + p + " im Moment. " + goal.Substring(0, 1).ToUpper(RadioLanguage.Culture) + goal.Substring(1) + " liegt bei " + t + ". Hol sie dir.", "P" + p + " at the moment. " + goal.Substring(0, 1).ToUpper(RadioLanguage.Culture) + goal.Substring(1) + " is a " + t + ". Go get it.", "P" + p + " ahora. " + goal.Substring(0, 1).ToUpper(RadioLanguage.Culture) + goal.Substring(1) + " está en " + t + ". Ve a por ella."),
-                RadioLanguage.T("Diese Runde: " + t + " für " + goal + ", Bestzeit " + b + ". Konzentration.", "This lap: " + t + " for " + goal + ", best " + b + ". Focus.", "Esta vuelta: " + t + " para " + goal + ", mejor tiempo " + b + ". Concentración."));
+                RadioLanguage.T("Diese Runde: " + t + " für " + goal + ", Bestzeit " + b + ". Konzentration.", "This lap: " + t + " for " + goal + ", best " + b + ". Focus.", "Esta vuelta: " + t + " para " + goal + ", mejor tiempo " + b + ". Concentración."),
+                RadioLanguage.T("Für " + goal + " brauchst du " + t + ". Gerade P" + p + " mit " + m + ".", "For " + goal + " you need " + t + ". Right now P" + p + " with " + m + ".", "Para " + goal + " necesitas " + t + ". Ahora P" + p + " con " + m + "."),
+                RadioLanguage.T("Die Zielzeit für " + goal + " ist " + t + ". Die Bestzeit steht bei " + b + ".", "The target for " + goal + " is " + t + ". Best is " + b + ".", "El objetivo para " + goal + " es " + t + ". El mejor es " + b + "."));
         }
 
         /// <summary>Nach einer sauberen Quali-Runde: In welchem Sektor liegt die Zeit gegenüber der schnellsten Runde der Konkurrenz?</summary>
@@ -1300,7 +1347,9 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("In allen drei Sektoren schneller als die Konkurrenz. So sieht eine Pole-Runde aus.", "Quicker than the field in all three sectors. That's what a pole lap looks like.", "Más rápido que todos en los tres sectores. Así es una vuelta de pole."),
                     RadioLanguage.T("Drei grüne Sektoren. Am meisten holst du in Sektor " + B + ", minus " + gain + ".", "Three green sectors. Most gained in sector " + B + ", minus " + gain + ".", "Tres sectores en verde. Lo que más ganas es en el sector " + B + ", menos " + gain + "."),
                     RadioLanguage.T("Überall vorn, Sektor " + B + " ist deine Stärke mit " + gain + ".", "Ahead everywhere, sector " + B + " is your strength with " + gain + ".", "Por delante en todo, el sector " + B + " es tu fuerte con " + gain + "."),
-                    RadioLanguage.T("Keine Schwäche zu sehen. Sektor " + B + " besonders stark.", "No weakness to see. Sector " + B + " especially strong.", "Sin puntos débiles. El sector " + B + " especialmente fuerte."));
+                    RadioLanguage.T("Keine Schwäche zu sehen. Sektor " + B + " besonders stark.", "No weakness to see. Sector " + B + " especially strong.", "Sin puntos débiles. El sector " + B + " especialmente fuerte."),
+                    RadioLanguage.T("Alle drei Sektoren vorn. Sektor " + B + " mit " + gain + " der stärkste.", "Ahead in all three sectors. Sector " + B + " the strongest with " + gain + ".", "Delante en los tres sectores. El " + B + " el mejor con " + gain + "."),
+                    RadioLanguage.T("Perfekte Runde, überall die Schnellste. Am meisten in Sektor " + B + ".", "Perfect lap, fastest everywhere. Most of it in sector " + B + ".", "Vuelta perfecta, la más rápida en todas partes. Sobre todo en el sector " + B + "."));
             if (d[worst] < .025) return null;
             bool strong = d[best] < 0;
             return Of(variant,
@@ -1308,6 +1357,8 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Sektor " + W + " kostet am meisten, " + lose + ". Da müssen wir ran.", "Sector " + W + " costs the most, " + lose + ". That's where we work.", "El sector " + W + " es el que más cuesta, " + lose + ". Ahí hay que trabajar."),
                 RadioLanguage.T("Analyse: " + lose + " Verlust in Sektor " + W + (strong ? ", in Sektor " + B + " bist du vorn" : "") + ".", "Analysis: " + lose + " lost in sector " + W + (strong ? ", you're ahead in sector " + B : "") + ".", "Análisis: " + lose + " perdidos en el sector " + W + (strong ? ", vas por delante en el sector " + B : "") + "."),
                 RadioLanguage.T("Größter Rückstand in Sektor " + W + ", " + lose + ". Konzentrier dich nächste Runde darauf.", "Biggest deficit in sector " + W + ", " + lose + ". Focus on that next lap.", "Mayor desventaja en el sector " + W + ", " + lose + ". Céntrate ahí la próxima vuelta."),
+                RadioLanguage.T("Sektor " + W + " ist die Baustelle: " + lose + " fehlen dort.", "Sector " + W + " is the one to fix: " + lose + " missing there.", "El sector " + W + " es lo que hay que mejorar: faltan " + lose + "."),
+                RadioLanguage.T(lose + " verlierst du in Sektor " + W + "." + (strong ? " Sektor " + B + " passt schon." : ""), "You lose " + lose + " in sector " + W + "." + (strong ? " Sector " + B + " is already there." : ""), "Pierdes " + lose + " en el sector " + W + "." + (strong ? " El sector " + B + " ya está bien." : "")),
                 RadioLanguage.T((strong ? "Sektor " + B + " top, " : "") + "Sektor " + W + " mit " + lose + " Rückstand. Da liegt deine Zeit.", (strong ? "Sector " + B + " top, " : "") + "sector " + W + " " + lose + " down. That's where your time is.", (strong ? "Sector " + B + " de primera, " : "") + "sector " + W + " con " + lose + " de desventaja. Ahí está tu tiempo."));
         }
 
@@ -1471,7 +1522,8 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Zu deiner Bestzeit von heute fehlen " + gap + ". ", "That's " + gap + " quicker than your best today. ", "Son " + gap + " menos que tu mejor vuelta de hoy. "),
                     RadioLanguage.T("Verglichen mit deiner Bestzeit von heute: " + gap + " schneller. ", "Against your best today: " + gap + " quicker. ", "Comparado con tu mejor de hoy: " + gap + " más rápido. "),
                     RadioLanguage.T("Deine schnellste Runde heute ist " + gap + " langsamer. ", "Your quickest lap today is " + gap + " slower. ", "Tu vuelta más rápida de hoy es " + gap + " más lenta. "),
-                    RadioLanguage.T("Auf deine Bestzeit von heute sind das " + gap + ". ", "That's " + gap + " up on your best today. ", "Eso son " + gap + " sobre tu mejor de hoy. "));
+                    RadioLanguage.T("Auf deine Bestzeit von heute sind das " + gap + ". ", "That's " + gap + " up on your best today. ", "Eso son " + gap + " sobre tu mejor de hoy. "),
+                    RadioLanguage.T("Deine beste Runde heute ist " + gap + " langsamer. ", "Your best lap today is " + gap + " slower. ", "Tu mejor vuelta de hoy es " + gap + " más lenta. "));
             }
             else if (Good(last) && last > best + .01f)
             {
@@ -1481,7 +1533,8 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Auf deine letzte Runde sind das " + gap + ". ", "That's " + gap + " up on your last lap. ", "Son " + gap + " sobre tu última vuelta. "),
                     RadioLanguage.T("Deine letzte Zeit liegt " + gap + " dahinter. ", "Your last time is " + gap + " behind that. ", "Tu último tiempo está " + gap + " por detrás. "),
                     RadioLanguage.T("Verglichen mit deiner letzten Runde: " + gap + " schneller. ", "Compared with your last lap: " + gap + " quicker. ", "Comparado con tu última vuelta: " + gap + " más rápido. "),
-                    RadioLanguage.T("Zu deiner letzten Runde fehlen " + gap + ". ", "You're " + gap + " off that with your last lap. ", "A tu última vuelta le faltan " + gap + ". "));
+                    RadioLanguage.T("Zu deiner letzten Runde fehlen " + gap + ". ", "You're " + gap + " off that with your last lap. ", "A tu última vuelta le faltan " + gap + ". "),
+                    RadioLanguage.T("Mit deiner letzten Runde liegst du " + gap + " dahinter. ", "Your last lap is " + gap + " behind that. ", "Con tu última vuelta estás " + gap + " por detrás. "));
             }
             return text + GapAndPush(best, -1, variant);
         }
@@ -1528,7 +1581,10 @@ namespace CrewChiefV4.AiTeam
                     "We start with the measured figure " + en + ": " + used + " a lap.", "Partimos del valor medido " + es + ": " + used + " por vuelta."),
                 RadioLanguage.T("Als Ausgangswert gilt " + de + " " + used + " pro Runde, gemessen. Die erste volle Runde hier bestätigt es.",
                     "Baseline " + en + " is " + used + " per lap, measured. The first full lap here will confirm it.",
-                    "La referencia " + es + " son " + used + " por vuelta, medidos. La primera vuelta completa aquí lo confirmará."));
+                    "La referencia " + es + " son " + used + " por vuelta, medidos. La primera vuelta completa aquí lo confirmará."),
+                    RadioLanguage.T("Startwert " + de + ": " + used + " pro Runde. Wir prüfen ihn hier Runde für Runde.", "Starting value " + en + ": " + used + " per lap. We'll check it here lap by lap.", "Valor inicial " + es + ": " + used + " por vuelta. Lo comprobamos aquí vuelta a vuelta."),
+                    RadioLanguage.T("Aus " + de + " nehmen wir " + used + " je Runde mit, gemessen über " + n + (laps == 1 ? " Runde" : " Runden") + ".", "From " + en + " we carry over " + used + " a lap, measured over " + n + (laps == 1 ? " lap" : " laps") + ".", "De " + es + " traemos " + used + " por vuelta, medido en " + n + (laps == 1 ? " vuelta" : " vueltas") + "."),
+                    RadioLanguage.T("Gemessen " + de + ": " + used + " pro Runde. Das ist unsere Basis.", "Measured " + en + ": " + used + " per lap. That's our baseline.", "Medido " + es + ": " + used + " por vuelta. Esa es nuestra base."));
         }
 
         internal static string EarlyFuelText(string used) => RadioVariants.Pick("fuel-early",
@@ -1546,7 +1602,8 @@ namespace CrewChiefV4.AiTeam
                 "Ya hay estimación: unos " + used + " de combustible por vuelta."),
             RadioLanguage.T("Erster Wert für den Verbrauch: ungefähr " + used + " pro Runde, noch vorläufig.",
                 "First consumption figure: roughly " + used + " per lap, still provisional.",
-                "Primer dato de consumo: aproximadamente " + used + " por vuelta, todavía provisional."));
+                "Primer dato de consumo: aproximadamente " + used + " por vuelta, todavía provisional."),
+                RadioLanguage.T("Grobe Schätzung: ungefähr " + used + " pro Runde. Wir messen gleich genau.", "Rough estimate: around " + used + " per lap. Exact figure soon.", "Estimación aproximada: unos " + used + " por vuelta. Pronto el dato exacto."));
 
         /// <summary>Eigener Rückstand auf die schnellste Runde (falls bekannt) und ein Ansporn.</summary>
         internal static string GapAndPush(float best, float mine, int variant)
@@ -1561,7 +1618,8 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Deine Beste heute liegt " + gap + " dahinter. ", "Your best today is " + gap + " behind that. ", "Tu mejor vuelta de hoy está " + gap + " por detrás. "),
                     RadioLanguage.T("Das sind " + gap + " auf deine schnellste Runde. ", "That's " + gap + " quicker than your fastest lap. ", "Son " + gap + " menos que tu vuelta más rápida. "),
                     RadioLanguage.T("Zu deiner eigenen Bestzeit fehlen " + gap + ". ", "Compared with your own best, that's " + gap + " quicker. ", "Respecto a tu mejor tiempo, son " + gap + " menos. "),
-                    RadioLanguage.T("Deine schnellste Runde ist " + gap + " langsamer. ", "Your quickest lap is " + gap + " slower. ", "Tu vuelta más rápida es " + gap + " más lenta. "));
+                    RadioLanguage.T("Deine schnellste Runde ist " + gap + " langsamer. ", "Your quickest lap is " + gap + " slower. ", "Tu vuelta más rápida es " + gap + " más lenta. "),
+                    RadioLanguage.T("Auf dich fehlen da " + gap + ". ", "That's " + gap + " up on you. ", "Eso son " + gap + " sobre ti. "));
             }
             var push = MotivationPhrases;
             // Unabhängig vom Satzvarianten-Zähler weiterdrehen, damit der Ansporn nicht jedes Mal gleich klingt.
