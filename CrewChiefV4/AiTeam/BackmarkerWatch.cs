@@ -56,7 +56,9 @@ namespace CrewChiefV4.AiTeam
                     "Tráfico delante: doblado en unos " + when + " segundos" + who + "."),
                 RadioLanguage.T("In " + when + " Sekunden kommt ein Überrundeter" + who + ".",
                     "Backmarker coming up in " + when + " seconds" + who + ".",
-                    "En " + when + " segundos llega un doblado" + who + "."));
+                    "En " + when + " segundos llega un doblado" + who + "."),
+                    RadioLanguage.T("Gleich Überrundungsverkehr, etwa " + when + " Sekunden" + who + ".", "Backmarker coming up, about " + when + " seconds" + who + ".", "Llega un doblado, unos " + when + " segundos" + who + "."),
+                    RadioLanguage.T("Überrundeter in Sicht, ungefähr " + when + " Sekunden" + who + ".", "Lapped car in sight, roughly " + when + " seconds" + who + ".", "Doblado a la vista, más o menos " + when + " segundos" + who + "."));
             if (gapBehind > 0 && gapBehind < 2f)
             {
                 string r = string.IsNullOrWhiteSpace(rearName) ? RadioLanguage.T("der Hintermann", "the car behind", "el de detrás") : rearName;
@@ -73,7 +75,9 @@ namespace CrewChiefV4.AiTeam
                         "No te quedes detrás de él, " + r + " está a solo " + g + "."),
                     RadioLanguage.T("Entschlossen vorbei – " + r + " wartet " + g + " hinter dir auf einen Fehler.",
                         "Get by decisively – " + r + " is " + g + " behind waiting for a mistake.",
-                        "Pasa con decisión: " + r + " está a " + g + " esperando un fallo."));
+                        "Pasa con decisión: " + r + " está a " + g + " esperando un fallo."),
+                        RadioLanguage.T("Zügig vorbei am Überrundeten, " + r + " ist " + g + " hinter dir.", "Get past the backmarker quickly, " + r + " is " + g + " behind you.", "Pasa rápido al doblado, " + r + " está a " + g + " detrás."),
+                        RadioLanguage.T("Kein Zeitverlust im Verkehr, " + r + " folgt mit " + g + ".", "No time lost in traffic, " + r + " follows at " + g + ".", "Sin perder tiempo en el tráfico, " + r + " te sigue a " + g + "."));
             }
             if (gapAhead > 0 && gapAhead < 1.5f)
             {
@@ -87,13 +91,17 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Verkehr ist Chance: Wenn " + f + " hängen bleibt, bist du da.", "Traffic is opportunity: if " + f + " gets held up, you're there.",
                         "El tráfico es una oportunidad: si " + f + " se queda atascado, ahí estás."),
                     RadioLanguage.T("Dranbleiben – im Überrundungsverkehr kann " + f + " Zeit verlieren.", "Stay with him – " + f + " can lose time in the traffic.",
-                        "No lo sueltes: " + f + " puede perder tiempo con los doblados."));
+                        "No lo sueltes: " + f + " puede perder tiempo con los doblados."),
+                        RadioLanguage.T("Im Verkehr kann sich der Abstand zu " + f + " schnell ändern. Bereit sein.", "In traffic the gap to " + f + " can change fast. Be ready.", "En el tráfico la distancia con " + f + " puede cambiar rápido. Atento."),
+                        RadioLanguage.T("Schau, wo " + f + " Zeit liegen lässt, und nutz es.", "Watch where " + f + " loses time and use it.", "Mira dónde pierde tiempo " + f + " y aprovéchalo."));
             }
             return lead + " " + RadioVariants.At(variant,
                 RadioLanguage.T("Früh zeigen, wo du vorbei willst.", "Show early where you want to pass.", "Indica pronto por dónde quieres pasar."),
                 RadioLanguage.T("Ruhig vorbei, kein Risiko.", "Pass calmly, no risk.", "Pasa con calma, sin riesgo."),
                 RadioLanguage.T("Sauber auf der Geraden vorbei, nicht in der Kurve.", "Clean pass on the straight, not in the corner.", "Pásalo limpio en la recta, no en la curva."),
-                RadioLanguage.T("Geduld, er macht dir gleich Platz.", "Patience, he'll make room for you.", "Paciencia, enseguida te deja sitio."));
+                RadioLanguage.T("Geduld, er macht dir gleich Platz.", "Patience, he'll make room for you.", "Paciencia, enseguida te deja sitio."),
+                RadioLanguage.T("Klare Linie, dann vorbei.", "Clear line, then past.", "Línea clara y luego pasas."),
+                RadioLanguage.T("Lass dir Zeit, der richtige Moment kommt.", "Take your time, the right moment will come.", "Tómate tu tiempo, llegará el momento."));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
