@@ -899,7 +899,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Auf die Tausendstel wie " + who + " auf der Klassenbestzeit.", "To the thousandth like " + who + " on the class best.", "Al milésimo como " + who + " en el mejor tiempo de la clase."),
                     RadioLanguage.T("Das ist exakt die Zeit von " + who + " auf der Klassenbestzeit.", "That's exactly " + who + "'s time on the class best.", "Es exactamente el tiempo de " + who + " en el mejor de la clase."),
                     RadioLanguage.T("Zeitgleich mit " + who + " auf der Klassenbestzeit.", "Dead level with " + who + " on the class best.", "Empatado con " + who + " en el mejor tiempo de la clase."),
-                    RadioLanguage.T("Keine Differenz zu " + who + " auf dessen schnellster Runde.", "No difference to " + who + " on his fastest lap.", "Sin diferencia con " + who + " en su vuelta más rápida."));
+                    RadioLanguage.T("Keine Differenz zu " + who + " auf der schnellsten Runde der Klasse.", "No difference to " + who + " on the class fastest lap.", "Sin diferencia con " + who + " en su vuelta más rápida."));
             if (delta < 0)
                 return RadioVariants.Pick("sector-class-faster",
                     RadioLanguage.T("Schneller als " + who + " auf der schnellsten Runde der Klasse, " + d + " besser.", "Quicker than " + who + " on the fastest lap of the class, " + d + " better.", "Más rápido que " + who + " en la vuelta más rápida de la clase, " + d + " mejor."),
@@ -907,7 +907,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Hier bist du " + d + " schneller als " + who + " auf seiner Bestrunde.", "Here you're " + d + " quicker than " + who + " on their best lap.", "Aquí eres " + d + " más rápido que " + who + " en su mejor vuelta."),
                     RadioLanguage.T("Klassenbestzeit hier geschlagen: " + d + " vor " + who + ".", "Class best beaten here: " + d + " ahead of " + who + ".", "Mejor de la clase batido aquí: " + d + " por delante de " + who + "."),
                     RadioLanguage.T("Besser als " + who + " auf der schnellsten Runde, um " + d + ".", "Better than " + who + " on the fastest lap, by " + d + ".", "Mejor que " + who + " en la vuelta más rápida, por " + d + "."),
-                    RadioLanguage.T(d + " schneller als " + who + " auf der Klassenbestzeit. Stark!", d + " quicker than " + who + " on the class best. Strong!", d + " más rápido que " + who + " en el mejor de la clase. ¡Muy bien!"));
+                    RadioLanguage.T("Stark! " + d + " schneller als " + who + " auf der Klassenbestzeit.", "Strong! " + d + " quicker than " + who + " on the class best.", "Muy bien: " + d + " más rápido que " + who + " en el mejor de la clase."));
             return RadioVariants.Pick("sector-class-slower",
                 RadioLanguage.T("Auf der schnellsten Runde der Klasse hatte " + who + " hier " + r + ". Dir fehlen " + d + ".", "On the fastest lap of the class " + who + " had " + r + " here. You're " + d + " off.", "En la vuelta más rápida de la clase " + who + " hizo " + r + " aquí. Te faltan " + d + "."),
                 RadioLanguage.T("Zur Klassenbestzeit fehlen hier noch " + d + ", " + who + " hatte " + r + ".", "To the class best you're still " + d + " off here, " + who + " did " + r + ".", "Al mejor de la clase te faltan " + d + " aquí, " + who + " hizo " + r + "."),

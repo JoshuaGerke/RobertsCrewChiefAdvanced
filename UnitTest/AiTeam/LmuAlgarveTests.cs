@@ -143,7 +143,7 @@ namespace UnitTest.AiTeamTests
                 foreach (double delta in new[] { .164, -.033, 0 })
                 {
                     var seen = Enumerable.Range(0, 80).Select(_ => SessionLapObserver.ClassBestSectorPhrase("Mendez", 22.433f, delta)).Distinct().ToList();
-                    Assert.That(seen.Count, Is.InRange(4, 6), language + " " + delta);
+                    Assert.That(seen.Count, Is.InRange(6, 8), language + " " + delta);
                     Assert.IsTrue(seen.All(t => char.IsUpper(t[0]) && !char.IsDigit(t[0])), language + " " + delta);
                 }
             }

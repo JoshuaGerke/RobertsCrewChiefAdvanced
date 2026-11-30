@@ -403,7 +403,7 @@ namespace CrewChiefV4.AiTeam
                         T("Die Batterie steht bei etwa der Hälfte.", "Battery is at about half.", "La batería está más o menos a la mitad."),
                         T("Halbe Batterie verbraucht.", "Half the battery used.", "Media batería gastada."),
                         T("Nur noch rund die Hälfte Ladung.", "Only around half the charge left.", "Queda más o menos la mitad de la carga."),
-                        T("Halbe Batterie verbraucht.", "Half the battery used.", "Media batería gastada."),
+                        T("Akku zur Hälfte leer.", "Battery half empty.", "Batería a media carga."),
                         T("Ladung bei der Hälfte.", "Charge at half.", "Carga a la mitad.") };
                 case "batt-use":
                     if (n == "up") return new[] {
@@ -411,7 +411,7 @@ namespace CrewChiefV4.AiTeam
                         T("Du ziehst mehr aus der Batterie als vorher.", "You're pulling more from the battery than before.", "Estás sacando más de la batería que antes."),
                         T("Der Verbrauch geht hoch, etwas sparen.", "Usage is climbing, save a little.", "El consumo sube, ahorra un poco."),
                         T("Mehr Batterieverbrauch in den letzten Runden.", "More battery usage over the last laps.", "Más consumo de batería en las últimas vueltas."),
-                        T("Du ziehst mehr aus der Batterie als vorher.", "You're pulling more from the battery than before.", "Estás sacando más de la batería que antes."),
+                        T("Die Batterie wird stärker beansprucht als zuletzt.", "The battery is working harder than lately.", "La batería trabaja más que antes."),
                         T("Batterieverbrauch geht hoch, etwas sanfter.", "Battery use is going up, a bit gentler.", "El consumo de batería sube, más suave.") };
                     return new[] {
                         T("Dein Batterieverbrauch geht runter, gut so.", "Your battery usage is coming down, good.", "Tu consumo de batería baja, bien."),
