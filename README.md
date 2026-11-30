@@ -6,7 +6,17 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.41: iRacing in focus, Sara in real time up to 200 metres.**
+> **New in Alpha 0.42 "Funkfeuer": the big language update.**
+>
+> - **Much more variety, in all three languages.** About 700 new wordings per language, over 2,000 new sentences in total. Every call now has 6 to 8 wordings, frequent calls 8. Detection is exactly what Crew Chief already detects, only the words are new.
+> - **Random with memory.** The crew picks each wording at random and avoids the ones heard most recently. Many calls used to run in a fixed order. Fresh numbers just before speaking keep the chosen wording.
+> - **Sara's flags.** Every flag has eight short wordings, yellow stays at three words or fewer. The most repeated lines in the logs from 13 to 28 Nov (yellow, yellow clear, incident ahead, time left) no longer repeat word for word.
+> - **Podium that builds up.** P3 has its own celebration lines, P2 more emotion, the win the full joy with twelve wordings. Plus new lines for class win, comeback drive and chequered flag.
+> - **Start and greeting.** Ten start lines, eight for the formation, eight motivation lines in the greeting for practice, qualifying and race, and eight openings in the menu briefing.
+> - **Race debrief and mid-race summary.** The post-race debrief has eight openings, eight duel and overtake stories and eight closing lines each for good and tough races. The mid-race summary has eight closing lines per mood and more gap lines.
+> - **Routine and warnings.** Time left, laps, last lap, weather, pace, standing, stint, pit limit, spins, slow cars, traffic from behind, backmarkers, incident points, penalties, damage, strategy and car systems have 6 to 8 wordings.
+>
+> **Since Alpha 0.41: iRacing in focus, Sara in real time up to 200 metres.**
 >
 > - **Sara reports hazards up to 200 m ahead and behind, but instantly.** Spins, stopped and slow cars come right away, usually in under a second, behind you too. The far warning up to 1000 m is gone. Sara judges "slow" against the usual speed at exactly that spot, so a pack braking together is no longer a spin. In iRacing the "off track" flag counts as well. A stall at the start is called 2 s after you get going.
 > - **iRacing damage in detail.** iRacing has no per-part values, so Mik reports mandatory or optional repair, the force of the hit in g and whether it was a wall or a car. In the box he gives the repair time and the fast repairs left. After a hit he measures how much time you lose per lap and says whether the repair is worth it before the end. If you're down on top speed, he says that too. After green, damage was previously not reported at all.
