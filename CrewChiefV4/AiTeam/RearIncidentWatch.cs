@@ -17,7 +17,9 @@ namespace CrewChiefV4.AiTeam
     /// <remarks>
     /// Rob 28.11. (iRacing Navarra): „Max 200 Meter vor und hinter mir, dann aber Echtzeit: Dreher, langsame Fahrzeuge, Unfälle.“
     /// Lucas Raine brach 70 m hinter Rob von 37 auf 13 m/s ein, Ali Yüksel drehte sich 90 m dahinter – beides blieb ungesagt,
-    /// weil hinten nur Dreher (rückwärts) und Stillstand zählten. Jetzt: bis 200 m hinter Rob (ohne Zeitgrenze), auch langsam.
+    /// weil hinten nur Dreher (rückwärts) und Stillstand zählten. Jetzt: bis 200 m hinter Rob (ohne Zeitgrenze).
+    /// 0.43: „Langsam“ allein zählt nicht mehr (Mastercode: ein Tempoverdacht ohne räumlichen Beleg ist keine Gefahr).
+    /// Ali Yüksels Dreher bleibt; Lucas Raine wäre heute nur noch gemeldet worden, wenn er stehen bleibt oder kriecht.
     /// </remarks>
     internal sealed class RearIncidentWatch
     {
@@ -43,7 +45,9 @@ namespace CrewChiefV4.AiTeam
 
         internal static bool Relevant(FieldCarView c, DateTime now) =>
             c != null && !c.IsPlayer && !c.InPit && !string.IsNullOrWhiteSpace(c.Name) && c.LapDelta == 0 &&
-            (c.Motion == CarMotion.Spun || c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Slow) &&
+            // 0.43 (A1, Mastercode Classify): „langsam“ aus dem eigenen Tempovergleich ist hinten keine Gefahr mehr (Imola 30.11.:
+            // sechs Meldungen „hinter dir“, alle mit field=slow, alle normal gefahren). Dreher und bestätigter Stillstand bleiben.
+            (c.Motion == CarMotion.Spun || c.Motion == CarMotion.Stopped) &&
             c.MotionSinceUtc != default(DateTime) && now >= c.MotionSinceUtc && now - c.MotionSinceUtc >= Confirm &&
             !float.IsNaN(c.GapM) && c.GapM <= -MinBehindM && c.GapM >= -MaxBehindM;
 

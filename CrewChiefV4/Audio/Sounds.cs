@@ -581,13 +581,16 @@ namespace CrewChiefV4.Audio
             System.Threading.Interlocked.CompareExchange(ref currentlyPlayingSound, null, finished);
         }
 
-        public static void InterruptForAiHazard(int priority)
+        public static void InterruptForAiHazard(int priority) => InterruptForAiHazard(priority, AiTeam.Hazards.Hazard.None);
+
+        /// <param name="hazard">0.43 (A3): bestätigte Gefahr des neuen Clips; nur sie darf „letzte Runde“, Start oder eine Antwort abschneiden.</param>
+        public static void InterruptForAiHazard(int priority, AiTeam.Hazards.Hazard hazard)
         {
             // Inspect and stop the same sound instance. A concurrent Sara clip must never be stopped instead.
             var sound = System.Threading.Volatile.Read(ref currentlyPlayingSound);
             if (AudioPlayer.playWithNAudio && sound != null &&
                 AiTeam.CrewSpeechPolicy.CanSaraCut(sound.isAiAudio, sound.isSpotter, sound.isBleep, sound.playbackPriority,
-                    sound.AiAudioTopic, priority))
+                    sound.AiAudioTopic, priority, hazard))
                 sound.Stop();
         }
 

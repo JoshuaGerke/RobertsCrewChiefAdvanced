@@ -1,0 +1,108 @@
+using System;
+using System.Globalization;
+using CrewChiefV4.AiTeam.Hazards;
+
+namespace CrewChiefV4.AiTeam
+{
+    /// <summary>Wie eine KI-Ansage wirklich ausgegeben wurde: Zustand, gespielte und volle Länge in Sekunden.</summary>
+    public struct PlaybackOutcome
+    {
+        public AudioState State;
+        public double PlayedSeconds, LengthSeconds;
+        /// <summary>Beendet oder mindestens 70 % gespielt: Rob hat die Ansage gehört.</summary>
+        public bool Heard => RadioPlayback.Heard(State, PlayedSeconds, LengthSeconds);
+    }
+
+    /// <summary>
+    /// 0.43 (A3, Imola 30.11.): „Rob, letzte Runde! Alles geben, aber sauber.“ wartete 24,6 s hinter Mik und Bens Speedtrap
+    /// und wurde dann nach 0,08 s von einem Fehlalarm abgeschnitten. Danach galt sie als gesagt: zwei weitere Sätze mit
+    /// „letzte Runde“ fielen weg, und Ben glaubte später, er hätte sie nie angesagt. Hier stehen die Regeln, wann eine
+    /// Ansage als gehört gilt, welche Ansagen geschützt sind und wie eine abgeschnittene einmal kurz wiederkommt.
+    /// </summary>
+    internal static class RadioPlayback
+    {
+        /// <summary>Ab diesem Anteil gilt eine abgebrochene Ansage als gehört.</summary>
+        internal const double HeardShare = .7;
+        /// <summary>So lange nach der Erkennung darf eine abgeschnittene Ansage noch einmal kommen.</summary>
+        internal static readonly TimeSpan RepeatWindow = TimeSpan.FromSeconds(20);
+
+        internal static bool Heard(AudioState state, double playedSeconds, double lengthSeconds) =>
+            state == AudioState.Ended ||
+            state == AudioState.Interrupted && lengthSeconds > 0 && playedSeconds >= HeardShare * lengthSeconds;
+
+        /// <summary>Rennstart und Rennende (Restrunden, letzte Runde): nur eine bestätigte Gefahr darf sie abschneiden.</summary>
+        internal static bool Protected(string topic) => topic == "race-end" || topic == "race-start";
+
+        /// <summary>Wurde die geschützte Ansage abgeschnitten, bevor Rob sie hören konnte, kommt sie einmal kurz wieder (20 s lang).</summary>
+        internal static bool ShouldRepeat(string topic, PlaybackOutcome outcome, bool alreadyRepeated, DateTime detectedUtc, DateTime now) =>
+            Protected(topic) && outcome.State == AudioState.Interrupted && !outcome.Heard && !alreadyRepeated &&
+            now >= detectedUtc && now - detectedUtc <= RepeatWindow;
+
+        /// <summary>Kurzform zum Wiederholen. Null, wenn es keine gibt.</summary>
+        internal static string ShortForm(string topic, int lapsRemaining)
+        {
+            if (topic == "race-end" && lapsRemaining == 1) return RadioLanguage.T("Letzte Runde!", "Last lap!", "¡Última vuelta!");
+            if (topic == "race-end" && lapsRemaining > 1)
+            {
+                string n = lapsRemaining.ToString(CultureInfo.InvariantCulture);
+                return RadioLanguage.T("Noch " + n + " Runden!", n + " laps to go!", "¡Quedan " + n + " vueltas!");
+            }
+            if (topic == "race-start") return RadioLanguage.T("Grün, los geht's!", "Green, go go go!", "¡Verde, vamos!");
+            return null;
+        }
+
+        /// <summary>Die Wiederholung einer abgeschnittenen Ansage, oder null.</summary>
+        internal static ObservedRaceCall Repeat(ObservedRaceCall call, PlaybackOutcome outcome, DateTime now)
+        {
+            if (call == null || !ShouldRepeat(call.Topic, outcome, call.RepeatOfInterrupted, call.DetectedUtc, now)) return null;
+            string text = ShortForm(call.Topic, call.LapsRemaining);
+            if (text == null) return null;
+            return new ObservedRaceCall
+            {
+                Topic = call.Topic, Text = text, Member = call.Member, Priority = Math.Max(call.Priority, LastLapPriority),
+                Position = -1, SessionId = call.SessionId, SessionType = call.SessionType, LapsRemaining = call.LapsRemaining,
+                DetectedUtc = call.DetectedUtc, ExpiresUtc = call.DetectedUtc + RepeatWindow, RepeatOfInterrupted = true,
+                Evidence = "repeat_after_interruption;played_s=" + outcome.PlayedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + ";" + call.Evidence
+            };
+        }
+
+        /// <summary>Stufe der letzten Runde: vor Routine und Einordnungen, aber ohne Ben oder Mik ins Wort zu fallen.</summary>
+        internal const int LastLapPriority = 6;
+
+        /// <summary>Nennt dieser Satz die letzte Runde?</summary>
+        internal static bool MentionsLastLap(string text)
+        {
+            string t = (text ?? "").ToLowerInvariant();
+            return t.Contains("letzte runde") || t.Contains("last lap") || t.Contains("última vuelta") || t.Contains("ultima vuelta");
+        }
+
+        /// <summary>„vor 65 s (Ausgabe unterbrochen nach 0,1 s): Ben: Rob, letzte Runde!“ für den Funkverlauf des Sprachmodells.</summary>
+        internal static string HistoryLine(RaceEventRecord e, DateTime now)
+        {
+            string age = "vor " + (int)(now - e.TimeUtc).TotalSeconds + " s";
+            string state = null;
+            if (e.Playback == AudioState.Interrupted)
+                state = RrcaRules.PlaybackFact(AudioState.Interrupted) + " nach " +
+                    e.PlayedSeconds.ToString("0.0", CultureInfo.GetCultureInfo("de-DE")) + " s";
+            else if (e.Playback == AudioState.Discarded) state = RrcaRules.PlaybackFact(AudioState.Discarded);
+            return age + (state == null ? "" : " (" + state + ")") + ": " + e.Text;
+        }
+
+        /// <summary>Länge eines WAV-Clips in Sekunden (0, wenn der Kopf fehlt).</summary>
+        internal static double WavSeconds(byte[] wav)
+        {
+            if (wav == null || wav.Length < 44 || wav[0] != 'R' || wav[1] != 'I' || wav[8] != 'W') return 0;
+            int byteRate = BitConverter.ToInt32(wav, 28);
+            if (byteRate <= 0) return 0;
+            for (int i = 12; i + 8 <= wav.Length;)
+            {
+                int size = BitConverter.ToInt32(wav, i + 4);
+                if (wav[i] == 'd' && wav[i + 1] == 'a' && wav[i + 2] == 't' && wav[i + 3] == 'a')
+                    return Math.Min(size < 0 ? int.MaxValue : size, wav.Length - i - 8) / (double)byteRate;
+                if (size < 0 || size > wav.Length - i - 8) break;
+                i += 8 + size + (size & 1);
+            }
+            return (wav.Length - 44) / (double)byteRate;
+        }
+    }
+}

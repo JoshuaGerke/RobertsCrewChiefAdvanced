@@ -664,6 +664,22 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Wählt Formulierung Nummer <paramref name="variant"/> (zyklisch) aus mehreren gleichwertigen.</summary>
         internal static string Of(int variant, params string[] options) => RadioVariants.At(variant, options);
 
+        /// <summary>
+        /// 0.43 A7 (AMS2 Jerez 30.11., 19:21:11): „Aktuell Platz 1 in der Zeitenliste“ mit 1:48,020, obwohl Mik vorher SrAdolfos
+        /// 1:47,595 genannt hatte. SrAdolfo hatte die Session um 19:18:07 verlassen. Der Platz bleibt der der Sim, der Abgang wird gesagt.
+        /// </summary>
+        internal static string WithDeparted(Field.FieldDeparted gone, bool names, string text)
+        {
+            if (gone == null || string.IsNullOrEmpty(text)) return text;
+            string lap = LocalAnswers.LapTime(gone.BestLap);
+            string who = names && !string.IsNullOrWhiteSpace(gone.Name) ? RadioPhraseCatalog.SafeRivalName(gone.Name) : "";
+            if (string.IsNullOrWhiteSpace(who))
+                return text + " " + RadioLanguage.T("Ein Fahrer mit " + lap + " war schneller, ist aber nicht mehr in der Session.",
+                    "A driver with " + lap + " was quicker but has left the session.", "Un piloto con " + lap + " fue más rápido, pero ya no está en la sesión.");
+            return text + " " + RadioLanguage.T(who + " war mit " + lap + " schneller, ist aber nicht mehr in der Session.",
+                who + " was quicker with " + lap + " but has left the session.", who + " fue más rápido con " + lap + ", pero ya no está en la sesión.");
+        }
+
         private static string Capitalize(string s) { return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
         private static bool Good(double n, double min, double max) { return !double.IsNaN(n) && !double.IsInfinity(n) && n >= min && n <= max; }
         /// <summary>
@@ -999,15 +1015,17 @@ namespace CrewChiefV4.AiTeam
                 // schnellerer Klassenzeit auf 1. Das Lagebild ordnet die Bestzeit selbst ein, im Mehrklassenfeld in der eigenen Klasse.
                 int place = s.ClassPosition; bool inClass = RaceRadioLanguage.SeparateClass(s);
                 var view = Field.FieldPicture.Shared.Current;
+                Field.FieldDeparted gone = null;
                 if (view?.Player != null && view.Fresh(DateTime.UtcNow, 3) && !float.IsNaN(view.Player.BestLap))
                 {
                     var own = Field.FieldFacts.Timesheet(view, true);
                     if (own.Count > 0) { place = Field.FieldFacts.TrustedRank(own, view.Player.BestLap, place); inClass = Field.FieldFacts.Multiclass(view); }
+                    gone = Field.FieldFacts.FasterDeparted(view, view.Player.BestLap);
                 }
                 // iRacing Navarra 28.11. (N1): „Bestzeit bisher 1:54,562, damit Platz 1000“ – der Platzhalter ohne Zeitenliste.
                 bool pos = Field.FieldFacts.RealPlace(place); string p = place.ToString(RadioLanguage.Culture);
                 string de = inClass ? "Klassenplatz " : "Platz ", tail = inClass ? RadioLanguage.T("", " in class", " en tu clase") : "";
-                return Of(variant,
+                return WithDeparted(gone, ctx.SendDriverNames, Of(variant,
                     RadioLanguage.T("Deine bisherige Bestzeit: ", "Your best time so far: ", "Tu mejor tiempo hasta ahora: ") + best + "." +
                         (pos ? RadioLanguage.T(" Aktuell "+de+p+" in der Zeitenliste.", " Currently P"+p+tail+" on the timesheet.", " Ahora mismo P"+p+tail+" en la tabla de tiempos.") : ""),
                     RadioLanguage.T("Bestzeit bisher " + best + (pos ? ", damit " + de + p : "") + ".", "Best so far " + best + (pos ? ", that's P" + p + tail : "") + ".", "Mejor tiempo hasta ahora " + best + (pos ? ", eso es P" + p + tail : "") + "."),
@@ -1017,7 +1035,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Schnellste Runde von dir heute: " + best + (pos ? ", " + de + p : "") + ".", "Your quickest lap today: " + best + (pos ? ", P" + p + tail : "") + ".", "Tu vuelta más rápida hoy: " + best + (pos ? ", P" + p + tail : "") + "."),
                     RadioLanguage.T("Referenzzeit " + best + "." + (pos ? " Reicht im Moment für " + de + p + "." : ""), "Reference time " + best + "." + (pos ? " Good for P" + p + tail + " right now." : ""), "Tiempo de referencia " + best + "." + (pos ? " Ahora mismo vale P" + p + tail + "." : "")),
                     RadioLanguage.T((pos ? de + p + " mit deiner " : "Deine Bestzeit: ") + best + ".", (pos ? "P" + p + tail + " with your " : "Your best: ") + best + ".", (pos ? "P" + p + tail + " con tu " : "Tu mejor: ") + best + "."),
-                    RadioLanguage.T("Kurz zur Zeitenliste: " + best + " ist deine Beste" + (pos ? ", " + de + p : "") + ".", "Quick timesheet note: " + best + " is your best" + (pos ? ", P" + p + tail : "") + ".", "Apunte de tiempos: " + best + " es tu mejor" + (pos ? ", P" + p + tail : "") + "."));
+                    RadioLanguage.T("Kurz zur Zeitenliste: " + best + " ist deine Beste" + (pos ? ", " + de + p : "") + ".", "Quick timesheet note: " + best + " is your best" + (pos ? ", P" + p + tail : "") + ".", "Apunte de tiempos: " + best + " es tu mejor" + (pos ? ", P" + p + tail : "") + ".")));
             }
             if (topic == "vehicle") return VehicleCheck(gs, variant) ?? VehicleReport(gs, brief: true);
             if (topic == "progress") {

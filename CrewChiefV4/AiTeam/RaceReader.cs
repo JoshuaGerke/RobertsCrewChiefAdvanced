@@ -30,6 +30,9 @@ namespace CrewChiefV4.AiTeam
         }
         private readonly Dictionary<string, TyreObservation> tyres = new Dictionary<string, TyreObservation>();
         private readonly Dictionary<string, DateTime> lastSpoken = new Dictionary<string, DateTime>();
+        private readonly Dictionary<string, string> lastPaceBasis = new Dictionary<string, string>();
+        private ObservedRaceCall paceCall;
+        private string paceCallBasis;
         private readonly Dictionary<string, RadioVariantCursor> variants = new Dictionary<string, RadioVariantCursor>();
         private Snapshot snapshot;
         private ObservedRaceCall pending;
@@ -42,7 +45,7 @@ namespace CrewChiefV4.AiTeam
         public void Reset()
         {
             tyres.Clear();
-            lastSpoken.Clear();
+            lastSpoken.Clear(); lastPaceBasis.Clear();
             variants.Clear();
             pending = null;
             lastSectorLoss = null;
@@ -80,6 +83,7 @@ namespace CrewChiefV4.AiTeam
             if (pending?.DeliveryStartedUtc > DateTime.MinValue)
             {
                 lastSpoken[pending.Topic] = pending.DeliveryStartedUtc;
+                if (ReferenceEquals(pending, paceCall)) lastPaceBasis[pending.Topic] = paceCallBasis;
                 pending = null;
             }
             if (pending != null && !pending.IsValid(gs, now)) pending = null;
@@ -289,6 +293,12 @@ namespace CrewChiefV4.AiTeam
                 own.Skip(Math.Max(0, own.Length - 3)).All(l => (ahead ? l.FrontIdentity : l.BehindIdentity) == Identity(key, op));
             if (comparable && tyres.TryGetValue(key, out var observedTyre) && observedTyre.ChangedGameTime >= 0)
                 comparable = laps.All(l => l.GameTimeAtLapStart >= observedTyre.ChangedGameTime);
+            // 0.43 Testfahrt AMS2 Watkins Glen 01.12.: Robs Dreherrunde 2:19,413 zählte die Sim als gültig. Im Dreierschnitt hieß es
+            // „Felipe Bezerra ist im Schnitt 5,4 Sekunden pro Runde schneller“, obwohl Rob 2,6 Sekunden pro Runde aufholte.
+            // Eine Runde mit Zwischenfall ist kein Tempo: Liegen die drei Runden mehr als 5 % auseinander, wird nicht verglichen.
+            if (comparable && (!SteadyLaps(own.Skip(Math.Max(0, own.Length - 3)).Select(l => (double)l.LapTime)) ||
+                !SteadyLaps(laps.Select(l => (double)l.LapTime))))
+                comparable = false;
             double? paceAdvantage = comparable ? (double?)(laps.Average(l => l.LapTime) - own.Skip(Math.Max(0, own.Length - 3)).Average(l => l.LapTime)) : null;
             var ownRecent = own.Skip(Math.Max(0, own.Length - 3)).ToArray();
             var sectors = new JArray();
@@ -314,6 +324,13 @@ namespace CrewChiefV4.AiTeam
             MaybeTyreCall(context, op, key, ownRecent, laps);
             MaybePaceCall(context, op, key, ahead, paceAdvantage, laps.LastOrDefault()?.LapNumber ?? -1);
             return result;
+        }
+
+        /// <summary>Drei vergleichbare Runden: die langsamste höchstens 5 % über der schnellsten (keine Dreher-, Unfall- oder Staurunde).</summary>
+        internal static bool SteadyLaps(IEnumerable<double> times)
+        {
+            var t = times?.Where(x => Good(x, 10, 3600)).ToArray();
+            return t != null && t.Length > 0 && t.Max() <= t.Min() * 1.05;
         }
 
         internal static JObject GapHistory(LapRecord[] laps, string key, OpponentData rival, bool ahead)
@@ -347,6 +364,9 @@ namespace CrewChiefV4.AiTeam
                 lastSpoken.TryGetValue(topic, out var last) && context.NowUtc - last < TimeSpan.FromSeconds(90)) return;
             string identity = Identity(key, op);
             int lap = gs.SessionData.CompletedLaps;
+            // Watkins Glen 01.12.: Derselbe Vergleich (dieselben Runden, 5,4 s) kam 18:08:09 und 18:09:40 noch einmal.
+            string basis = topic + "|" + identity + "|" + opponentLap + "|" + lap;
+            if (lastPaceBasis.TryGetValue(topic, out var spokenBasis) && spokenBasis == basis) return;
             string amount = Math.Abs(advantage.Value).ToString("0.0", CultureInfo.GetCultureInfo("de-DE"));
             string group = (ahead ? "pace-front-" : "pace-rear-") + (advantage.Value > 0 ? "faster" : "slower");
             string name = context.SendDriverNames ? RadioPhraseCatalog.SafeRivalName(op.DriverRawName) : "";
@@ -364,6 +384,7 @@ namespace CrewChiefV4.AiTeam
                     !current.InPits && current.IsActive && (RaceDataTools.Neighbour(live, ahead) == current) &&
                     current.OpponentLapData.Where(l => Good(l.LapTime, 10, 3600)).Select(l => l.LapNumber).DefaultIfEmpty(-1).Max() == opponentLap };
             if (name.Length > 0) pending.BindVariant(cursor, group, index);
+            paceCall = pending; paceCallBasis = basis;
             if (context.Tracks != null)
                 pending.TimedValidity = (live, at) => context.Tracks.OpponentFresh(new RaceDataContext { GameState=live, NowUtc=at,
                     LastTelemetryUtc=live.SourceTelemetryUtc == DateTime.MinValue ? live.Now : live.SourceTelemetryUtc },

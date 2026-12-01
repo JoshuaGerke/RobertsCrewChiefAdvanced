@@ -149,9 +149,17 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Vom Dienst bei jedem Sprechbeginn: zählt die Sprechzeit für die Funklast.</summary>
         internal void NoteSpoken(string topic, string text, DateTime now) => Load.NoteSpoken(topic, text, now);
 
+        private int lastLapHeardSession = int.MinValue;
+        /// <summary>
+        /// 0.43 (A3, Imola 30.11.): Die letzte Runde gilt erst als gesagt, wenn ihre Ansage zu Ende oder zu mindestens 70 % lief
+        /// (<see cref="RadioPlayback.Heard"/>). Vorher dürfen Berichte, die die letzte Runde nennen, noch durch.
+        /// </summary>
+        internal void NoteLastLapHeard(int sessionId) => Volatile.Write(ref lastLapHeardSession, sessionId);
+        internal bool LastLapHeard(int sessionId) => Volatile.Read(ref lastLapHeardSession) == sessionId;
+
         internal void Reset()
         {
-            session = int.MinValue; SampledLap = -1; battleUntil = trafficUntil = lastPositionNews = DateTime.MinValue; fuelShort = false; lastSummary = null; mood = DriverMoodState.Neutral; moodReason = null; lastFrustratedCoaching = DateTime.MinValue; Load.Reset();
+            session = int.MinValue; SampledLap = -1; Volatile.Write(ref lastLapHeardSession, int.MinValue); battleUntil = trafficUntil = lastPositionNews = DateTime.MinValue; fuelShort = false; lastSummary = null; mood = DriverMoodState.Neutral; moodReason = null; lastFrustratedCoaching = DateTime.MinValue; Load.Reset();
             Front.Id = Rear.Id = null; Front.Clear(); Rear.Clear();
             Volatile.Write(ref latest, null);
         }
@@ -518,6 +526,12 @@ namespace CrewChiefV4.AiTeam
         internal MindVerdict Judge(ObservedRaceCall call, DateTime now, out string reason)
         {
             var verdict = Judge(Latest, call, now, out reason);
+            // 0.43 (A3, Imola 30.11., 19:48:12 und 19:48:17): „Das ist die letzte Runde …“ und „Letzte Runde läuft …“ fielen als
+            // Routine weg, obwohl die Ansage selbst nach 0,08 s abgeschnitten war. Solange Rob die letzte Runde nicht gehört hat,
+            // darf ein Bericht durch, der sie nennt.
+            if (verdict == MindVerdict.Drop && reason == "last_lap_only_essentials" && call != null && Latest != null &&
+                Latest.Phase == RacePhase.LastLap && !LastLapHeard(call.SessionId) && RadioPlayback.MentionsLastLap(call.Text))
+            { verdict = MindVerdict.Admit; reason = null; }
             // RaceRoom Hockenheim 23.11.: Im Dauerzweikampf warteten Wetter, Reifen, Lob und Zwischenstand, bis sie verfielen.
             // Nach einer Funkstille entscheidet die Funklast (mit gesenkter Hürde), ob im Zweikampf Platz dafür ist.
             if (verdict == MindVerdict.Hold && BattleWait(reason) && call != null && Latest != null && Latest.Fresh(now) &&

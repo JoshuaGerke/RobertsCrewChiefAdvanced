@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CrewChiefV4.AiTeam.Hazards;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam
@@ -125,6 +126,21 @@ namespace CrewChiefV4.AiTeam
             return Math.Abs(car.ClosingMps.Value-expected)<=Math.Max(5,ownSpeed*.15);
         }
         public Func<string,bool> CoveredAhead;
+        /// <summary>0.43 (A4): Spotter an? Null = an. Gilt nur für gewöhnlichen Verkehr, nie für bestätigte Gefahren.</summary>
+        public Func<bool> OrdinaryTrafficOn;
+
+        /// <summary>
+        /// 0.43 (A1 Schritt 6, A4): Ein Wagen voraus bis 5 m/s ist eine Gefahr und muss nach <see cref="RrcaRules.Classify"/> bestätigt
+        /// sein (Lagebild: Stillstand oder Kriechen über frische Bilder; Crew Chiefs Stillstand). Alles andere ist gewöhnlicher
+        /// Verkehr (Aus- und Einfahrrunde, Auflaufen, schneller Wagen von hinten) und hängt am Spotter.
+        /// </summary>
+        internal static bool HazardCase(TrackCarPosition car, string topic) => topic == "traffic-catching" && car != null && car.SpeedMps <= 5;
+
+        internal static bool ConfirmedHazard(TrackCarPosition car, GameStateData state, Field.FieldView view)
+        {
+            var seen = view == null || car == null || MulticlassTraffic.OtherClass(car) ? null : view.ByName(car.NativeName);
+            return RrcaRules.Classify(RaceTrafficWatch.HazardFacts(car, seen, state, false)) != Hazard.None;
+        }
         /// <summary>iRacing MX-5 28.11.: „Vorsicht, der Wagen direkt vor dir steht“ – acht Autos aus der Garage standen alle genau bei 0 m
         /// (nicht auf der Strecke), Tempo 0. Wie die RaceRoom-Garage (27.11.): mehrere stehende Autos auf demselben Meter oder genau auf
         /// 0 m sind geparkt, keine Gefahr.</summary>
@@ -189,6 +205,11 @@ namespace CrewChiefV4.AiTeam
                 string topic=ordinaryClosing ? "traffic-closing-ahead" : car.RouteGapM>0?"traffic-catching":"traffic-approaching";
                 string key=car.Id+"|"+topic;DateTime previous;
                 if(last.TryGetValue(key,out previous) && (now<previous || now-previous<RepeatAfter)) continue;
+                if (HazardCase(car, topic))
+                {
+                    if (!ConfirmedHazard(car, state, Field.FieldService.Fresh(.5))) continue;
+                }
+                else if (!RrcaRules.OrdinaryTrafficAllowed(OrdinaryTrafficOn == null || OrdinaryTrafficOn(), true, true, false)) continue;
                 string[] phrases=topic=="traffic-approaching"?ApproachingPhrases:car.SpeedMps<=1?StoppedPhrases:CatchingPhrases;
                 // LMU 18.11. (Training): LMP2 überholte Rob, angesagt wurde nur „schneller Wagen“. Andere Klasse jetzt mit Klasse.
                 bool otherClass=MulticlassTraffic.OtherClass(car) && (topic=="traffic-approaching" || topic=="traffic-closing-ahead");
@@ -203,9 +224,11 @@ namespace CrewChiefV4.AiTeam
                     // AC 20.11.: „Welches Fahrzeug meinte die GT3-Meldung?“ – Klasse UND Name, wenn der Name erlaubt ist.
                     OpponentNameClip=string.IsNullOrWhiteSpace(car.Name)?null:RaceTrafficWatch.NameClipText(car.Name),
                     DetectedUtc=now,ExpiresUtc=now.AddSeconds(3),
+                    Hazard=!HazardCase(car,topic) ? Hazard.None : car.SpeedMps<=1 ? Hazard.Stopped : Hazard.Obstruction,
                     TimedValidity=(gs,utc)=>callEpoch==System.Threading.Volatile.Read(ref epoch) && StillRelevant(observer,gs,opponentKey,id,topic,utc,CoveredAhead,rearAlertSeconds) &&
                         (!stopped || gs.OpponentData.ContainsKey(opponentKey) && gs.OpponentData[opponentKey].Speed<=1)
                 };
+                if (!HazardCase(car, topic)) { var inner=pending.TimedValidity; var spotter=OrdinaryTrafficOn; pending.TimedValidity=(gs,utc)=>(spotter==null || spotter()) && inner(gs,utc); }
                 pendingKey=key;LiveDiagnostics.Decision(topic,"detected",pending.Evidence,text,pending.EventId);return pending;
             }
             return null;

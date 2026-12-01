@@ -33,6 +33,10 @@ namespace CrewChiefV4.AiTeam
         public string Topic,SubjectKey,Source;
         public DateTime TimeUtc;
         public string Text;
+        /// <summary>0.43 (A3): Nur Funksprüche. Wie die Ansage ausgegeben wurde (null bei Einträgen ohne Rückmeldung).</summary>
+        public Hazards.AudioState? Playback;
+        /// <summary>Gespielte Sekunden bis zum Ende oder Abbruch.</summary>
+        public double PlayedSeconds;
     }
 
     /// <summary>
@@ -57,6 +61,8 @@ namespace CrewChiefV4.AiTeam
         private float segmentMetres;
         private DateTime segmentLastStamp;
         private bool pitDuringLap;
+        /// <summary>0.43 (A6): letzter Takt in der Boxengasse. Eine Runde, die bis 10 s danach beginnt, ist eine Outlap.</summary>
+        private DateTime lastInPitUtc = DateTime.MinValue;
         private bool invalidDuringLap;
         private bool greenDuringLap;
         private SessionType lastSessionType = SessionType.Unavailable;
@@ -87,6 +93,7 @@ namespace CrewChiefV4.AiTeam
                 pitDuringLap = false;
                 invalidDuringLap = false;
                 greenDuringLap = false;
+                lastInPitUtc = DateTime.MinValue;
             }
         }
 
@@ -131,7 +138,12 @@ namespace CrewChiefV4.AiTeam
                 if (inPit)
                 {
                     pitDuringLap = true;
+                    lastInPitUtc = nowUtc;
                 }
+                // AMS2 Jerez 30.11.: Box kurz vor der Ziellinie, Ausfahrt und Linienüberfahrt im selben Takt. Die folgende Runde begann in
+                // der Boxengasse und ist eine Outlap; danach galt sie mit 2:05,413 als „erste gültige Zeit“.
+                bool lapStartsAtPitExit = inPit || lastInPitUtc != DateTime.MinValue && nowUtc >= lastInPitUtc &&
+                    nowUtc - lastInPitUtc < SessionLapObserver.PitExitLineGuard;
                 float fuel = current.FuelData.FuelLeft;
                 bool fuelAvailable = current.FuelData.FuelUseActive && fuel >= 0 &&
                     !float.IsInfinity(fuel) && fuel <= 10000;
@@ -204,7 +216,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         laps.RemoveAt(0);
                     }
-                    pitDuringLap = inPit;
+                    pitDuringLap = lapStartsAtPitExit;
                     invalidDuringLap = false;
                 }
                 // A start-line crossing may START the first timed lap without completing
@@ -212,7 +224,7 @@ namespace CrewChiefV4.AiTeam
                 if (current.SessionData.IsNewLap && (previous == null || !previous.SessionData.IsNewLap ||
                     current.SessionData.CompletedLaps != previous.SessionData.CompletedLaps))
                 {
-                    pitDuringLap = inPit;
+                    pitDuringLap = lapStartsAtPitExit;
                     invalidDuringLap = false;
                     greenDuringLap = green;
                     fuelAtLapStart = fuelAvailable && !inPit ? fuel : -1;
@@ -348,16 +360,29 @@ namespace CrewChiefV4.AiTeam
             lock(sync){AddEventLocked(nowUtc,text);var item=events[events.Count-1];item.Topic=topic;item.SubjectKey=subjectKey;item.Source=source;}
         }
 
-        public void AddRadio(TeamMember member, string text, DateTime nowUtc)
+        /// <summary>Funkspruch mit Audiostart; der Eintrag bekommt später mit <see cref="MarkRadio"/> seinen Ausgang.</summary>
+        public RaceEventRecord AddRadio(TeamMember member, string text, DateTime nowUtc)
         {
+            var entry = new RaceEventRecord { TimeUtc = nowUtc, Text = TeamRouter.DisplayName(member) + ": " + text, Playback = Hazards.AudioState.Started };
             lock (sync)
             {
-                radio.Add(new RaceEventRecord { TimeUtc = nowUtc, Text = TeamRouter.DisplayName(member) + ": " + text });
+                radio.Add(entry);
                 if (radio.Count > MaxRadio)
                 {
                     radio.RemoveAt(0);
                 }
             }
+            return entry;
+        }
+
+        /// <summary>
+        /// 0.43 (A3, Imola 30.11.): „Hast du mir die letzte Runde angesagt?“ – Ben: „Nein, das hätte ich ansagen müssen.“ Sie war
+        /// angesagt, aber nach 0,08 s abgeschnitten. Der Funkverlauf trägt jetzt, ob eine Ansage beendet oder unterbrochen wurde.
+        /// </summary>
+        public void MarkRadio(RaceEventRecord entry, Hazards.AudioState state, double playedSeconds)
+        {
+            if (entry == null) return;
+            lock (sync) { entry.Playback = state; entry.PlayedSeconds = Math.Max(0, playedSeconds); }
         }
 
         public List<LapRecord> GetLaps(int max = MaxLaps)

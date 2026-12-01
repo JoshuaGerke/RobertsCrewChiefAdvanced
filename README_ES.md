@@ -6,7 +6,20 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.42 «Funkfeuer»: la gran actualización de idiomas.**
+> **Novedades de Alpha 0.43: solo lo comprobado sale por radio.**
+>
+> - **Sara solo avisa de peligros confirmados.** Un coche parado o casi parado durante varios datos frescos, uno que el propio Crew Chief da por detenido, o un trompo. Ir algo más lento ya no es un peligro; de ahí venían los falsos avisos de «coche lento». La amarilla solo nombra a un piloto que es él mismo un peligro.
+> - **«Spotter desactivado» solo apaga izquierda, derecha y libre.** Tráfico, peligros hasta 200 m, amarillas, safety car y todos los avisos de carrera siguen. La confirmación de Sara ahora lo dice.
+> - **Combustible y tiempo al inicio.** Antes de la primera vuelta de carrera, un cálculo fijo usa el tiempo de clasificación del mismo circuito y coche, lo dice y comprueba que la cantidad cabe en el depósito.
+> - **La última vuelta se oye.** La radio recuerda qué se reprodujo, se cortó o se descartó. Solo un peligro real puede cortar «última vuelta», y entonces vuelve enseguida en versión corta.
+> - **Mejor vuelta ya en la primera vuelta lanzada.** Si la primera vuelta contada de la carrera ya es la más rápida de la clase, Mik lo dice.
+> - **El resumen de carrera siempre llega.** Tras la meta ya no espera un momento tranquilo y lo reintenta si se pierde. Si pides el resumen, Ben lo repite al momento.
+> - **Sin comparación de ritmo con una vuelta de accidente.** La media frente a un rival solo cuenta tres vueltas regulares y no se repite con las mismas vueltas.
+> - **Neumáticos solo con medición.** Cada aviso de neumáticos dice si el dato es actual o antiguo. Ya no hay «sobrecalentado» con datos viejos.
+> - **AMS2: la salida de boxes no es una vuelta.** Si el box está justo antes de la línea, salir ya no inicia una vuelta cronometrada.
+> - **Empujón final solo en el último tercio**, sin elogios tras perder una posición, y un piloto más rápido que dejó la sesión aparece en los tiempos. La respuesta de posición de salida y el informe de estado usan la misma fuente.
+>
+> **Desde Alpha 0.42 «Funkfeuer»: la gran actualización de idiomas.**
 >
 > - **Mucha más variedad, en los tres idiomas.** Unas 700 formulaciones nuevas por idioma, más de 2.000 frases nuevas en total. Cada aviso tiene ahora de 6 a 8 versiones, los frecuentes 8. Se detecta exactamente lo que Crew Chief ya detectaba, solo cambian las palabras.
 > - **Azar con memoria.** El equipo elige cada versión al azar y evita las que se oyeron hace poco. Antes muchos avisos seguían un orden fijo. Las cifras actualizadas justo antes de hablar no cambian la versión elegida.

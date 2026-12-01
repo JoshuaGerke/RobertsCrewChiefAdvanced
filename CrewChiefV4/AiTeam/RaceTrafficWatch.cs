@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using CrewChiefV4.AiTeam.Hazards;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam
@@ -450,7 +451,7 @@ namespace CrewChiefV4.AiTeam
             spinning.Clear();
             var candidates=s.Cars.Where(c=>!c.IsSafetyCar && Relevant(c,gs,s,now)).OrderBy(c=>c.RouteGapM>0?0:1)
                 .ThenBy(c=>Math.Abs(c.RouteGapM.Value)/Math.Max(1,c.ClosingMps??1)).ToArray();
-            candidates=ConfirmWithFieldPicture(candidates,s,now);
+            candidates=ConfirmWithFieldPicture(candidates,s,now,gs);
             Volatile.Write(ref facts,new Facts {Utc=now,Epoch=epoch,Session=s.SessionId,Cars=candidates});
             if (launchUtc==DateTime.MinValue && gs.SessionData.CompletedLaps<=0 && s.PlayerSpeedMps>=LaunchSpeedMps) launchUtc=now;
             bool gridQuiet=StartGridQuiet(gs.SessionData.CompletedLaps,launchUtc,now);
@@ -481,6 +482,13 @@ namespace CrewChiefV4.AiTeam
                 // Rob 28.11.: Gefahren (steht, dreht, langsam) nur bis 200 m voraus. Verkehr von hinten und klassenfremder Verkehr
                 // voraus sind keine Gefahr und behalten ihr eigenes Zeitfenster.
                 if (!rear && !classAhead && car.RouteGapM>HazardReachM) continue;
+                // 0.43 (A4, Mastercode OrdinaryTrafficAllowed): „Spotter aus“ schaltet gewöhnlichen Verkehr ab (von hinten, andere
+                // Klasse voraus). Bestätigte Gefahren voraus (steht, dreht, Crew-Chief-Stillstand) kommen weiter.
+                if ((rear || classAhead) && !RrcaRules.OrdinaryTrafficAllowed(SpotterOn(), true, true, false))
+                {
+                    if (!spotterOffLogged) { spotterOffLogged=true; LiveDiagnostics.Decision(rear?"race-traffic-rear":"race-class-ahead","suppressed","spotter_off;opponent="+car.Key); }
+                    continue;
+                }
                 // AMS2 Spa 23.11.: JJ drehte sich vor Rob, eine Minute nach einer (falschen) „langsam“-Meldung über ihn – die
                 // 60-s-Sperre je Auto schluckte den Dreher. Dreher und stehendes Auto haben jetzt eine eigene Sperre.
                 string key=car.Id+"|"+(rear?"rear":stopped?"stopped":spin?"spin":"hazard"); DateTime previous;
@@ -524,6 +532,8 @@ namespace CrewChiefV4.AiTeam
                     Position=-1, SessionId=s.SessionId, SessionType=s.SessionType,
                     DetectedUtc=now, ExpiresUtc=now.AddSeconds(3),
                     HazardIdentity=rear || classAhead ? null : car.NativeIdentity,
+                    // 0.43 (A3): Jeder Wagen voraus hier hat RrcaRules.Classify bestanden; Verkehr von hinten und andere Klasse sind keine Gefahr.
+                    Hazard=rear || classAhead ? Hazard.None : spin ? Hazard.CrossingPath : stopped ? Hazard.Stopped : Hazard.Obstruction,
                     Evidence="local_route_motion;opponent="+opponentKey+";source="+(NativeConfirmed(car,now)?"native_multiclass_and_positions":"measured_positions")+
                         ";gap_m="+(int)Math.Round(car.RouteGapM ?? 0)+FieldEvidence(car,now),
                     TimedValidity=(live,utc)=>generation==epoch && ValidNow(live,utc,opponentKey,id,stopped,group)
@@ -540,6 +550,8 @@ namespace CrewChiefV4.AiTeam
                     (utc-seenAt<=TimeSpan.FromSeconds(2) || utc-seenAt<=TimeSpan.FromSeconds(5) && StillHazardAhead(spunName)) &&
                     live.SessionData.SessionPhase==SessionPhase.Green && !live.PitData.InPitlane; }
                 if(!rear && !reminder && !classAhead && !spin) pending.PreparedDetail=(live,at)=>generation==epoch?HazardDetail(live,at,opponentKey,id,stopped):null;
+                // A4: Schaltet Rob den Spotter ab, während gewöhnlicher Verkehr schon eingeplant ist, verfällt die Meldung.
+                if (rear || classAhead) { var inner=pending.TimedValidity; pending.TimedValidity=(live,utc)=>SpotterOn() && (inner==null || inner(live,utc)); }
                 pendingKey=key; pendingGroup=group; pendingOtherClass=otherClass; pendingHazardName=rear || classAhead ? null : car.Name; LiveDiagnostics.Decision(pending.Topic,"detected",pending.Evidence,pending.Text,pending.EventId); break;
             }
             if (reported.Count>512) reported.Clear();
@@ -549,7 +561,7 @@ namespace CrewChiefV4.AiTeam
         /// direkt aus der Sim vor, entscheidet es: Ein Wagen voraus, der dort fährt, was das Feld an dieser Stelle fährt, ist
         /// keine Gefahr; Dreher, Stillstand und Langsamfahrt kommen aus dem Lagebild.
         /// </summary>
-        private TrackCarPosition[] ConfirmWithFieldPicture(TrackCarPosition[] candidates,TrackPositionSnapshot s,DateTime now)
+        private TrackCarPosition[] ConfirmWithFieldPicture(TrackCarPosition[] candidates,TrackPositionSnapshot s,DateTime now,GameStateData gs)
         {
             var view=Field.FieldService.Fresh(.5);
             if (view==null || view.Player==null) return candidates;
@@ -565,9 +577,12 @@ namespace CrewChiefV4.AiTeam
                         if (!spinFirst.ContainsKey(c.Key ?? "")) spinFirst[c.Key ?? ""]=now;
                         if (SpinCallable(c.RouteGapM ?? 0,spinFirst[c.Key ?? ""],now)) spinning.Add(c.Key); else spinning.Remove(c.Key);
                         kept.Add(c); break;
-                    case Field.CarMotion.Stopped: case Field.CarMotion.Slow: case Field.CarMotion.Retired: spinning.Remove(c.Key); kept.Add(c); break;
+                    case Field.CarMotion.Stopped: case Field.CarMotion.Retired: spinning.Remove(c.Key); kept.Add(c); break;
                     default:
                         spinning.Remove(c.Key); spinFirst.Remove(c.Key ?? "");
+                        // 0.43 (A1): „Langsam“ ist, was Crew Chief dafür hält (stoppedInLandmark desselben Wagens). Das gilt auch, wenn
+                        // unser eigener Tempovergleich den Wagen für normal oder nur „langsam“ hält; der war die Fehlerquelle (Imola 30.11.).
+                        if (CrewChiefSlow(c,gs)) { kept.Add(c); break; }
                         if (!rejectedByField.TryGetValue(c.Key ?? "",out var last) || now-last>TimeSpan.FromSeconds(5))
                         {
                             rejectedByField[c.Key ?? ""]=now;
@@ -577,8 +592,9 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             // Was das Lagebild als Gefahr voraus sieht, aber die Bewegungsprüfung oben noch nicht erfasst hat, kommt dazu.
+            // 0.43 (A1): nur Dreher und bestätigter Stillstand (über frische Bilder, auch Kriechen bis 5 m/s), kein „langsam“ mehr.
             foreach (var seen in view.Cars.Where(x=>!x.IsPlayer && !x.InPit && x.GapM>=15 && x.GapM<=HazardReachM &&
-                (x.Motion==Field.CarMotion.Spun || x.Motion==Field.CarMotion.Stopped || x.Motion==Field.CarMotion.Slow)))
+                (x.Motion==Field.CarMotion.Spun || x.Motion==Field.CarMotion.Stopped)))
             {
                 var c=s.Cars.FirstOrDefault(x=>x.NativeName==seen.Name && !x.IsSafetyCar && !x.InPits && x.RouteGapM.HasValue && x.RouteGapM>0 && x.SpeedMps.HasValue);
                 if (c==null || kept.Contains(c) || MulticlassTraffic.OtherClass(c)) continue;
@@ -591,15 +607,55 @@ namespace CrewChiefV4.AiTeam
             }
             if (rejectedByField.Count>256) rejectedByField.Clear();
             if (spinFirst.Count>256) spinFirst.Clear();
-            return kept.ToArray();
+            // 0.43 (A1): Jede Gefahr voraus geht durch RrcaRules.Classify. Verkehr von hinten und klassenfremder Verkehr voraus sind
+            // keine Gefahr und bleiben (sie hängen am Spotter, siehe A4).
+            var result=new List<TrackCarPosition>(kept.Count);
+            foreach (var c in kept)
+            {
+                if (c.RouteGapM<0 || OrdinaryClassAhead(c,gs)) { result.Add(c); continue; }
+                var seen=MulticlassTraffic.OtherClass(c) ? null : view.ByName(c.NativeName);
+                var hazard=RrcaRules.Classify(HazardFacts(c,seen,gs,spinning.Contains(c.Key)));
+                if (hazard!=Hazard.None) { result.Add(c); continue; }
+                if (!rejectedByField.TryGetValue("classify|"+(c.Key ?? ""),out var last) || now-last>TimeSpan.FromSeconds(5))
+                {
+                    rejectedByField["classify|"+(c.Key ?? "")]=now;
+                    LiveDiagnostics.Decision("race-hazard-ahead","rejected","classify_none;opponent="+c.Key+FieldEvidence(c,now));
+                }
+            }
+            return result.ToArray();
+        }
+
+        /// <summary>Klassenfremder Wagen voraus ohne eigene Gefahr: gewöhnlicher Verkehr, keine Gefahrmeldung.</summary>
+        private bool OrdinaryClassAhead(TrackCarPosition c,GameStateData gs) =>
+            c.RouteGapM>0 && MulticlassTraffic.OtherClass(c) && !CrewChiefSlow(c,gs) && !spinning.Contains(c.Key) && !(c.SpeedMps<=1);
+
+        /// <summary>
+        /// Fakten für <see cref="RrcaRules.Classify"/> aus dem, was RRCA zu diesem Wagen wirklich gemessen hat.
+        /// Stillstand: aus dem Lagebild (über frische Bilder bestätigt); ohne Lagebild für diesen Wagen wie bisher Crew Chiefs Tempo
+        /// bis 5 m/s. Crew Chiefs <c>stoppedInLandmark</c> ist ein Hindernis. Der eigene Tempovergleich („langsam“) und eine räumliche
+        /// Blockade liefern heute keinen Beleg und bleiben false.
+        /// </summary>
+        internal static TrafficFacts HazardFacts(TrackCarPosition c,Field.FieldCarView seen,GameStateData gs,bool spinningNow)
+        {
+            bool fieldStopped=seen!=null && (seen.Motion==Field.CarMotion.Stopped || seen.Motion==Field.CarMotion.Retired && c.SpeedMps<=5);
+            return new TrafficFacts {
+                WarningsApplicable=true,
+                TargetUsable=c!=null && !c.InPits && c.SpatiallyConsistent && (seen==null || !seen.InPit),
+                TargetRelevant=c!=null && c.RouteGapM.HasValue && c.RouteGapM>0,
+                NativeStoppedOrCrawling=CrewChiefSlow(c,gs),
+                StoppedAcrossFreshFrames=seen!=null ? fieldStopped : c!=null && c.SpeedMps<=5,
+                CrossesRelevantPath=spinningNow,
+                SustainedLocalAnomaly=false,
+                PathObstructed=false
+            };
         }
         private readonly Dictionary<string,DateTime> rejectedByField=new Dictionary<string,DateTime>();
 
-        /// <summary>Der Wagen dreht, steht oder schleicht laut frischem Lagebild noch bis 200 m vor Rob.</summary>
+        /// <summary>Der Wagen dreht, steht oder kriecht laut frischem Lagebild noch bis 200 m vor Rob.</summary>
         private static bool StillHazardAhead(string nativeName)
         {
             var seen = nativeName == null ? null : Field.FieldService.Fresh(.5)?.ByName(nativeName);
-            return seen != null && !seen.InPit && (seen.Motion == Field.CarMotion.Spun || seen.Motion == Field.CarMotion.Stopped || seen.Motion == Field.CarMotion.Slow) &&
+            return seen != null && !seen.InPit && (seen.Motion == Field.CarMotion.Spun || seen.Motion == Field.CarMotion.Stopped) &&
                 !float.IsNaN(seen.GapM) && seen.GapM > 15 && seen.GapM <= HazardReachM;
         }
 
@@ -646,6 +702,10 @@ namespace CrewChiefV4.AiTeam
                 now>=utc && now-utc<TimeSpan.FromSeconds(3);
         }
         public Func<string,bool> CoveredAhead;
+        /// <summary>0.43 (A4): Spotter an? Null = an. Gilt nur für gewöhnlichen Verkehr, nie für bestätigte Gefahren.</summary>
+        public Func<bool> OrdinaryTrafficOn;
+        private bool spotterOffLogged;
+        private bool SpotterOn() => OrdinaryTrafficOn == null || OrdinaryTrafficOn();
         private bool Relevant(TrackCarPosition c,GameStateData gs,TrackPositionSnapshot s,DateTime now)
         {
             if (c.InPits || !c.SpatiallyConsistent || !c.RouteGapM.HasValue || !c.SpeedMps.HasValue ||

@@ -352,15 +352,21 @@ namespace CrewChiefV4.AiTeam
             {
                 o["temperatur_hinweis"] = "Je Reifen [links, mitte, rechts] aus Fahrersicht, °C";
             }
+            // 0.43 (A5, iRacing Navarra 28.11.): Jede Reifenzahl nur zusammen mit ihrem Stand („aktuell“, „letzter Messstand“,
+            // „unbekannt“). Ein Temperaturfenster und „überhitzt“ gelten nur für aktuelle Werte.
+            string tempStand = OwnTyreAnswer.Stand(SimChannel.TyreTemperature, o["temperatur_c"].Type != JTokenType.Null);
+            o["temperatur_stand"] = tempStand;
+            bool tempsCurrent = tempStand == OwnTyreAnswer.Current;
             // Rob 16.11.: „welche Temperatur meine Reifen am besten haben“ – Crew Chief kennt Grenzwerte je Klasse/Reifentyp.
-            if (TyreGripWatch.Window(ctx.GameState, out float windowLow, out float windowHigh))
+            float windowLow = -1, windowHigh = -1;
+            if (tempsCurrent && TyreGripWatch.Window(ctx.GameState, out windowLow, out windowHigh))
                 o["temperaturfenster_c"] = new JObject { ["von"] = Math.Round(windowLow), ["bis"] = Math.Round(windowHigh),
                     ["quelle"] = TyreGripWatch.IsRaceSlick(t.FrontLeftTyreType)
                         ? "Robs Richtwert für Rennreifen: ab 65 °C fahrbar, Ziel 80–90 °C; kein Herstellerwert"
                         : "Crew-Chief-Richtwert für Klasse und Reifentyp (Spitzentemperatur), kein Herstellerwert" };
-            else missing.Add("temperaturfenster_fuer_diesen_reifentyp");
+            else if (tempsCurrent) missing.Add("temperaturfenster_fuer_diesen_reifentyp");
             var hotCorners = TyreGripWatch.HotCorners(TyreGripWatch.Temps(ctx.GameState), windowHigh);
-            if (hotCorners.Count > 0)
+            if (tempsCurrent && hotCorners.Count > 0)
                 o["ueberhitzt"] = new JObject { ["ecken"] = TyreGripWatch.Corners(hotCorners),
                     ["folge"] = "Weniger Grip und Traktion an diesen Ecken, bis sie abkühlen; Grund: über dem Fenster oder mindestens 12 °C heißer als die anderen." };
             if (t.DirtPickupEmulationActive && t.TyreDirtPickupStatus.hasValueAtLevel(TyreDirtPickupState.MAJOR))
@@ -370,6 +376,7 @@ namespace CrewChiefV4.AiTeam
             {
                 o["druck_kpa"] = Round4(pressures, 1);
                 o["druck_psi"] = Round4(pressures.Select(p => p / 6.894f).ToArray(), 2);
+                o["druck_stand"] = OwnTyreAnswer.Stand(SimChannel.TyrePressure, true);
             }
             else
             {
@@ -394,6 +401,7 @@ namespace CrewChiefV4.AiTeam
             {
                 o["verschleiss_prozent"] = CheckedArray(new[] { t.FrontLeftPercentWear, t.FrontRightPercentWear, t.RearLeftPercentWear, t.RearRightPercentWear }, 1, 0, 100, "reifenverschleiss", missing);
                 o["verschleiss_hinweis"] = "0 = neu, 100 = komplett abgefahren; Reihenfolge VL, VR, HL, HR";
+                o["verschleiss_stand"] = OwnTyreAnswer.Stand(SimChannel.TyreWear, o["verschleiss_prozent"].Type != JTokenType.Null);
                 var perLap = ctx.Memory != null ? ctx.Memory.AverageWearPerLap() : null;
                 if (perLap != null)
                 {
@@ -582,6 +590,15 @@ namespace CrewChiefV4.AiTeam
                 o["letzte_runden"] = arr;
             }
             o["persoenliche_bestzeit_s"] = Num(s.PlayerLapTimeSessionBest, 3, 1, 3600, "persoenliche_bestzeit", missing);
+            // 0.43 (A2): iRacing Watkins Glen 28.11.: Das Sprachmodell las 128.518 s als „1:28,518“. Rundenzeiten kommen zusätzlich
+            // fertig formatiert, dazu Robs Bestzeit von heute (Training, Quali) für Rechnungen vor der ersten Rennrunde.
+            if (s.PlayerLapTimeSessionBest > 10 && s.PlayerLapTimeSessionBest < 3600) o["persoenliche_bestzeit"] = LocalAnswers.LapTime(s.PlayerLapTimeSessionBest);
+            float todayBest = SessionLapObserver.TodayBest(ctx.GameState);
+            if (todayBest > 10 && todayBest < 3600)
+            {
+                o["bestzeit_heute_s"] = Math.Round(todayBest, 3);
+                o["bestzeit_heute"] = LocalAnswers.LapTime(todayBest);
+            }
             o["klassen_bestzeit_session_s"] = Num(s.PlayerClassSessionBestLapTime, 3, 1, 3600, "klassen_bestzeit", missing);
             if (!s.SectorTimingEstimated && s.PlayerBestSector1Time > 0 && s.PlayerBestSector2Time > 0 && s.PlayerBestSector3Time > 0)
             {
@@ -1178,7 +1195,8 @@ namespace CrewChiefV4.AiTeam
             o["strukturierte_ereignisse"]=new JArray(events.Where(e=>e.Topic!=null).Select(e=>new JObject {
                 ["typ"]=e.Topic,["gegner_id"]=e.SubjectKey,["quelle"]=e.Source,["erkannt_utc"]=e.TimeUtc.ToString("o"),["text"]=e.Text }));
             var radio = ctx.Memory.GetRadio(TimeSpan.FromMinutes(5), ctx.NowUtc);
-            o["letzte_funksprueche"] = new JArray(radio.Select(e => "vor " + (int)(ctx.NowUtc - e.TimeUtc).TotalSeconds + " s: " + e.Text));
+            // 0.43 (A3): mit Ausgabeverlauf, z. B. „vor 65 s (Ausgabe unterbrochen nach 0,1 s): Ben: Rob, letzte Runde!“
+            o["letzte_funksprueche"] = new JArray(radio.Select(e => RadioPlayback.HistoryLine(e, ctx.NowUtc)));
             // RRCA 2.0 (6.3): bereits gemeldete Vorfälle nicht als neue Information erzählen.
             if (ctx.EventLog != null && ctx.GameState != null)
             {

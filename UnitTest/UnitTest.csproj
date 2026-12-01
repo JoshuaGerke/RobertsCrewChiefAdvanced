@@ -121,6 +121,15 @@
     <Compile Include="AiTeam\RobDetailFixTests.cs" />
     <Compile Include="AiTeam\RaceChronicleTests.cs" />
     <Compile Include="AiTeam\FieldPictureTests.cs" />
+    <Compile Include="AiTeam\RrcaRulesTests.cs" />
+    <Compile Include="AiTeam\Rrca043HazardTests.cs" />
+    <Compile Include="AiTeam\Rrca043SpotterTests.cs" />
+    <Compile Include="AiTeam\Rrca043RadioTests.cs" />
+    <Compile Include="AiTeam\Rrca043TyreTests.cs" />
+    <Compile Include="AiTeam\Rrca043LapTests.cs" />
+    <Compile Include="AiTeam\Rrca043A7Tests.cs" />
+    <Compile Include="AiTeam\Rrca043WatkinsTests.cs" />
+    <Compile Include="AiTeam\Rrca043FuelTests.cs" />
     <Compile Include="AiTeam\FieldBriefingTests.cs" />
     <Compile Include="AiTeam\FieldSourceTests.cs" />
     <Compile Include="AiTeam\LmuRaceFindingsTests.cs" />

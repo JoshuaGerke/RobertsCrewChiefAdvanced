@@ -176,6 +176,13 @@ namespace CrewChiefV4.AiTeam
         internal List<KeyValuePair<string, int>> BundleParts;
         /// <summary>Eingestellter Bericht, der schon zu lange wartet: kommt in der nächsten freien Lücke, auch im Zweikampf.</summary>
         internal bool Guaranteed;
+        /// <summary>
+        /// 0.43 (A3): Bestätigte Gefahr laut <see cref="Hazards.RrcaRules.Classify"/>. Nur <c>Stopped</c>, <c>CrossingPath</c> und
+        /// <c>Obstruction</c> dürfen eine geschützte Ansage (letzte Runde, Start, Antwort an Rob) abschneiden.
+        /// </summary>
+        internal Hazards.Hazard Hazard;
+        /// <summary>Kurze Wiederholung einer abgeschnittenen geschützten Ansage; kommt nur einmal.</summary>
+        internal bool RepeatOfInterrupted;
         internal Func<RaceDataContext, string> RefreshText;
         internal Func<RaceDataContext, float> RefreshGapS;
         internal float SpokenGapS = -1;
@@ -747,7 +754,9 @@ namespace CrewChiefV4.AiTeam
                 bool separateClass=RaceRadioLanguage.SeparateClass(s);
                 if(s.ClassPosition==1)text+=separateClass?RadioLanguage.T(" Du führst in deiner Klasse."," You're leading your class."," Lideras tu clase."):
                     RadioLanguage.T(" Du führst."," You're leading."," Vas líder.");
-                Add("race-end", text, gs, now, 12, 4, "fixed_lap_race_remaining_from_adapter");
+                // 0.43 (A3, Imola 30.11.): Die letzte Runde wartete mit Stufe 4 hinter Bestrunde und Speedtrap 24,6 s. Mit Stufe 6
+                // steht sie in der Warteschlange vor Routine und Einordnungen (ohne Ben oder Mik ins Wort zu fallen).
+                Add("race-end", text, gs, now, 12, lastEndLap==1 ? RadioPlayback.LastLapPriority : 4, "fixed_lap_race_remaining_from_adapter");
                 pending.Last().LapsRemaining = lastEndLap;
                 pending.Last().BindVariant(cursor,group,variant);
                 pending.Last().AdditionalValidity=live=>RaceRadioLanguage.SeparateClass(live.SessionData)==separateClass;
@@ -930,6 +939,20 @@ namespace CrewChiefV4.AiTeam
             }
             if (next == null || !next.TryReserve(now)) return null;
             LiveDiagnostics.Decision(next.Topic, "selected", next.Evidence, next.Text, next.EventId);
+            return next;
+        }
+
+        /// <summary>
+        /// 0.43 (A3, Imola 30.11.): „letzte Runde“ wurde erst ausgewählt, als die wartende Routine (Speedtrap) ihren Platz hatte –
+        /// 6 s nach der Erkennung. Die letzte Runde und ihre Wiederholung warten nicht auf Routine, nur auf dringenden Funk.
+        /// </summary>
+        public ObservedRaceCall TakeLastLap(GameStateData gs, DateTime now, bool urgentBusy)
+        {
+            if (urgentBusy) return null;
+            var next = pending.FirstOrDefault(c => c.Topic == "race-end" && c.Priority >= RadioPlayback.LastLapPriority &&
+                c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(gs, now) && c.CanReserve(now));
+            if (next == null || !next.TryReserve(now)) return null;
+            LiveDiagnostics.Decision(next.Topic, "selected", "last_lap_before_routine;" + next.Evidence, next.Text, next.EventId);
             return next;
         }
 

@@ -180,6 +180,7 @@ namespace UnitTest.AiTeamTests
         [Test]
         public void Summary_is_composed_from_measured_values_only()
         {
+            RaceStartLatch.Reset();
             var gs = Race(12); gs.SessionData.SessionStartClassPosition = 19;
             var ctx = new RaceDataContext { GameState = gs, NowUtc = T, LastTelemetryUtc = T, Memory = new AiRaceMemory(), DriverName = "Rob" };
             string text = new RaceSummaryWatch(7).Compose(ctx, -1, -1);
@@ -208,14 +209,19 @@ namespace UnitTest.AiTeamTests
         [Test]
         public void Start_position_question_is_answered_locally()
         {
+            RaceStartLatch.Reset();
             var gs = Race(5); gs.SessionData.SessionStartClassPosition = 9;
             StringAssert.Contains("Platz 9", LocalAnswers.TryAnswer("Welche Position zum Start?", gs, null));
             StringAssert.Contains("Plus 4", LocalAnswers.TryAnswer("Welche Position zum Start?", gs, null));
             gs.SessionData.SessionPhase = SessionPhase.Formation; gs.SessionData.ClassPosition = 9;
             Assert.AreEqual("Du startest von Platz 9.", LocalAnswers.TryAnswer("Startplatz?", gs, null));
+            // 0.43 A7: Der Startplatz kommt aus RaceStartLatch, einmal bekannt gilt er für die ganze Rennsitzung.
             gs.SessionData.SessionPhase = SessionPhase.Green; gs.SessionData.SessionStartClassPosition = 0;
-            StringAssert.Contains("nicht sicher", LocalAnswers.TryAnswer("Von welchem Platz bin ich gestartet?", gs, null));
+            StringAssert.Contains("Platz 9", LocalAnswers.TryAnswer("Von welchem Platz bin ich gestartet?", gs, null), "bleibt bei der Startaufstellung");
+            RaceStartLatch.Reset(); gs.SessionData.SessionId++;
+            StringAssert.Contains("nicht sicher", LocalAnswers.TryAnswer("Von welchem Platz bin ich gestartet?", gs, null), "neue Sitzung ohne Startplatz");
             Assert.IsNull(LocalAnswers.TryAnswer("Startposition vom Vordermann?", gs, null), "Gegnerfrage nicht als eigener Startplatz");
+            RaceStartLatch.Reset();
         }
 
         [Test]

@@ -168,8 +168,19 @@ namespace CrewChiefV4.AiTeam
             unconfirmedLap = null; unconfirmedUtc = DateTime.MinValue; earlyFuelOffered = false;
             sectorSeedOpen = true; observedBest = -1; liveS1Lap = -1; liveS1Pb = liveS1Purple = false; liveS1Utc = DateTime.MinValue; sessionSectorCount = 0;
             edgeLap = edgeSector = -1; edgeUtc = DateTime.MinValue; flyingLap = -1; hotLap = -1;
-            timedLapAttempts = 0; lastGapLap = -100; lastGapUtc = DateTime.MinValue; wasInPit = false; pendingQualiTarget = false; lastAnalysisLap = -100; lastAnalysisUtc = DateTime.MinValue; lastAttemptsAnnounced = -1; lastOutlapGapLap = -1;
+            timedLapAttempts = 0; lastGapLap = -100; lastGapUtc = DateTime.MinValue; wasInPit = false; lastInPitlaneUtc = DateTime.MinValue; pitExitLap = false; pendingQualiTarget = false; lastAnalysisLap = -100; lastAnalysisUtc = DateTime.MinValue; lastAttemptsAnnounced = -1; lastOutlapGapLap = -1;
         }
+
+        /// <summary>
+        /// 0.43 (A6, AMS2 Jerez 30.11., 19:12:44): Die Box liegt dort kurz vor der Ziellinie. Beim Verlassen der Boxengasse meldete
+        /// AMS2 im selben Takt „neue Runde“ und „Outlap vorbei“; die Crew sagte „Die erste gezeitete Runde beginnt“, Rob: „das ist
+        /// meine Outlap“. Eine Linienüberfahrt so kurz nach der Boxengasse beginnt keine gezeitete Runde. Die Grenze ist knapp
+        /// (3 s), denn eine Linienüberfahrt 9 s nach einem Garagenbild ist schon eine fliegende Runde (WorkmapRegressionTests T05).
+        /// </summary>
+        internal static readonly TimeSpan PitExitLineGuard = TimeSpan.FromSeconds(3);
+        private DateTime lastInPitlaneUtc = DateTime.MinValue;
+        /// <summary>Die Linie wurde direkt an der Boxenausfahrt überfahren: Die laufende Runde ist noch die Outlap, auch wenn die Sim sie nicht mehr so nennt.</summary>
+        private bool pitExitLap;
 
         public static bool Supported(SessionType t)
         { return t == SessionType.Practice || t == SessionType.LonePractice || t == SessionType.Qualify || t == SessionType.PrivateQualify || t == SessionType.HotLap; }
@@ -195,6 +206,10 @@ namespace CrewChiefV4.AiTeam
             // Neue Ausfahrt im Quali/Training: die nächste schnelle Runde bekommt wieder eine Ansage.
             if (!race && gs.PitData.InPitlane && !wasInPit && firstTimedLapCalled) { firstTimedLapCalled = false; timedLapAttempts++; }
             wasInPit = gs.PitData.InPitlane;
+            if (gs.PitData.InPitlane || previous != null && previous.PitData.InPitlane) lastInPitlaneUtc = now;
+            bool leftPitLaneJustNow = lastInPitlaneUtc != DateTime.MinValue && now >= lastInPitlaneUtc && now - lastInPitlaneUtc < PitExitLineGuard;
+            if (gs.PitData.InPitlane) pitExitLap = false;
+            bool onOutLap = gs.PitData.OnOutLap || pitExitLap, wasOnOutLap = previous != null && (previous.PitData.OnOutLap || pitExitLap);
             if (!green && (race || s.SessionPhase != SessionPhase.Checkered && s.SessionPhase != SessionPhase.Finished))
             { pending.Clear(); return; }
             bool ownCall = false;
@@ -226,7 +241,7 @@ namespace CrewChiefV4.AiTeam
             float speed = gs.PositionAndMotionData.CarSpeed;
             if (QualifyingResultWatch.Supported(type) && green && !firstTimedLapCalled && previous != null &&
                 previous.SessionData.SessionId == s.SessionId && previous.SessionData.SessionType == type &&
-                s.CurrentLapIsValid && gs.PitData.OnOutLap && !gs.PitData.InPitlane && length > 100 &&
+                s.CurrentLapIsValid && onOutLap && !gs.PitData.InPitlane && length > 100 &&
                 distance > length * .8f && distance < length && speed > 15 && speed < 120 &&
                 (length - distance) / speed >= 3 && (length - distance) / speed <= 7 &&
                 step > 0 && step <= 1.5f && distance >= previous.PositionAndMotionData.DistanceRoundTrack &&
@@ -240,8 +255,8 @@ namespace CrewChiefV4.AiTeam
             bool continuous = !float.IsNaN(step) && !float.IsInfinity(step) && step > 0 && step <= 1.5f && previous != null &&
                 length - previous.PositionAndMotionData.DistanceRoundTrack + gs.PositionAndMotionData.DistanceRoundTrack <= 180 * step + 15;
             if (!race && green && !firstTimedLapCalled && continuous && previous != null && previous.SessionData.SessionId == s.SessionId &&
-                previous.SessionData.SessionType == s.SessionType && previous.PitData.OnOutLap && !gs.PitData.OnOutLap &&
-                !gs.PitData.InPitlane && s.IsNewLap && gs.SessionData.CurrentLapIsValid && length > 100 &&
+                previous.SessionData.SessionType == s.SessionType && wasOnOutLap && !gs.PitData.OnOutLap &&
+                !gs.PitData.InPitlane && !leftPitLaneJustNow && s.IsNewLap && gs.SessionData.CurrentLapIsValid && length > 100 &&
                 previous.PositionAndMotionData.DistanceRoundTrack > length * .8f &&
                 gs.PositionAndMotionData.DistanceRoundTrack >= 0 && gs.PositionAndMotionData.DistanceRoundTrack < length * .2f)
             {
@@ -251,6 +266,9 @@ namespace CrewChiefV4.AiTeam
                 OfferQualiTarget(gs, now, names);
                 pendingQualiTarget = false;
             }
+            // 0.43 (A6): Linie direkt an der Boxenausfahrt überfahren – die Runde bleibt die Outlap bis zur nächsten Linie.
+            if (!race && s.IsNewLap && !gs.PitData.InPitlane && leftPitLaneJustNow) pitExitLap = true;
+            else if (s.IsNewLap && !leftPitLaneJustNow) pitExitLap = false;
             ObserveOutlapGap(gs, tracks, now);
             // Nach der Ansage vor der Linie kommt die Zielzeit, sobald die schnelle Runde wirklich läuft.
             if (pendingQualiTarget && !race && green && s.IsNewLap && !gs.PitData.OnOutLap && !gs.PitData.InPitlane && s.CurrentLapIsValid)
@@ -354,17 +372,16 @@ namespace CrewChiefV4.AiTeam
                 {
                     float time = completed.LapTime;
                     bool first = !Good(personalBest), improved = !first && time < personalBest - .01f;
-                    if ((!race && first) || improved)
+                    bool classRecord = ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
+                    if (AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
                     {
-                        bool classRecord = Good(s.PlayerClassSessionBestLapTime) && Math.Abs(time - s.PlayerClassSessionBestLapTime) < .01f &&
-                            (!Good(classBest) || time < classBest - .01f);
                         string formatted = LocalAnswers.LapTime(time);
                         string group = first ? "lap-first-valid" : "lap-best";
                         var variants = first ? firstValidVariants : improvements;
                         int heard = SelectVariant(group, variants);
                         // LMU Sebring 24.11.: Im Rennen hieß jede schnellere Runde „neue persönliche Bestzeit“, obwohl Robs Quali-Runde
                         // (2:04,297) schneller war. Im Rennen ist es die beste Rennrunde.
-                        string text = (race && !first ? RaceBestLine(formatted, heard) : RadioPhraseCatalog.Current.Format(group, heard, formatted)) +
+                        string text = (race ? RaceBestLine(formatted, heard) : RadioPhraseCatalog.Current.Format(group, heard, formatted)) +
                             (classRecord ? RadioVariants.Pick("class-best-suffix",
                                 RadioLanguage.T(" Klassenbestzeit an der Linie.", " That's the class best!", " ¡Es el mejor tiempo de la clase!"),
                                 RadioLanguage.T(" Damit hast du die Klassenbestzeit!", " That's the fastest in class!", " ¡Con eso tienes el mejor tiempo de la clase!"),
@@ -1469,7 +1486,7 @@ namespace CrewChiefV4.AiTeam
             SectorTimes = lap.SectorTimes, InPitLap = lap.InPitLap, RecordedUtc = lap.RecordedUtc
         };
 
-        // Robs beste gültige Runde heute auf dieser Strecke, über alle Sessions (Hotlap, Training, Quali, Rennen).
+        // Robs beste gültige Runde heute auf dieser Strecke mit diesem Auto, über alle Sessions (Hotlap, Training, Quali, Rennen).
         private static readonly object todayGate = new object();
         private static string todayKey;
         private static float todayBest = -1;
@@ -1477,7 +1494,8 @@ namespace CrewChiefV4.AiTeam
         private static string TodayKey(GameStateData gs)
         {
             var track = gs?.SessionData?.TrackDefinition?.name;
-            return string.IsNullOrWhiteSpace(track) ? null : track + "|" + DateTime.UtcNow.ToLocalTime().Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            // 0.43 (A2): auch das Auto gehört dazu; die Bestzeit von heute dient als Rundenzeit zu Rennbeginn (Mastercode: gleiche Kombination).
+            return string.IsNullOrWhiteSpace(track) ? null : track + "|" + (gs.carName ?? "") + "|" + DateTime.UtcNow.ToLocalTime().Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         }
 
         internal static void RememberTodayBest(GameStateData gs, LapRecord lap)
@@ -1659,6 +1677,22 @@ namespace CrewChiefV4.AiTeam
             "Ánimo, nos estamos acercando."
         };
         internal static string[] MotivationPhrases => RadioLanguage.Pick(MotivationDe, MotivationEn, MotivationEs);
+
+        /// <summary>
+        /// Ist die eben gefahrene Runde die schnellste der Klasse? Entweder meldet die Sim sie selbst als Klassenbestzeit, oder
+        /// (nur im Rennen) sie ist schneller als jede bisher gesehene Zeit im Feld.
+        /// 0.43 Testfahrt AMS2 Watkins Glen 01.12.: Robs erste fliegende Runde 1:48,262 war schneller als Ilya Malyuevs 1:49,123; die
+        /// Sim hatte ihre Klassenbestzeit im selben Takt noch nicht nachgezogen. Mik sagte nur „Runde in 1:48,262“, Rob: „Keine
+        /// Mitteilung, dass ich die Bestzeit gefahren bin?“
+        /// </summary>
+        internal static bool ClassRecord(bool race, float time, float simClassBest, float fieldBestBefore) =>
+            Good(simClassBest) && Math.Abs(time - simClassBest) < .01f && (!Good(fieldBestBefore) || time < fieldBestBefore - .01f) ||
+            race && Good(fieldBestBefore) && time < fieldBestBefore - .01f;
+
+        /// <summary>Training/Quali: erste gültige Zeit und jede Steigerung. Rennen: jede Steigerung, und die erste gezählte Runde
+        /// (ab Runde 2, die Startrunde zählt nicht) nur, wenn sie gleich die schnellste der Klasse ist.</summary>
+        internal static bool AnnounceOwnLap(bool race, bool first, bool improved, bool classRecord, int lapNumber) =>
+            (!race && first) || improved || race && first && classRecord && lapNumber >= 2;
 
         private static bool Good(float t) { return !float.IsNaN(t) && !float.IsInfinity(t) && t > 10 && t < 3600; }
 

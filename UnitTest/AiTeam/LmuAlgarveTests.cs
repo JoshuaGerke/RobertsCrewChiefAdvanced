@@ -46,7 +46,9 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, false, false, 5, "position", 5), "gleiche Stufe läuft zu Ende");
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, false, false, 3, "race-summary", 4), "unter Stufe 5 kein Vorrang");
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, false, false, 5, null, 7), "Antwort an Rob nur bei dringender Gefahr");
-            Assert.IsTrue(CrewSpeechPolicy.CanSaraCut(true, false, false, 5, null, 8));
+            // 0.43 (A3): Eine Antwort weicht nur einer bestätigten Gefahr (Dreher, stehender Wagen, Hindernis).
+            Assert.IsTrue(CrewSpeechPolicy.CanSaraCut(true, false, false, 5, null, 8, CrewChiefV4.AiTeam.Hazards.Hazard.CrossingPath));
+            Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, false, false, 5, null, 8), "Stufe 8 ohne bestätigte Gefahr");
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, true, false, 2, "spotter", 9), "Spotter läuft zu Ende");
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, false, true, 2, "race-summary", 9), "Funkton läuft zu Ende");
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(false, false, false, 2, "race-summary", 9), "Crew-Chief-Originalclips bleiben");

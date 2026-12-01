@@ -6,7 +6,20 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.42 "Funkfeuer": the big language update.**
+> **New in Alpha 0.43: only what's proven goes on the radio.**
+>
+> - **Sara only warns about confirmed hazards.** A car stopped or crawling across several fresh frames, a car Crew Chief itself reports as stranded, or a spin. Being a bit slower is no longer a hazard; that caused the false "slow car" calls. A yellow only names a driver who is a hazard themselves.
+> - **"Spotter off" only switches off left, right and clear.** Traffic, hazards within 200 m, yellows, the safety car and all race calls keep coming. Sara's confirmation now says so.
+> - **Fuel and time at the race start.** Before the first race lap a fixed calculator uses the qualifying time for the same track and car, says so, and checks that the amount fits in the tank.
+> - **The last lap is heard.** The radio remembers what was really played, cut off or dropped. Only a real hazard may cut off "last lap", and then it comes again straight away in short form.
+> - **Best lap on the first flying lap.** If the first counted race lap is already the fastest in class, Mik calls it.
+> - **The race debrief always comes.** After the finish it no longer waits for a calm moment, and it retries if it gets lost. Ask for the summary and Ben repeats it at once.
+> - **No pace comparison from a crash lap.** The lap average against a rival only counts three even laps and is not repeated with the same laps.
+> - **Tyres only with a reading.** Every tyre call says whether the value is current or old. No "overheating" from old values.
+> - **AMS2: the pit exit is not a lap.** If the pits are just before the line, leaving them no longer starts a timed lap.
+> - **Final push only in the last third**, no praise after losing a place, and a faster driver who has left the session is named in the times. The start position answer and the status call use the same source.
+>
+> **Since Alpha 0.42 "Funkfeuer": the big language update.**
 >
 > - **Much more variety, in all three languages.** About 700 new wordings per language, over 2,000 new sentences in total. Every call now has 6 to 8 wordings, frequent calls 8. Detection is exactly what Crew Chief already detects, only the words are new.
 > - **Random with memory.** The crew picks each wording at random and avoids the ones heard most recently. Many calls used to run in a fixed order. Fresh numbers just before speaking keep the chosen wording.

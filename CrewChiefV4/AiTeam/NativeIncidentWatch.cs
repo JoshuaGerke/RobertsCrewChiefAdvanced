@@ -33,6 +33,12 @@ namespace CrewChiefV4.AiTeam
         public static string[] Phrases => RadioLanguage.Pick(PhrasesDe,PhrasesEn,PhrasesEs);
         private static readonly ConcurrentQueue<Detection> incoming=new ConcurrentQueue<Detection>();
         public static volatile bool Enabled;
+        /// <summary>
+        /// 0.43 (A1 Schritt 7): Erkennung und Sprechen getrennt. Die Erkennung (Crew Chiefs <c>stoppedInLandmark</c>) läuft, sobald das
+        /// KI-Team an ist, und deckt die Gefahrmeldung von <see cref="RaceTrafficWatch"/> ab. Gesprochen wird nur, wenn Crew Chiefs
+        /// Stimme ersetzt ist und Ben aktiv ist; sonst sagt Crew Chief es selbst.
+        /// </summary>
+        public static volatile bool Speak;
         private readonly List<Detection> active=new List<Detection>();
         private readonly Dictionary<string,DateTime> recorded=new Dictionary<string,DateTime>();
         private string[] covered=new string[0];
@@ -95,6 +101,7 @@ namespace CrewChiefV4.AiTeam
                 if(!SameCar(gs,car) || !IsAhead(gs,car.Key,car.Name,location,now))continue;
                 string name = names && item.Cars.Length == 1 && car.CanUseName ? RadioPhraseCatalog.SafeRivalName(car.Name) : "";
                 keys.Add(car.Key);
+                if(!Speak || warnings==null)continue;
                 warnings.Offer("warning-native-incident-"+car.Key,RadioVariants.Cycle(null,ref variant,Phrases),TeamMember.Ben,7,gs,now,
                     live=>live.SessionData.SessionId==session && live.SessionData.SessionType==type &&
                         SameCar(live,captured) &&
