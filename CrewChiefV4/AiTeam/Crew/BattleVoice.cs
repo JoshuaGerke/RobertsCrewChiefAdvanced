@@ -60,12 +60,12 @@ namespace CrewChiefV4.AiTeam
         internal static List<string> Recent() { lock (gate) return recent.ToList(); }
 
         /// <summary>Worum es geht, in Worten für das Sprachmodell.</summary>
-        internal static string Occasion(string topic, string text)
+        internal static string Occasion(string topic, string text, bool lossKnown = false)
         {
             switch (topic)
             {
                 case "position":
-                    return LooksLikeLoss(text) ? "Der Fahrer hat gerade einen Platz verloren." : "Der Fahrer hat gerade einen Platz gewonnen.";
+                    return lossKnown || LooksLikeLoss(text) ? "Der Fahrer hat gerade einen Platz verloren." : "Der Fahrer hat gerade einen Platz gewonnen.";
                 case "position-loss": return "Der Fahrer hat mehrere Plätze verloren.";
                 case "judge-overtake": return "Der Fahrer hat sauber überholt.";
                 case "judge-retake": return "Der Fahrer hat sich den Platz zurückgeholt.";
@@ -88,6 +88,14 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>
+        /// 0.43 A7 (AMS2 Jerez 30.11., 19:45:06): „Das war Purity. Klassenplatz 5. Kopf hoch …“ las die Textprüfung als Gewinn, der
+        /// Ton wurde „trocken-anerkennend“ und Ben sagte „Sauber, Rob: Purity war's.“ Ob Rob einen Platz verloren hat, steht im Beleg
+        /// der Erkennung und nicht im Wortlaut der Vorlage.
+        /// </summary>
+        internal static bool LossEvidence(string topic, string evidence) =>
+            topic == "position-loss" || topic == "position" && (evidence ?? "").IndexOf("position_loss", StringComparison.Ordinal) >= 0;
+
         private static bool LooksLikeLoss(string text)
         {
             string t = (text ?? "").ToLowerInvariant();
@@ -97,10 +105,10 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Wechselnder Ton passend zur Szene und zur Stimmung (Rob: „immer unterschiedlich, mit Emotionen“).</summary>
-        internal static string Tone(string topic, string text, DriverMoodState mood)
+        internal static string Tone(string topic, string text, DriverMoodState mood, bool lossKnown = false)
         {
             string[] tones;
-            bool loss = topic == "position" && LooksLikeLoss(text) || topic == "position-loss" || topic == "story-escaped";
+            bool loss = topic == "position" && (lossKnown || LooksLikeLoss(text)) || topic == "position-loss" || topic == "story-escaped";
             bool gain = topic == "position" && !loss || topic == "judge-overtake" || topic == "judge-retake" || topic == "story-kept-ahead";
             if (gain)
                 tones = new[] { "begeistert, hörbar mitgerissen", "stolz und anerkennend", "jubelnd, aber sofort wieder fokussiert",
@@ -137,11 +145,11 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Lage und Vorgeschichte für das Sprachmodell. Nur belegte Dinge, Namen nur, wenn erlaubt.</summary>
         internal static JObject Facts(string topic, string text, string tone, GameStateData gs, RaceSituation situation,
-            IEnumerable<ChronicleEntry> chronicle, IList<string> rivalNames, IList<string> recentLines)
+            IEnumerable<ChronicleEntry> chronicle, IList<string> rivalNames, IList<string> recentLines, bool lossKnown = false)
         {
             var o = new JObject
             {
-                ["anlass"] = Occasion(topic, text),
+                ["anlass"] = Occasion(topic, text, lossKnown),
                 ["kernaussage"] = text,
                 ["ton"] = tone,
                 ["zuletzt_gesagt"] = new JArray(recentLines ?? new List<string>()),
@@ -203,7 +211,7 @@ namespace CrewChiefV4.AiTeam
         /// Prüft den neuen Satz gegen den festen. Liefert den sprechbaren Satz oder null (dann bleibt der feste Satz).
         /// </summary>
         internal static string Validate(string candidate, string template, IList<string> allowedNames, IEnumerable<string> fieldNames,
-            IList<string> recentLines, out string reason)
+            IList<string> recentLines, out string reason, bool lossKnown = false)
         {
             reason = null;
             string c = AiPersonas.CleanForRadio(candidate ?? "", MaxChars + 20, true)?.Trim().Trim('"', '\'', '„', '“') ?? "";
@@ -224,7 +232,7 @@ namespace CrewChiefV4.AiTeam
                 if (digit.EndsWith(",") || digit.EndsWith(".")) { if (!Regex.IsMatch(templ, @"\d[.,]\d")) { reason = "new_number:" + word; return null; } continue; }
                 if (!Regex.IsMatch(templ, @"(?<![\d.,])" + digit + @"(?![\d])")) { reason = "new_number:" + word; return null; }
             }
-            string meaning = MeaningChange(lower, templ.ToLowerInvariant());
+            string meaning = MeaningChange(lower, templ.ToLowerInvariant(), lossKnown);
             if (meaning != null) { reason = meaning; return null; }
             var allowed = allowedNames ?? new List<string>();
             foreach (var n in allowed)
@@ -270,12 +278,16 @@ namespace CrewChiefV4.AiTeam
             @"ist durch|konter von|hat direkt gekontert|konter bekommen|kam zurück|places? lost|lost (the place|straight back)|passed you|got past|is through|is back ahead|" +
             @"puesto perdido|te ha pasado|te adelanta|vuelve a ir delante|perdido otra vez",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        /// <summary>Lob als Satzeinstieg („Sauber, …“, „Stark!“, „Gut gemacht“, „Nice“).</summary>
+        private static readonly Regex PraiseLead = new Regex(
+            @"^\W*(sauber|stark|schön|klasse|top|gut gemacht|sehr gut|perfekt|nice|good job|well done|clean|lovely|great|bien hecho|perfecto|muy bien|limpio)(?!\p{L})",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
         private static readonly Regex Negated = new Regex(@"(?:kein|keine|keinen|ohne|no|sin|nicht)\s+(?:\p{L}+\s+)?$", RegexOptions.Compiled);
 
         private static bool AnyOf(string text, string[] words) => words.Any(w => text.Contains(w));
 
         /// <summary>Hat der neue Satz die Bedeutung der Vorlage gedreht? Liefert den Grund oder null.</summary>
-        internal static string MeaningChange(string candidate, string template)
+        internal static string MeaningChange(string candidate, string template, bool lossKnown = false)
         {
             string c = candidate ?? "", t = template ?? "";
             bool tClosing = AnyOf(t, Closing), tOpening = AnyOf(t, Opening);
@@ -287,9 +299,16 @@ namespace CrewChiefV4.AiTeam
                 foreach (Match m in Regex.Matches(c, Regex.Escape(cause)))
                     if (!Negated.IsMatch(c.Substring(0, m.Index))) return "invented_cause:" + cause;
             }
-            if (OwnLoss.IsMatch(t) && !AnyOf(t, Cheers))
+            bool loss = lossKnown || OwnLoss.IsMatch(t);
+            if (loss && !AnyOf(t, Cheers))
                 foreach (var cheer in Cheers)
                     if (Regex.IsMatch(c, @"(?<!\p{L})" + Regex.Escape(cheer) + @"(?!\p{L})")) return "cheer_on_loss:" + cheer.Trim('!', '¡');
+            if (loss)
+            {
+                // „Sauber, Rob: Purity war's.“ Ein Lob am Satzanfang klingt nach Gewinn, auch wenn „sauber“ sonst ein Ratschlag ist.
+                var lead = PraiseLead.Match(c);
+                if (lead.Success && !t.TrimStart().StartsWith(lead.Groups[1].Value, StringComparison.Ordinal)) return "praise_on_loss:" + lead.Groups[1].Value;
+            }
             if ((c.Contains("bist schneller") || c.Contains("you're quicker") || c.Contains("you're faster") || c.Contains("eres más rápido")) &&
                 !(t.Contains("schneller") || t.Contains("quicker") || t.Contains("faster") || t.Contains("más rápido") || tClosing))
                 return "unproven_claim";
@@ -330,7 +349,7 @@ namespace CrewChiefV4.AiTeam
         /// Antworttext. Ergebnis null: fester Satz bleibt (Grund in <paramref name="reason"/>).
         /// </summary>
         internal static async Task<Tuple<string, string>> ColorAsync(Func<JArray, CancellationToken, Task<string>> ask, string systemPrompt,
-            JObject facts, string template, IList<string> allowedNames, IEnumerable<string> fieldNames, TimeSpan deadline)
+            JObject facts, string template, IList<string> allowedNames, IEnumerable<string> fieldNames, TimeSpan deadline, bool lossKnown = false)
         {
             var messages = new JArray
             {
@@ -350,7 +369,7 @@ namespace CrewChiefV4.AiTeam
             }
             catch (OperationCanceledException) { return Tuple.Create<string, string>(null, "deadline"); }
             catch (Exception e) { return Tuple.Create<string, string>(null, "model_error:" + e.GetType().Name); }
-            string text = Validate(ParseText(content), template, allowedNames, fieldNames, Recent(), out string why);
+            string text = Validate(ParseText(content), template, allowedNames, fieldNames, Recent(), out string why, lossKnown);
             return Tuple.Create(text, why);
         }
     }

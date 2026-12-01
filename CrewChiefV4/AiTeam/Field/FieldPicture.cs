@@ -44,6 +44,15 @@ namespace CrewChiefV4.AiTeam.Field
         public double DataAgeMs(DateTime now) => DataUtc == default(DateTime) || now < DataUtc ? 0 : (now - DataUtc).TotalMilliseconds;
     }
 
+    /// <summary>Bestzeit eines Fahrers, der diese Session verlassen hat (AMS2 Jerez 30.11.: SrAdolfo, 1:47,595).</summary>
+    internal sealed class FieldDeparted
+    {
+        public string Name;
+        public int ClassId;
+        public float BestLap;
+        public DateTime LeftUtc;
+    }
+
     /// <summary>Unveränderlicher Schnappschuss des Lagebilds.</summary>
     internal sealed class FieldView
     {
@@ -63,6 +72,8 @@ namespace CrewChiefV4.AiTeam.Field
         public FieldUpcoming[] Upcoming = new FieldUpcoming[0];
         public IReadOnlyList<FieldCarView> Cars;
         public FieldCarView Player;
+        /// <summary>Fahrer mit Bestzeit, die in dieser Session nicht mehr im Feld sind (die Sim streicht sie aus ihrer Liste).</summary>
+        public IReadOnlyList<FieldDeparted> Departed = new FieldDeparted[0];
         /// <summary>Runden, die Rob noch fährt, inklusive der laufenden; -1 = unbekannt, 0 = fertig.</summary>
         public int PlayerLapsLeft = -1;
         public bool PlayerOnLastLap => PlayerLapsLeft == 1;
@@ -110,6 +121,8 @@ namespace CrewChiefV4.AiTeam.Field
         /// <summary>Mindestens so viele neue Messbilder, bevor ein Stillstand gilt (ein eingefrorenes Bild zählt nicht).</summary>
         internal const int FreshFramesMin = 3;
         internal static readonly FieldPicture Shared = new FieldPicture();
+        /// <summary>So lange muss ein Fahrer aus dem Feld fehlen, bevor er als „hat die Session verlassen“ gilt.</summary>
+        internal static readonly TimeSpan DepartedAfter = TimeSpan.FromSeconds(10);
 
         private sealed class CarState
         {
@@ -159,6 +172,9 @@ namespace CrewChiefV4.AiTeam.Field
         private string profileKey, sessionKey;
         private float length = float.NaN;
         private readonly Dictionary<int, CarState> cars = new Dictionary<int, CarState>();
+        // 0.43 A7 (AMS2 Jerez 30.11.): SrAdolfo fuhr 1:47,595 und verließ um 19:18:07 die Session. Die Sim strich ihn aus der
+        // Zeitenliste, Mik nannte Robs 1:48,020 um 19:21:11 „Platz 1“. Die Bestzeiten der Session bleiben hier erhalten.
+        private readonly Dictionary<string, FieldDeparted> sessionBest = new Dictionary<string, FieldDeparted>(StringComparer.OrdinalIgnoreCase);
         private int lapsAtTimeZero = -1;
         private FieldView view;
 
@@ -170,7 +186,7 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 speed = new float[0]; hazard = new float[0]; dirX = new float[0]; dirZ = new float[0]; count = new int[0]; dirN = new int[0];
                 passes = new CellPasses[0]; generation = 0; lastSimTime = double.NaN;
-                profileKey = null; sessionKey = null; length = float.NaN; cars.Clear(); lapsAtTimeZero = -1;
+                profileKey = null; sessionKey = null; length = float.NaN; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = -1;
                 Volatile.Write(ref view, null);
             }
         }
@@ -183,7 +199,7 @@ namespace CrewChiefV4.AiTeam.Field
                 PrepareTrack(f);
                 string sk = f.Sim + "|" + f.Track + "|" + f.Layout + "|" + f.RawSession + "|" + f.SessionIteration;
                 // 0.43 (A1): Neue Session = neue Generation. Das Soll für „langsam“ beginnt leer; Quali-Werte gehen nicht ins Rennen.
-                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); lapsAtTimeZero = -1; NewGeneration(); }
+                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = -1; NewGeneration(); }
                 // Unter FCY und bei Unterbrechung fährt das ganze Feld langsam oder steht: kein Wagen gilt dann als Gefahr, nichts wird gelernt.
                 bool racing = f.Phase == FieldPhase.Green || f.Phase == FieldPhase.Checkered;
                 // Gelernt wird nur bei Grün und nie nach Ablauf der Uhr in Training oder Quali (AMS2 Imola 30.11.: nach Quali-Ende
@@ -202,6 +218,7 @@ namespace CrewChiefV4.AiTeam.Field
                     if (c.IsPlayer) player = v;
                 }
                 if (player != null) Relate(player, result);
+                var departed = Departed(result, f.Utc);
                 var built = new FieldView
                 {
                     Utc = f.Utc, Sim = f.Sim, Track = f.Track, Layout = f.Layout, TrackLength = length, Session = f.Session, Phase = f.Phase,
@@ -213,12 +230,35 @@ namespace CrewChiefV4.AiTeam.Field
                     Cars = result.AsReadOnly(), Player = player, ProfileCoverage = Coverage(),
                     PlayerSlowDown = f.Player != null && f.Player.SlowDown > 0 ? f.Player.SlowDown : -1,
                     AirTempC = f.AirTempC, TrackTempC = f.TrackTempC, Upcoming = f.Upcoming ?? new FieldUpcoming[0], MeasuredHz = measuredHz,
-                    PlayerCarModel = f.PlayerCarModel
+                    PlayerCarModel = f.PlayerCarModel, Departed = departed
                 };
                 built.PlayerLapsLeft = LapsLeft(built);
                 Volatile.Write(ref view, built);
                 return built;
             }
+        }
+
+        /// <summary>Merkt die Bestzeit jedes Gegners dieser Session und liefert die, die nicht mehr im Feld sind.</summary>
+        private IReadOnlyList<FieldDeparted> Departed(List<FieldCarView> present, DateTime now)
+        {
+            var here = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var c in present)
+            {
+                if (c == null || c.IsPlayer || string.IsNullOrWhiteSpace(c.Name)) continue;
+                here.Add(c.Name);
+                if (float.IsNaN(c.BestLap) || c.BestLap <= 0) continue;
+                if (!sessionBest.TryGetValue(c.Name, out var known) || c.BestLap < known.BestLap)
+                    sessionBest[c.Name] = new FieldDeparted { Name = c.Name, ClassId = c.ClassId, BestLap = c.BestLap };
+            }
+            var gone = new List<FieldDeparted>();
+            foreach (var e in sessionBest.Values)
+            {
+                if (here.Contains(e.Name)) { e.LeftUtc = default(DateTime); continue; }
+                if (e.LeftUtc == default(DateTime)) e.LeftUtc = now;
+                if (now - e.LeftUtc < DepartedAfter) continue; // kurz fehlender Slot ist kein Verlassen
+                gone.Add(new FieldDeparted { Name = e.Name, ClassId = e.ClassId, BestLap = e.BestLap, LeftUtc = e.LeftUtc });
+            }
+            return gone.OrderBy(e => e.BestLap).ToList().AsReadOnly();
         }
 
         private void PrepareTrack(FieldFrame f)

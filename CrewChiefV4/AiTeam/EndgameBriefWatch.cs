@@ -13,10 +13,10 @@ namespace CrewChiefV4.AiTeam
     internal sealed class EndgameBriefWatch
     {
         private int session = int.MinValue, variant;
-        private bool done;
+        private bool done, earlyLogged;
         private ObservedRaceCall call;
 
-        internal void Reset() { session = int.MinValue; done = false; call = null; }
+        internal void Reset() { session = int.MinValue; done = false; earlyLogged = false; call = null; }
 
         /// <summary>frontName/rearName nur übergeben, wenn Namen erlaubt sind.</summary>
         internal void Observe(GameStateData gs, RaceSituation x, string frontName, string rearName, DateTime now)
@@ -28,6 +28,14 @@ namespace CrewChiefV4.AiTeam
             if (done || s.SessionPhase != SessionPhase.Green || gs.PitData.InPitlane || s.CompletedLaps < 2) return;
             int left = LapWatch.LapsLeft(s);
             if (left < 3 || left > 4) return;
+            // 0.43 A7 (AMS2 Jerez 30.11.): „Endspurt“ kam nach Runde 2 von 6. Das Briefing gehört ins letzte Drittel des Rennens
+            // (aufgerundet: bei 10 Runden ab vier verbleibenden, bei 6 Runden gar nicht, denn dort sagt Ben die Restrunden ohnehin an).
+            if (!InFinalThird(s.CompletedLaps, left))
+            {
+                if (!earlyLogged) LiveDiagnostics.Decision("endgame-brief", "suppressed", "not_final_third;laps_left=" + left + ";completed=" + s.CompletedLaps);
+                earlyLogged = true;
+                return;
+            }
             if (x == null || x.SessionId != s.SessionId || !x.Fresh(now)) return;
             done = true;
             string rearStory = rearName != null ? RaceStory.Approaching(s.OpponentKeyBehind, now, variant) : "";
@@ -41,6 +49,13 @@ namespace CrewChiefV4.AiTeam
                 AdditionalValidity = live => !live.PitData.InPitlane && live.SessionData.ClassPosition == position
             };
             LiveDiagnostics.Decision(call.Topic, "detected", call.Evidence, text, call.EventId);
+        }
+
+        /// <summary>Liegen die verbleibenden Runden im letzten Drittel (aufgerundet) des ganzen Rennens?</summary>
+        internal static bool InFinalThird(int completedLaps, int lapsLeft)
+        {
+            int total = Math.Max(0, completedLaps) + lapsLeft;
+            return lapsLeft > 0 && lapsLeft * 3 < total + 3;
         }
 
         internal ObservedRaceCall Take(GameStateData gs, DateTime now, bool busy, bool benEnabled)

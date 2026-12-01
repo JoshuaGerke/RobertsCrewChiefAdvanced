@@ -38,6 +38,18 @@ namespace CrewChiefV4.AiTeam.Field
         /// <summary>Rang einer Zeit in der Zeitenliste (andere Fahrer, die mehr als 5 ms schneller sind, plus eins).</summary>
         internal static int RankOf(IEnumerable<FieldCarView> timed, float mine) => timed.Count(c => !c.IsPlayer && c.BestLap < mine - SameTimeS) + 1;
 
+        /// <summary>
+        /// Schnellster Fahrer, der die Session verlassen hat und schneller war als <paramref name="mine"/> (im Mehrklassenfeld nur
+        /// Robs Klasse), oder null. AMS2 Jerez 30.11.: „Platz 1“ mit 1:48,020, SrAdolfos 1:47,595 war nach seinem Abgang gestrichen.
+        /// </summary>
+        internal static FieldDeparted FasterDeparted(FieldView v, float mine)
+        {
+            if (v?.Departed == null || v.Player == null || float.IsNaN(mine) || mine <= 0) return null;
+            bool cls = v.Player.ClassId >= 0 && Multiclass(v);
+            return v.Departed.Where(d => d != null && d.BestLap > 0 && d.BestLap < mine - SameTimeS && (!cls || d.ClassId == v.Player.ClassId))
+                .OrderBy(d => d.BestLap).FirstOrDefault();
+        }
+
         /// <summary>Spielplatz ist ein echter Platz (iRacing meldet ohne Zeit den Platzhalter 1000).</summary>
         internal static bool RealPlace(int place) => place > 0 && place < 200;
 
@@ -122,6 +134,12 @@ namespace CrewChiefV4.AiTeam.Field
             // Zeitenliste: beste gültige Runde je Fahrer; Robs schnellste (auch gestrichene) dagegen eingeordnet.
             var timed = v.Cars.Where(c => !float.IsNaN(c.BestLap) && c.BestLap > 0).OrderBy(c => c.BestLap).ToList();
             o["bestzeiten"] = new JArray(timed.Take(10).Select((c, i) => new JObject { ["rang"] = i + 1, ["fahrer"] = Label(c, names), ["zeit_s"] = N(c.BestLap) }));
+            if (v.Departed != null && v.Departed.Count > 0)
+                o["session_verlassen"] = new JArray(v.Departed.Take(5).Select(d => new JObject
+                {
+                    ["fahrer"] = names && !string.IsNullOrWhiteSpace(d.Name) ? d.Name : "ein Fahrer", ["bestzeit_s"] = N(d.BestLap),
+                    ["hinweis"] = "nicht mehr in der Session, von der Sim aus der Zeitenliste gestrichen"
+                }));
             float mine = !float.IsNaN(p.BestLap) ? p.BestLap : p.FastestAnyLap;
             // Gestrichenes Rundenstück (Mantorp 22.11.: 28 s auf 3,1 km) nicht als Zeit einordnen.
             if (float.IsNaN(p.BestLap) && !float.IsNaN(mine) && (!FieldPicture.PlausibleLap(mine, v.TrackLength) || timed.Count > 0 && mine < timed[0].BestLap * .9f))

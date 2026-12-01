@@ -3208,8 +3208,9 @@ namespace CrewChiefV4.AiTeam
                 .Select(o => RadioPhraseCatalog.SafeRivalName(o.DriverRawName)).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().ToList() : new List<string>();
             var rivals = BattleVoice.NamesIn(text, field);
             var situation = RaceMind.Latest;
-            string tone = BattleVoice.Tone(call.Topic, text, situation?.Mood ?? DriverMoodState.Neutral);
-            var facts = BattleVoice.Facts(call.Topic, text, tone, gs, situation, RaceChronicle.Current.All(), rivals, BattleVoice.Recent());
+            bool loss = BattleVoice.LossEvidence(call.Topic, call.Evidence);
+            string tone = BattleVoice.Tone(call.Topic, text, situation?.Mood ?? DriverMoodState.Neutral, loss);
+            var facts = BattleVoice.Facts(call.Topic, text, tone, gs, situation, RaceChronicle.Current.All(), rivals, BattleVoice.Recent(), loss);
             string driver = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
             Interlocked.Increment(ref callsThisSession);
             var result = await BattleVoice.ColorAsync(async (messages, ct) =>
@@ -3217,7 +3218,7 @@ namespace CrewChiefV4.AiTeam
                 JObject response = await client.ChatAsync(settings.FastModel, messages, null,
                     OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, false), 120, true, ct).ConfigureAwait(false);
                 return (string)response.SelectToken("choices[0].message.content");
-            }, BattleVoice.Prompt(driver, call.Member), facts, text, rivals, field, BattleVoice.Deadline).ConfigureAwait(false);
+            }, BattleVoice.Prompt(driver, call.Member), facts, text, rivals, field, BattleVoice.Deadline, loss).ConfigureAwait(false);
             if (result.Item1 == null)
             {
                 if (result.Item2 == "deadline" || (result.Item2 ?? "").StartsWith("model_error", StringComparison.Ordinal))
