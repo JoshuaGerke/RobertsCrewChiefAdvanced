@@ -582,6 +582,15 @@ namespace CrewChiefV4.AiTeam
                 o["letzte_runden"] = arr;
             }
             o["persoenliche_bestzeit_s"] = Num(s.PlayerLapTimeSessionBest, 3, 1, 3600, "persoenliche_bestzeit", missing);
+            // 0.43 (A2): iRacing Watkins Glen 28.11.: Das Sprachmodell las 128.518 s als „1:28,518“. Rundenzeiten kommen zusätzlich
+            // fertig formatiert, dazu Robs Bestzeit von heute (Training, Quali) für Rechnungen vor der ersten Rennrunde.
+            if (s.PlayerLapTimeSessionBest > 10 && s.PlayerLapTimeSessionBest < 3600) o["persoenliche_bestzeit"] = LocalAnswers.LapTime(s.PlayerLapTimeSessionBest);
+            float todayBest = SessionLapObserver.TodayBest(ctx.GameState);
+            if (todayBest > 10 && todayBest < 3600)
+            {
+                o["bestzeit_heute_s"] = Math.Round(todayBest, 3);
+                o["bestzeit_heute"] = LocalAnswers.LapTime(todayBest);
+            }
             o["klassen_bestzeit_session_s"] = Num(s.PlayerClassSessionBestLapTime, 3, 1, 3600, "klassen_bestzeit", missing);
             if (!s.SectorTimingEstimated && s.PlayerBestSector1Time > 0 && s.PlayerBestSector2Time > 0 && s.PlayerBestSector3Time > 0)
             {

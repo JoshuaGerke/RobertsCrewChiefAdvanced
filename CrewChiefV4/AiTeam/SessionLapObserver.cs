@@ -1469,7 +1469,7 @@ namespace CrewChiefV4.AiTeam
             SectorTimes = lap.SectorTimes, InPitLap = lap.InPitLap, RecordedUtc = lap.RecordedUtc
         };
 
-        // Robs beste gültige Runde heute auf dieser Strecke, über alle Sessions (Hotlap, Training, Quali, Rennen).
+        // Robs beste gültige Runde heute auf dieser Strecke mit diesem Auto, über alle Sessions (Hotlap, Training, Quali, Rennen).
         private static readonly object todayGate = new object();
         private static string todayKey;
         private static float todayBest = -1;
@@ -1477,7 +1477,8 @@ namespace CrewChiefV4.AiTeam
         private static string TodayKey(GameStateData gs)
         {
             var track = gs?.SessionData?.TrackDefinition?.name;
-            return string.IsNullOrWhiteSpace(track) ? null : track + "|" + DateTime.UtcNow.ToLocalTime().Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            // 0.43 (A2): auch das Auto gehört dazu; die Bestzeit von heute dient als Rundenzeit zu Rennbeginn (Mastercode: gleiche Kombination).
+            return string.IsNullOrWhiteSpace(track) ? null : track + "|" + (gs.carName ?? "") + "|" + DateTime.UtcNow.ToLocalTime().Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         }
 
         internal static void RememberTodayBest(GameStateData gs, LapRecord lap)

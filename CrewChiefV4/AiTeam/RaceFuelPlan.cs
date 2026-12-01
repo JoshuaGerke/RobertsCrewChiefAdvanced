@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using CrewChiefV4.AiTeam.Hazards;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam
@@ -66,13 +67,58 @@ namespace CrewChiefV4.AiTeam
             return true;
         }
 
-        internal static float LapTimeBasis(AiRaceMemory memory, GameStateData gs)
+        internal static float LapTimeBasis(AiRaceMemory memory, GameStateData gs) => LapTimeBasis(memory, gs, out _);
+
+        /// <summary>
+        /// 0.43 (A2, Mastercode SelectLapBasis): Zuerst die laufende Session (gültige, volle Runden ohne Box; im Rennen ohne
+        /// Startrunde, die im stehenden Start 5 bis 10 s langsamer ist). Gibt es dort noch keine, Robs beste gültige Runde von heute
+        /// auf derselben Strecke mit derselben Fahrzeugklasse (Training, Quali), ausdrücklich als Schätzung.
+        /// LMU Algarve 25.11. und iRacing Watkins Glen 28.11.: Zu Rennbeginn gab es keine Zeit, das Sprachmodell rechnete selbst
+        /// (einmal mit 1:28,518 statt 2:08,518).
+        /// </summary>
+        internal static float LapTimeBasis(AiRaceMemory memory, GameStateData gs, out TimeBasis basis)
         {
-            var clean = memory?.GetLaps().Where(l => l.Valid && !l.InPitLap && l.LapTime > 10 && l.LapTime < 3600).Select(l => l.LapTime).ToList();
-            if (clean != null && clean.Count >= 2) return clean.OrderBy(t => t).Take(3).Average();
             var s = gs?.SessionData;
-            if (s != null && s.PlayerLapTimeSessionBest > 10 && s.PlayerLapTimeSessionBest < 3600) return s.PlayerLapTimeSessionBest;
-            return -1;
+            bool race = s != null && s.SessionType == SessionType.Race;
+            double? current = null;
+            var clean = memory?.GetLaps().Where(l => l.Valid && !l.InPitLap && l.LapTime > 10 && l.LapTime < 3600 && !(race && l.LapNumber <= 1))
+                .Select(l => l.LapTime).ToList();
+            if (clean != null && clean.Count >= 1) current = clean.OrderBy(t => t).Take(3).Average();
+            else if (s != null && s.PlayerLapTimeSessionBest > 10 && s.PlayerLapTimeSessionBest < 3600 && (!race || s.CompletedLaps >= 2))
+                current = s.PlayerLapTimeSessionBest;
+            float today = SessionLapObserver.TodayBest(gs);
+            double? previous = today > 10 && today < 3600 ? today : (double?)null;
+            basis = RrcaRules.SelectLapBasis(current, previous, out double seconds);
+            return basis == TimeBasis.Unknown ? -1 : (float)seconds;
+        }
+
+        /// <summary>Herkunft der Rundenzeit für den Funksatz; leer, wenn sie aus der laufenden Session stammt.</summary>
+        internal static string LapBasisText(TimeBasis basis) => basis == TimeBasis.PreviousSessionSameCombination
+            ? RadioLanguage.T(" (deine Bestzeit von heute, geschätzt)", " (your best lap today, estimated)", " (tu mejor vuelta de hoy, estimado)")
+            : "";
+
+        /// <summary>
+        /// 0.43 (A2, Mastercode FitsUsableTank): Passt die Menge mit Reserve in den Tank? Unbekannte Tankgröße ist ein eigener Zustand.
+        /// RaceRoom Laguna Seca 27.11.: „durchfahren mit rund 90 Litern“, ohne dass jemand die Tankgröße prüfte.
+        /// </summary>
+        internal static string TankText(double withReserve, GameStateData gs)
+        {
+            float capacity = gs?.FuelData?.FuelCapacity ?? float.NaN;
+            double? usable = capacity > 0 && capacity <= 10000 && !float.IsInfinity(capacity) ? capacity : (double?)null;
+            bool? fits = RrcaRules.FitsUsableTank(withReserve, usable);
+            string r = RadioLanguage.Num(withReserve, "0");
+            if (fits == false)
+            {
+                string c = RadioLanguage.Num(usable.Value, "0");
+                return RadioLanguage.T(" Das passt nicht in den Tank, da gehen " + c + " Liter rein. Du brauchst einen Stopp.",
+                    " That won't fit in the tank, it only takes " + c + " litres. You'll need a stop.",
+                    " Eso no cabe en el depósito, solo entran " + c + " litros. Necesitas una parada.");
+            }
+            if (fits == null)
+                return RadioLanguage.T(" Die Tankgröße meldet das Spiel nicht, prüf im Setup, ob " + r + " Liter reingehen.",
+                    " The game doesn't report the tank size, check in the setup that " + r + " litres fit.",
+                    " El juego no informa del tamaño del depósito, comprueba en el reglaje que caben " + r + " litros.");
+            return "";
         }
 
         /// <summary>Herkunft des Verbrauchs für den Funksatz: gemessen, hochgerechnet oder aus Training und Quali geschätzt.</summary>
@@ -94,7 +140,7 @@ namespace CrewChiefV4.AiTeam
             float stated = StatedPerLap(question);
             bool useMeasured = measured > 0 && !provisional, useStated = !useMeasured && stated > 0;
             float perLap = useMeasured ? measured : useStated ? stated : measured;
-            float lap = LapTimeBasis(memory, gs);
+            float lap = LapTimeBasis(memory, gs, out var lapBasis);
             // LMU Sebring 23.11.: Zu Rennbeginn fehlte die Rundenzeit der neuen Sitzung, die schnelle Antwort sagte „Mir fehlt noch eine
             // Rundenzeit“, obwohl Training und Quali Verbrauch und Zeiten hatten. Ohne eigene Grundlage antwortet jetzt das Sprachmodell
             // mit dem Lagebild, das die Werte der vorherigen Sitzung enthält.
@@ -106,11 +152,11 @@ namespace CrewChiefV4.AiTeam
             if (lapCount > 0)
                 return RadioLanguage.T(raceLaps + " Runden mit " + pl + " Litern (" + basis + ") sind " + n + " Liter. Mit einer Runde Reserve nimm " + r + " Liter mit.",
                     raceLaps + " laps at " + pl + " litres (" + basis + ") is " + n + " litres. With one lap in reserve, take " + r + " litres.",
-                    raceLaps + " vueltas a " + pl + " litros (" + basis + ") son " + n + " litros. Con una vuelta de reserva, lleva " + r + " litros.");
-            string lt = LocalAnswers.LapTime(lap), mins = RadioLanguage.Num(seconds / 60, "0");
+                    raceLaps + " vueltas a " + pl + " litros (" + basis + ") son " + n + " litros. Con una vuelta de reserva, lleva " + r + " litros.") + TankText(reserve, gs);
+            string lt = LocalAnswers.LapTime(lap) + LapBasisText(lapBasis), mins = RadioLanguage.Num(seconds / 60, "0");
             return RadioLanguage.T("Bei " + mins + " Minuten und " + lt + " pro Runde sind das " + raceLaps + " Runden, eine nach Ablauf schon eingerechnet. Mit " + pl + " Litern (" + basis + ") brauchst du " + n + " Liter, mit einer Runde Reserve " + r + " Liter.",
                 mins + " minutes at " + lt + " a lap makes " + raceLaps + " laps, including one after the clock. At " + pl + " litres (" + basis + ") you need " + n + " litres, " + r + " with one lap in reserve.",
-                "Con " + mins + " minutos y " + lt + " por vuelta son " + raceLaps + " vueltas, ya contando una tras el tiempo. Con " + pl + " litros (" + basis + ") necesitas " + n + " litros, " + r + " con una vuelta de reserva.");
+                "Con " + mins + " minutos y " + lt + " por vuelta son " + raceLaps + " vueltas, ya contando una tras el tiempo. Con " + pl + " litros (" + basis + ") necesitas " + n + " litros, " + r + " con una vuelta de reserva.") + TankText(reserve, gs);
         }
     }
 }
