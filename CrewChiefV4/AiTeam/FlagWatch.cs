@@ -182,10 +182,39 @@ namespace CrewChiefV4.AiTeam
         /// Wer ist betroffen? Zuerst die gemessene Gefahr voraus der letzten 20 s (Dreher, steht, bricht ein), sonst das nächste
         /// langsame Auto bis 300 m vor uns. Nur mit erlaubtem Namen; ohne Beleg null.
         /// </summary>
+        /// <remarks>
+        /// 0.43 (A1 Schritt 8, Mastercode SectionCaution): Gelb nennt keinen Schuldigen ohne eigene Gefahr desselben Wagens (Imola 30.11.,
+        /// 19:44:26: „Gelb, Gelb! … Das ist Purity“, Purity fuhr normal). War Rob selbst in den letzten 10 s neben der Strecke, ist das
+        /// Gelb vermutlich seins: dann kein Name.
+        /// </remarks>
         internal static string IncidentName(GameStateData gs, DateTime now) =>
-            gs == null ? null : RaceTrafficWatch.RecentHazard(gs.SessionData.SessionId, now, TimeSpan.FromSeconds(20)) ?? IncidentDriver(gs);
+            gs == null || OwnExcursionRecent(now) ? null :
+                RaceTrafficWatch.RecentHazard(gs.SessionData.SessionId, now, TimeSpan.FromSeconds(20)) ?? IncidentDriver(gs);
 
-        /// <summary>Wer steht am Unfall voraus? Nächstes langsames Auto bis 300 m vor uns, nur mit erlaubtem Namen.</summary>
+        /// <summary>Wie lange nach Robs eigenem Ausritt ein Gelb als seins gilt.</summary>
+        internal static readonly TimeSpan OwnExcursionWindow = TimeSpan.FromSeconds(10);
+        private static long ownOffTrackTicks;
+
+        /// <summary>Pro Takt: Ist Rob gerade neben der Strecke (nicht in der Box), merken.</summary>
+        internal static void NoteOwnSurface(GameStateData gs, DateTime now)
+        {
+            if (gs != null && gs.PenaltiesData.IsOffRacingSurface && !gs.PitData.InPitlane)
+                System.Threading.Interlocked.Exchange(ref ownOffTrackTicks, now.Ticks);
+        }
+
+        internal static void ResetOwnSurface() => System.Threading.Interlocked.Exchange(ref ownOffTrackTicks, 0);
+
+        /// <summary>Rob war in den letzten 10 s selbst neben der Strecke.</summary>
+        internal static bool OwnExcursionRecent(DateTime now)
+        {
+            long t = System.Threading.Interlocked.Read(ref ownOffTrackTicks);
+            return t > 0 && now.Ticks >= t && now.Ticks - t <= OwnExcursionWindow.Ticks;
+        }
+
+        /// <summary>Bis zu diesem Tempo (m/s) kriecht ein Wagen; gleiche Grenze wie <c>NativeIncidentWatch.IsAhead</c>.</summary>
+        internal const float NativeCrawlMps = 5f;
+
+        /// <summary>Wer steht am Unfall voraus? Nächster stehender, kriechender oder abgeflogener Wagen bis 300 m vor uns, nur mit erlaubtem Namen.</summary>
         internal static string IncidentDriver(GameStateData gs)
         {
             if (gs == null || gs.OpponentData == null || gs.SessionData.TrackDefinition == null) return null;
@@ -196,7 +225,10 @@ namespace CrewChiefV4.AiTeam
             {
                 // iRacing meldet je Auto, ob es neben der Strecke ist (trackSurface 0) – dann zählt es auch bei mehr Tempo.
                 bool offTrack = o != null && o.trackSurface == 0;
-                if (o == null || !o.IsActive || o.InPits || !o.CanUseName || !(o.Speed >= 0) || o.Speed > 20 && !offTrack) continue;
+                // 0.43 (A1): Nur wer selbst eine Gefahr ist, wird genannt: steht oder kriecht (bis 5 m/s, wie Crew Chiefs eigene
+                // Prüfung), Crew Chiefs Stillstand im Abschnitt oder neben der Strecke. Bisher reichten 20 m/s, also normales Anbremsen.
+                if (o == null || !o.IsActive || o.InPits || !o.CanUseName || !(o.Speed >= 0)) continue;
+                if (!offTrack && o.Speed > NativeCrawlMps && string.IsNullOrEmpty(o.stoppedInLandmark)) continue;
                 float gap = ((o.DistanceRoundTrack - own) % length + length) % length;
                 if (gap >= 5 && gap < bestGap) { bestGap = gap; best = o; }
             }

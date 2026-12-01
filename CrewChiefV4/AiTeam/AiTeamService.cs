@@ -516,6 +516,7 @@ namespace CrewChiefV4.AiTeam
                 lastFuelCheckUtc = now;
                 CheckFuel(current, now);
             }
+            FlagWatch.NoteOwnSurface(current, now);
             if (settings.ReplaceCrewChiefVoice)
             {
                 foreach (var flagCall in flagWatch.Evaluate(previous, current, now))

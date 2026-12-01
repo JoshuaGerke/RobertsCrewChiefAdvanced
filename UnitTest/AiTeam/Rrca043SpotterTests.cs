@@ -82,5 +82,48 @@ namespace UnitTest.AiTeamTests
             on = false;
             Assert.IsFalse(call.IsValid(s, at), "nach „Spotter aus“ verfällt die eingeplante Verkehrsmeldung");
         }
+
+        // A1 Schritt 8 (Imola 30.11., 19:44:26 „Gelb, Gelb! … Das ist Purity“): Gelb nennt nur einen Wagen, der selbst eine Gefahr ist.
+        private static GameStateData Race()
+        {
+            var s = new GameStateData(T.Ticks);
+            s.SessionData.SessionId = 77; s.SessionData.SessionType = SessionType.Race; s.SessionData.SessionPhase = SessionPhase.Green;
+            s.SessionData.TrackDefinition = new TrackDefinition("Imola", 4900);
+            s.PositionAndMotionData.DistanceRoundTrack = 1000;
+            return s;
+        }
+
+        [Test]
+        public void Yellow_NoCulprit_NoName()
+        {
+            var gs = Race();
+            var purity = new OpponentData { DriverRawName = "Purity", ClassPosition = 2, CompletedLaps = 2, IsActive = true, DistanceRoundTrack = 1082, Speed = 44 };
+            gs.OpponentData["purity"] = purity;
+            Assert.IsNull(FlagWatch.IncidentDriver(gs), "normal bremsend, 44 m/s: kein Schuldiger");
+            purity.Speed = 18;
+            Assert.IsNull(FlagWatch.IncidentDriver(gs), "18 m/s in der Kurve ist noch kein Unfall");
+            purity.Speed = 3;
+            Assert.AreEqual("Purity", FlagWatch.IncidentDriver(gs), "kriecht: das ist der Betroffene");
+            purity.Speed = 30; purity.stoppedInLandmark = "Tosa";
+            Assert.AreEqual("Purity", FlagWatch.IncidentDriver(gs), "Crew Chiefs Stillstand im Abschnitt");
+        }
+
+        [Test]
+        public void OwnOffTrack_Yellow_NotBlamedOnOthers()
+        {
+            var gs = Race();
+            try
+            {
+                FlagWatch.ResetOwnSurface();
+                RaceTrafficWatch.NoteHazard("minmos", 77, T);
+                Assert.AreEqual("minmos", FlagWatch.IncidentName(gs, T.AddSeconds(2)));
+                gs.PenaltiesData.IsOffRacingSurface = true;
+                FlagWatch.NoteOwnSurface(gs, T.AddSeconds(3));
+                Assert.IsNull(FlagWatch.IncidentName(gs, T.AddSeconds(5)), "Rob war selbst neben der Strecke: Gelb ist vermutlich seins");
+                Assert.IsTrue(FlagWatch.OwnExcursionRecent(T.AddSeconds(12)));
+                Assert.IsFalse(FlagWatch.OwnExcursionRecent(T.AddSeconds(14)), "nach 10 s gilt das nicht mehr");
+            }
+            finally { FlagWatch.ResetOwnSurface(); }
+        }
     }
 }
