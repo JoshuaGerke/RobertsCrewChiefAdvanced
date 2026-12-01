@@ -372,17 +372,16 @@ namespace CrewChiefV4.AiTeam
                 {
                     float time = completed.LapTime;
                     bool first = !Good(personalBest), improved = !first && time < personalBest - .01f;
-                    if ((!race && first) || improved)
+                    bool classRecord = ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
+                    if (AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
                     {
-                        bool classRecord = Good(s.PlayerClassSessionBestLapTime) && Math.Abs(time - s.PlayerClassSessionBestLapTime) < .01f &&
-                            (!Good(classBest) || time < classBest - .01f);
                         string formatted = LocalAnswers.LapTime(time);
                         string group = first ? "lap-first-valid" : "lap-best";
                         var variants = first ? firstValidVariants : improvements;
                         int heard = SelectVariant(group, variants);
                         // LMU Sebring 24.11.: Im Rennen hieß jede schnellere Runde „neue persönliche Bestzeit“, obwohl Robs Quali-Runde
                         // (2:04,297) schneller war. Im Rennen ist es die beste Rennrunde.
-                        string text = (race && !first ? RaceBestLine(formatted, heard) : RadioPhraseCatalog.Current.Format(group, heard, formatted)) +
+                        string text = (race ? RaceBestLine(formatted, heard) : RadioPhraseCatalog.Current.Format(group, heard, formatted)) +
                             (classRecord ? RadioVariants.Pick("class-best-suffix",
                                 RadioLanguage.T(" Klassenbestzeit an der Linie.", " That's the class best!", " ¡Es el mejor tiempo de la clase!"),
                                 RadioLanguage.T(" Damit hast du die Klassenbestzeit!", " That's the fastest in class!", " ¡Con eso tienes el mejor tiempo de la clase!"),
@@ -1678,6 +1677,22 @@ namespace CrewChiefV4.AiTeam
             "Ánimo, nos estamos acercando."
         };
         internal static string[] MotivationPhrases => RadioLanguage.Pick(MotivationDe, MotivationEn, MotivationEs);
+
+        /// <summary>
+        /// Ist die eben gefahrene Runde die schnellste der Klasse? Entweder meldet die Sim sie selbst als Klassenbestzeit, oder
+        /// (nur im Rennen) sie ist schneller als jede bisher gesehene Zeit im Feld.
+        /// 0.43 Testfahrt AMS2 Watkins Glen 01.12.: Robs erste fliegende Runde 1:48,262 war schneller als Ilya Malyuevs 1:49,123; die
+        /// Sim hatte ihre Klassenbestzeit im selben Takt noch nicht nachgezogen. Mik sagte nur „Runde in 1:48,262“, Rob: „Keine
+        /// Mitteilung, dass ich die Bestzeit gefahren bin?“
+        /// </summary>
+        internal static bool ClassRecord(bool race, float time, float simClassBest, float fieldBestBefore) =>
+            Good(simClassBest) && Math.Abs(time - simClassBest) < .01f && (!Good(fieldBestBefore) || time < fieldBestBefore - .01f) ||
+            race && Good(fieldBestBefore) && time < fieldBestBefore - .01f;
+
+        /// <summary>Training/Quali: erste gültige Zeit und jede Steigerung. Rennen: jede Steigerung, und die erste gezählte Runde
+        /// (ab Runde 2, die Startrunde zählt nicht) nur, wenn sie gleich die schnellste der Klasse ist.</summary>
+        internal static bool AnnounceOwnLap(bool race, bool first, bool improved, bool classRecord, int lapNumber) =>
+            (!race && first) || improved || race && first && classRecord && lapNumber >= 2;
 
         private static bool Good(float t) { return !float.IsNaN(t) && !float.IsInfinity(t) && t > 10 && t < 3600; }
 

@@ -128,6 +128,7 @@
     <Compile Include="AiTeam\Rrca043TyreTests.cs" />
     <Compile Include="AiTeam\Rrca043LapTests.cs" />
     <Compile Include="AiTeam\Rrca043A7Tests.cs" />
+    <Compile Include="AiTeam\Rrca043WatkinsTests.cs" />
     <Compile Include="AiTeam\Rrca043FuelTests.cs" />
     <Compile Include="AiTeam\FieldBriefingTests.cs" />
     <Compile Include="AiTeam\FieldSourceTests.cs" />

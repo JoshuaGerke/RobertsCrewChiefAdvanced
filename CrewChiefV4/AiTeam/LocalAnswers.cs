@@ -25,6 +25,38 @@ namespace CrewChiefV4.AiTeam
 
         private static bool AnyOf(string q, params string[] parts) => parts.Any(q.Contains);
         private static readonly CultureInfo de = CultureInfo.GetCultureInfo("de-DE");
+        private static readonly Regex SafetyTopic = new Regex(
+            @"\b(?:vorf(?:ä|ae)ll\w*|unf(?:ä|ae)ll\w*|unfall|dreher|crash\w*|gefahr|gefahrenmeldung\w*|langsamen? (?:fahrzeug|auto|wagen)\w*|stehenden? (?:fahrzeug|auto|wagen)\w*|" +
+            @"incidents?|accidents?|spins?|slow cars?|hazards?|incidentes?|accidentes?|trompos?|peligros?)\b", RegexOptions.CultureInvariant);
+        private static readonly Regex SafetyReport = new Regex(
+            @"\b(?:meld\w*|ansag\w*|durchsag\w*|report\w*|call\w*|warn\w*|avis\w*)\b", RegexOptions.CultureInvariant);
+        private static readonly Regex SaraPresence = new Regex(
+            @"\b(?:bist du (?:noch )?da|h(?:ö|oe)rst du mich|h(?:ö|oe)re? ich (?:ja )?(?:gar |überhaupt )?nichts|so (?:ruhig|still)|sagst (?:ja )?(?:gar )?nichts|" +
+            @"are you (?:still )?there|so quiet|est(?:á|a)s (?:ah(?:í|i)|ahi)|tan callada)\b", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Watkins Glen 01.12.: Rob fragte Sara, ob sie noch da ist und dass sie Vorfälle, langsame Autos und Unfälle melden soll.
+        /// Das Sprachmodell antwortete „Ich melde Verkehr und Abstände“ und „automatisch kommt das noch nicht, das muss eingebaut
+        /// werden“, beides falsch. Die Regel ist fest: Gefahren bis 200 m vor und hinter Rob, Gelb und Safety Car, auch bei
+        /// „Spotter aus“, das nur links und rechts abschaltet. Fragen nach dem Warum gehen weiter an die KI.
+        /// </summary>
+        internal static string SafetyReportingAnswer(string question, bool toSara, bool spotterOn)
+        {
+            string q = (question ?? "").ToLowerInvariant().Trim();
+            if (q.Length == 0 || AnyOf(q, "warum", "wieso", "weshalb", "why", "por qué", "por que")) return null;
+            bool presence = toSara && SaraPresence.IsMatch(q);
+            bool wish = SafetyTopic.IsMatch(q) && SafetyReport.IsMatch(q);
+            if (!presence && !wish) return null;
+            string head = presence ? RadioLanguage.T("Ja, Rob, ich bin da. ", "Yes, Rob, I'm here. ", "Sí, Rob, aquí estoy. ") : RadioLanguage.T("Läuft schon, Rob. ", "Already on, Rob. ", "Ya está activo, Rob. ");
+            string rule = RadioLanguage.T(
+                "Dreher, stehende oder kriechende Autos und Unfälle bis 200 Meter vor und hinter dir melde ich sofort, dazu Gelb und Safety Car.",
+                "Spins, stopped or crawling cars and crashes within 200 metres ahead and behind I call straight away, plus yellows and the safety car.",
+                "Trompos, coches parados o muy lentos y accidentes hasta 200 metros delante y detrás te los digo al momento, además de amarillas y safety car.");
+            string spotter = spotterOn ? "" : RadioLanguage.T(" Nur links und rechts sind aus, weil du den Spotter ausgeschaltet hast.",
+                " Only left and right are off, because you switched the spotter off.", " Solo izquierda y derecha están desactivados, porque apagaste el spotter.");
+            return head + rule + spotter;
+        }
+
         internal static bool AsksAboutRecentRaceAction(string question) => Regex.IsMatch(question ?? "",
             @"\b(?:überholt|überholen|vorbeigegangen|vorbeigekommen|platzgewinn|positionswechsel)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

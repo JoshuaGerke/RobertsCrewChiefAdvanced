@@ -257,9 +257,9 @@ namespace CrewChiefV4.AiTeam
                     if(settings.BenEnabled)timingEvents.Capture(fact);return true; }) : null;
             raceTraffic.CoveredAhead=nativeIncidents.CoversAhead;
             trackWatch.CoveredAhead=nativeIncidents.CoversAhead;
-            // 0.43 (A4): „Spotter aus“ schaltet nur gewöhnlichen Verkehr ab; bestätigte Gefahren, Flaggen, Safety Car und Rennereignisse bleiben.
-            raceTraffic.OrdinaryTrafficOn=()=>GlobalBehaviourSettings.spotterEnabled;
-            trackWatch.OrdinaryTrafficOn=()=>GlobalBehaviourSettings.spotterEnabled;
+            // Rob 01.12.: „Spotter aus“ schaltet einzig links/rechts/frei ab; Verkehr, Gefahren, Flaggen und Safety Car bleiben.
+            raceTraffic.OrdinaryTrafficOn=SpotterCommand.OrdinaryTrafficOn;
+            trackWatch.OrdinaryTrafficOn=SpotterCommand.OrdinaryTrafficOn;
             DriverMemory.Configure(settings.Enabled && settings.PersistentMemory);
             ConfigureCrewLog(newSettings.WriteLog);
             AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled;
@@ -927,8 +927,8 @@ namespace CrewChiefV4.AiTeam
             if (raceCall == null)
                 raceCall = raceSummary.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning ||
                     !AllowsRadioNow(false), settings.IsMemberEnabled(TeamMember.Ben)); // keine Bremszone, keine Kurvenlast
-            // 0.43 (A4): Überrundungen sind gewöhnlicher Verkehr und schweigen bei „Spotter aus“.
-            if (raceCall == null && Hazards.RrcaRules.OrdinaryTrafficAllowed(GlobalBehaviourSettings.spotterEnabled, true, true, false))
+            // Überrundungen sind Verkehr und laufen auch bei „Spotter aus“ weiter (Rob 01.12.).
+            if (raceCall == null && Hazards.RrcaRules.OrdinaryTrafficAllowed(SpotterCommand.OrdinaryTrafficOn(), true, true, false))
                 raceCall = backmarkers.Take(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null,
                     settings.IsMemberEnabled(TeamMember.Ben));
             if (raceCall == null)
@@ -1533,6 +1533,18 @@ namespace CrewChiefV4.AiTeam
                 return amountReply;
             }
 
+            // Watkins Glen 01.12.: „Sarah, bist du noch da?“ und „Du sollst auch Vorfälle melden“ gingen ans Sprachmodell; Sara
+            // antwortete „automatisch kommt das noch nicht, das muss eingebaut werden“. Die Regel steht fest und kommt jetzt lokal.
+            string safetyReply = LocalAnswers.SafetyReportingAnswer(routed.Question, routed.Member == TeamMember.Sara, GlobalBehaviourSettings.spotterEnabled);
+            if (safetyReply != null)
+            {
+                Stats.AddLocalAnswer();
+                var safetyMember = settings.IsMemberEnabled(TeamMember.Sara) ? TeamMember.Sara : routed.Member;
+                await SpeakAsync(safetyMember, safetyReply, true, CancellationToken.None, _ => generation == Volatile.Read(ref sessionGeneration)).ConfigureAwait(false);
+                RememberExchange(safetyMember, routed.Question, safetyReply);
+                return safetyReply;
+            }
+
             // 2. Einfache Standardfragen ohne KI
             string preferenceReply;
             if(routed.Member!=TeamMember.Sara && DriverMemory.TryRadioPreference(routed.Question,out preferenceReply))
@@ -1547,7 +1559,7 @@ namespace CrewChiefV4.AiTeam
             var quickContext = BuildContext(gs);
             string recentPass = LocalAnswers.RecentOwnPass(routed.Question, quickContext);
             string fuelPlan = RaceFuelPlan.AsksFuelForDistance(routed.Question) ? RaceFuelPlan.Answer(routed.Question, gs, Memory) : null;
-            string quick = fuelPlan ?? comparison ?? recentPass ?? LocalAnswers.FuelToFinish(routed.Question, quickContext) ??
+            string quick = fuelPlan ?? comparison ?? recentPass ?? RepeatDebrief(routed.Question, gs) ?? LocalAnswers.FuelToFinish(routed.Question, quickContext) ??
                 LocalAnswers.PreviousStintFuel(routed.Question, quickContext) ??
                 LocalAnswers.FuelConsumption(routed.Question, gs, Memory, settings.RadioName) ??
                 LocalAnswers.LapPrediction(routed.Question, gs) ??
@@ -2292,6 +2304,27 @@ namespace CrewChiefV4.AiTeam
         private string debriefKey, debriefDoneKey;
         private DateTime debriefSinceUtc = DateTime.MinValue;
         private int debriefVariant;
+        private volatile string lastDebriefText;
+        private int lastDebriefSession = -1;
+
+        /// <summary>
+        /// 0.43 Watkins Glen 01.12.: „Wo bleibt denn die ausführliche komplette Zusammenfassung?“ ging ans Sprachmodell, das nach
+        /// 10 s ohne Antwort aufgab. Ist die Bilanz dieser Session schon geschrieben, wiederholt Ben sie ohne KI.
+        /// </summary>
+        internal static bool AsksForDebrief(string question)
+        {
+            string q = (question ?? "").ToLowerInvariant();
+            return System.Text.RegularExpressions.Regex.IsMatch(q,
+                @"\b(zusammenfassung|rennbilanz|bilanz|nachbesprechung|auswertung des rennens|debrief|race summary|summary|resumen|balance de la carrera)\b");
+        }
+
+        private string RepeatDebrief(string question, GameStateData gs)
+        {
+            string text = lastDebriefText;
+            if (text == null || !AsksForDebrief(question)) return null;
+            int session = gs?.SessionData?.SessionId ?? -1;
+            return session == Volatile.Read(ref lastDebriefSession) ? text : null;
+        }
 
         /// <summary>
         /// Rob 21.11.: „Wo bleibt die Zusammenfassung nach dem Practice?“ Training/Quali vorbei und Rob in der Box oder im Menü:
@@ -2314,6 +2347,7 @@ namespace CrewChiefV4.AiTeam
                 if (!settings.Enabled || v.Player == null || !over || !parked && !cooled ||
                     v.Session != Field.FieldSession.Practice && v.Session != Field.FieldSession.Qualify && !race) { debriefKey = null; return; }
                 if (key != debriefKey) { debriefKey = key; debriefSinceUtc = now; }
+                if (key != debriefRetryKey) { debriefRetryKey = key; debriefRetries = 0; }
                 if (key == debriefDoneKey || now - debriefSinceUtc < TimeSpan.FromSeconds(6)) return;
                 var mw = MainWindow.instance;
                 if (audioPlayer == null || mw == null || mw.crewChief == null || !mw.crewChief.running || !settings.IsMemberEnabled(TeamMember.Ben)) return;
@@ -2331,10 +2365,18 @@ namespace CrewChiefV4.AiTeam
                 }
                 if (text == null) return;
                 debriefDoneKey = key;
+                lastDebriefText = text;
+                lastDebriefSession = CrewChief.currentGameState?.SessionData?.SessionId ?? -1;
             }
             LiveDiagnostics.Decision("session-debrief", "detected", v.Session == Field.FieldSession.Race ? "field_picture_race_finished" : "field_picture_session_over_player_parked", text);
-            Task.Run(() => SpeakAsync(TeamMember.Ben, text, true, CancellationToken.None, _ => true, true, 3, observedTopic: "session-debrief"));
+            // Watkins Glen 01.12.: Die Bilanz wurde verworfen und kam nie wieder. Geht sie verloren, bevor sie läuft, versucht Ben
+            // es noch zweimal (neue Fassung mit den aktuellen Zahlen).
+            string doneKey = key;
+            Action retry = () => { lock (menuGate) if (debriefDoneKey == doneKey && debriefRetries < 2) { debriefRetries++; debriefDoneKey = null; debriefSinceUtc = DateTime.UtcNow; } };
+            Task.Run(async () => { if (!await SpeakAsync(TeamMember.Ben, text, true, CancellationToken.None, _ => true, true, 3, discarded: retry, observedTopic: "session-debrief").ConfigureAwait(false)) retry(); });
         }
+        private int debriefRetries;
+        private string debriefRetryKey;
 
         private void MenuGreeting(Field.FieldView v)
         {
@@ -3330,7 +3372,10 @@ namespace CrewChiefV4.AiTeam
             int lifetime = observedTopic == "own-lap" || observedTopic == "race-disqualified" || observedTopic == "race-end" ? 22 :
                 CrewSpeechPolicy.LifetimeSeconds(localOnly, localPriority);
             DateTime deadline = DateTime.UtcNow.AddSeconds(lifetime);
-            bool needsCalm = !isReply || localOnly && localPriority <= 3 || observedTopic == "reader-wet-compound" ||
+            // 0.43 Watkins Glen 01.12. (19:17): Die Rennbilanz kam in der Auslaufrunde in die Warteschlange und wurde 0,5 s später
+            // wegen einer Bremszone verworfen („driver_workload_changed“), ohne neuen Versuch. Nach dem Ziel gibt es keine Fahrlast
+            // mehr, auf die sie warten müsste.
+            bool needsCalm = observedTopic != "session-debrief" && (!isReply || localOnly && localPriority <= 3) || observedTopic == "reader-wet-compound" ||
                 observedTopic == "position" && localPriority < 5 || observedTopic == "rear-pressure" || observedTopic == "position-loss" ||
                 observedTopic == "incident-pit-advice" || observedTopic == "fuel-baseline" || observedTopic == "rival-sector-loss" || observedTopic == "reader-temperature-context" || observedTopic == "crew-thermal-pit-handover";
             bool shortTactical = localOnly && IsShortTactical(observedTopic);

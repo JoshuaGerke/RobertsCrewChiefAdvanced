@@ -94,6 +94,13 @@ namespace CrewChiefV4.AiTeam
             Console.WriteLine("RRCA Spotter: per Funk " + (on ? "eingeschaltet" : "ausgeschaltet"));
         }
 
+        /// <summary>
+        /// Rob 01.12. (Watkins Glen): „Einzig und allein die Spotter-Funktion sollte ausgehen!“ „Spotter aus“ schaltet nur links,
+        /// rechts, Auto daneben und frei ab. Verkehrsmeldungen (schneller Wagen von hinten, andere Klasse, Überrundungen), Gefahren,
+        /// Gelb, Safety Car und alle Rennereignisse laufen unverändert weiter (ersetzt die 0.43-A4-Regel, die auch Verkehr abschaltete).
+        /// </summary>
+        internal static bool OrdinaryTrafficOn() => true;
+
         /// <summary>true = Spotter ein, false = aus, null = kein Spotterbefehl.</summary>
         internal static bool? Parse(string text)
         {
@@ -118,7 +125,7 @@ namespace CrewChiefV4.AiTeam
             : AiRadioSchedule.Of(variant,
                 RadioLanguage.T("Spotter aus. Gelb, Unfälle und Safety Car melde ich weiter.", "Spotter off. I'll still call yellows, crashes and the safety car.", "Spotter desactivado. Sigo avisando de amarillas, accidentes y safety car."),
                 RadioLanguage.T("Verstanden, kein links und rechts mehr. Gefahren sage ich trotzdem.", "Copy, no more left and right. I'll still call hazards.", "Entendido, se acabó izquierda y derecha. Los peligros te los sigo diciendo."),
-                RadioLanguage.T("Okay, Spotter ist aus. Sag „Spotter ein“, wenn du mich wieder brauchst.", "Okay, spotter is off. Say \"spotter on\" when you need me again.", "Vale, spotter desactivado. Di \"spotter activado\" cuando me necesites."),
+                RadioLanguage.T("Okay, links und rechts sind aus. Gefahren, Verkehr und Safety Car sage ich weiter.", "Okay, left and right are off. Hazards, traffic and the safety car still come.", "Vale, izquierda y derecha desactivados. Peligros, tráfico y safety car te los sigo diciendo."),
                 RadioLanguage.T("Alles klar, ich halte mich bei Seitenansagen raus. Gelb und Unfälle kommen weiter.", "Got it, I'll stay off the side calls. Yellows and crashes still come.", "De acuerdo, me salto los avisos laterales. Amarillas y accidentes siguen llegando."),
                 RadioLanguage.T("Spotter aus. Für Safety Car und Gefahren bin ich weiter da.", "Spotter off. I'm still here for the safety car and hazards.", "Spotter desactivado. Sigo aquí para el safety car y los peligros."));
     }
