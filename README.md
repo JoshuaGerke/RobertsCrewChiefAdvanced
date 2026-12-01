@@ -6,7 +6,16 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.43: only what's proven goes on the radio.**
+> **New in Alpha 0.44: clean packages in all three languages.**
+>
+> - **Your own radio lines in every radio language.** `Rennfunk.de.json`, `Rennfunk.en.json` and `Rennfunk.es.json` now sit beside the EXE. Until now the English and Spanish files were missing from the package, and the app pointed you to the German one. If a file is invalid, the radio test now flags it for every radio language, and the built-in lines apply.
+> - **Corner comparison with rivals.** Ask about a rival and the crew knows in which corner you are faster or slower, with corner time plus entry and exit speed. Thanks to flaviorodrigo.
+> - **Guides brought up to date.** The illustrated PDFs in German, English and Spanish carry the 0.44 version and date and have a new page "New since Alpha 0.32". Until now they still said Alpha 0.32.
+> - **Assetto Corsa EVO without leftovers.** RRCA reads AC EVO directly through its shared memory. The bundled Python app from Assetto Corsa 1 was never used and is gone. The old plugin installer no longer writes anything into the AC EVO folder either.
+>
+> Older changes from Alpha 0.32 to 0.42 are listed under [14. Version history](#14-version-history).
+>
+> **Since Alpha 0.43: only what's proven goes on the radio.**
 >
 > - **Sara only warns about confirmed hazards.** A car stopped or crawling across several fresh frames, a car Crew Chief itself reports as stranded, or a spin. Being a bit slower is no longer a hazard; that caused the false "slow car" calls. A yellow only names a driver who is a hazard themselves.
 > - **"Spotter off" only switches off left, right and clear.** Traffic, hazards within 200 m, yellows, the safety car and all race calls keep coming. Sara's confirmation now says so.
@@ -18,95 +27,6 @@
 > - **Tyres only with a reading.** Every tyre call says whether the value is current or old. No "overheating" from old values.
 > - **AMS2: the pit exit is not a lap.** If the pits are just before the line, leaving them no longer starts a timed lap.
 > - **Final push only in the last third**, no praise after losing a place, and a faster driver who has left the session is named in the times. The start position answer and the status call use the same source.
->
-> **Since Alpha 0.42 "Funkfeuer": the big language update.**
->
-> - **Much more variety, in all three languages.** About 700 new wordings per language, over 2,000 new sentences in total. Every call now has 6 to 8 wordings, frequent calls 8. Detection is exactly what Crew Chief already detects, only the words are new.
-> - **Random with memory.** The crew picks each wording at random and avoids the ones heard most recently. Many calls used to run in a fixed order. Fresh numbers just before speaking keep the chosen wording.
-> - **Sara's flags.** Every flag has eight short wordings, yellow stays at three words or fewer. The most repeated lines in the logs from 13 to 28 Nov (yellow, yellow clear, incident ahead, time left) no longer repeat word for word.
-> - **Podium that builds up.** P3 has its own celebration lines, P2 more emotion, the win the full joy with twelve wordings. Plus new lines for class win, comeback drive and chequered flag.
-> - **Start and greeting.** Ten start lines, eight for the formation, eight motivation lines in the greeting for practice, qualifying and race, and eight openings in the menu briefing.
-> - **Race debrief and mid-race summary.** The post-race debrief has eight openings, eight duel and overtake stories and eight closing lines each for good and tough races. The mid-race summary has eight closing lines per mood and more gap lines.
-> - **Routine and warnings.** Time left, laps, last lap, weather, pace, standing, stint, pit limit, spins, slow cars, traffic from behind, backmarkers, incident points, penalties, damage, strategy and car systems have 6 to 8 wordings.
->
-> **Since Alpha 0.41: iRacing in focus, Sara in real time up to 200 metres.**
->
-> - **Sara reports hazards up to 200 m ahead and behind, but instantly.** Spins, stopped and slow cars come right away, usually in under a second, behind you too. The far warning up to 1000 m is gone. Sara judges "slow" against the usual speed at exactly that spot, so a pack braking together is no longer a spin. In iRacing the "off track" flag counts as well. A stall at the start is called 2 s after you get going.
-> - **iRacing damage in detail.** iRacing has no per-part values, so Mik reports mandatory or optional repair, the force of the hit in g and whether it was a wall or a car. In the box he gives the repair time and the fast repairs left. After a hit he measures how much time you lose per lap and says whether the repair is worth it before the end. If you're down on top speed, he says that too. After green, damage was previously not reported at all.
-> - **iRacing tyres.** iRacing only measures tyres when you stop in the box. That's when Mik gives the tyre picture: front and rear averages, a notable inside/middle/outside spread with what it suggests (pressure, camber) and the most worn tyre. Asked later, the crew gives these values as "from the last stop", never as current.
-> - **iRacing pit stops.** Entering the pits, Mik confirms the service you set (tyres, litres, fast repair). If you stop in the wrong spot, he says "too far forward" and the like.
-> - **Incident points and warnings by thirds.** With a limit, warnings come at one third, two thirds and shortly before the penalty: "Rob, you can't afford much more now …". Without a limit, a hint follows each third of the race, track limits included, but only if something was added.
-> - **Pit limiter reminder only when you drive off.** Not when joining, not while standing in the box.
-> - **Less repetition.** Greeting once, meatball and black flag once, a spin once, only the newest rival best lap. Ben no longer repeats Mik's incident points. After a disqualification only the call itself and the summary.
-> - **Correct numbers.**
->   - Place and gap are in your class, also in multiclass fields.
->   - No more "P1000" and no "1000 cars" in the field.
->   - Qualifying rank only from a complete timesheet.
->   - A lap-one incident lap is no reference.
->   - Track temperature is measured only, and track names come without suffixes.
->   - Deleted laps count in the summary.
-> - **Fuel.** Practice and qualifying consumption is the starting value for the race. Projection starts only after half a lap, and garage refuelling no longer counts as consumption.
-> - **Diagnostics.** The capture keeps running after 128 MB. Dropped warnings appear in the conversation log, and every hazard call shows since when the car looked suspicious.
->
-> **Since Alpha 0.40: Sara starts in English and Spanish too.**
->
-> - **Sara's voice in EN and ES.** With English or Spanish radio, RRCA got stuck at "Sara's selected voice is prepared but not loaded in the audio engine", even after a restart. The startup check now knows the language of Sara's pack. Thanks to kamil-malinski for the report and the fix.
->
-> **Since Alpha 0.39: bug fixes after the RaceRoom race at Hockenheim.**
->
-> - **Your best lap as the reference.** When you head out in practice or qualifying, Ben names your absolute best lap for this car and track, with the fuel on board, track and air temperature: "Rob, your absolute best on this track so far is a … That's your reference." Four alternating wordings. If you are on the radio, the call waits for up to two minutes, otherwise it comes the next time you head out.
-> - **Best lap database for RaceRoom.** RaceRoom does not report a car name, so the database stayed empty there. The sim's car model now serves as the key.
-> - **Correct grid position.** The place on the starting grid counts, not the first value when the session is created. "Lost two places since the start" with an unchanged position is gone.
-> - **Ben does not twist the meaning.** A freely worded call may not reverse the direction ("dropping back" instead of "closing"), invent a cause (such as a puncture), cheer when you lose a place or claim "you're quicker" without evidence. Otherwise the fixed sentence is used.
-> - **Correct comparison in practice.** Ben compares other drivers' best laps with your best lap of today, including the hotlap before.
-> - **Defending from behind gets through.** "… is closing" waits longer for a free radio and ranks higher. Whether the gap still holds is checked when it is spoken.
-> - **The first top speed comparison arrives.** If it expires unheard, it is set up again with fresh values.
-> - **No more "he'll make room"** for other-class traffic, nobody knows that in advance.
->
-> **Since Alpha 0.38: bug fixes after the LMU race at Algarve.**
->
-> - **Sara comes first.** Yellow flags, accidents, stopped and slow cars cut Ben and Mik off at once. She only cuts an answer to your question for a real hazard.
-> - **Two tiers for all calls.** Important calls come at once, everything else queues and comes as soon as the radio is free. Time spent waiting behind running radio does not count as age, and a call is only dropped when its content is really out of date.
-> - **Yellow with names**: "Yellow, there's an accident ahead", "Yellow, a car is stopped ahead" or "Yellow, a slow car ahead", each with the driver's name. Sara no longer reports other drivers' contacts that have no consequences.
-> - **Retirements** are reported by Sara under yellow too.
-> - **Sector bests in the race** are compared by Ben with the sector of the fastest lap in your class, with the name. Implausible gains from the start lap are dropped.
-> - **Top speed really comes twice.** If the call is lost, it comes back later. Only cars that are still running and have a name are named.
-> - **Ben's big summary**: once in races up to 30 minutes, twice up to 60 minutes, three times in longer races.
-> - **The fights stay the core**: car ahead, car behind, gap to the leader and best lap comparisons come as before.
->
-> **Since Alpha 0.37: best laps, top speed and clear roles.**
->
-> - **Every best lap in the field is called**, with the name and the gap to your best, in practice, qualifying and the race, also on the start lap and the last lap. The call waits for a gap on the radio and only lapses once someone is faster. If you have no counted race lap yet, Ben compares with your best today or your last lap.
-> - **Top speed twice per race**: in the first third and the last quarter Ben names the three fastest on the straight and your figure with your rank.
-> - **Your best counts when the sim counts it.** If RaceRoom takes a lap as your best that Crew Chief marks as invalid, the call still comes.
-> - **Ben answers everything general**: race situation, gaps, time left, best laps, strategy. Mik only calls fuel, consumption, tyres, technical topics and damage, short and without discussion.
-> - **Fuel in practice at once**: a first estimate after a few hundred metres, then the consumption of the first full lap, even if that lap was deleted. If you ask how much fuel a race duration needs, the crew works it out in litres.
-> - **Sector bests in practice and qualifying** come at once and short, with brief praise for your fastest lap.
-> - **Race control for all sims**: Ben comments warnings and penalties in his own words, with names.
-> - **Backmarkers** are only called when you are really catching them, not at a constant gap.
-> - **Before the start** the crew no longer thinks the race is over, and it gives the time left as the current value.
->
-> **Since Alpha 0.36: bug fixes.**
->
-> - **Correct class in multiclass races** (LMU, AMS2, iRacing). The race summary names the winner of your class instead of the overall winner. Class position and the class top speed are right.
-> - **FCY and red flag in LMU.** Under FCY or a race stoppage, half the field no longer counts as "slow" or "stopped".
-> - **Fuel sources named honestly.** If you ask how much fuel a distance needs without giving a figure, the crew says where the consumption comes from: measured, projected, or estimated from practice and qualifying. Only your own figure is called "your figure".
-> - **Ben does not change numbers.** A freely worded battle call can no longer turn "12 seconds" into "2 seconds".
-> - **No name gets lost.** If Sara's combined call for pit stops or retirements does not get through, the names come again. With very many calls the least important one is dropped first, never a retirement.
-> - **Diagnostics.** The answer time to your questions now measures only the answer itself, not another call in between.
->
-> **Since Alpha 0.35: the crew calls the radio by the situation.**
->
-> - **No more radio levels.** Ben, Mik and Sara decide themselves when information comes: events at once, the cars ahead and behind most often, technical reports when there is room.
-> - **Spotter by radio.** "Spotter on" and "spotter off" work at once and last until restart, also when qualifying turns into the race.
-> - **Nothing gets lost.** A call you never heard does not count as said and comes on the next attempt. Tyres and car condition no longer vanish with a dropped report.
-> - **Sector bests in the race**, even in the middle of a battle.
-> - **More honest calls.** "Closing in" only when the car behind really gets closer; "took it back" only after a real lost place. In the race a faster lap is your "best race lap", and the start lap is no longer the benchmark.
-> - **Lap calls first.** "Two laps to go" and "last lap" come before the lap time.
-> - **Mik takes notes on request** ("write that down").
-> - **Stable.** A quick stop and restart between qualifying and the race no longer crashes Crew Chief, and the spotter mode is saved.
->
-> **Since Alpha 0.32: the crew lives the race.** Ben comments on overtakes and battles with feeling and with the history of the duel, differently every time (if the AI line does not arrive within 2.5 seconds he uses the fixed sentence). Sara reports pit stops, retirements and disqualifications across the whole grid, several in one sentence, and spins and crashes behind you. In timed races Ben calls the time left at 15, 10, 5 and 2 minutes with your position. After the flag Mik also names your pit stops.
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -126,7 +46,7 @@ You press a button on your wheel, ask a question in plain words, and the crew an
 
 > **Test version.** The crew speaks **English, German or Spanish**, you choose. The app window is available in the same three languages and follows your Windows language. Calls can be wrong, late or missing. For racing simulators only.
 
-> **Sim focus.** Right now RRCA is being tuned for **Automobilista 2**, **RaceRoom** and **Le Mans Ultimate**. **Assetto Corsa EVO** and **iRacing** come next. Other sims that Crew Chief supports work too, but are less polished so far.
+> **Sim focus.** RRCA is tuned best for **iRacing**, **Automobilista 2**, **RaceRoom** and **Le Mans Ultimate**. We check every version in real races with these sims. **Assetto Corsa EVO** is supported but less tested so far. Other sims that Crew Chief supports work too, but are less polished so far.
 
 **[Download the latest version](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/releases/latest)** · The download also contains an illustrated step-by-step guide: `GUIDE_RRCA_EN.pdf`.
 
@@ -149,6 +69,7 @@ RRCA is free. If it made your race better and you have a fiver left, you can [bu
 11. [Updates, uninstalling and reporting bugs](#11-updates-uninstalling-and-reporting-bugs)
 12. [Technical details](#12-technical-details)
 13. [Licence and thanks](#13-licence-and-thanks)
+14. [Version history](#14-version-history)
 
 ---
 
@@ -296,7 +217,7 @@ These old commands use the Windows speech recogniser. Install English with speec
 
 ## 11. Updates, uninstalling and reporting bugs
 
-- **Update:** when a new version is available, RRCA shows an **Install update** button at the top. Click it and confirm: RRCA downloads and checks the update, restarts, and keeps your keys, profiles and memory. Alternatively download the new ZIP and extract it over your RRCA folder while RRCA is closed.
+- **Update:** when a new version is available, RRCA shows an **Install update** button at the top. Click it and confirm: RRCA downloads and checks the update, restarts, and keeps your keys, profiles and memory. Alternatively download the new ZIP and extract it over your RRCA folder while RRCA is closed. If you have edited your own radio lines in `Rennfunk.*.json`, back them up first, because the update overwrites these files.
 - **Do not** install the normal Crew Chief installer or its updates over the RRCA folder. Keep your normal Crew Chief, if you have one, in its own folder.
 - **Uninstall:** close RRCA and delete the RRCA folder. Your personal data (see the table below) stays until you delete it yourself.
 - **Report a bug:** open an [issue on GitHub](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/issues) or write in the [thread on virtualracing.org](https://forum.virtualracing.org/threads/rrca-erweiterung-freier-ki-boxenfunk-fuer-crew-chief-v4.146346/). Please include the version (`VERSION.txt` in the RRCA folder), sim, track, time and what you heard. **Never post your keys.** Please do not contact the Crew Chief team about RRCA.
@@ -324,6 +245,10 @@ These old commands use the Windows speech recogniser. Install English with speec
 
 The diagnostics recorder is limited to 128 MB per recording and 512 MB in total. It never stores keys or microphone recordings, but it can contain names and radio texts, so check it before you share it.
 
+### Your own radio lines
+
+Ben's and Mik's fixed radio lines sit beside the EXE, one file per radio language: `Rennfunk.de.json`, `Rennfunk.en.json` and `Rennfunk.es.json`. You can edit single groups while RRCA is closed, with 1 to 16 versions per group. Placeholders such as `{position}` or `{opponent}` must stay. If a file is invalid or larger than 64 KB, the built-in lines apply, and the radio test under **Team & voices** → **Preview radio while stopped** tells you so. An update overwrites these files, so back up your own changes first.
+
 ### Build it yourself
 
 With Visual Studio 2022 or the Build Tools:
@@ -338,3 +263,98 @@ msbuild CrewChiefV4/CrewChiefV4.csproj -restore -p:Configuration=Release
 Unofficial extension: RRCA is built on Crew Chief V4 by Britton IT Ltd and, like Crew Chief, is released under the [MIT licence](LICENSE). Many thanks to the Crew Chief team for this foundation. RRCA is not a product of the Crew Chief team and is not supported by them. Crew Chief's sound packs have their own rights and are not included. Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [NOTICES_EN.md](NOTICES_EN.md).
 
 A project by Robert and Joshua Gerke.
+
+## 14. Version history
+
+Changes in earlier test versions, newest first. What is new in Alpha 0.43 and 0.44 is at the top of this page.
+
+### Alpha 0.42 "Funkfeuer": the big language update
+
+- **Much more variety, in all three languages.** About 700 new wordings per language, over 2,000 new sentences in total. Every call now has 6 to 8 wordings, frequent calls 8. Detection is exactly what Crew Chief already detects, only the words are new.
+- **Random with memory.** The crew picks each wording at random and avoids the ones heard most recently. Many calls used to run in a fixed order. Fresh numbers just before speaking keep the chosen wording.
+- **Sara's flags.** Every flag has eight short wordings, yellow stays at three words or fewer. The most repeated lines in the logs from 13 to 28 Nov (yellow, yellow clear, incident ahead, time left) no longer repeat word for word.
+- **Podium that builds up.** P3 has its own celebration lines, P2 more emotion, the win the full joy with twelve wordings. Plus new lines for class win, comeback drive and chequered flag.
+- **Start and greeting.** Ten start lines, eight for the formation, eight motivation lines in the greeting for practice, qualifying and race, and eight openings in the menu briefing.
+- **Race debrief and mid-race summary.** The post-race debrief has eight openings, eight duel and overtake stories and eight closing lines each for good and tough races. The mid-race summary has eight closing lines per mood and more gap lines.
+- **Routine and warnings.** Time left, laps, last lap, weather, pace, standing, stint, pit limit, spins, slow cars, traffic from behind, backmarkers, incident points, penalties, damage, strategy and car systems have 6 to 8 wordings.
+
+### Alpha 0.41: iRacing in focus, Sara in real time up to 200 metres
+
+- **Sara reports hazards up to 200 m ahead and behind, but instantly.** Spins, stopped and slow cars come right away, usually in under a second, behind you too. The far warning up to 1000 m is gone. Sara judges "slow" against the usual speed at exactly that spot, so a pack braking together is no longer a spin. In iRacing the "off track" flag counts as well. A stall at the start is called 2 s after you get going.
+- **iRacing damage in detail.** iRacing has no per-part values, so Mik reports mandatory or optional repair, the force of the hit in g and whether it was a wall or a car. In the box he gives the repair time and the fast repairs left. After a hit he measures how much time you lose per lap and says whether the repair is worth it before the end. If you're down on top speed, he says that too. After green, damage was previously not reported at all.
+- **iRacing tyres.** iRacing only measures tyres when you stop in the box. That's when Mik gives the tyre picture: front and rear averages, a notable inside/middle/outside spread with what it suggests (pressure, camber) and the most worn tyre. Asked later, the crew gives these values as "from the last stop", never as current.
+- **iRacing pit stops.** Entering the pits, Mik confirms the service you set (tyres, litres, fast repair). If you stop in the wrong spot, he says "too far forward" and the like.
+- **Incident points and warnings by thirds.** With a limit, warnings come at one third, two thirds and shortly before the penalty: "Rob, you can't afford much more now …". Without a limit, a hint follows each third of the race, track limits included, but only if something was added.
+- **Pit limiter reminder only when you drive off.** Not when joining, not while standing in the box.
+- **Less repetition.** Greeting once, meatball and black flag once, a spin once, only the newest rival best lap. Ben no longer repeats Mik's incident points. After a disqualification only the call itself and the summary.
+- **Correct numbers.**
+  - Place and gap are in your class, also in multiclass fields.
+  - No more "P1000" and no "1000 cars" in the field.
+  - Qualifying rank only from a complete timesheet.
+  - A lap-one incident lap is no reference.
+  - Track temperature is measured only, and track names come without suffixes.
+  - Deleted laps count in the summary.
+- **Fuel.** Practice and qualifying consumption is the starting value for the race. Projection starts only after half a lap, and garage refuelling no longer counts as consumption.
+- **Diagnostics.** The capture keeps running after 128 MB. Dropped warnings appear in the conversation log, and every hazard call shows since when the car looked suspicious.
+
+### Alpha 0.40: Sara starts in English and Spanish too
+
+- **Sara's voice in EN and ES.** With English or Spanish radio, RRCA got stuck at "Sara's selected voice is prepared but not loaded in the audio engine", even after a restart. The startup check now knows the language of Sara's pack. Thanks to kamil-malinski for the report and the fix.
+
+### Alpha 0.39: bug fixes after the RaceRoom race at Hockenheim
+
+- **Your best lap as the reference.** When you head out in practice or qualifying, Ben names your absolute best lap for this car and track, with the fuel on board, track and air temperature: "Rob, your absolute best on this track so far is a … That's your reference." Four alternating wordings. If you are on the radio, the call waits for up to two minutes, otherwise it comes the next time you head out.
+- **Best lap database for RaceRoom.** RaceRoom does not report a car name, so the database stayed empty there. The sim's car model now serves as the key.
+- **Correct grid position.** The place on the starting grid counts, not the first value when the session is created. "Lost two places since the start" with an unchanged position is gone.
+- **Ben does not twist the meaning.** A freely worded call may not reverse the direction ("dropping back" instead of "closing"), invent a cause (such as a puncture), cheer when you lose a place or claim "you're quicker" without evidence. Otherwise the fixed sentence is used.
+- **Correct comparison in practice.** Ben compares other drivers' best laps with your best lap of today, including the hotlap before.
+- **Defending from behind gets through.** "… is closing" waits longer for a free radio and ranks higher. Whether the gap still holds is checked when it is spoken.
+- **The first top speed comparison arrives.** If it expires unheard, it is set up again with fresh values.
+- **No more "he'll make room"** for other-class traffic, nobody knows that in advance.
+
+### Alpha 0.38: bug fixes after the LMU race at Algarve
+
+- **Sara comes first.** Yellow flags, accidents, stopped and slow cars cut Ben and Mik off at once. She only cuts an answer to your question for a real hazard.
+- **Two tiers for all calls.** Important calls come at once, everything else queues and comes as soon as the radio is free. Time spent waiting behind running radio does not count as age, and a call is only dropped when its content is really out of date.
+- **Yellow with names**: "Yellow, there's an accident ahead", "Yellow, a car is stopped ahead" or "Yellow, a slow car ahead", each with the driver's name. Sara no longer reports other drivers' contacts that have no consequences.
+- **Retirements** are reported by Sara under yellow too.
+- **Sector bests in the race** are compared by Ben with the sector of the fastest lap in your class, with the name. Implausible gains from the start lap are dropped.
+- **Top speed really comes twice.** If the call is lost, it comes back later. Only cars that are still running and have a name are named.
+- **Ben's big summary**: once in races up to 30 minutes, twice up to 60 minutes, three times in longer races.
+- **The fights stay the core**: car ahead, car behind, gap to the leader and best lap comparisons come as before.
+
+### Alpha 0.37: best laps, top speed and clear roles
+
+- **Every best lap in the field is called**, with the name and the gap to your best, in practice, qualifying and the race, also on the start lap and the last lap. The call waits for a gap on the radio and only lapses once someone is faster. If you have no counted race lap yet, Ben compares with your best today or your last lap.
+- **Top speed twice per race**: in the first third and the last quarter Ben names the three fastest on the straight and your figure with your rank.
+- **Your best counts when the sim counts it.** If RaceRoom takes a lap as your best that Crew Chief marks as invalid, the call still comes.
+- **Ben answers everything general**: race situation, gaps, time left, best laps, strategy. Mik only calls fuel, consumption, tyres, technical topics and damage, short and without discussion.
+- **Fuel in practice at once**: a first estimate after a few hundred metres, then the consumption of the first full lap, even if that lap was deleted. If you ask how much fuel a race duration needs, the crew works it out in litres.
+- **Sector bests in practice and qualifying** come at once and short, with brief praise for your fastest lap.
+- **Race control for all sims**: Ben comments warnings and penalties in his own words, with names.
+- **Backmarkers** are only called when you are really catching them, not at a constant gap.
+- **Before the start** the crew no longer thinks the race is over, and it gives the time left as the current value.
+
+### Alpha 0.36: bug fixes
+
+- **Correct class in multiclass races** (LMU, AMS2, iRacing). The race summary names the winner of your class instead of the overall winner. Class position and the class top speed are right.
+- **FCY and red flag in LMU.** Under FCY or a race stoppage, half the field no longer counts as "slow" or "stopped".
+- **Fuel sources named honestly.** If you ask how much fuel a distance needs without giving a figure, the crew says where the consumption comes from: measured, projected, or estimated from practice and qualifying. Only your own figure is called "your figure".
+- **Ben does not change numbers.** A freely worded battle call can no longer turn "12 seconds" into "2 seconds".
+- **No name gets lost.** If Sara's combined call for pit stops or retirements does not get through, the names come again. With very many calls the least important one is dropped first, never a retirement.
+- **Diagnostics.** The answer time to your questions now measures only the answer itself, not another call in between.
+
+### Alpha 0.35: the crew calls the radio by the situation
+
+- **No more radio levels.** Ben, Mik and Sara decide themselves when information comes: events at once, the cars ahead and behind most often, technical reports when there is room.
+- **Spotter by radio.** "Spotter on" and "spotter off" work at once and last until restart, also when qualifying turns into the race.
+- **Nothing gets lost.** A call you never heard does not count as said and comes on the next attempt. Tyres and car condition no longer vanish with a dropped report.
+- **Sector bests in the race**, even in the middle of a battle.
+- **More honest calls.** "Closing in" only when the car behind really gets closer; "took it back" only after a real lost place. In the race a faster lap is your "best race lap", and the start lap is no longer the benchmark.
+- **Lap calls first.** "Two laps to go" and "last lap" come before the lap time.
+- **Mik takes notes on request** ("write that down").
+- **Stable.** A quick stop and restart between qualifying and the race no longer crashes Crew Chief, and the spotter mode is saved.
+
+### Alpha 0.32: the crew lives the race
+
+Ben comments on overtakes and battles with feeling and with the history of the duel, differently every time (if the AI line does not arrive within 2.5 seconds he uses the fixed sentence). Sara reports pit stops, retirements and disqualifications across the whole grid, several in one sentence, and spins and crashes behind you. In timed races Ben calls the time left at 15, 10, 5 and 2 minutes with your position. After the flag Mik also names your pit stops.

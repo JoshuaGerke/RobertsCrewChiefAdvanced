@@ -8,7 +8,7 @@ The source code licence does not grant rights to sound packs, voices, trademarks
 
 External AI, transcription and voice providers require your own accounts and keys; their services may cost money. Relevant racing facts, questions, selected memories, push-to-talk speech segments and spoken text may go to the selected providers. Keys are protected locally with Windows DPAPI for your user and sent to their provider for authentication. Never publish keys, private logs or voice caches.
 
-For racing simulations only. Calls may be incorrect, late or missing. Do not use in real vehicles or as a safety device. Driving tests with all sims are still pending. The interface offers DE/EN/ES; spoken race radio is currently German.
+For racing simulations only. Calls may be incorrect, late or missing. Do not use in real vehicles or as a safety device. Real driving tests run mainly in iRacing, Automobilista 2, RaceRoom and Le Mans Ultimate; other sims are less tested. Interface and spoken race radio: German, English or Spanish.
 
 Guides: GUIDE_RRCA_EN.pdf (illustrated), README_EN.md and the other language guides in the package root.
 

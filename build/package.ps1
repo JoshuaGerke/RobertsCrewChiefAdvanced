@@ -34,7 +34,11 @@ foreach ($name in 'rrca.html','rrca.css','rrca.js','rrca.i18n.js','logo.jpg') {
 foreach ($font in Get-ChildItem -LiteralPath (Join-Path $src 'AiTeam/ui/fonts') -File) {
     if ($font.Extension -eq '.woff2' -or $font.Name -like '*OFL.txt') { Copy-Item -LiteralPath $font.FullName -Destination (Join-Path $ui "fonts/$($font.Name)") }
 }
-Copy-Item -LiteralPath (Join-Path $src 'AiTeam/Rennfunk.de.json') -Destination (Join-Path $OutDir 'Rennfunk.de.json')
+# Bearbeitbare Funkvorlagen aller drei Funksprachen (DE/EN/ES) neben die exe; die eingebetteten Standards bleiben die Rückfallebene
+$radioCatalogs = 'Rennfunk.de.json','Rennfunk.en.json','Rennfunk.es.json'
+foreach ($catalog in $radioCatalogs) {
+    Copy-Item -LiteralPath (Join-Path $src "AiTeam/$catalog") -Destination (Join-Path $OutDir $catalog)
+}
 if ($PublicDistribution) {
     $config = Join-Path $OutDir 'CrewChiefV4.exe.config'
     $text = [IO.File]::ReadAllText($config)
@@ -74,7 +78,7 @@ foreach ($guide in $guides) {
 # Selbstprüfung: diese Dateien müssen im Paket liegen
 # Microsoft.Speech.dll darf nicht ins Paket (Weitergaberecht ungeklärt); Crew Chief nutzt dann die Windows-Spracherkennung
 if (Get-ChildItem -LiteralPath $OutDir -Recurse -Filter 'Microsoft.Speech.dll' -File) { throw 'Microsoft.Speech.dll gehört nicht ins Paket' }
-foreach ($required in @('CrewChiefV4.exe', 'saved_command_macros.json', 'speech_recognition_config.txt', 'trackLandmarksData.json', 'carClassData.json', 'ui_text/en.txt', 'AiTeam/ui/rrca.i18n.js', 'Rennfunk.de.json', 'README_DE.md', 'README_EN.md') + $guides) {
+foreach ($required in @('CrewChiefV4.exe', 'saved_command_macros.json', 'speech_recognition_config.txt', 'trackLandmarksData.json', 'carClassData.json', 'ui_text/en.txt', 'AiTeam/ui/rrca.i18n.js', 'README_DE.md', 'README_EN.md', 'README_ES.md') + $radioCatalogs + $guides) {
     if (-not (Test-Path (Join-Path $OutDir $required))) { throw "Paket unvollständig: $required fehlt" }
 }
 # Generated proof contains relative names only. Credentials and personal runtime data are never package inputs.

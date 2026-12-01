@@ -141,7 +141,9 @@ namespace CrewChiefV4.AiTeam
             Volatile.Read(ref currentEs) ?? StockEs.Value);
         public static string EditablePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FileName);
         public static bool UsingCustomFile { get; private set; }
-        public static bool CustomFileInvalid { get; private set; }
+        private static volatile bool invalidDe, invalidEn, invalidEs;
+        /// <summary>Die Vorlagendatei der aktuellen Funksprache war unlesbar; es gelten die eingebauten Standards.</summary>
+        public static bool CustomFileInvalid => RadioLanguage.Pick(invalidDe, invalidEn, invalidEs);
 
         private RadioPhraseCatalog(Dictionary<string, string[]> groups) { this.groups = groups; }
 
@@ -175,7 +177,9 @@ namespace CrewChiefV4.AiTeam
                 }
                 catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException || e is JsonException)
                 {
-                    if (language == RadioLanguage.German) CustomFileInvalid = true;
+                    if (language == RadioLanguage.German) invalidDe = true;
+                    else if (language == RadioLanguage.English) invalidEn = true;
+                    else if (language == RadioLanguage.Spanish) invalidEs = true;
                 }
             }
             return loaded;

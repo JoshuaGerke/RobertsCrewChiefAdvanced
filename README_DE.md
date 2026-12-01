@@ -6,7 +6,16 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.43: Nur Belegtes am Funk.**
+> **Neu in Alpha 0.44: Saubere Pakete in allen drei Sprachen.**
+>
+> - **Eigene Funksätze in jeder Funksprache.** Neben der EXE liegen jetzt `Rennfunk.de.json`, `Rennfunk.en.json` und `Rennfunk.es.json`. Bisher fehlten die englische und die spanische Datei im Paket, und die Oberfläche verwies auf die deutsche. Ist eine Datei fehlerhaft, meldet die Funkprobe das jetzt für jede Funksprache, und es gelten die eingebauten Sätze.
+> - **Kurvenvergleich mit Gegnern.** Fragst du nach einem Gegner, weiß die Crew, in welcher Kurve du schneller oder langsamer bist, mit Kurvenzeit sowie Ein- und Ausgangstempo. Danke an flaviorodrigo.
+> - **Anleitungen auf dem neuen Stand.** Die bebilderten PDFs in Deutsch, Englisch und Spanisch tragen Version und Datum von 0.44 und haben eine neue Seite „Neu seit Alpha 0.32“. Bisher stand dort noch Alpha 0.32.
+> - **Assetto Corsa EVO ohne Altlast.** RRCA liest AC EVO direkt über dessen Shared Memory. Die mitgelieferte Python-App aus Assetto Corsa 1 wurde nie benutzt und ist raus. Auch der alte Plugin-Installer schreibt nichts mehr in den AC-EVO-Ordner.
+>
+> Ältere Neuerungen von Alpha 0.32 bis 0.42 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+>
+> **Seit Alpha 0.43: Nur Belegtes am Funk.**
 >
 > - **Sara warnt nur vor belegten Gefahren.** Ein Auto steht oder kriecht über mehrere frische Messbilder, Crew Chief meldet es selbst als liegengeblieben, oder es dreht sich. Etwas langsameres Tempo allein ist keine Gefahr mehr, das war die Quelle der falschen „langsam“-Meldungen. Gelb nennt nur einen Fahrer, der selbst eine Gefahr ist.
 > - **„Spotter aus“ schaltet nur links, rechts und frei ab.** Verkehr, Gefahren bis 200 m, Gelb, Safety Car und alle Rennmeldungen laufen weiter. Saras Bestätigung sagt das jetzt auch.
@@ -18,95 +27,6 @@
 > - **Reifen nur mit Messstand.** Jede Reifenansage sagt, ob der Wert aktuell oder alt ist. Zu alten Werten gibt es kein „überhitzt“ mehr.
 > - **AMS2: Boxenausfahrt ist keine Runde.** Liegt die Box kurz vor der Linie, beginnt beim Herausfahren keine gezeitete Runde mehr.
 > - **Endspurt nur im letzten Drittel**, kein Lob bei einem Platzverlust, und ein schnellerer Fahrer, der die Session verlassen hat, wird in der Zeitenliste genannt. Startplatz-Antwort und Statusmeldung nutzen dieselbe Quelle.
->
-> **Seit Alpha 0.42 „Funkfeuer“: das große Sprachen-Update.**
->
-> - **Viel mehr Abwechslung, in allen drei Sprachen.** Rund 700 neue Formulierungen je Sprache, gut 2.000 neue Sätze insgesamt. Jede Ansage hat jetzt 6 bis 8 Fassungen, häufige Ansagen 8. Erkannt wird genau das, was Crew Chief schon bisher erkennt, nur die Worte sind neu.
-> - **Zufall mit Gedächtnis.** Die Crew wählt jede Fassung zufällig und meidet die zuletzt gehörten. Viele Ansagen liefen bisher in fester Reihenfolge. Frische Zahlen kurz vor dem Sprechen ändern die gewählte Fassung nicht.
-> - **Saras Flaggen.** Jede Flagge hat acht kurze Fassungen, Gelb bleibt bei höchstens drei Wörtern. Die häufigsten Sätze aus den Logs vom 13. bis 28.11. (Gelb, Gelb vorbei, Unfall voraus, Restzeit) wiederholen sich nicht mehr wörtlich.
-> - **Podium mit Steigerung.** Platz 3 hat eigene Freudensätze, Platz 2 noch mehr Emotion, der Sieg die volle Freude mit zwölf Fassungen. Dazu neue Sätze für Klassensieg, Aufholjagd und Zielflagge.
-> - **Start und Begrüßung.** Zehn Startsätze, acht für die Formation, acht Motivationen in der Begrüßung je Training, Quali und Rennen und acht Einleitungen im Menü-Briefing.
-> - **Rennfazit und Zwischenbilanz.** Die Auswertung nach dem Rennen hat acht Einleitungen, acht Zweikampf- und Überholgeschichten und je acht Schlusssätze für gute und schwere Rennen. Die Zwischenbilanz hat acht Schlusssätze je Stimmung und mehr Sätze zu Abständen.
-> - **Routine und Warnungen.** Restzeit, Runden, letzte Runde, Wetter, Tempo, Stand, Stint, Boxenlimit, Dreher, langsame Autos, Verkehr von hinten, Überrundete, Vorfallpunkte, Strafen, Schaden, Strategie und Fahrzeugsysteme haben 6 bis 8 Fassungen.
->
-> **Seit Alpha 0.41: iRacing im Mittelpunkt, Sara in Echtzeit bis 200 Meter.**
->
-> - **Sara meldet Gefahren bis 200 m vor und hinter dir, dafür sofort.** Dreher, stehende und langsame Autos kommen sofort, meist in unter einer Sekunde, auch hinter dir. Die Fernwarnung bis 1000 m ist weg. Ob ein Auto zu langsam ist, misst Sara am üblichen Tempo genau an dieser Stelle. Gemeinsames Bremsen im Pulk gilt nicht mehr als Dreher. In iRacing zählt zusätzlich die Meldung „neben der Strecke“. Ein Abwürger am Start kommt 2 s nach dem Losfahren.
-> - **Schaden in iRacing im Detail.** iRacing liefert keine Bauteilwerte. Mik sagt deshalb Pflicht- oder optionale Reparatur, die Wucht des Einschlags in g und ob es Mauer oder Auto war. In der Box nennt er die Reparaturzeit und die freien Fast Repairs. Nach dem Treffer misst er, wie viel Zeit du pro Runde verlierst, und sagt, ob sich die Reparatur bis zum Ende lohnt. Fehlt auf der Geraden Tempo, sagt er auch das. Der Schadensbefund nach Grün fehlte bisher ganz.
-> - **Reifen in iRacing.** iRacing misst Reifen nur beim Halt in der Box. Genau dann sagt Mik das Reifenbild: Schnitt vorn und hinten, auffällige Verteilung innen, Mitte und außen mit Deutung (Druck, Sturz) und den meistverschlissenen Reifen. Auf Nachfrage nennt die Crew diese Werte als „Stand letzter Boxenhalt“, nie als aktuell.
-> - **Boxenstopp in iRacing.** Beim Einfahren bestätigt Mik den eingestellten Service (Reifen, Liter, Fast Repair). Stehst du falsch, sagt er „zu weit vorn“ und Ähnliches.
-> - **Vorfallpunkte und Verwarnungen nach Dritteln.** Mit Limit kommen Warnungen bei einem Drittel, zwei Dritteln und kurz vor der Strafe: „Rob, jetzt kannst du dir nicht mehr viel erlauben …“. Ohne Limit gibt es Hinweise nach jedem Renndrittel, auch zu Tracklimits, aber nur wenn etwas dazukam.
-> - **Boxenlimit erst beim Losfahren.** Nicht mehr beim Joinen und nicht, solange du in der Box stehst.
-> - **Weniger Doppeltes.** Begrüßung einmal, Meatball und Schwarz einmal, Dreher einmal, die Rivalen-Bestzeit nur die neueste. Ben wiederholt Miks Vorfallpunkte nicht. Nach einer Disqualifikation kommen nur noch die Meldung und die Bilanz.
-> - **Richtige Zahlen.**
->   - Platz und Rückstand gelten in deiner Klasse, auch im Mehrklassenfeld.
->   - Kein „Platz 1000“ mehr, kein „1000 Autos“ im Feld.
->   - Quali-Rang nur aus einer vollständigen Zeitenliste.
->   - Die Startrunde mit Zwischenfall ist kein Bezug.
->   - Streckentemperatur nur gemessen, der Streckenname ohne Anhängsel.
->   - Gestrichene Runden zählen in der Bilanz mit.
-> - **Sprit.** Der Verbrauch aus Training und Quali ist der Startwert im Rennen. Hochgerechnet wird erst ab einer halben Runde, und Tanken in der Garage zählt nicht als Verbrauch.
-> - **Diagnose.** Die Aufzeichnung läuft nach 128 MB weiter. Verworfene Warnungen stehen im Gesprächslog, und jede Gefahrmeldung zeigt, seit wann das Auto auffällig war.
->
-> **Seit Alpha 0.40: Sara startet auch auf Englisch und Spanisch.**
->
-> - **Sara-Stimme in EN und ES.** Mit englischem oder spanischem Funk blieb RRCA bei „Saras gewählte Originalstimme ist vorbereitet, aber noch nicht in der Audioengine geladen“ stehen, auch nach einem Neustart. Die Startprüfung kennt jetzt die Sprache des Sara-Pakets. Danke an kamil-malinski für Fehlerbericht und Lösung.
->
-> **Seit Alpha 0.39: Fehlerbehebungen nach dem RaceRoom-Rennen in Hockenheim.**
->
-> - **Deine Bestzeit als Referenz.** Fährst du im Training oder Qualifying los, sagt Ben deine absolute Bestzeit für Wagen und Strecke, mit Sprit an Bord, Strecken- und Lufttemperatur: „Rob, deine absolute Bestzeit hier auf der Strecke liegt bisher bei … Das ist deine Referenz.“ Vier abwechselnde Fassungen. Funkst du gerade, wartet die Ansage bis zu zwei Minuten und kommt sonst beim nächsten Losfahren.
-> - **Bestzeiten-Datenbank für RaceRoom.** RaceRoom meldet keinen Autonamen, deshalb blieb die Datenbank dort leer. Jetzt dient das Automodell der Sim als Schlüssel.
-> - **Richtiger Startplatz.** Der Platz in der Startaufstellung gilt, nicht der erste Wert beim Anlegen der Sitzung. „Seit dem Start zwei Plätze verloren“ bei unverändertem Platz fällt weg.
-> - **Ben dreht nichts um.** Eine frei formulierte Ansage darf die Richtung nicht umkehren („fällt zurück“ statt „holt auf“), keine Ursache erfinden (etwa einen Reifenschaden), beim Platzverlust nicht jubeln und kein „du bist schneller“ ohne Beleg behaupten. Sonst kommt der feste Satz.
-> - **Richtiger Vergleich im Training.** Bestzeiten anderer vergleicht Ben mit deiner besten Runde von heute, auch aus der Hotlap davor.
-> - **Verteidigung nach hinten kommt an.** „… schließt auf“ wartet länger auf freien Funk und ist wichtiger eingestuft. Ob der Abstand noch stimmt, wird beim Sprechen geprüft.
-> - **Der erste Topspeed-Vergleich kommt.** Verfällt er ungehört, wird er mit frischen Werten neu angesetzt.
-> - **Kein „der macht dir Platz“** mehr bei klassenfremdem Verkehr, das weiß keiner vorher.
->
-> **Seit Alpha 0.38: Fehlerbehebungen nach dem LMU-Rennen in Algarve.**
->
-> - **Sara hat Vorrang.** Gelb, Unfälle, stehende und langsame Wagen unterbrechen Ben und Mik sofort. Antworten auf deine Fragen unterbricht sie nur bei echter Gefahr.
-> - **Zwei Stufen für alle Ansagen.** Wichtige Meldungen kommen sofort, alles andere stellt sich an und kommt, sobald Luft ist. Die Wartezeit hinter laufendem Funk zählt nicht als Alter, eine Meldung entfällt nur, wenn ihr Inhalt wirklich veraltet ist.
-> - **Gelb mit Namen**: „Gelb, vorne ist ein Unfall“, „Gelb, vorne steht ein Wagen“ oder „Gelb, vorne ist ein langsames Fahrzeug“, jeweils mit dem Fahrernamen. Kontakte anderer Fahrer ohne Folgen meldet Sara nicht mehr.
-> - **Ausfälle** meldet Sara auch unter Gelb.
-> - **Sektor-Bestzeiten im Rennen** vergleicht Ben mit dem Sektor der schnellsten Runde deiner Klasse, mit Namen. Unplausible Gewinne aus der Startrunde fallen weg.
-> - **Topspeed kommt wirklich zweimal.** Fällt die Meldung aus, kommt sie später wieder. Genannt werden nur Wagen, die noch fahren und einen Namen haben.
-> - **Bens große Zusammenfassung**: einmal in Rennen bis 30 Minuten, zweimal bis 60 Minuten, dreimal in längeren Rennen.
-> - **Die Kämpfe bleiben der Kern**: Vordermann, Hintermann, Abstand zur Spitze und Bestzeitvergleiche kommen wie bisher.
->
-> **Seit Alpha 0.37: Bestzeiten, Topspeed und klare Zuständigkeiten.**
->
-> - **Jede Bestzeit im Feld wird angesagt**, mit Namen und dem Abstand zu deiner Bestzeit, im Training, im Qualifying und im Rennen, auch in der Startrunde und in der letzten Runde. Die Meldung wartet, bis Luft ist, und verfällt erst, wenn jemand schneller war. Hast du im Rennen noch keine gewertete Runde, vergleicht Ben mit deiner Bestzeit von heute oder deiner letzten Runde.
-> - **Topspeed zweimal im Rennen**: im ersten Drittel und im letzten Viertel nennt Ben die drei Schnellsten auf der Geraden und deinen Wert mit Platz.
-> - **Deine Bestzeit zählt, wenn die Sim sie zählt.** Übernimmt RaceRoom eine Runde als Bestzeit, die Crew Chief als ungültig führt, kommt trotzdem die Ansage.
-> - **Ben antwortet auf alles Allgemeine**: Rennlage, Abstände, Restzeit, Bestzeiten, Strategie. Mik sagt nur noch Sprit, Verbrauch, Reifen, Technik und Schäden an, kurz und ohne Diskussion.
-> - **Sprit im Training sofort**: eine erste Schätzung nach wenigen hundert Metern, danach der Verbrauch der ersten vollen Runde, auch wenn die Runde gestrichen war. Fragst du nach Sprit für eine Renndauer, rechnet die Crew es in Litern vor.
-> - **Sektor-Bestzeiten im Training und Qualifying** kommen sofort und kurz, bei deiner schnellsten Runde gibt es ein kurzes Lob.
-> - **Rennleitung für alle Sims**: Verwarnungen und Strafen kommentiert Ben in eigenen Worten, mit Namen.
-> - **Überrundete** werden nur noch gemeldet, wenn du wirklich aufholst, nicht bei gleichbleibendem Abstand.
-> - **Vor dem Start** hält die Crew das Rennen nicht mehr für beendet, und die Restzeit nennt sie als aktuellen Wert.
->
-> **Seit Alpha 0.36: Fehlerbehebungen.**
->
-> - **Richtige Klasse im Multiclass-Rennen** (LMU, AMS2, iRacing). Die Rennbilanz nennt den Sieger deiner Klasse statt des Gesamtsiegers. Klassenplatz und Topspeed der Klassenspitze stimmen.
-> - **FCY und Rennunterbrechung in LMU.** Unter FCY oder bei Rennunterbrechung gilt nicht mehr das halbe Feld als „langsam“ oder „steht“.
-> - **Sprit ehrlich benannt.** Fragst du nach dem Sprit für eine Distanz ohne eigene Literangabe, sagt die Crew, woher der Verbrauch stammt: gemessen, hochgerechnet oder aus Training und Quali geschätzt. Nur deine eigene Zahl heißt „dein Wert“.
-> - **Ben verändert keine Zahlen.** Eine frei formulierte Zweikampfansage kann aus „12 Sekunden“ nicht mehr „2 Sekunden“ machen.
-> - **Kein Name geht verloren.** Kommt Saras Sammelansage für Boxenstopps oder Ausfälle nicht durch, kommen die Namen noch einmal. Bei sehr vielen Meldungen fällt zuerst die unwichtigste weg, nie ein Ausfall.
-> - **Diagnose.** Die Antwortzeit auf deine Fragen misst nur noch die Antwort selbst, nicht eine andere Meldung dazwischen.
->
-> **Seit Alpha 0.35: Die Crew funkt nach Lage.**
->
-> - **Keine Funkstufen mehr.** Ben, Mik und Sara entscheiden selbst, wann eine Info kommt: Ereignisse sofort, Vorder- und Hintermann am häufigsten, Technik, wenn Luft ist.
-> - **Spotter per Funk.** „Spotter ein“ und „Spotter aus“ wirken sofort und gelten bis zum Neustart, auch beim Wechsel vom Qualifying ins Rennen.
-> - **Nichts geht mehr verloren.** Eine Meldung, die du nie gehört hast, gilt nicht als gesagt und kommt beim nächsten Anlauf. Reifen und Fahrzeugzustand gehen mit einem verworfenen Bericht nicht mehr unter.
-> - **Sektorbestzeiten im Rennen**, auch mitten im Zweikampf.
-> - **Ehrlichere Ansagen.** „Schließt auf“ nur, wenn der Hintermann wirklich näher kommt; „zurückgeholt“ nur nach einem echten Platzverlust. Im Rennen heißt eine schnellere Runde „beste Rennrunde“, die Startrunde ist kein Maßstab mehr.
-> - **Rundenansagen zuerst.** „Noch 2 Runden“ und „Letzte Runde“ kommen vor der Rundenzeit.
-> - **Mik notiert auf Zuruf** („Schreib das auf“).
-> - **Stabil.** Ein schneller Stopp und Neustart zwischen Quali und Rennen bringt Crew Chief nicht mehr zum Absturz, der Spottermodus wird gespeichert.
->
-> **Seit Alpha 0.32: Die Crew fiebert mit.** Ben kommentiert Überholmanöver und Zweikämpfe mit Gefühl und der Vorgeschichte des Duells, jedes Mal anders (kommt die KI-Antwort nicht binnen 2,5 Sekunden, spricht er den festen Satz). Sara meldet Boxenstopps, Ausfälle und Disqualifikationen im ganzen Feld, mehrere in einem Satz, auch Dreher und Unfälle hinter dir. Ben sagt im Zeitrennen 15, 10, 5 und 2 Minuten vor Schluss die Restzeit mit deinem Platz an. Nach der Zielflagge nennt Mik auch deine Boxenstopps.
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -126,7 +46,7 @@ Du drückst einen Knopf am Lenkrad, fragst in normalen Worten, und die Crew antw
 
 > **Testversion.** Die Crew spricht **Deutsch, Englisch oder Spanisch**, du wählst. Das Programmfenster gibt es in denselben drei Sprachen, es richtet sich nach deiner Windows-Sprache. Ansagen können falsch, verspätet oder ausbleiben. Nur für Rennsimulationen.
 
-> **Schwerpunkt Simulationen.** Aktuell wird RRCA für **Automobilista 2**, **RaceRoom** und **Le Mans Ultimate** optimiert. Danach folgen **Assetto Corsa EVO** und **iRacing**. Andere Simulationen, die Crew Chief unterstützt, funktionieren auch, sind aber noch weniger ausgefeilt.
+> **Schwerpunkt Simulationen.** Am besten abgestimmt ist RRCA auf **iRacing**, **Automobilista 2**, **RaceRoom** und **Le Mans Ultimate**. Mit diesen Sims prüfen wir jede Version in echten Rennen. **Assetto Corsa EVO** wird unterstützt, ist aber noch weniger getestet. Andere Simulationen, die Crew Chief unterstützt, funktionieren auch, sind aber noch weniger ausgefeilt.
 
 **[Aktuelle Version herunterladen](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/releases/latest)** · Im Download liegt außerdem eine bebilderte Schritt-für-Schritt-Anleitung: `ANLEITUNG_RRCA_DE.pdf`.
 
@@ -149,6 +69,7 @@ RRCA ist kostenlos. Wenn es dein Rennen besser gemacht hat und du einen Fünfer 
 11. [Updates, Deinstallieren und Fehler melden](#11-updates-deinstallieren-und-fehler-melden)
 12. [Technische Details](#12-technische-details)
 13. [Lizenz und Dank](#13-lizenz-und-dank)
+14. [Versionsgeschichte](#14-versionsgeschichte)
 
 ---
 
@@ -296,7 +217,7 @@ Diese alten Befehle nutzen die Spracherkennung von Windows. Installiere in Windo
 
 ## 11. Updates, Deinstallieren und Fehler melden
 
-- **Update:** Gibt es eine neue Version, zeigt RRCA oben einen Knopf **Update auf …**. Draufklicken und bestätigen: RRCA lädt und prüft das Update, startet neu und behält Schlüssel, Profile und Gedächtnis. Alternativ die neue ZIP herunterladen und bei geschlossenem RRCA über deinen RRCA-Ordner entpacken.
+- **Update:** Gibt es eine neue Version, zeigt RRCA oben einen Knopf **Update auf …**. Draufklicken und bestätigen: RRCA lädt und prüft das Update, startet neu und behält Schlüssel, Profile und Gedächtnis. Alternativ die neue ZIP herunterladen und bei geschlossenem RRCA über deinen RRCA-Ordner entpacken. Hast du eigene Funksätze in `Rennfunk.*.json` eingetragen, sichere sie vorher, denn das Update überschreibt diese Dateien.
 - **Nicht** den normalen Crew-Chief-Installer oder dessen Updates über den RRCA-Ordner installieren. Einen normalen Crew Chief, falls vorhanden, in seinem eigenen Ordner lassen.
 - **Deinstallieren:** RRCA schließen und den RRCA-Ordner löschen. Deine persönlichen Daten (siehe Tabelle unten) bleiben, bis du sie selbst löschst.
 - **Fehler melden:** ein [Issue auf GitHub](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/issues) anlegen oder im [Thread auf virtualracing.org](https://forum.virtualracing.org/threads/rrca-erweiterung-freier-ki-boxenfunk-fuer-crew-chief-v4.146346/) schreiben. Bitte Version (`VERSION.txt` im RRCA-Ordner), Spiel, Strecke, Uhrzeit und das Gehörte angeben. **Niemals deine Schlüssel posten.** Bitte das Crew-Chief-Team nicht wegen RRCA anschreiben.
@@ -324,6 +245,10 @@ Diese alten Befehle nutzen die Spracherkennung von Windows. Installiere in Windo
 
 Der Diagnoserecorder ist auf 128 MB pro Aufnahme und 512 MB insgesamt begrenzt. Er speichert nie Schlüssel oder Mikrofonaufnahmen, kann aber Namen und Funktexte enthalten. Prüf ihn deshalb, bevor du ihn weitergibst.
 
+### Eigene Funksätze
+
+Die festen Funksätze von Ben und Mik liegen je Funksprache neben der EXE: `Rennfunk.de.json`, `Rennfunk.en.json` und `Rennfunk.es.json`. Du kannst einzelne Gruppen bei geschlossenem RRCA anpassen, je Gruppe 1 bis 16 Fassungen. Platzhalter wie `{position}` oder `{opponent}` müssen erhalten bleiben. Ist eine Datei fehlerhaft oder größer als 64 KB, gelten die eingebauten Sätze, und die Funkprobe unter **Team & Stimmen** → **Rennfunk im Stand anhören** weist darauf hin. Ein Update überschreibt die Dateien, deshalb eigene Änderungen vorher sichern.
+
 ### Selbst bauen
 
 Mit Visual Studio 2022 oder den Build Tools:
@@ -338,3 +263,98 @@ msbuild CrewChiefV4/CrewChiefV4.csproj -restore -p:Configuration=Release
 RRCA ist eine inoffizielle Erweiterung auf Basis von Crew Chief V4 von Britton IT Ltd und steht wie Crew Chief unter der [MIT-Lizenz](LICENSE). Vielen Dank an das Crew-Chief-Team für diese Grundlage. RRCA ist kein Produkt des Crew-Chief-Teams und wird von ihm nicht unterstützt. Die Soundpakete von Crew Chief haben eigene Rechte und sind nicht enthalten. Weitere Komponenten: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [HINWEISE_UND_DANK.md](HINWEISE_UND_DANK.md).
 
 Ein Projekt von Robert und Joshua Gerke.
+
+## 14. Versionsgeschichte
+
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.43 und 0.44 neu ist, steht ganz oben.
+
+### Alpha 0.42 „Funkfeuer“: das große Sprachen-Update
+
+- **Viel mehr Abwechslung, in allen drei Sprachen.** Rund 700 neue Formulierungen je Sprache, gut 2.000 neue Sätze insgesamt. Jede Ansage hat jetzt 6 bis 8 Fassungen, häufige Ansagen 8. Erkannt wird genau das, was Crew Chief schon bisher erkennt, nur die Worte sind neu.
+- **Zufall mit Gedächtnis.** Die Crew wählt jede Fassung zufällig und meidet die zuletzt gehörten. Viele Ansagen liefen bisher in fester Reihenfolge. Frische Zahlen kurz vor dem Sprechen ändern die gewählte Fassung nicht.
+- **Saras Flaggen.** Jede Flagge hat acht kurze Fassungen, Gelb bleibt bei höchstens drei Wörtern. Die häufigsten Sätze aus den Logs vom 13. bis 28.11. (Gelb, Gelb vorbei, Unfall voraus, Restzeit) wiederholen sich nicht mehr wörtlich.
+- **Podium mit Steigerung.** Platz 3 hat eigene Freudensätze, Platz 2 noch mehr Emotion, der Sieg die volle Freude mit zwölf Fassungen. Dazu neue Sätze für Klassensieg, Aufholjagd und Zielflagge.
+- **Start und Begrüßung.** Zehn Startsätze, acht für die Formation, acht Motivationen in der Begrüßung je Training, Quali und Rennen und acht Einleitungen im Menü-Briefing.
+- **Rennfazit und Zwischenbilanz.** Die Auswertung nach dem Rennen hat acht Einleitungen, acht Zweikampf- und Überholgeschichten und je acht Schlusssätze für gute und schwere Rennen. Die Zwischenbilanz hat acht Schlusssätze je Stimmung und mehr Sätze zu Abständen.
+- **Routine und Warnungen.** Restzeit, Runden, letzte Runde, Wetter, Tempo, Stand, Stint, Boxenlimit, Dreher, langsame Autos, Verkehr von hinten, Überrundete, Vorfallpunkte, Strafen, Schaden, Strategie und Fahrzeugsysteme haben 6 bis 8 Fassungen.
+
+### Alpha 0.41: iRacing im Mittelpunkt, Sara in Echtzeit bis 200 Meter
+
+- **Sara meldet Gefahren bis 200 m vor und hinter dir, dafür sofort.** Dreher, stehende und langsame Autos kommen sofort, meist in unter einer Sekunde, auch hinter dir. Die Fernwarnung bis 1000 m ist weg. Ob ein Auto zu langsam ist, misst Sara am üblichen Tempo genau an dieser Stelle. Gemeinsames Bremsen im Pulk gilt nicht mehr als Dreher. In iRacing zählt zusätzlich die Meldung „neben der Strecke“. Ein Abwürger am Start kommt 2 s nach dem Losfahren.
+- **Schaden in iRacing im Detail.** iRacing liefert keine Bauteilwerte. Mik sagt deshalb Pflicht- oder optionale Reparatur, die Wucht des Einschlags in g und ob es Mauer oder Auto war. In der Box nennt er die Reparaturzeit und die freien Fast Repairs. Nach dem Treffer misst er, wie viel Zeit du pro Runde verlierst, und sagt, ob sich die Reparatur bis zum Ende lohnt. Fehlt auf der Geraden Tempo, sagt er auch das. Der Schadensbefund nach Grün fehlte bisher ganz.
+- **Reifen in iRacing.** iRacing misst Reifen nur beim Halt in der Box. Genau dann sagt Mik das Reifenbild: Schnitt vorn und hinten, auffällige Verteilung innen, Mitte und außen mit Deutung (Druck, Sturz) und den meistverschlissenen Reifen. Auf Nachfrage nennt die Crew diese Werte als „Stand letzter Boxenhalt“, nie als aktuell.
+- **Boxenstopp in iRacing.** Beim Einfahren bestätigt Mik den eingestellten Service (Reifen, Liter, Fast Repair). Stehst du falsch, sagt er „zu weit vorn“ und Ähnliches.
+- **Vorfallpunkte und Verwarnungen nach Dritteln.** Mit Limit kommen Warnungen bei einem Drittel, zwei Dritteln und kurz vor der Strafe: „Rob, jetzt kannst du dir nicht mehr viel erlauben …“. Ohne Limit gibt es Hinweise nach jedem Renndrittel, auch zu Tracklimits, aber nur wenn etwas dazukam.
+- **Boxenlimit erst beim Losfahren.** Nicht mehr beim Joinen und nicht, solange du in der Box stehst.
+- **Weniger Doppeltes.** Begrüßung einmal, Meatball und Schwarz einmal, Dreher einmal, die Rivalen-Bestzeit nur die neueste. Ben wiederholt Miks Vorfallpunkte nicht. Nach einer Disqualifikation kommen nur noch die Meldung und die Bilanz.
+- **Richtige Zahlen.**
+  - Platz und Rückstand gelten in deiner Klasse, auch im Mehrklassenfeld.
+  - Kein „Platz 1000“ mehr, kein „1000 Autos“ im Feld.
+  - Quali-Rang nur aus einer vollständigen Zeitenliste.
+  - Die Startrunde mit Zwischenfall ist kein Bezug.
+  - Streckentemperatur nur gemessen, der Streckenname ohne Anhängsel.
+  - Gestrichene Runden zählen in der Bilanz mit.
+- **Sprit.** Der Verbrauch aus Training und Quali ist der Startwert im Rennen. Hochgerechnet wird erst ab einer halben Runde, und Tanken in der Garage zählt nicht als Verbrauch.
+- **Diagnose.** Die Aufzeichnung läuft nach 128 MB weiter. Verworfene Warnungen stehen im Gesprächslog, und jede Gefahrmeldung zeigt, seit wann das Auto auffällig war.
+
+### Alpha 0.40: Sara startet auch auf Englisch und Spanisch
+
+- **Sara-Stimme in EN und ES.** Mit englischem oder spanischem Funk blieb RRCA bei „Saras gewählte Originalstimme ist vorbereitet, aber noch nicht in der Audioengine geladen“ stehen, auch nach einem Neustart. Die Startprüfung kennt jetzt die Sprache des Sara-Pakets. Danke an kamil-malinski für Fehlerbericht und Lösung.
+
+### Alpha 0.39: Fehlerbehebungen nach dem RaceRoom-Rennen in Hockenheim
+
+- **Deine Bestzeit als Referenz.** Fährst du im Training oder Qualifying los, sagt Ben deine absolute Bestzeit für Wagen und Strecke, mit Sprit an Bord, Strecken- und Lufttemperatur: „Rob, deine absolute Bestzeit hier auf der Strecke liegt bisher bei … Das ist deine Referenz.“ Vier abwechselnde Fassungen. Funkst du gerade, wartet die Ansage bis zu zwei Minuten und kommt sonst beim nächsten Losfahren.
+- **Bestzeiten-Datenbank für RaceRoom.** RaceRoom meldet keinen Autonamen, deshalb blieb die Datenbank dort leer. Jetzt dient das Automodell der Sim als Schlüssel.
+- **Richtiger Startplatz.** Der Platz in der Startaufstellung gilt, nicht der erste Wert beim Anlegen der Sitzung. „Seit dem Start zwei Plätze verloren“ bei unverändertem Platz fällt weg.
+- **Ben dreht nichts um.** Eine frei formulierte Ansage darf die Richtung nicht umkehren („fällt zurück“ statt „holt auf“), keine Ursache erfinden (etwa einen Reifenschaden), beim Platzverlust nicht jubeln und kein „du bist schneller“ ohne Beleg behaupten. Sonst kommt der feste Satz.
+- **Richtiger Vergleich im Training.** Bestzeiten anderer vergleicht Ben mit deiner besten Runde von heute, auch aus der Hotlap davor.
+- **Verteidigung nach hinten kommt an.** „… schließt auf“ wartet länger auf freien Funk und ist wichtiger eingestuft. Ob der Abstand noch stimmt, wird beim Sprechen geprüft.
+- **Der erste Topspeed-Vergleich kommt.** Verfällt er ungehört, wird er mit frischen Werten neu angesetzt.
+- **Kein „der macht dir Platz“** mehr bei klassenfremdem Verkehr, das weiß keiner vorher.
+
+### Alpha 0.38: Fehlerbehebungen nach dem LMU-Rennen in Algarve
+
+- **Sara hat Vorrang.** Gelb, Unfälle, stehende und langsame Wagen unterbrechen Ben und Mik sofort. Antworten auf deine Fragen unterbricht sie nur bei echter Gefahr.
+- **Zwei Stufen für alle Ansagen.** Wichtige Meldungen kommen sofort, alles andere stellt sich an und kommt, sobald Luft ist. Die Wartezeit hinter laufendem Funk zählt nicht als Alter, eine Meldung entfällt nur, wenn ihr Inhalt wirklich veraltet ist.
+- **Gelb mit Namen**: „Gelb, vorne ist ein Unfall“, „Gelb, vorne steht ein Wagen“ oder „Gelb, vorne ist ein langsames Fahrzeug“, jeweils mit dem Fahrernamen. Kontakte anderer Fahrer ohne Folgen meldet Sara nicht mehr.
+- **Ausfälle** meldet Sara auch unter Gelb.
+- **Sektor-Bestzeiten im Rennen** vergleicht Ben mit dem Sektor der schnellsten Runde deiner Klasse, mit Namen. Unplausible Gewinne aus der Startrunde fallen weg.
+- **Topspeed kommt wirklich zweimal.** Fällt die Meldung aus, kommt sie später wieder. Genannt werden nur Wagen, die noch fahren und einen Namen haben.
+- **Bens große Zusammenfassung**: einmal in Rennen bis 30 Minuten, zweimal bis 60 Minuten, dreimal in längeren Rennen.
+- **Die Kämpfe bleiben der Kern**: Vordermann, Hintermann, Abstand zur Spitze und Bestzeitvergleiche kommen wie bisher.
+
+### Alpha 0.37: Bestzeiten, Topspeed und klare Zuständigkeiten
+
+- **Jede Bestzeit im Feld wird angesagt**, mit Namen und dem Abstand zu deiner Bestzeit, im Training, im Qualifying und im Rennen, auch in der Startrunde und in der letzten Runde. Die Meldung wartet, bis Luft ist, und verfällt erst, wenn jemand schneller war. Hast du im Rennen noch keine gewertete Runde, vergleicht Ben mit deiner Bestzeit von heute oder deiner letzten Runde.
+- **Topspeed zweimal im Rennen**: im ersten Drittel und im letzten Viertel nennt Ben die drei Schnellsten auf der Geraden und deinen Wert mit Platz.
+- **Deine Bestzeit zählt, wenn die Sim sie zählt.** Übernimmt RaceRoom eine Runde als Bestzeit, die Crew Chief als ungültig führt, kommt trotzdem die Ansage.
+- **Ben antwortet auf alles Allgemeine**: Rennlage, Abstände, Restzeit, Bestzeiten, Strategie. Mik sagt nur noch Sprit, Verbrauch, Reifen, Technik und Schäden an, kurz und ohne Diskussion.
+- **Sprit im Training sofort**: eine erste Schätzung nach wenigen hundert Metern, danach der Verbrauch der ersten vollen Runde, auch wenn die Runde gestrichen war. Fragst du nach Sprit für eine Renndauer, rechnet die Crew es in Litern vor.
+- **Sektor-Bestzeiten im Training und Qualifying** kommen sofort und kurz, bei deiner schnellsten Runde gibt es ein kurzes Lob.
+- **Rennleitung für alle Sims**: Verwarnungen und Strafen kommentiert Ben in eigenen Worten, mit Namen.
+- **Überrundete** werden nur noch gemeldet, wenn du wirklich aufholst, nicht bei gleichbleibendem Abstand.
+- **Vor dem Start** hält die Crew das Rennen nicht mehr für beendet, und die Restzeit nennt sie als aktuellen Wert.
+
+### Alpha 0.36: Fehlerbehebungen
+
+- **Richtige Klasse im Multiclass-Rennen** (LMU, AMS2, iRacing). Die Rennbilanz nennt den Sieger deiner Klasse statt des Gesamtsiegers. Klassenplatz und Topspeed der Klassenspitze stimmen.
+- **FCY und Rennunterbrechung in LMU.** Unter FCY oder bei Rennunterbrechung gilt nicht mehr das halbe Feld als „langsam“ oder „steht“.
+- **Sprit ehrlich benannt.** Fragst du nach dem Sprit für eine Distanz ohne eigene Literangabe, sagt die Crew, woher der Verbrauch stammt: gemessen, hochgerechnet oder aus Training und Quali geschätzt. Nur deine eigene Zahl heißt „dein Wert“.
+- **Ben verändert keine Zahlen.** Eine frei formulierte Zweikampfansage kann aus „12 Sekunden“ nicht mehr „2 Sekunden“ machen.
+- **Kein Name geht verloren.** Kommt Saras Sammelansage für Boxenstopps oder Ausfälle nicht durch, kommen die Namen noch einmal. Bei sehr vielen Meldungen fällt zuerst die unwichtigste weg, nie ein Ausfall.
+- **Diagnose.** Die Antwortzeit auf deine Fragen misst nur noch die Antwort selbst, nicht eine andere Meldung dazwischen.
+
+### Alpha 0.35: Die Crew funkt nach Lage
+
+- **Keine Funkstufen mehr.** Ben, Mik und Sara entscheiden selbst, wann eine Info kommt: Ereignisse sofort, Vorder- und Hintermann am häufigsten, Technik, wenn Luft ist.
+- **Spotter per Funk.** „Spotter ein“ und „Spotter aus“ wirken sofort und gelten bis zum Neustart, auch beim Wechsel vom Qualifying ins Rennen.
+- **Nichts geht mehr verloren.** Eine Meldung, die du nie gehört hast, gilt nicht als gesagt und kommt beim nächsten Anlauf. Reifen und Fahrzeugzustand gehen mit einem verworfenen Bericht nicht mehr unter.
+- **Sektorbestzeiten im Rennen**, auch mitten im Zweikampf.
+- **Ehrlichere Ansagen.** „Schließt auf“ nur, wenn der Hintermann wirklich näher kommt; „zurückgeholt“ nur nach einem echten Platzverlust. Im Rennen heißt eine schnellere Runde „beste Rennrunde“, die Startrunde ist kein Maßstab mehr.
+- **Rundenansagen zuerst.** „Noch 2 Runden“ und „Letzte Runde“ kommen vor der Rundenzeit.
+- **Mik notiert auf Zuruf** („Schreib das auf“).
+- **Stabil.** Ein schneller Stopp und Neustart zwischen Quali und Rennen bringt Crew Chief nicht mehr zum Absturz, der Spottermodus wird gespeichert.
+
+### Alpha 0.32: Die Crew fiebert mit
+
+Ben kommentiert Überholmanöver und Zweikämpfe mit Gefühl und der Vorgeschichte des Duells, jedes Mal anders (kommt die KI-Antwort nicht binnen 2,5 Sekunden, spricht er den festen Satz). Sara meldet Boxenstopps, Ausfälle und Disqualifikationen im ganzen Feld, mehrere in einem Satz, auch Dreher und Unfälle hinter dir. Ben sagt im Zeitrennen 15, 10, 5 und 2 Minuten vor Schluss die Restzeit mit deinem Platz an. Nach der Zielflagge nennt Mik auch deine Boxenstopps.
