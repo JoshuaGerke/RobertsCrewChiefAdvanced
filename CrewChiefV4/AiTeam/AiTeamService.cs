@@ -504,6 +504,7 @@ namespace CrewChiefV4.AiTeam
             if (sampleDue && !fastCorners) Corners.Tick(current.PositionAndMotionData.DistanceRoundTrack, current.PositionAndMotionData.CarSpeed,
                 current.ControlData.ThrottlePedal, current.ControlData.BrakePedal, current.SessionData.SessionRunningTime, current.PitData.InPitlane,
                 current.TransmissionData.Gear);
+            if (sampleDue) Corners.SampleCarsForOpponentComparison(current);
             if (Spotter().HasOverlap)
             {
                 lastOverlapUtc = now;

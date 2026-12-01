@@ -174,5 +174,147 @@ namespace UnitTest.AiTeamTests
         [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)] [TestCase(-1)]
         public void Invalid_lap_time_has_no_invented_numeric_output(float seconds)
         { Assert.AreEqual("Zeit nicht verfügbar",LocalAnswers.LapTime(seconds)); }
+
+        private static void PassCorner(TrackLandmarksTiming timing, TrackDefinition track, CarData.CarClass carClass, ref float time, float start, float end, float duration, float entryMps, float exitMps)
+        {
+            timing.updateLandmarkTiming(track, time, start - 2f, start + 2f, entryMps, carClass);
+            time += duration;
+            timing.updateLandmarkTiming(track, time, end - 2f, end + 2f, exitMps, carClass);
+        }
+
+        [Test]
+        public void Opponent_corner_comparison_reports_faster_and_slower_landmarks_with_times_and_speeds()
+        {
+            var s = State();
+            s.carClass = new CarData.CarClass();
+            var r = Rival(s, "Alex");
+            r.CarClass = s.carClass;
+            var track = new TrackDefinition("Test", 0, 5000, new float[] { 0, 0 }, new float[] { 0, 0 });
+            r.DeltaTime = new DeltaTime(track.trackLength, 0f, 0f, T);
+            track.trackLandmarks = new System.Collections.Generic.List<TrackLandmark>
+            {
+                new TrackLandmark { landmarkName = "turn1", landmarkNames = new System.Collections.Generic.List<string> { "turn1" }, distanceRoundLapStart = 200, distanceRoundLapEnd = 350, isCommonOvertakingSpot = true },
+                new TrackLandmark { landmarkName = "turn4", landmarkNames = new System.Collections.Generic.List<string> { "turn4" }, distanceRoundLapStart = 1200, distanceRoundLapEnd = 1350, isCommonOvertakingSpot = true }
+            };
+            s.SessionData.TrackDefinition = track;
+            var prev = CrewChief.currentGameState;
+            CrewChief.currentGameState = s;
+            bool addedTurn1 = !CrewChiefV4.Audio.SoundCache.soundSets.ContainsKey("corners/turn1");
+            bool addedTurn4 = !CrewChiefV4.Audio.SoundCache.soundSets.ContainsKey("corners/turn4");
+            if (addedTurn1) CrewChiefV4.Audio.SoundCache.soundSets["corners/turn1"] = null;
+            if (addedTurn4) CrewChiefV4.Audio.SoundCache.soundSets["corners/turn4"] = null;
+            try
+            {
+                float pt = 40f, rt = 40f;
+                for (int lap = 0; lap < 2; lap++)
+                {
+                    PassCorner(s.SessionData.trackLandmarksTiming, track, s.carClass, ref pt, 200, 350, 4.0f, 35f, 40f);
+                    PassCorner(s.SessionData.trackLandmarksTiming, track, s.carClass, ref pt, 1200, 1350, 5.2f, 28f, 32f);
+                    pt += 20f;
+                    PassCorner(r.trackLandmarksTiming, track, r.CarClass, ref rt, 200, 350, 4.6f, 31f, 36f);
+                    PassCorner(r.trackLandmarksTiming, track, r.CarClass, ref rt, 1200, 1350, 4.5f, 33f, 36f);
+                    rt += 20f;
+                }
+                var nearby = RaceDataTools.Execute("get_opponents_nearby", Context(s));
+                var comp = nearby["vor_uns"]["kurvenvergleich"];
+                Assert.IsNotNull(comp);
+                Assert.AreEqual("Kurve 1", (string)comp["schneller_als_gegner"]["kurve"]);
+                Assert.Less((double)comp["schneller_als_gegner"]["zeitdelta_s"], 0);
+                Assert.AreEqual("Kurve 4", (string)comp["langsamer_als_gegner"]["kurve"]);
+                Assert.Greater((double)comp["langsamer_als_gegner"]["zeitdelta_s"], 0);
+
+                var single = RaceDataTools.Execute("get_opponent", Context(s), "{\"name\":\"Alex\"}");
+                Assert.IsNotNull(single["fahrer"][0]["kurvenvergleich"]);
+            }
+            finally
+            {
+                CrewChief.currentGameState = prev;
+                if (addedTurn1) CrewChiefV4.Audio.SoundCache.soundSets.Remove("corners/turn1");
+                if (addedTurn4) CrewChiefV4.Audio.SoundCache.soundSets.Remove("corners/turn4");
+            }
+        }
+
+        [Test]
+        public void Opponent_corner_comparison_is_omitted_without_sufficient_landmark_samples()
+        {
+            var s = State();
+            Rival(s, "Alex");
+            var nearby = RaceDataTools.Execute("get_opponents_nearby", Context(s));
+            Assert.IsNull(nearby["vor_uns"]["kurvenvergleich"]);
+        }
+
+        [Test]
+        public void Opponent_corner_comparison_falls_back_to_detected_corner_coach_corners()
+        {
+            var s = State();
+            var r = Rival(s, "Alex");
+            var coach = new CornerCoach();
+            coach.SetTrack(new[]
+            {
+                new CornerDefinition { Name = "Kurve 1", Start = 200f, End = 350f },
+                new CornerDefinition { Name = "Kurve 6", Start = 1200f, End = 1350f },
+            }, 5000f);
+            float t = 40f;
+            for (int lap = 0; lap < 2; lap++)
+            {
+                s.SessionData.SessionRunningTime = t;
+                s.PositionAndMotionData.DistanceRoundTrack = 198f; s.PositionAndMotionData.CarSpeed = 35f;
+                r.DistanceRoundTrack = 198f; r.Speed = 31f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 0.1f;
+                s.PositionAndMotionData.DistanceRoundTrack = 202f;
+                r.DistanceRoundTrack = 202f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 4.1f;
+                s.PositionAndMotionData.DistanceRoundTrack = 348f; s.PositionAndMotionData.CarSpeed = 40f;
+                r.DistanceRoundTrack = 348f; r.Speed = 36f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 4.2f;
+                s.PositionAndMotionData.DistanceRoundTrack = 352f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 4.8f;
+                r.DistanceRoundTrack = 352f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                // Kurve 6: rival faster than player
+                s.SessionData.SessionRunningTime = t + 20f;
+                s.PositionAndMotionData.DistanceRoundTrack = 1198f; s.PositionAndMotionData.CarSpeed = 28f;
+                r.DistanceRoundTrack = 1198f; r.Speed = 33f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 20.1f;
+                s.PositionAndMotionData.DistanceRoundTrack = 1202f;
+                r.DistanceRoundTrack = 1202f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 24.5f;
+                s.PositionAndMotionData.DistanceRoundTrack = 1348f; s.PositionAndMotionData.CarSpeed = 32f;
+                r.DistanceRoundTrack = 1348f; r.Speed = 36f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 24.6f;
+                r.DistanceRoundTrack = 1352f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                s.SessionData.SessionRunningTime = t + 25.4f;
+                s.PositionAndMotionData.DistanceRoundTrack = 1352f;
+                coach.SampleCarsForOpponentComparison(s);
+
+                t += 60f;
+            }
+            var ctx = Context(s);
+            ctx.Corners = coach;
+            var nearby = RaceDataTools.Execute("get_opponents_nearby", ctx);
+            var comp = nearby["vor_uns"]["kurvenvergleich"];
+            Assert.IsNotNull(comp);
+            Assert.AreEqual("Kurve 1", (string)comp["schneller_als_gegner"]["kurve"]);
+            Assert.Less((double)comp["schneller_als_gegner"]["zeitdelta_s"], 0);
+            Assert.AreEqual("Kurve 6", (string)comp["langsamer_als_gegner"]["kurve"]);
+            Assert.Greater((double)comp["langsamer_als_gegner"]["zeitdelta_s"], 0);
+        }
     }
 }

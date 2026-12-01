@@ -72,6 +72,23 @@ namespace CrewChiefV4.AiTeam
         }
         private bool pedalsSeen;
 
+        private class CarCornerState
+        {
+            public float PrevDist = -1;
+            public int ActiveCorner = -1;
+            public float EntryTime = -1;
+            public float EntrySpeedMps;
+            public readonly Dictionary<int, List<float[]>> Passes = new Dictionary<int, List<float[]>>();
+        }
+
+        public sealed class OpponentCornerHit
+        {
+            public string Name;
+            public float OwnTimeS, RivalTimeS, OwnEntryKmh, RivalEntryKmh, OwnExitKmh, RivalExitKmh;
+        }
+
+        private readonly Dictionary<string, CarCornerState> carCorners = new Dictionary<string, CarCornerState>();
+
         private class CornerTracker
         {
             public CornerPass Pass = new CornerPass();
@@ -147,6 +164,7 @@ namespace CrewChiefV4.AiTeam
                 trackLength = length;
                 laps.Clear();
                 trackers.Clear();
+                carCorners.Clear();
                 lastHintLap.Clear();
                 trackRevision++;
                 deliveredHint = null;
@@ -502,6 +520,146 @@ namespace CrewChiefV4.AiTeam
             }
             var words = raw.Replace('_', ' ').Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return string.Join(" ", words.Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
+        }
+
+        /// <summary>Erfasst Kurvenzeiten und Ein-/Ausgangstempo für Spieler und Gegner anhand der geladenen oder erkannten Kurven.</summary>
+        public void SampleCarsForOpponentComparison(GameStateData gs)
+        {
+            if (gs == null || gs.SessionData.SessionRunningTime < 30) return;
+            float time = gs.SessionData.SessionRunningTime;
+            lock (sync)
+            {
+                if (corners.Count == 0 || !(trackLength > 0)) return;
+                UpdateCarCorner("__player__", gs.PositionAndMotionData.DistanceRoundTrack, gs.PositionAndMotionData.CarSpeed, gs.PitData.InPitlane, time);
+                if (gs.OpponentData == null) return;
+                foreach (var pair in gs.OpponentData)
+                {
+                    var op = pair.Value;
+                    if (op == null || !op.IsActive) continue;
+                    UpdateCarCorner(pair.Key, op.DistanceRoundTrack, op.Speed, op.InPits, time);
+                }
+            }
+        }
+
+        private void UpdateCarCorner(string key, float dist, float speed, bool inPit, float time)
+        {
+            CarCornerState state;
+            if (!carCorners.TryGetValue(key, out state))
+            {
+                state = new CarCornerState();
+                carCorners[key] = state;
+            }
+            if (inPit || dist < 0 || dist > trackLength || speed <= 1f)
+            {
+                state.ActiveCorner = -1;
+                state.PrevDist = dist;
+                return;
+            }
+            if (state.PrevDist < 0 || Math.Abs(dist - state.PrevDist) > 250f)
+            {
+                state.ActiveCorner = -1;
+                state.PrevDist = dist;
+                return;
+            }
+            if (state.ActiveCorner < 0)
+            {
+                for (int i = 0; i < corners.Count; i++)
+                {
+                    var c = corners[i];
+                    if (state.PrevDist < c.Start && dist >= c.Start && dist - c.Start < 25f)
+                    {
+                        float error = speed < 120f ? (dist - c.Start) / speed : 0f;
+                        state.ActiveCorner = i;
+                        state.EntryTime = time - error;
+                        state.EntrySpeedMps = speed;
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                var c = corners[state.ActiveCorner];
+                if (state.PrevDist < c.End && dist >= c.End && dist - c.End < 25f)
+                {
+                    float error = speed < 120f ? (dist - c.End) / speed : 0f;
+                    float duration = (time - error) - state.EntryTime;
+                    if (duration > 0.2f && duration < 60f)
+                    {
+                        List<float[]> list;
+                        if (!state.Passes.TryGetValue(state.ActiveCorner, out list))
+                        {
+                            list = new List<float[]>();
+                            state.Passes[state.ActiveCorner] = list;
+                        }
+                        list.Insert(0, new float[] { duration, state.EntrySpeedMps, speed });
+                        if (list.Count > 5) list.RemoveAt(list.Count - 1);
+                    }
+                    state.ActiveCorner = -1;
+                }
+                else if (dist < c.Start || dist > c.End + 25f)
+                {
+                    state.ActiveCorner = -1;
+                }
+            }
+            state.PrevDist = dist;
+        }
+
+        public bool TryGetOpponentComparison(string opponentKey, out OpponentCornerHit faster, out OpponentCornerHit slower)
+        {
+            faster = null;
+            slower = null;
+            if (string.IsNullOrEmpty(opponentKey)) return false;
+            lock (sync)
+            {
+                CarCornerState own, rival;
+                if (corners.Count == 0 || !carCorners.TryGetValue("__player__", out own) || !carCorners.TryGetValue(opponentKey, out rival))
+                    return false;
+                float bestFasterRel = 0.03f, bestSlowerRel = 0.03f;
+                for (int i = 0; i < corners.Count; i++)
+                {
+                    List<float[]> ownPasses, rivalPasses;
+                    if (!own.Passes.TryGetValue(i, out ownPasses) || ownPasses.Count < 2 ||
+                        !rival.Passes.TryGetValue(i, out rivalPasses) || rivalPasses.Count < 2)
+                        continue;
+                    float[] ownBest = BestPass(ownPasses), rivalBest = BestPass(rivalPasses);
+                    if (ownBest == null || rivalBest == null || ownBest[0] <= 0 || rivalBest[0] <= 0) continue;
+                    float fasterRel = (rivalBest[0] - ownBest[0]) / ownBest[0];
+                    if (fasterRel >= bestFasterRel)
+                    {
+                        bestFasterRel = fasterRel;
+                        faster = MakeHit(corners[i].Name, ownBest, rivalBest);
+                    }
+                    float slowerRel = (ownBest[0] - rivalBest[0]) / ownBest[0];
+                    if (slowerRel >= bestSlowerRel)
+                    {
+                        bestSlowerRel = slowerRel;
+                        slower = MakeHit(corners[i].Name, ownBest, rivalBest);
+                    }
+                }
+                return faster != null || slower != null;
+            }
+        }
+
+        private static float[] BestPass(List<float[]> passes)
+        {
+            float[] best = null;
+            foreach (var p in passes)
+                if (best == null || p[0] < best[0]) best = p;
+            return best;
+        }
+
+        private static OpponentCornerHit MakeHit(string name, float[] ownBest, float[] rivalBest)
+        {
+            return new OpponentCornerHit
+            {
+                Name = name,
+                OwnTimeS = ownBest[0],
+                RivalTimeS = rivalBest[0],
+                OwnEntryKmh = ownBest[1] * 3.6f,
+                RivalEntryKmh = rivalBest[1] * 3.6f,
+                OwnExitKmh = ownBest[2] * 3.6f,
+                RivalExitKmh = rivalBest[2] * 3.6f,
+            };
         }
     }
 
