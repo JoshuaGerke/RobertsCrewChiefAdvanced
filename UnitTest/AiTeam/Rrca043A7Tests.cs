@@ -151,5 +151,20 @@ namespace UnitTest.AiTeamTests
             v = picture.Observe(Practice(T.AddSeconds(40), 2, rob, foxi));
             Assert.AreEqual(0, v.Departed.Count, "neue Session beginnt ohne alte Zeiten");
         }
+        [Test]
+        public void StartPosition_OneSourceForAnswerAndStatus()
+        {
+            RaceStartLatch.Reset();
+            try
+            {
+                var s = Race(10, 0).SessionData;
+                s.SessionPhase = SessionPhase.Formation; s.ClassPosition = 9; s.SessionStartClassPosition = 7;
+                RaceStartLatch.Observe(s);
+                s.SessionPhase = SessionPhase.Green; s.ClassPosition = 8;
+                Assert.AreEqual(9, RaceStartLatch.Position(s));
+                StringAssert.StartsWith("Gestartet von Platz 9", LocalAnswers.StartPositionAnswer(s), "nicht die 7 der Sim");
+            }
+            finally { RaceStartLatch.Reset(); }
+        }
     }
 }

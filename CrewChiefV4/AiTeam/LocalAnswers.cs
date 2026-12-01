@@ -550,7 +550,10 @@ namespace CrewChiefV4.AiTeam
 
         internal static string StartPositionAnswer(SessionData s)
         {
-            int start = s.SessionStartClassPosition;
+            // 0.43 A7 (AMS2 Imola 30.11.): Startplatz in drei Fassungen. Die Sprachfrage las den Startplatz direkt aus der Sim,
+            // Status, Zwischenstand und Start-Urteil aus RaceStartLatch (Startaufstellung beim Wechsel auf Grün). Jetzt eine Quelle.
+            int start = RaceStartLatch.Position(s);
+            if (start <= 0) start = s.SessionStartClassPosition;
             bool race = s.SessionType == SessionType.Race;
             bool running = race && s.SessionPhase != SessionPhase.Countdown && s.SessionPhase != SessionPhase.Gridwalk &&
                 s.SessionPhase != SessionPhase.Formation && s.SessionPhase != SessionPhase.Garage && s.SessionPhase != SessionPhase.Unavailable;

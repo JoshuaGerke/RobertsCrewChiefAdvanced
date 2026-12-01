@@ -174,9 +174,10 @@ namespace CrewChiefV4.AiTeam
         /// <summary>
         /// 0.43 (A6, AMS2 Jerez 30.11., 19:12:44): Die Box liegt dort kurz vor der Ziellinie. Beim Verlassen der Boxengasse meldete
         /// AMS2 im selben Takt „neue Runde“ und „Outlap vorbei“; die Crew sagte „Die erste gezeitete Runde beginnt“, Rob: „das ist
-        /// meine Outlap“. Eine Linienüberfahrt so kurz nach der Boxengasse beginnt keine gezeitete Runde.
+        /// meine Outlap“. Eine Linienüberfahrt so kurz nach der Boxengasse beginnt keine gezeitete Runde. Die Grenze ist knapp
+        /// (3 s), denn eine Linienüberfahrt 9 s nach einem Garagenbild ist schon eine fliegende Runde (WorkmapRegressionTests T05).
         /// </summary>
-        internal static readonly TimeSpan PitExitLineGuard = TimeSpan.FromSeconds(10);
+        internal static readonly TimeSpan PitExitLineGuard = TimeSpan.FromSeconds(3);
         private DateTime lastInPitlaneUtc = DateTime.MinValue;
         /// <summary>Die Linie wurde direkt an der Boxenausfahrt überfahren: Die laufende Runde ist noch die Outlap, auch wenn die Sim sie nicht mehr so nennt.</summary>
         private bool pitExitLap;
