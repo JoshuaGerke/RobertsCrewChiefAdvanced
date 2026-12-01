@@ -6,7 +6,20 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.42 „Funkfeuer“: das große Sprachen-Update.**
+> **Neu in Alpha 0.43: Nur Belegtes am Funk.**
+>
+> - **Sara warnt nur vor belegten Gefahren.** Ein Auto steht oder kriecht über mehrere frische Messbilder, Crew Chief meldet es selbst als liegengeblieben, oder es dreht sich. Etwas langsameres Tempo allein ist keine Gefahr mehr, das war die Quelle der falschen „langsam“-Meldungen. Gelb nennt nur einen Fahrer, der selbst eine Gefahr ist.
+> - **„Spotter aus“ schaltet nur links, rechts und frei ab.** Verkehr, Gefahren bis 200 m, Gelb, Safety Car und alle Rennmeldungen laufen weiter. Saras Bestätigung sagt das jetzt auch.
+> - **Sprit und Zeit zu Rennbeginn.** Vor der ersten Rennrunde rechnet ein fester Rechner mit der Quali-Zeit derselben Strecke und desselben Autos, sagt das dazu und prüft, ob die Menge in den Tank passt.
+> - **Die letzte Runde wird gehört.** Der Funk merkt sich, was wirklich gespielt, abgebrochen oder verworfen wurde. „Letzte Runde“ darf nur eine echte Gefahr abschneiden, dann kommt sie sofort kurz noch einmal.
+> - **Bestzeit schon in der ersten fliegenden Runde.** Ist die erste gezählte Rennrunde gleich die schnellste der Klasse, sagt Mik das an.
+> - **Die Rennbilanz kommt sicher.** Nach dem Ziel wartet sie nicht mehr auf eine ruhige Fahrlage und versucht es erneut, wenn sie verloren geht. Fragst du nach der Zusammenfassung, wiederholt Ben sie sofort.
+> - **Kein Tempovergleich aus einer Unfallrunde.** Der Rundenschnitt gegen einen Gegner zählt nur aus drei gleichmäßigen Runden und kommt nicht zweimal mit denselben Runden.
+> - **Reifen nur mit Messstand.** Jede Reifenansage sagt, ob der Wert aktuell oder alt ist. Zu alten Werten gibt es kein „überhitzt“ mehr.
+> - **AMS2: Boxenausfahrt ist keine Runde.** Liegt die Box kurz vor der Linie, beginnt beim Herausfahren keine gezeitete Runde mehr.
+> - **Endspurt nur im letzten Drittel**, kein Lob bei einem Platzverlust, und ein schnellerer Fahrer, der die Session verlassen hat, wird in der Zeitenliste genannt. Startplatz-Antwort und Statusmeldung nutzen dieselbe Quelle.
+>
+> **Seit Alpha 0.42 „Funkfeuer“: das große Sprachen-Update.**
 >
 > - **Viel mehr Abwechslung, in allen drei Sprachen.** Rund 700 neue Formulierungen je Sprache, gut 2.000 neue Sätze insgesamt. Jede Ansage hat jetzt 6 bis 8 Fassungen, häufige Ansagen 8. Erkannt wird genau das, was Crew Chief schon bisher erkennt, nur die Worte sind neu.
 > - **Zufall mit Gedächtnis.** Die Crew wählt jede Fassung zufällig und meidet die zuletzt gehörten. Viele Ansagen liefen bisher in fester Reihenfolge. Frische Zahlen kurz vor dem Sprechen ändern die gewählte Fassung nicht.
