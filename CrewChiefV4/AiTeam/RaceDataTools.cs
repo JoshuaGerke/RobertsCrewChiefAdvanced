@@ -1187,7 +1187,8 @@ namespace CrewChiefV4.AiTeam
             o["strukturierte_ereignisse"]=new JArray(events.Where(e=>e.Topic!=null).Select(e=>new JObject {
                 ["typ"]=e.Topic,["gegner_id"]=e.SubjectKey,["quelle"]=e.Source,["erkannt_utc"]=e.TimeUtc.ToString("o"),["text"]=e.Text }));
             var radio = ctx.Memory.GetRadio(TimeSpan.FromMinutes(5), ctx.NowUtc);
-            o["letzte_funksprueche"] = new JArray(radio.Select(e => "vor " + (int)(ctx.NowUtc - e.TimeUtc).TotalSeconds + " s: " + e.Text));
+            // 0.43 (A3): mit Ausgabeverlauf, z. B. „vor 65 s (Ausgabe unterbrochen nach 0,1 s): Ben: Rob, letzte Runde!“
+            o["letzte_funksprueche"] = new JArray(radio.Select(e => RadioPlayback.HistoryLine(e, ctx.NowUtc)));
             // RRCA 2.0 (6.3): bereits gemeldete Vorfälle nicht als neue Information erzählen.
             if (ctx.EventLog != null && ctx.GameState != null)
             {

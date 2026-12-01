@@ -46,6 +46,8 @@ namespace CrewChiefV4.AiTeam
         private string ReferenceStyle(TeamMember member, string cue) => workload.Guidance(DateTime.UtcNow);
         private ObservedRaceCall pendingTimingDelivery;
         private ObservedRaceCall pendingDamageAdvice;
+        /// <summary>0.43 (A3): abgeschnittene letzte Runde oder Startansage, die einmal kurz wiederkommt (vom Audio-Thread übergeben).</summary>
+        private ObservedRaceCall pendingRepeat;
         private readonly NativeIncidentWatch nativeIncidents = new NativeIncidentWatch();
         private readonly LMUTrackLimitPoints lmuTrackLimits = new LMUTrackLimitPoints();
         private readonly ThermalWatch thermalWatch = new ThermalWatch();
@@ -425,6 +427,7 @@ namespace CrewChiefV4.AiTeam
                 fieldEvents.Reset();
                 timingEvents.Reset();pendingTimingDelivery=null;
                 Interlocked.Exchange(ref pendingDamageAdvice, null);
+                Interlocked.Exchange(ref pendingRepeat, null);
                 nativeIncidents.Reset();
                 thermalWatch.Reset();
                 numericDamageWatch.Reset();
@@ -871,6 +874,15 @@ namespace CrewChiefV4.AiTeam
             if (raceCall == null) raceCall = pitDamage.Take(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy, settings.IsMemberEnabled);
             if (raceCall == null) raceCall = incidentPoints.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy,settings.IsMemberEnabled(TeamMember.Mik));
             if (raceCall == null) raceCall = raceTraffic.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy,settings.IsMemberEnabled(TeamMember.Ben));
+            // 0.43 (A3, Imola 30.11.): Die letzte Runde (und ihre Wiederholung nach einem Abbruch) kommt direkt nach den Gefahren,
+            // nicht erst, wenn wartende Routine ihren Platz hatte.
+            var repeat = Interlocked.Exchange(ref pendingRepeat, null);
+            if (repeat != null && repeat.IsValid(current, now))
+            {
+                LiveDiagnostics.Decision(repeat.Topic, "detected", repeat.Evidence, repeat.Text, repeat.EventId);
+                activeRace.Enqueue(repeat);
+            }
+            if (raceCall == null) raceCall = activeRace.TakeLastLap(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy);
             // Rob 23.11.: „Das Wichtigste ist alles, was um mich herum geschieht … Sara muss mir sofort sagen, wenn jemand ausscheidet,
             // an die Box fährt oder rauskommt.“ Feldnachrichten (Ausfall, Box, schnellste Runde) kommen direkt nach den Gefahren,
             // vor Technik, Lob und Einordnungen.
@@ -3137,7 +3149,14 @@ namespace CrewChiefV4.AiTeam
                                     frame != null && frame.PitData.PitWindow == PitWindow.Open && pitCycle.MergeReportDue(at) &&
                                     thermalWatch.SustainedHeat(frame, at) != 0 && pitCycle.ReadForecast(frame, at)?.Status == "clear");
                         },call.Topic,() => { if (Interlocked.Exchange(ref rendered, 1) == 0 && paid) paidRenders.Rendered(call.EventId); releaseRender(); },
-                        namePcm, namePcm == null && leadPcm == null ? null : baseText, call.EventId, leadPcm).ConfigureAwait(false);
+                        namePcm, namePcm == null && leadPcm == null ? null : baseText, call.EventId, leadPcm,
+                        call.Hazard, outcome => {
+                            // 0.43 (A3): Die letzte Runde gilt erst als gesagt, wenn sie zu Ende oder zu mindestens 70 % lief.
+                            // Wurde sie vorher abgeschnitten, kommt sie einmal kurz wieder („Letzte Runde!“), höchstens 20 s nach der Erkennung.
+                            if (call.Topic == "race-end" && call.LapsRemaining == 1 && outcome.Heard) raceMind.NoteLastLapHeard(call.SessionId);
+                            var again = RadioPlayback.Repeat(call, outcome, DateTime.UtcNow);
+                            if (again != null && generation == Volatile.Read(ref sessionGeneration)) Interlocked.Exchange(ref pendingRepeat, again);
+                        }).ConfigureAwait(false);
                     if (!queued)
                     {
                         PaidDone(true);
@@ -3281,7 +3300,8 @@ namespace CrewChiefV4.AiTeam
         }
 
         private async Task<bool> SpeakAsync(TeamMember member, string text, bool isReply, CancellationToken ct, Func<string, bool> stillValid, bool localOnly = false, int localPriority = 4, Action playbackStarted = null, Action discarded = null, Action<bool> playbackEnded = null, string observedTopic = null, Action renderCompleted = null,
-            byte[] preparedSuffix = null, string baseText = null, string eventId = null, byte[] preparedPrefix = null)
+            byte[] preparedSuffix = null, string baseText = null, string eventId = null, byte[] preparedPrefix = null,
+            Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> playbackOutcome = null)
         {
             if (!settings.IsMemberEnabled(member)) { LiveDiagnostics.Decision("radio","suppressed","member_disabled"); return false; }
             {
@@ -3306,7 +3326,7 @@ namespace CrewChiefV4.AiTeam
             if (localOnly && localPriority < 7 && !SpeakOnce(text, DateTime.UtcNow))
             { LiveDiagnostics.Decision("radio", "suppressed", "same_sentence_within_20s", text, eventId); return false; }
             int generation = Volatile.Read(ref sessionGeneration);
-            int lifetime = observedTopic == "own-lap" || observedTopic == "race-disqualified" ? 22 :
+            int lifetime = observedTopic == "own-lap" || observedTopic == "race-disqualified" || observedTopic == "race-end" ? 22 :
                 CrewSpeechPolicy.LifetimeSeconds(localOnly, localPriority);
             DateTime deadline = DateTime.UtcNow.AddSeconds(lifetime);
             bool needsCalm = !isReply || localOnly && localPriority <= 3 || observedTopic == "reader-wet-compound" ||
@@ -3432,6 +3452,16 @@ namespace CrewChiefV4.AiTeam
                 playbackEnded = interrupted => { if (Interlocked.Exchange(ref answerOpen, 0) == 1) DriverRadioGate.AnswerEnded(DateTime.UtcNow); ended?.Invoke(interrupted); };
                 discarded = () => { if (Interlocked.Exchange(ref answerOpen, 0) == 1) DriverRadioGate.AnswerEnded(DateTime.UtcNow); dropped?.Invoke(); };
             }
+            // 0.43 (A3): Der Funkverlauf merkt sich, wie die Ansage wirklich ausgegeben wurde (beendet, nach x s unterbrochen).
+            RaceEventRecord radioEntry = null;
+            Action<PlaybackOutcome> outcome = o => {
+                var entry = Volatile.Read(ref radioEntry);
+                if (entry != null) Memory.MarkRadio(entry, o.State, o.PlayedSeconds);
+                if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("memory.radio_end", LiveDiagnostics.Data("speaker", member.ToString(), "topic", observedTopic,
+                    "text", text, "state", Hazards.RrcaRules.PlaybackFact(o.State), "played_s", Math.Round(o.PlayedSeconds, 2),
+                    "length_s", Math.Round(o.LengthSeconds, 2), "heard", o.Heard), eventId);
+                playbackOutcome?.Invoke(o);
+            };
             string id = AiAudioStore.Put(wav, TeamRouter.DisplayName(member) + ": " + text, () => {
                     string reason = !settings.IsMemberEnabled(member) ? "member_disabled" :
                         DateTime.UtcNow > deadline + DriverRadioGate.Credit(busyAtQueue, DateTime.UtcNow) ? "audio_deadline_expired" :
@@ -3445,13 +3475,14 @@ namespace CrewChiefV4.AiTeam
                 () => {
                     if (driverAnswer && Interlocked.Exchange(ref answerOpen, 1) == 0) DriverRadioGate.AnswerStarted(DateTime.UtcNow);
                     if (generation == Volatile.Read(ref sessionGeneration)) {
-                    Memory.AddRadio(member, text, DateTime.UtcNow);
+                    Volatile.Write(ref radioEntry, Memory.AddRadio(member, text, DateTime.UtcNow));
                 DriverMemory.RememberRadio(member,text,Memory.SessionId);
                     raceMind.NoteSpoken(observedTopic, text, DateTime.UtcNow);
                     PhraseMemory.NoteSpoken(member, text, DateTime.UtcNow);
                     if (playbackStarted != null) playbackStarted();
                 } }, discarded, playbackEnded, eventId, observedTopic,
-                cuts: isReply && localOnly && CrewSpeechPolicy.MayInterruptCrew(member) && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority);
+                cuts: isReply && localOnly && CrewSpeechPolicy.MayInterruptCrew(member) && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
+                hazard: hazard, outcome: outcome);
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("radio.enqueue",LiveDiagnostics.Data("clip_id",id,"topic",observedTopic,"speaker",member.ToString(),"text",text,"priority",localOnly?localPriority:isReply?5:SoundMetadata.DEFAULT_PRIORITY,"immediate",isReply,"event_id",eventId,
                 "utterance_sequence",isReply?answeringUtterance.Value:null),eventId);
             var fragments = new List<MessageFragment> { MessageFragment.Text(SoundCache.AI_AUDIO_IDENTIFIER + id) };

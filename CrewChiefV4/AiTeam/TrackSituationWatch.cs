@@ -224,6 +224,7 @@ namespace CrewChiefV4.AiTeam
                     // AC 20.11.: „Welches Fahrzeug meinte die GT3-Meldung?“ – Klasse UND Name, wenn der Name erlaubt ist.
                     OpponentNameClip=string.IsNullOrWhiteSpace(car.Name)?null:RaceTrafficWatch.NameClipText(car.Name),
                     DetectedUtc=now,ExpiresUtc=now.AddSeconds(3),
+                    Hazard=!HazardCase(car,topic) ? Hazard.None : car.SpeedMps<=1 ? Hazard.Stopped : Hazard.Obstruction,
                     TimedValidity=(gs,utc)=>callEpoch==System.Threading.Volatile.Read(ref epoch) && StillRelevant(observer,gs,opponentKey,id,topic,utc,CoveredAhead,rearAlertSeconds) &&
                         (!stopped || gs.OpponentData.ContainsKey(opponentKey) && gs.OpponentData[opponentKey].Speed<=1)
                 };

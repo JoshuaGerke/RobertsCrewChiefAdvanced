@@ -1383,7 +1383,8 @@ namespace CrewChiefV4.Audio
                     var message = entry.Value as QueuedMessage;
                     if (key == null || message == null || message.metadata == null || known != null && known.Contains(key)) continue;
                     if (!AiTeam.AiAudioStore.CutsCrew(key, maxAge, now)) continue;
-                    if (AiTeam.CrewSpeechPolicy.CanSaraCut(true, false, false, currentPriority, currentTopic, message.metadata.priority)) return true;
+                    if (AiTeam.CrewSpeechPolicy.CanSaraCut(true, false, false, currentPriority, currentTopic, message.metadata.priority,
+                        AiTeam.AiAudioStore.HazardOf(key))) return true;
                 }
             }
             return false;
@@ -2270,7 +2271,7 @@ namespace CrewChiefV4.Audio
                         immediateClips.Insert(getInsertionIndex(immediateClips, queuedMessage), queuedMessage.messageName, queuedMessage);
                         AiTeam.LiveDiagnostics.Queue("inserted",queuedMessage.messageName,queuedMessage.metadata.priority,immediateClips.Count,null,queuedMessage.metadata.messageId);
                         if (interruptForAiHazard && AiTeam.AiAudioStore.IsMessage(queuedMessage.messageName, true))
-                            SoundCache.InterruptForAiHazard(queuedMessage.metadata.priority);
+                            SoundCache.InterruptForAiHazard(queuedMessage.metadata.priority, AiTeam.AiAudioStore.HazardOf(queuedMessage.messageName));
                         else if (interruptForAiResult && AiTeam.AiAudioStore.IsMessage(queuedMessage.messageName, true))
                             SoundCache.InterruptForAiResult(aiTopic);
 

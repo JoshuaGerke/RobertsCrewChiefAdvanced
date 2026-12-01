@@ -494,6 +494,23 @@ namespace CrewChiefV4.AiTeam
                 (!answer || incomingPriority >= InterruptAnswerPriority);
         }
 
+        /// <summary>0.43 (A3): Nur ein stehender Wagen, ein Dreher über die Linie oder ein Hindernis gilt als bestätigte Gefahr.</summary>
+        internal static bool ConfirmedHazard(Hazards.Hazard hazard) =>
+            hazard == Hazards.Hazard.Stopped || hazard == Hazards.Hazard.CrossingPath || hazard == Hazards.Hazard.Obstruction;
+
+        /// <summary>Letzte Runde, Rennstart oder Antwort auf Robs Frage (KI-Clip ohne Thema).</summary>
+        internal static bool ProtectedCall(bool currentIsAi, string currentTopic) =>
+            currentIsAi && string.IsNullOrEmpty(currentTopic) || RadioPlayback.Protected(currentTopic);
+
+        /// <summary>
+        /// 0.43 (A3, Imola 30.11., 19:47:54): Saras Fehlalarm „langsamer Verkehr“ (Stufe 7) schnitt „Rob, letzte Runde!“ nach
+        /// 0,08 s ab. Eine geschützte Ansage (<see cref="ProtectedCall"/>) darf nur eine bestätigte Gefahr abschneiden.
+        /// </summary>
+        internal static bool CanInterruptForHazard(bool currentIsAi, bool currentIsSpotter, bool currentIsBleep, int currentPriority,
+            int incomingPriority, string currentTopic, Hazards.Hazard confirmed) =>
+            CanInterruptForHazard(currentIsAi, currentIsSpotter, currentIsBleep, currentPriority, incomingPriority, currentTopic) &&
+            (!ProtectedCall(currentIsAi, currentTopic) || ConfirmedHazard(confirmed));
+
         /// <summary>Ab dieser Stufe hat eine Meldung von Sara Vorrang vor laufendem Funk von Ben und Mik.</summary>
         internal const int SaraPrecedencePriority = 5;
 
@@ -503,11 +520,13 @@ namespace CrewChiefV4.AiTeam
         /// löst jeden laufenden Funk von Ben und Mik mit niedrigerer Stufe ab (sinnvolle Meldungen werden später nachgereicht).
         /// Antworten auf Robs Fragen (Clip ohne Thema) weichen nur einer dringenden Gefahr ab Stufe 8; Spotter und Funkton laufen zu Ende.
         /// </summary>
+        /// <param name="incoming">0.43 (A3): bestätigte Gefahr des neuen Clips. Letzte Runde, Start und Antworten weichen nur einer solchen.</param>
         internal static bool CanSaraCut(bool currentIsAi, bool currentIsSpotter, bool currentIsBleep, int currentPriority, string currentTopic,
-            int incomingPriority)
+            int incomingPriority, Hazards.Hazard incoming = Hazards.Hazard.None)
         {
             if (!currentIsAi || currentIsSpotter || currentIsBleep || incomingPriority < SaraPrecedencePriority || currentPriority >= incomingPriority)
                 return false;
+            if (ProtectedCall(currentIsAi, currentTopic) && !ConfirmedHazard(incoming)) return false;
             return !string.IsNullOrEmpty(currentTopic) || incomingPriority >= InterruptAnswerPriority;
         }
 

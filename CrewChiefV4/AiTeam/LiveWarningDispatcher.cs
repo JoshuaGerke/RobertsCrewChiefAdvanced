@@ -411,7 +411,9 @@ namespace CrewChiefV4.AiTeam
                 if(p.Call==null)p.Call=new ObservedRaceCall {Topic=p.Topic,Text=p.Text,Member=p.Member,Priority=p.Priority,
                     Position=-1,SessionId=p.Session,SessionType=p.Type,CompletedLaps=p.Lap,DetectedUtc=now,
                     ExpiresUtc=now.AddSeconds(8),AdditionalValidity=p.Relevant,TimedValidity=p.TimedRelevant,Evidence=p.Evidence,
-                    OpponentNameClip=p.OpponentNameClip,HazardIdentity=p.HazardIdentity,PreparedDetail=p.PreparedDetail};
+                    OpponentNameClip=p.OpponentNameClip,HazardIdentity=p.HazardIdentity,PreparedDetail=p.PreparedDetail,
+                    // 0.43 (A3): Crew Chiefs Stillstand im Abschnitt ist laut RrcaRules ein Hindernis (bestätigte Gefahr).
+                    Hazard=p.Topic.StartsWith("warning-native-incident-",StringComparison.Ordinal)?Hazards.Hazard.Obstruction:Hazards.Hazard.None};
                 if(p.Call.IsValid(gs,now) && p.Call.TryReserve(now))return p.Call;
             }
             return null;

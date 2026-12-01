@@ -532,6 +532,8 @@ namespace CrewChiefV4.AiTeam
                     Position=-1, SessionId=s.SessionId, SessionType=s.SessionType,
                     DetectedUtc=now, ExpiresUtc=now.AddSeconds(3),
                     HazardIdentity=rear || classAhead ? null : car.NativeIdentity,
+                    // 0.43 (A3): Jeder Wagen voraus hier hat RrcaRules.Classify bestanden; Verkehr von hinten und andere Klasse sind keine Gefahr.
+                    Hazard=rear || classAhead ? Hazard.None : spin ? Hazard.CrossingPath : stopped ? Hazard.Stopped : Hazard.Obstruction,
                     Evidence="local_route_motion;opponent="+opponentKey+";source="+(NativeConfirmed(car,now)?"native_multiclass_and_positions":"measured_positions")+
                         ";gap_m="+(int)Math.Round(car.RouteGapM ?? 0)+FieldEvidence(car,now),
                     TimedValidity=(live,utc)=>generation==epoch && ValidNow(live,utc,opponentKey,id,stopped,group)

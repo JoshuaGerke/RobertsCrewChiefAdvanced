@@ -33,6 +33,10 @@ namespace CrewChiefV4.AiTeam
         public string Topic,SubjectKey,Source;
         public DateTime TimeUtc;
         public string Text;
+        /// <summary>0.43 (A3): Nur Funksprüche. Wie die Ansage ausgegeben wurde (null bei Einträgen ohne Rückmeldung).</summary>
+        public Hazards.AudioState? Playback;
+        /// <summary>Gespielte Sekunden bis zum Ende oder Abbruch.</summary>
+        public double PlayedSeconds;
     }
 
     /// <summary>
@@ -348,16 +352,29 @@ namespace CrewChiefV4.AiTeam
             lock(sync){AddEventLocked(nowUtc,text);var item=events[events.Count-1];item.Topic=topic;item.SubjectKey=subjectKey;item.Source=source;}
         }
 
-        public void AddRadio(TeamMember member, string text, DateTime nowUtc)
+        /// <summary>Funkspruch mit Audiostart; der Eintrag bekommt später mit <see cref="MarkRadio"/> seinen Ausgang.</summary>
+        public RaceEventRecord AddRadio(TeamMember member, string text, DateTime nowUtc)
         {
+            var entry = new RaceEventRecord { TimeUtc = nowUtc, Text = TeamRouter.DisplayName(member) + ": " + text, Playback = Hazards.AudioState.Started };
             lock (sync)
             {
-                radio.Add(new RaceEventRecord { TimeUtc = nowUtc, Text = TeamRouter.DisplayName(member) + ": " + text });
+                radio.Add(entry);
                 if (radio.Count > MaxRadio)
                 {
                     radio.RemoveAt(0);
                 }
             }
+            return entry;
+        }
+
+        /// <summary>
+        /// 0.43 (A3, Imola 30.11.): „Hast du mir die letzte Runde angesagt?“ – Ben: „Nein, das hätte ich ansagen müssen.“ Sie war
+        /// angesagt, aber nach 0,08 s abgeschnitten. Der Funkverlauf trägt jetzt, ob eine Ansage beendet oder unterbrochen wurde.
+        /// </summary>
+        public void MarkRadio(RaceEventRecord entry, Hazards.AudioState state, double playedSeconds)
+        {
+            if (entry == null) return;
+            lock (sync) { entry.Playback = state; entry.PlayedSeconds = Math.Max(0, playedSeconds); }
         }
 
         public List<LapRecord> GetLaps(int max = MaxLaps)

@@ -34,16 +34,24 @@ namespace CrewChiefV4.AiTeam
             public int State; // 0 pending, 1 starting, 2 started, 3 discarded
             /// <summary>Sara-Clip, der laufenden Funk von Ben und Mik mit niedrigerer Stufe ablösen darf.</summary>
             public bool Cuts;
+            /// <summary>0.43 (A3): bestätigte Gefahr des Clips; nur sie darf eine geschützte Ansage abschneiden.</summary>
+            public Hazards.Hazard Hazard;
+            /// <summary>0.43 (A3): Länge, Startzeit und Rückmeldung, wie die Ansage wirklich ausgegeben wurde.</summary>
+            public double LengthSeconds;
+            public long StartedTicks;
+            public Action<PlaybackOutcome> Outcome;
         }
 
         private static readonly ConcurrentDictionary<string, Entry> clips = new ConcurrentDictionary<string, Entry>();
 
-        public static string Put(byte[] wav, string subtitle, Func<bool> isValid = null, Action started = null, Action discarded = null, Action<bool> finished = null, string eventId = null, string topic = null, bool cuts = false)
+        public static string Put(byte[] wav, string subtitle, Func<bool> isValid = null, Action started = null, Action discarded = null, Action<bool> finished = null, string eventId = null, string topic = null, bool cuts = false,
+            Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> outcome = null)
         {
             if (wav == null || wav.Length == 0 || wav.Length > 16 * 1024 * 1024) throw new ArgumentException("Ungültiger Audioclip.");
             Cleanup();
             string id = Guid.NewGuid().ToString("N");
-            clips[id] = new Entry { Wav = wav, Subtitle = subtitle, EventId = eventId, Topic = topic, CreatedUtc = DateTime.UtcNow, BusyAtPut = DriverRadioGate.BusyTicks(DateTime.UtcNow), IsValid = isValid, Started = started, Discarded = discarded, Finished = finished, Cuts = cuts };
+            clips[id] = new Entry { Wav = wav, Subtitle = subtitle, EventId = eventId, Topic = topic, CreatedUtc = DateTime.UtcNow, BusyAtPut = DriverRadioGate.BusyTicks(DateTime.UtcNow), IsValid = isValid, Started = started, Discarded = discarded, Finished = finished, Cuts = cuts,
+                Hazard = hazard, Outcome = outcome, LengthSeconds = RadioPlayback.WavSeconds(wav) };
             // Bound unplayed audio even if a backend rejects its queue entry without requesting it.
             foreach (var old in clips.OrderBy(kv => kv.Value.CreatedUtc).ToArray())
             {
@@ -63,6 +71,10 @@ namespace CrewChiefV4.AiTeam
         }
 
         internal static string GetTopic(string id) => id != null && clips.TryGetValue(id, out var entry) ? entry.Topic : null;
+
+        /// <summary>Bestätigte Gefahr hinter einem Warteschlangen-Eintrag (None ohne KI-Clip).</summary>
+        internal static Hazards.Hazard HazardOf(string messageName) =>
+            TryMessageId(messageName, false, out string id) && clips.TryGetValue(id, out var entry) ? entry.Hazard : Hazards.Hazard.None;
 
         /// <summary>So lange gilt ein fertiger, noch nicht gestarteter Clip als „wartet“ (danach hängt er, statt zu warten).</summary>
         internal static readonly TimeSpan RoutineWaitWindow = TimeSpan.FromSeconds(20);
@@ -131,6 +143,7 @@ namespace CrewChiefV4.AiTeam
                 {
                     System.Threading.Interlocked.Exchange(ref entry.State, 3);
                     InvokeOnce(ref entry.Discarded);
+                    Report(entry, Hazards.AudioState.Discarded, 0);
                     Remove(id);
                     return false;
                 }
@@ -142,10 +155,12 @@ namespace CrewChiefV4.AiTeam
                 {
                     System.Threading.Interlocked.Exchange(ref entry.State, 3);
                     InvokeOnce(ref entry.Discarded);
+                    Report(entry, Hazards.AudioState.Discarded, 0);
                     Remove(id);
                     return false;
                 }
                 startPlayback();
+                System.Threading.Interlocked.Exchange(ref entry.StartedTicks, DateTime.UtcNow.Ticks);
                 System.Threading.Interlocked.Exchange(ref entry.State, 2);
                 InvokeOnce(ref entry.Started);
                 return true;
@@ -154,6 +169,7 @@ namespace CrewChiefV4.AiTeam
             {
                 System.Threading.Interlocked.Exchange(ref entry.State, 3);
                 InvokeOnce(ref entry.Discarded);
+                Report(entry, Hazards.AudioState.Discarded, 0);
                 Remove(id);
                 throw;
             }
@@ -166,6 +182,17 @@ namespace CrewChiefV4.AiTeam
             if(id==null || !clips.TryGetValue(id,out e) || (System.Threading.Volatile.Read(ref e.State)==0 || System.Threading.Volatile.Read(ref e.State)==3))return;
             var done=System.Threading.Interlocked.Exchange(ref e.Finished,null);
             try{if(done!=null)done(interrupted);}catch(Exception){}
+            long startedTicks=System.Threading.Interlocked.Read(ref e.StartedTicks);
+            double played=startedTicks>0?Math.Max(0,(DateTime.UtcNow.Ticks-startedTicks)/(double)TimeSpan.TicksPerSecond):0;
+            Report(e,interrupted?Hazards.AudioState.Interrupted:Hazards.AudioState.Ended,
+                interrupted?Math.Min(played,e.LengthSeconds>0?e.LengthSeconds:played):e.LengthSeconds);
+        }
+
+        /// <summary>Meldet einmal, wie der Clip ausgegeben wurde (beendet, unterbrochen, vor der Ausgabe verworfen).</summary>
+        private static void Report(Entry e,Hazards.AudioState state,double played)
+        {
+            var report=System.Threading.Interlocked.Exchange(ref e.Outcome,null);
+            try{if(report!=null)report(new PlaybackOutcome{State=state,PlayedSeconds=played,LengthSeconds=e.LengthSeconds});}catch(Exception){}
         }
 
         private static void InvokeOnce(ref Action callback)
@@ -179,7 +206,10 @@ namespace CrewChiefV4.AiTeam
             Entry removed;
             if (id != null && clips.TryRemove(id, out removed) &&
                 System.Threading.Interlocked.CompareExchange(ref removed.State, 3, 0) == 0)
+            {
                 InvokeOnce(ref removed.Discarded);
+                Report(removed, Hazards.AudioState.Discarded, 0);
+            }
         }
 
         public static void DiscardMessage(string messageName)
