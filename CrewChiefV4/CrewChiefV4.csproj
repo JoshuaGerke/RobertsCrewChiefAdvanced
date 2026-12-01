@@ -1329,6 +1329,14 @@
       <TargetPath>Rennfunk.de.json</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="AiTeam\Rennfunk.en.json">
+      <TargetPath>Rennfunk.en.json</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="AiTeam\Rennfunk.es.json">
+      <TargetPath>Rennfunk.es.json</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\README_DE.md">
       <Link>README_DE.md</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
