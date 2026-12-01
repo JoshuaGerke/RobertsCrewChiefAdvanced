@@ -91,8 +91,16 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Gutschrift für eine Meldung, die bei <paramref name="busyAtStart"/> eingereiht wurde.</summary>
+        /// <summary>
+        /// Nur für Simulationen mit eigener Uhr (ganze Rennen in einer Sekunde): Die Gutschrift misst echte Funkzeit an der echten Uhr.
+        /// Läuft daneben noch eine Ansage oder Antwort aus einem anderen Ablauf, verlängert sie Meldungen der Simulation zufällig
+        /// (CI 30.11. und 01.12.: „ahead Lücke bei 3742.5 s“ mal bei AC EVO, mal bei iRacing). Abgeschaltet gibt es keine Gutschrift.
+        /// </summary>
+        internal static volatile bool CreditDisabled;
+
         internal static TimeSpan Credit(long busyAtStart, DateTime nowUtc)
         {
+            if (CreditDisabled) return TimeSpan.Zero;
             long d = BusyTicks(nowUtc) - busyAtStart;
             return d <= 0 ? TimeSpan.Zero : d >= MaxCredit.Ticks ? MaxCredit : TimeSpan.FromTicks(d);
         }

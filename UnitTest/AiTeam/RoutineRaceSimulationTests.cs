@@ -103,6 +103,9 @@ namespace UnitTest.AiTeamTests
             // Funkfeuer 30.11.: Auch Funkzeit und Feldbild aus Tests davor dürfen nicht mitspielen. Beide messen an der echten Uhr
             // (Gutschrift für wartende Meldungen, „frisches“ Feldbild); je nach Tempo des Testrechners kippte sonst eine Meldung.
             DriverRadioGate.Reset(); CrewChiefV4.AiTeam.Field.FieldPicture.Shared.Reset();
+            // 0.43: Die Gutschrift für Funkzeit läuft an der echten Uhr. Eine Ansage oder Antwort aus einem anderen Ablauf, die während
+            // der Simulation noch läuft, hielt eine wartende Meldung zufällig länger am Leben (CI: „ahead Lücke bei 3742.5 s“).
+            DriverRadioGate.CreditDisabled = true;
             // Das Fahrergedächtnis lädt im Hintergrund gespeicherte Funkwünsche („Abstände häufiger/seltener“). Je nachdem, ob es
             // schon fertig war, änderte sich der Takt von Vorder- und Hintermann (CI 24.11.: „ahead Lücke bei 3734,5 s“ nur manchmal).
             bool memoryWas = DriverMemory.Enabled;
@@ -152,7 +155,7 @@ namespace UnitTest.AiTeamTests
                     foreach (var b in bundled) run.Spoken[b].Add(t);
                 }
             }
-            finally { RaceMind.Publish(null); DataTruth.Use(new DataTruth()); if (memoryWas) DriverMemory.Configure(true); }
+            finally { DriverRadioGate.CreditDisabled = false; RaceMind.Publish(null); DataTruth.Use(new DataTruth()); if (memoryWas) DriverMemory.Configure(true); }
             return run;
         }
 
