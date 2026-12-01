@@ -66,7 +66,7 @@ namespace CrewChiefV4.AiTeam
             tools.Add(Tool("get_fuel_status", "Tankinhalt, Verbrauch pro Runde (gemessen), Reichweite, Crew-Chief-Rechnung für benötigten Sprit bis Rennende."));
             tools.Add(Tool("get_lap_times", "Eigene abgeschlossene Sektoren der laufenden Runde, letzte Rundenzeiten, persönliche Bestzeit und Session-Bestzeit."));
             tools.Add(Tool("get_race_pace_review", "Nach dem Rennen: Klassen-Top-Drei mit Name, sauberer Vergleichs-Rundenbasis, Durchschnitt, Streuung und belegten Sektordifferenzen."));
-            tools.Add(Tool("get_opponents_nearby", "Gegner direkt vor und hinter uns: Abstand, letzte/beste Runde, Pace-Trend, Boxenstopps, Reifen. Dazu der Führende."));
+            tools.Add(Tool("get_opponents_nearby", "Gegner direkt vor und hinter uns: Abstand, letzte/beste Runde, Pace-Trend, Boxenstopps, Reifen, Kurvenvergleich (wo schneller/langsamer). Dazu der Führende."));
             tools.Add(Tool("get_pit_info", "Boxenfenster, Pflichtstopp, eigene Stopps, Boxengasse, Gegner die gerade stoppen."));
             tools.Add(Tool("get_lmu_native", "Nur LMU: Werte direkt aus LMUs nativer Schnittstelle – ob die laufende Runde gestrichen ist, Tracklimit-Punkte und Schwelle zur Strafe, Abstände des Spiels, virtuelle Energie, Fahrhilfen, das ganze Feld mit offenen Strafen, Stopps, Boxenstatus, Runden zurück, sowie die letzten Meldungen der Rennleitung (Strafen, Tracklimits, Vorfälle). Für Fragen zu Strafen, Tracklimits, Rundengültigkeit, Überrundung und Rennlage."));
             tools.Add(Tool("get_race_chronicle", "Rennchronik: alle belegten Ereignisse dieses Rennens in zeitlicher Folge – Startplatz, Platzwechsel mit Gegnernamen (auf der Strecke oder durch Boxenstopp), eigene Runden und Bestzeiten, Fehler, Kontakte, Gelb mit Betroffenem, Dreher, Strafen, Boxenstopps, Ausfälle, Serverabgänge, letzte Runde. Für Rückblicke, Rivalen, Zusammenfassungen und 'was ist passiert'."));
@@ -78,7 +78,7 @@ namespace CrewChiefV4.AiTeam
                     ["after_revision"] = new JObject { ["type"] = "integer", ["minimum"] = 0 }
                 }, ["additionalProperties"] = false }));
             tools.Add(Tool("get_stint_analysis", "Runde-für-Runde-Verlauf dieses Stints: Rundenzeit, Spritverbrauch, Reifenverschleiß, Reifentemperaturspitzen, Abstände. Für Trends und Prognosen."));
-            tools.Add(Tool("get_corner_analysis", "Kurve für Kurve: letzte gültige Runde gegen die eigene Bestrunde – Zeitverlust, Bremspunkt, Scheitel- und Ausgangstempo, Vollgaspunkt. Für Fahrercoaching (\"wo verliere ich Zeit\", \"wie fahre ich Kurve X\")."));
+            tools.Add(Tool("get_corner_analysis", "Kurve für Kurve: letzte gültige Runde gegen die eigene Bestrunde – Zeitverlust, Bremspunkt, Scheitel- und Ausgangstempo, Vollgaspunkt. Für Fahrercoaching (\"wo verliere ich Zeit\", \"wie fahre ich Kurve X\"). Für Kurvenvergleiche mit Gegnern get_opponents_nearby oder get_opponent nutzen."));
             tools.Add(Tool("get_strategy_picture", "Rennen: Strategie-Gesamtbild an der letzten Ziellinie – Reichweite aus Sprit (mit Gegenprobe), virtueller Energie (LMU) und Reifen, was davon begrenzt, Plan (durchfahren, sparen, Reifen schonen, ein Stopp, zwei Stopps, Pflichtstopp), Boxenfenster in Runden, Spar-Ziel pro Runde und Tempotrend im Stint. Für Fragen nach Strategie, Boxenfenster, ob es reicht und ob das Tempo nachlässt zuerst verwenden."));
             tools.Add(Tool("get_raw_sim_fields", "Rohdatentafel: jedes Feld, das die Schnittstelle der laufenden Sim liefert, mit Wert, Zustand (live, langsam, eingefroren, konstant, ungültig) und Alter. Für Werte, die kein anderes Werkzeug kennt, z. B. Bremsentemperatur, Energie, Boxenmenü, Schadensfelder. Suchwörter im Feldnamen angeben.", Telemetry.RawSimBoard.ToolParameters()));
             tools.Add(Tool("get_strategy_odds", "Rennen: Wahrscheinlichkeiten für Durchfahren, Stopp jetzt, in einer oder in zwei Runden – reicht der Sprit, kommst du vor dem Hintermann raus (nur mit gemessenem Boxenverlust). Monte Carlo nur aus Messwerten, mit Empfehlung."));
@@ -101,7 +101,7 @@ namespace CrewChiefV4.AiTeam
                 },
             });
             tools.Add(Tool("get_race_field", "Alle erfassten Gegner, seitenweise mit Name, Gesamt-/Klassenplatz, Startnummer, Rundenzeiten und Boxenstatus.", RaceFieldTools.Parameters(false)));
-            tools.Add(Tool("get_opponent", "Gezielt einen Gegner aus dem gesamten Feld abfragen. Genau ein Suchmerkmal: Name, Startnummer oder Gesamtplatz. Mehrdeutigkeit niemals raten.", RaceFieldTools.Parameters(true)));
+            tools.Add(Tool("get_opponent", "Gezielt einen Gegner aus dem gesamten Feld abfragen (inkl. Sektoren und Kurvenvergleich). Genau ein Suchmerkmal: Name, Startnummer oder Gesamtplatz. Mehrdeutigkeit niemals raten.", RaceFieldTools.Parameters(true)));
             return tools;
         }
 
@@ -863,7 +863,87 @@ namespace CrewChiefV4.AiTeam
             }
             var ams2 = Ams2ParticipantBestTimes(op, ctx);
             if (ams2 != null) d["ams2_simulator_bestwerte"] = ams2;
+            var corners = OpponentCornerComparison(ctx, s, op);
+            if (corners != null) d["kurvenvergleich"] = corners;
             return d;
+        }
+
+        private static JObject OpponentCornerComparison(RaceDataContext ctx, SessionData s, OpponentData op)
+        {
+            if (s != null && s.trackLandmarksTiming != null && op != null && op.trackLandmarksTiming != null)
+            {
+                try
+                {
+                    var faster = s.trackLandmarksTiming.getLandmarkWhereIAmFaster(op.trackLandmarksTiming, true, true);
+                    var slower = s.trackLandmarksTiming.getLandmarkWhereIAmSlower(op.trackLandmarksTiming, true, true);
+                    var fasterJson = CornerComparisonEntry(s.trackLandmarksTiming, op.trackLandmarksTiming, faster);
+                    var slowerJson = CornerComparisonEntry(s.trackLandmarksTiming, op.trackLandmarksTiming, slower);
+                    if (fasterJson != null || slowerJson != null)
+                    {
+                        var o = new JObject();
+                        if (fasterJson != null) o["schneller_als_gegner"] = fasterJson;
+                        if (slowerJson != null) o["langsamer_als_gegner"] = slowerJson;
+                        o["hinweis"] = "Vergleich aus Crew-Chief-Landmark-Messungen (Bestwerte der letzten bis zu 5 Durchfahrten; mind. 2 Durchfahrten). Zeitdelta negativ = wir sind schneller.";
+                        return o;
+                    }
+                }
+                catch (InvalidOperationException) { }
+            }
+            if (ctx?.Corners == null || ctx.GameState?.OpponentData == null || op == null) return null;
+            string opKey = ctx.GameState.OpponentData.FirstOrDefault(p => ReferenceEquals(p.Value, op)).Key;
+            if (!ctx.Corners.TryGetOpponentComparison(opKey, out var fasterHit, out var slowerHit)) return null;
+            var fallback = new JObject();
+            if (fasterHit != null) fallback["schneller_als_gegner"] = CoachComparisonEntry(fasterHit);
+            if (slowerHit != null) fallback["langsamer_als_gegner"] = CoachComparisonEntry(slowerHit);
+            fallback["hinweis"] = "Vergleich aus erkannten Streckenkurven (Bestwerte der letzten bis zu 5 Durchfahrten; mind. 2 Durchfahrten). Zeitdelta negativ = wir sind schneller.";
+            return fallback;
+        }
+
+        private static JObject CoachComparisonEntry(CornerCoach.OpponentCornerHit hit)
+        {
+            return new JObject
+            {
+                ["kurve"] = hit.Name,
+                ["kriterium"] = "kurvenzeit",
+                ["eigene_zeit_s"] = Math.Round(hit.OwnTimeS, 3),
+                ["gegner_zeit_s"] = Math.Round(hit.RivalTimeS, 3),
+                ["zeitdelta_s"] = Math.Round(hit.OwnTimeS - hit.RivalTimeS, 3),
+                ["eigenes_eingangstempo_kmh"] = Math.Round(hit.OwnEntryKmh, 1),
+                ["gegner_eingangstempo_kmh"] = Math.Round(hit.RivalEntryKmh, 1),
+                ["eigenes_ausgangstempo_kmh"] = Math.Round(hit.OwnExitKmh, 1),
+                ["gegner_ausgangstempo_kmh"] = Math.Round(hit.RivalExitKmh, 1),
+            };
+        }
+
+        private static JObject CornerComparisonEntry(TrackLandmarksTiming own, TrackLandmarksTiming rival,
+            TrackLandmarksTiming.LandmarkAndDeltaType hit)
+        {
+            if (hit == null || string.IsNullOrWhiteSpace(hit.landmarkName)) return null;
+            var o = new JObject
+            {
+                ["kurve"] = CornerCoach.FriendlyName(hit.landmarkName, 0),
+                ["roh_landmark"] = hit.landmarkName,
+                ["kriterium"] = hit.deltaType == TrackLandmarksTiming.DeltaType.EntrySpeed ? "eingangstempo" : "kurvenzeit",
+            };
+            float[] ownBest = own.getBestTimeAndSpeeds(hit.landmarkName, 5, 2);
+            float[] rivalBest = rival.getBestTimeAndSpeeds(hit.landmarkName, 5, 2);
+            if (ownBest != null && rivalBest != null && ownBest.Length >= 3 && rivalBest.Length >= 3)
+            {
+                o["eigene_zeit_s"] = Math.Round(ownBest[0], 3);
+                o["gegner_zeit_s"] = Math.Round(rivalBest[0], 3);
+                o["zeitdelta_s"] = Math.Round(ownBest[0] - rivalBest[0], 3);
+                if (ownBest[1] > 0 && rivalBest[1] > 0)
+                {
+                    o["eigenes_eingangstempo_kmh"] = Math.Round(ownBest[1] * 3.6, 1);
+                    o["gegner_eingangstempo_kmh"] = Math.Round(rivalBest[1] * 3.6, 1);
+                }
+                if (ownBest[2] > 0 && rivalBest[2] > 0)
+                {
+                    o["eigenes_ausgangstempo_kmh"] = Math.Round(ownBest[2] * 3.6, 1);
+                    o["gegner_ausgangstempo_kmh"] = Math.Round(rivalBest[2] * 3.6, 1);
+                }
+            }
+            return o;
         }
 
         private static JObject Ams2ParticipantBestTimes(OpponentData opponent, RaceDataContext ctx)
