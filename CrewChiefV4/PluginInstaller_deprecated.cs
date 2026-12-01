@@ -100,9 +100,7 @@ namespace CrewChiefV4
                 case GameEnum.ASSETTO_PRO:
                     gameInstallPathPropertyName = "acs_install_path";
                     break;
-                case GameEnum.ASSETTO_EVO:
-                    gameInstallPathPropertyName = "ace_install_path";
-                    break;
+                // AC EVO wird direkt über sein Shared Memory gelesen und braucht kein Plugin im Spielordner
                 case GameEnum.RF1:
                     //special case here, will figure something clever out so we dont need to have Dan's dll included in every plugin folder.
                     switch (gameDefinition.lookupName)
@@ -313,13 +311,6 @@ namespace CrewChiefV4
                             {
                                 UserSettings.GetUserSettings().setProperty("acs_install_path", gameInstallPath);
                                 string pythonConfigPath = Path.Combine(myDocuments, @"Assetto Corsa\cfg", @"python.ini");
-                                editAssettoCorsaConfigFile(pythonConfigPath);
-                                break;
-                            }
-                        case GameEnum.ASSETTO_EVO:
-                            {
-                                UserSettings.GetUserSettings().setProperty("ace_install_path", gameInstallPath);
-                                string pythonConfigPath = Path.Combine(myDocuments, @"ACE\cfg", @"python.ini");
                                 editAssettoCorsaConfigFile(pythonConfigPath);
                                 break;
                             }

@@ -6,7 +6,16 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.43: solo lo comprobado sale por radio.**
+> **Novedades de Alpha 0.44: paquetes limpios en los tres idiomas.**
+>
+> - **Tus propias frases de radio en cada idioma.** Junto al EXE están ahora `Rennfunk.de.json`, `Rennfunk.en.json` y `Rennfunk.es.json`. Hasta ahora faltaban en el paquete los archivos en inglés y en español, y la aplicación remitía al alemán. Si un archivo no es válido, la prueba de radio lo indica ahora para cada idioma de radio y se usan las frases integradas.
+> - **Comparación por curvas con los rivales.** Si preguntas por un rival, el equipo sabe en qué curva eres más rápido o más lento, con el tiempo en curva y la velocidad de entrada y salida. Gracias a flaviorodrigo.
+> - **Guías actualizadas.** Los PDF ilustrados en alemán, inglés y español llevan la versión y la fecha de 0.44 y tienen una página nueva «Novedades desde Alpha 0.32». Hasta ahora seguían diciendo Alpha 0.32.
+> - **Assetto Corsa EVO sin restos.** RRCA lee AC EVO directamente a través de su memoria compartida. La app de Python de Assetto Corsa 1 incluida nunca se usaba y se ha eliminado. El instalador de plugins antiguo tampoco escribe ya nada en la carpeta de AC EVO.
+>
+> Las novedades anteriores, de Alpha 0.32 a 0.42, están en [14. Historial de versiones](#14-historial-de-versiones).
+>
+> **Desde Alpha 0.43: solo lo comprobado sale por radio.**
 >
 > - **Sara solo avisa de peligros confirmados.** Un coche parado o casi parado durante varios datos frescos, uno que el propio Crew Chief da por detenido, o un trompo. Ir algo más lento ya no es un peligro; de ahí venían los falsos avisos de «coche lento». La amarilla solo nombra a un piloto que es él mismo un peligro.
 > - **«Spotter desactivado» solo apaga izquierda, derecha y libre.** Tráfico, peligros hasta 200 m, amarillas, safety car y todos los avisos de carrera siguen. La confirmación de Sara ahora lo dice.
@@ -18,95 +27,6 @@
 > - **Neumáticos solo con medición.** Cada aviso de neumáticos dice si el dato es actual o antiguo. Ya no hay «sobrecalentado» con datos viejos.
 > - **AMS2: la salida de boxes no es una vuelta.** Si el box está justo antes de la línea, salir ya no inicia una vuelta cronometrada.
 > - **Empujón final solo en el último tercio**, sin elogios tras perder una posición, y un piloto más rápido que dejó la sesión aparece en los tiempos. La respuesta de posición de salida y el informe de estado usan la misma fuente.
->
-> **Desde Alpha 0.42 «Funkfeuer»: la gran actualización de idiomas.**
->
-> - **Mucha más variedad, en los tres idiomas.** Unas 700 formulaciones nuevas por idioma, más de 2.000 frases nuevas en total. Cada aviso tiene ahora de 6 a 8 versiones, los frecuentes 8. Se detecta exactamente lo que Crew Chief ya detectaba, solo cambian las palabras.
-> - **Azar con memoria.** El equipo elige cada versión al azar y evita las que se oyeron hace poco. Antes muchos avisos seguían un orden fijo. Las cifras actualizadas justo antes de hablar no cambian la versión elegida.
-> - **Las banderas de Sara.** Cada bandera tiene ocho versiones cortas, la amarilla sigue en tres palabras como máximo. Las frases más repetidas en los registros del 13 al 28 de noviembre (amarilla, fin de amarilla, accidente delante, tiempo restante) ya no se repiten palabra por palabra.
-> - **Podio en aumento.** El tercer puesto tiene sus propias frases de alegría, el segundo más emoción y la victoria la alegría completa con doce versiones. Además, frases nuevas para la victoria de clase, la remontada y la bandera a cuadros.
-> - **Salida y saludo.** Diez frases de salida, ocho para la formación, ocho frases de ánimo en el saludo para libres, clasificación y carrera, y ocho introducciones en el briefing del menú.
-> - **Balance de carrera y resumen intermedio.** El balance tras la carrera tiene ocho introducciones, ocho historias de duelos y adelantamientos y ocho cierres para carreras buenas y para carreras difíciles. El resumen intermedio tiene ocho cierres por estado de ánimo y más frases sobre distancias.
-> - **Rutina y avisos.** Tiempo restante, vueltas, última vuelta, tiempo, ritmo, posición, stint, límite de boxes, trompos, coches lentos, tráfico por detrás, doblados, puntos de incidente, sanciones, daños, estrategia y sistemas del coche tienen de 6 a 8 versiones.
->
-> **Desde Alpha 0.41: iRacing en el centro, Sara en tiempo real hasta 200 metros.**
->
-> - **Sara avisa de peligros hasta 200 m delante y detrás, pero al instante.** Trompos, coches parados y lentos llegan al momento, casi siempre en menos de un segundo, también detrás de ti. El aviso lejano hasta 1000 m desaparece. Sara mide «lento» con la velocidad habitual en ese punto exacto; un grupo que frena a la vez ya no es un trompo. En iRacing cuenta además el aviso «fuera de pista». Un coche calado en la salida se avisa 2 s después de arrancar.
-> - **Daños de iRacing en detalle.** iRacing no da valores por pieza, así que Mik dice reparación obligatoria u opcional, la fuerza del golpe en g y si fue contra el muro o un coche. En boxes da el tiempo de reparación y las reparaciones rápidas que quedan. Tras un golpe mide cuánto pierdes por vuelta y dice si la reparación compensa hasta el final. Si te falta velocidad punta, también lo dice. Antes, tras la bandera verde no se informaba de ningún daño.
-> - **Neumáticos en iRacing.** iRacing solo mide los neumáticos al parar en boxes. Justo entonces Mik da su estado: media delante y detrás, el reparto interior/centro/exterior llamativo con su lectura (presión, caída) y el neumático más gastado. Si preguntas después, el equipo da esos valores como «de la última parada», nunca como actuales.
-> - **Paradas en iRacing.** Al entrar en boxes Mik confirma el servicio elegido (neumáticos, litros, reparación rápida). Si paras mal, dice «demasiado adelante» o similar.
-> - **Puntos de incidente y avisos por tercios.** Con límite, avisos a un tercio, dos tercios y justo antes de la sanción: «Rob, ya no te puedes permitir mucho…». Sin límite, una indicación tras cada tercio de la carrera, también por límites de pista, pero solo si hubo algo nuevo.
-> - **El limitador de boxes solo al salir.** No al conectarte ni mientras estás parado en el box.
-> - **Menos repeticiones.** Saludo una vez, bandera de daños y negra una vez, un trompo una vez, solo el mejor tiempo rival más reciente. Ben ya no repite los puntos de incidente de Mik. Tras una descalificación solo el aviso y el resumen.
-> - **Cifras correctas.**
->   - Posición y diferencia en tu clase, también en multiclase.
->   - Se acabó «P1000» y los «1000 coches».
->   - Posición de clasificación solo con la tabla completa.
->   - Una primera vuelta con incidente no sirve de referencia.
->   - Temperatura de pista solo medida, y nombres de circuito sin añadidos.
->   - Las vueltas anuladas cuentan en el resumen.
-> - **Combustible.** El consumo de entrenamientos y clasificación es el valor inicial de la carrera. La proyección empieza tras media vuelta y repostar en el garaje ya no cuenta como consumo.
-> - **Diagnóstico.** La grabación sigue tras 128 MB. Los avisos descartados aparecen en el registro de conversación, y cada aviso de peligro indica desde cuándo el coche resultaba sospechoso.
->
-> **Desde Alpha 0.40: Sara también arranca en inglés y español.**
->
-> - **La voz de Sara en EN y ES.** Con la radio en inglés o español, RRCA se quedaba en «la voz elegida de Sara está preparada pero no cargada», incluso tras reiniciar. La comprobación de inicio ahora conoce el idioma del paquete de Sara. Gracias a kamil-malinski por el aviso y la solución.
->
-> **Desde Alpha 0.39: correcciones tras la carrera de RaceRoom en Hockenheim.**
->
-> - **Tu mejor vuelta como referencia.** Al salir a pista en libres o clasificación, Ben te dice tu mejor tiempo absoluto con este coche en este circuito, con la gasolina a bordo y la temperatura de pista y de aire: «Rob, tu mejor tiempo absoluto en esta pista hasta ahora es un … Esa es tu referencia.» Cuatro formulaciones alternas. Si estás hablando por radio, el aviso espera hasta dos minutos; si no, llega la próxima vez que salgas.
-> - **Base de datos de mejores vueltas para RaceRoom.** RaceRoom no informa del nombre del coche, así que la base de datos quedaba vacía. Ahora el modelo de coche del simulador sirve de clave.
-> - **Posición de salida correcta.** Cuenta el puesto en la parrilla, no el primer valor al crear la sesión. Desaparece «dos puestos perdidos desde la salida» con la posición sin cambios.
-> - **Ben no cambia el sentido.** Un aviso formulado libremente no puede invertir la dirección («se aleja» en vez de «se acerca»), inventar una causa (como un pinchazo), celebrar cuando pierdes un puesto ni afirmar «eres más rápido» sin pruebas. Si no, se usa la frase fija.
-> - **Comparación correcta en libres.** Ben compara las mejores vueltas de los demás con tu mejor vuelta de hoy, también la del hotlap anterior.
-> - **La defensa por detrás llega.** «… se acerca» espera más a que la radio esté libre y tiene más prioridad. Al hablar se comprueba si la distancia sigue siendo válida.
-> - **Llega la primera comparación de velocidad punta.** Si caduca sin oírse, se vuelve a preparar con valores frescos.
-> - **Se acabó el «te dejará sitio»** con tráfico de otra clase: eso nadie lo sabe de antemano.
->
-> **Desde Alpha 0.38: correcciones tras la carrera de LMU en Algarve.**
->
-> - **Sara tiene prioridad.** Banderas amarillas, accidentes y coches parados o lentos interrumpen a Ben y a Mik al momento. Una respuesta a tu pregunta solo la interrumpe ante un peligro real.
-> - **Dos niveles para todos los avisos.** Los importantes llegan al momento, el resto espera su turno y llega en cuanto la radio queda libre. El tiempo de espera tras la radio en curso no cuenta como antigüedad, y un aviso solo se descarta si su contenido está realmente desfasado.
-> - **Amarilla con nombres**: «Amarilla, hay un accidente delante», «Amarilla, hay un coche parado delante» o «Amarilla, hay un coche lento delante», siempre con el nombre del piloto. Sara ya no avisa de contactos de otros pilotos sin consecuencias.
-> - **Abandonos**: Sara también los avisa con bandera amarilla.
-> - **Mejores sectores en carrera**: Ben los compara con el sector de la vuelta más rápida de tu clase, con el nombre. Las mejoras imposibles de la vuelta de salida se descartan.
-> - **La velocidad punta llega de verdad dos veces.** Si el aviso se pierde, vuelve más tarde. Solo se nombran coches que siguen en pista y tienen nombre.
-> - **El gran resumen de Ben**: una vez en carreras de hasta 30 minutos, dos veces hasta 60 minutos y tres veces en carreras más largas.
-> - **Los duelos siguen siendo lo principal**: el coche de delante, el de detrás, la diferencia con el líder y las comparaciones de mejores vueltas llegan como antes.
->
-> **Desde Alpha 0.37: mejores vueltas, velocidad punta y tareas claras.**
->
-> - **Se anuncia cada mejor vuelta de la parrilla**, con el nombre y la diferencia con tu mejor vuelta, en entrenamientos, clasificación y carrera, también en la vuelta de salida y en la última vuelta. El aviso espera a que haya hueco y solo caduca cuando alguien ha sido más rápido. Si en carrera aún no tienes una vuelta válida, Ben compara con tu mejor vuelta de hoy o con tu última vuelta.
-> - **Velocidad punta dos veces por carrera**: en el primer tercio y en el último cuarto Ben nombra a los tres más rápidos en recta y tu valor con tu puesto.
-> - **Tu mejor vuelta cuenta si el simulador la cuenta.** Si RaceRoom toma como mejor vuelta una que Crew Chief marca como no válida, el aviso llega igualmente.
-> - **Ben responde a todo lo general**: situación de carrera, diferencias, tiempo restante, mejores vueltas, estrategia. Mik solo anuncia combustible, consumo, neumáticos, técnica y daños, breve y sin discutir.
-> - **Combustible en entrenamientos al momento**: una primera estimación tras unos cientos de metros y luego el consumo de la primera vuelta completa, aunque la vuelta se haya anulado. Si preguntas por el combustible para una duración de carrera, el equipo hace la cuenta en litros.
-> - **Mejores sectores en entrenamientos y clasificación** llegan al momento y breves; con tu vuelta más rápida hay un breve elogio.
-> - **Dirección de carrera en todos los simuladores**: Ben comenta advertencias y sanciones con sus propias palabras y con nombres.
-> - **Doblados**: solo se avisan cuando de verdad te acercas, no con una distancia constante.
-> - **Antes de la salida** el equipo ya no cree que la carrera ha terminado, y da el tiempo restante como valor actual.
->
-> **Desde Alpha 0.36: correcciones.**
->
-> - **Clase correcta en carreras multiclase** (LMU, AMS2, iRacing). El resumen de carrera nombra al ganador de tu clase en lugar del ganador absoluto. La posición de clase y la velocidad punta de la clase son correctas.
-> - **FCY e interrupción en LMU.** Con FCY o bandera roja ya no cuenta medio pelotón como «lento» o «parado».
-> - **Combustible con su origen.** Si preguntas cuánto combustible necesitas para una distancia sin dar una cifra, el equipo dice de dónde sale el consumo: medido, proyectado o estimado de entrenamientos y clasificación. Solo tu propia cifra se llama «tu valor».
-> - **Ben no cambia cifras.** Una frase libre en un duelo ya no puede convertir «12 segundos» en «2 segundos».
-> - **No se pierde ningún nombre.** Si el aviso conjunto de Sara sobre paradas o abandonos no llega, los nombres vuelven a sonar. Con muchísimos avisos se descarta primero el menos importante, nunca un abandono.
-> - **Diagnóstico.** El tiempo de respuesta a tus preguntas mide solo la respuesta, no otro aviso intermedio.
->
-> **Desde Alpha 0.35: el equipo habla según la situación.**
->
-> - **Sin niveles de radio.** Ben, Mik y Sara deciden cuándo llega cada información: los eventos al momento, el coche de delante y el de detrás más a menudo, lo técnico cuando hay hueco.
-> - **Spotter por radio.** «Spotter activado» y «spotter apagado» funcionan al momento y duran hasta reiniciar, también al pasar de la clasificación a la carrera.
-> - **No se pierde nada.** Un mensaje que nunca oíste no cuenta como dicho y llega en el siguiente intento. Neumáticos y estado del coche ya no desaparecen con un informe descartado.
-> - **Mejores sectores en carrera**, también en pleno duelo.
-> - **Avisos más honestos.** «Se acerca» solo cuando el de detrás de verdad se acerca; «la has recuperado» solo tras perder de verdad la posición. En carrera una vuelta más rápida es tu «mejor vuelta de carrera», y la vuelta de salida ya no sirve de referencia.
-> - **Primero las vueltas.** «Quedan dos vueltas» y «última vuelta» llegan antes del tiempo de vuelta.
-> - **Mik toma notas cuando se lo pides** («apúntalo»).
-> - **Estable.** Parar y reiniciar rápido entre clasificación y carrera ya no hace caer Crew Chief, y el modo del spotter se guarda.
->
-> **Desde Alpha 0.32: el equipo vive la carrera.** Ben comenta adelantamientos y duelos con emoción y con la historia del duelo, cada vez distinto (si la frase de la IA no llega en 2,5 segundos, usa la frase fija). Sara avisa de paradas, abandonos y descalificaciones de toda la parrilla, varias en una frase, y de trompos y accidentes detrás de ti. En carreras por tiempo Ben avisa a 15, 10, 5 y 2 minutos del final con tu posición. Tras la bandera Mik también nombra tus paradas.
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -126,7 +46,7 @@ Pulsas un botón del volante, preguntas con palabras normales y el equipo respon
 
 > **Versión de prueba.** El equipo habla **español, inglés o alemán**, tú eliges. La ventana del programa está en los mismos tres idiomas y se adapta al idioma de Windows. Los mensajes pueden ser incorrectos, llegar tarde o faltar. Solo para simuladores de carreras.
 
-> **Simuladores.** Ahora mismo RRCA se está optimizando para **Automobilista 2**, **RaceRoom** y **Le Mans Ultimate**. Después vendrán **Assetto Corsa EVO** e **iRacing**. Los demás simuladores compatibles con Crew Chief también funcionan, pero todavía están menos pulidos.
+> **Simuladores.** RRCA está mejor ajustado para **iRacing**, **Automobilista 2**, **RaceRoom** y **Le Mans Ultimate**. Con estos simuladores probamos cada versión en carreras reales. **Assetto Corsa EVO** es compatible, pero aún está menos probado. Los demás simuladores compatibles con Crew Chief también funcionan, pero todavía están menos pulidos.
 
 **[Descargar la versión actual](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/releases/latest)** · La descarga incluye además una guía ilustrada paso a paso: `GUIA_RRCA_ES.pdf`.
 
@@ -149,6 +69,7 @@ RRCA es gratis. Si te ha mejorado la carrera y te sobran cinco euros, puedes [in
 11. [Actualizar, desinstalar e informar de errores](#11-actualizar-desinstalar-e-informar-de-errores)
 12. [Detalles técnicos](#12-detalles-técnicos)
 13. [Licencia y agradecimientos](#13-licencia-y-agradecimientos)
+14. [Historial de versiones](#14-historial-de-versiones)
 
 ---
 
@@ -296,7 +217,7 @@ Estos comandos antiguos usan el reconocimiento de voz de Windows. Instala el ing
 
 ## 11. Actualizar, desinstalar e informar de errores
 
-- **Actualizar:** cuando hay una versión nueva, RRCA muestra arriba un botón **Actualizar a …**. Púlsalo y confirma: RRCA descarga y comprueba la actualización, se reinicia y conserva tus claves, perfiles y memoria. También puedes descargar el ZIP nuevo y extraerlo encima de tu carpeta de RRCA con RRCA cerrado.
+- **Actualizar:** cuando hay una versión nueva, RRCA muestra arriba un botón **Actualizar a …**. Púlsalo y confirma: RRCA descarga y comprueba la actualización, se reinicia y conserva tus claves, perfiles y memoria. También puedes descargar el ZIP nuevo y extraerlo encima de tu carpeta de RRCA con RRCA cerrado. Si has cambiado tus propias frases de radio en `Rennfunk.*.json`, guárdalas antes, porque la actualización sobrescribe estos archivos.
 - **No** instales el instalador normal de Crew Chief ni sus actualizaciones sobre la carpeta de RRCA. Si tienes un Crew Chief normal, déjalo en su propia carpeta.
 - **Desinstalar:** cierra RRCA y borra la carpeta de RRCA. Tus datos personales (ver la tabla de abajo) se quedan hasta que los borres tú.
 - **Informar de un error:** abre un [issue en GitHub](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/issues) o escribe en el [hilo de virtualracing.org](https://forum.virtualracing.org/threads/rrca-erweiterung-freier-ki-boxenfunk-fuer-crew-chief-v4.146346/). Indica la versión (`VERSION.txt` en la carpeta de RRCA), el simulador, el circuito, la hora y lo que oíste. **Nunca publiques tus claves.** Por favor, no contactes al equipo de Crew Chief por temas de RRCA.
@@ -324,6 +245,10 @@ Estos comandos antiguos usan el reconocimiento de voz de Windows. Instala el ing
 
 El grabador de diagnóstico está limitado a 128 MB por grabación y 512 MB en total. Nunca guarda claves ni grabaciones del micrófono, pero puede contener nombres y textos de radio; revísalo antes de compartirlo.
 
+### Tus propias frases de radio
+
+Las frases fijas de Ben y Mik están junto al EXE, un archivo por idioma de radio: `Rennfunk.de.json`, `Rennfunk.en.json` y `Rennfunk.es.json`. Puedes cambiar grupos sueltos con RRCA cerrado, de 1 a 16 versiones por grupo. Los marcadores como `{position}` o `{opponent}` deben quedarse. Si un archivo no es válido o pasa de 64 KB, se usan las frases integradas, y la prueba de radio en **Equipo y voces** → **Probar mensajes con el coche parado** lo indica. Una actualización sobrescribe estos archivos, así que guarda antes una copia de tus cambios.
+
 ### Compilarlo tú mismo
 
 Con Visual Studio 2022 o las Build Tools:
@@ -338,3 +263,98 @@ msbuild CrewChiefV4/CrewChiefV4.csproj -restore -p:Configuration=Release
 RRCA es una extensión no oficial basada en Crew Chief V4 de Britton IT Ltd y, como Crew Chief, se publica bajo la [licencia MIT](LICENSE). Muchas gracias al equipo de Crew Chief por esta base. RRCA no es un producto del equipo de Crew Chief ni cuenta con su soporte. Los paquetes de sonido de Crew Chief tienen sus propios derechos y no se incluyen. Otros componentes: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [NOTICES_ES.md](NOTICES_ES.md).
 
 Un proyecto de Robert y Joshua Gerke.
+
+## 14. Historial de versiones
+
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.43 y 0.44 está al principio de esta página.
+
+### Alpha 0.42 «Funkfeuer»: la gran actualización de idiomas
+
+- **Mucha más variedad, en los tres idiomas.** Unas 700 formulaciones nuevas por idioma, más de 2.000 frases nuevas en total. Cada aviso tiene ahora de 6 a 8 versiones, los frecuentes 8. Se detecta exactamente lo que Crew Chief ya detectaba, solo cambian las palabras.
+- **Azar con memoria.** El equipo elige cada versión al azar y evita las que se oyeron hace poco. Antes muchos avisos seguían un orden fijo. Las cifras actualizadas justo antes de hablar no cambian la versión elegida.
+- **Las banderas de Sara.** Cada bandera tiene ocho versiones cortas, la amarilla sigue en tres palabras como máximo. Las frases más repetidas en los registros del 13 al 28 de noviembre (amarilla, fin de amarilla, accidente delante, tiempo restante) ya no se repiten palabra por palabra.
+- **Podio en aumento.** El tercer puesto tiene sus propias frases de alegría, el segundo más emoción y la victoria la alegría completa con doce versiones. Además, frases nuevas para la victoria de clase, la remontada y la bandera a cuadros.
+- **Salida y saludo.** Diez frases de salida, ocho para la formación, ocho frases de ánimo en el saludo para libres, clasificación y carrera, y ocho introducciones en el briefing del menú.
+- **Balance de carrera y resumen intermedio.** El balance tras la carrera tiene ocho introducciones, ocho historias de duelos y adelantamientos y ocho cierres para carreras buenas y para carreras difíciles. El resumen intermedio tiene ocho cierres por estado de ánimo y más frases sobre distancias.
+- **Rutina y avisos.** Tiempo restante, vueltas, última vuelta, tiempo, ritmo, posición, stint, límite de boxes, trompos, coches lentos, tráfico por detrás, doblados, puntos de incidente, sanciones, daños, estrategia y sistemas del coche tienen de 6 a 8 versiones.
+
+### Alpha 0.41: iRacing en el centro, Sara en tiempo real hasta 200 metros
+
+- **Sara avisa de peligros hasta 200 m delante y detrás, pero al instante.** Trompos, coches parados y lentos llegan al momento, casi siempre en menos de un segundo, también detrás de ti. El aviso lejano hasta 1000 m desaparece. Sara mide «lento» con la velocidad habitual en ese punto exacto; un grupo que frena a la vez ya no es un trompo. En iRacing cuenta además el aviso «fuera de pista». Un coche calado en la salida se avisa 2 s después de arrancar.
+- **Daños de iRacing en detalle.** iRacing no da valores por pieza, así que Mik dice reparación obligatoria u opcional, la fuerza del golpe en g y si fue contra el muro o un coche. En boxes da el tiempo de reparación y las reparaciones rápidas que quedan. Tras un golpe mide cuánto pierdes por vuelta y dice si la reparación compensa hasta el final. Si te falta velocidad punta, también lo dice. Antes, tras la bandera verde no se informaba de ningún daño.
+- **Neumáticos en iRacing.** iRacing solo mide los neumáticos al parar en boxes. Justo entonces Mik da su estado: media delante y detrás, el reparto interior/centro/exterior llamativo con su lectura (presión, caída) y el neumático más gastado. Si preguntas después, el equipo da esos valores como «de la última parada», nunca como actuales.
+- **Paradas en iRacing.** Al entrar en boxes Mik confirma el servicio elegido (neumáticos, litros, reparación rápida). Si paras mal, dice «demasiado adelante» o similar.
+- **Puntos de incidente y avisos por tercios.** Con límite, avisos a un tercio, dos tercios y justo antes de la sanción: «Rob, ya no te puedes permitir mucho…». Sin límite, una indicación tras cada tercio de la carrera, también por límites de pista, pero solo si hubo algo nuevo.
+- **El limitador de boxes solo al salir.** No al conectarte ni mientras estás parado en el box.
+- **Menos repeticiones.** Saludo una vez, bandera de daños y negra una vez, un trompo una vez, solo el mejor tiempo rival más reciente. Ben ya no repite los puntos de incidente de Mik. Tras una descalificación solo el aviso y el resumen.
+- **Cifras correctas.**
+  - Posición y diferencia en tu clase, también en multiclase.
+  - Se acabó «P1000» y los «1000 coches».
+  - Posición de clasificación solo con la tabla completa.
+  - Una primera vuelta con incidente no sirve de referencia.
+  - Temperatura de pista solo medida, y nombres de circuito sin añadidos.
+  - Las vueltas anuladas cuentan en el resumen.
+- **Combustible.** El consumo de entrenamientos y clasificación es el valor inicial de la carrera. La proyección empieza tras media vuelta y repostar en el garaje ya no cuenta como consumo.
+- **Diagnóstico.** La grabación sigue tras 128 MB. Los avisos descartados aparecen en el registro de conversación, y cada aviso de peligro indica desde cuándo el coche resultaba sospechoso.
+
+### Alpha 0.40: Sara también arranca en inglés y español
+
+- **La voz de Sara en EN y ES.** Con la radio en inglés o español, RRCA se quedaba en «la voz elegida de Sara está preparada pero no cargada», incluso tras reiniciar. La comprobación de inicio ahora conoce el idioma del paquete de Sara. Gracias a kamil-malinski por el aviso y la solución.
+
+### Alpha 0.39: correcciones tras la carrera de RaceRoom en Hockenheim
+
+- **Tu mejor vuelta como referencia.** Al salir a pista en libres o clasificación, Ben te dice tu mejor tiempo absoluto con este coche en este circuito, con la gasolina a bordo y la temperatura de pista y de aire: «Rob, tu mejor tiempo absoluto en esta pista hasta ahora es un … Esa es tu referencia.» Cuatro formulaciones alternas. Si estás hablando por radio, el aviso espera hasta dos minutos; si no, llega la próxima vez que salgas.
+- **Base de datos de mejores vueltas para RaceRoom.** RaceRoom no informa del nombre del coche, así que la base de datos quedaba vacía. Ahora el modelo de coche del simulador sirve de clave.
+- **Posición de salida correcta.** Cuenta el puesto en la parrilla, no el primer valor al crear la sesión. Desaparece «dos puestos perdidos desde la salida» con la posición sin cambios.
+- **Ben no cambia el sentido.** Un aviso formulado libremente no puede invertir la dirección («se aleja» en vez de «se acerca»), inventar una causa (como un pinchazo), celebrar cuando pierdes un puesto ni afirmar «eres más rápido» sin pruebas. Si no, se usa la frase fija.
+- **Comparación correcta en libres.** Ben compara las mejores vueltas de los demás con tu mejor vuelta de hoy, también la del hotlap anterior.
+- **La defensa por detrás llega.** «… se acerca» espera más a que la radio esté libre y tiene más prioridad. Al hablar se comprueba si la distancia sigue siendo válida.
+- **Llega la primera comparación de velocidad punta.** Si caduca sin oírse, se vuelve a preparar con valores frescos.
+- **Se acabó el «te dejará sitio»** con tráfico de otra clase: eso nadie lo sabe de antemano.
+
+### Alpha 0.38: correcciones tras la carrera de LMU en Algarve
+
+- **Sara tiene prioridad.** Banderas amarillas, accidentes y coches parados o lentos interrumpen a Ben y a Mik al momento. Una respuesta a tu pregunta solo la interrumpe ante un peligro real.
+- **Dos niveles para todos los avisos.** Los importantes llegan al momento, el resto espera su turno y llega en cuanto la radio queda libre. El tiempo de espera tras la radio en curso no cuenta como antigüedad, y un aviso solo se descarta si su contenido está realmente desfasado.
+- **Amarilla con nombres**: «Amarilla, hay un accidente delante», «Amarilla, hay un coche parado delante» o «Amarilla, hay un coche lento delante», siempre con el nombre del piloto. Sara ya no avisa de contactos de otros pilotos sin consecuencias.
+- **Abandonos**: Sara también los avisa con bandera amarilla.
+- **Mejores sectores en carrera**: Ben los compara con el sector de la vuelta más rápida de tu clase, con el nombre. Las mejoras imposibles de la vuelta de salida se descartan.
+- **La velocidad punta llega de verdad dos veces.** Si el aviso se pierde, vuelve más tarde. Solo se nombran coches que siguen en pista y tienen nombre.
+- **El gran resumen de Ben**: una vez en carreras de hasta 30 minutos, dos veces hasta 60 minutos y tres veces en carreras más largas.
+- **Los duelos siguen siendo lo principal**: el coche de delante, el de detrás, la diferencia con el líder y las comparaciones de mejores vueltas llegan como antes.
+
+### Alpha 0.37: mejores vueltas, velocidad punta y tareas claras
+
+- **Se anuncia cada mejor vuelta de la parrilla**, con el nombre y la diferencia con tu mejor vuelta, en entrenamientos, clasificación y carrera, también en la vuelta de salida y en la última vuelta. El aviso espera a que haya hueco y solo caduca cuando alguien ha sido más rápido. Si en carrera aún no tienes una vuelta válida, Ben compara con tu mejor vuelta de hoy o con tu última vuelta.
+- **Velocidad punta dos veces por carrera**: en el primer tercio y en el último cuarto Ben nombra a los tres más rápidos en recta y tu valor con tu puesto.
+- **Tu mejor vuelta cuenta si el simulador la cuenta.** Si RaceRoom toma como mejor vuelta una que Crew Chief marca como no válida, el aviso llega igualmente.
+- **Ben responde a todo lo general**: situación de carrera, diferencias, tiempo restante, mejores vueltas, estrategia. Mik solo anuncia combustible, consumo, neumáticos, técnica y daños, breve y sin discutir.
+- **Combustible en entrenamientos al momento**: una primera estimación tras unos cientos de metros y luego el consumo de la primera vuelta completa, aunque la vuelta se haya anulado. Si preguntas por el combustible para una duración de carrera, el equipo hace la cuenta en litros.
+- **Mejores sectores en entrenamientos y clasificación** llegan al momento y breves; con tu vuelta más rápida hay un breve elogio.
+- **Dirección de carrera en todos los simuladores**: Ben comenta advertencias y sanciones con sus propias palabras y con nombres.
+- **Doblados**: solo se avisan cuando de verdad te acercas, no con una distancia constante.
+- **Antes de la salida** el equipo ya no cree que la carrera ha terminado, y da el tiempo restante como valor actual.
+
+### Alpha 0.36: correcciones
+
+- **Clase correcta en carreras multiclase** (LMU, AMS2, iRacing). El resumen de carrera nombra al ganador de tu clase en lugar del ganador absoluto. La posición de clase y la velocidad punta de la clase son correctas.
+- **FCY e interrupción en LMU.** Con FCY o bandera roja ya no cuenta medio pelotón como «lento» o «parado».
+- **Combustible con su origen.** Si preguntas cuánto combustible necesitas para una distancia sin dar una cifra, el equipo dice de dónde sale el consumo: medido, proyectado o estimado de entrenamientos y clasificación. Solo tu propia cifra se llama «tu valor».
+- **Ben no cambia cifras.** Una frase libre en un duelo ya no puede convertir «12 segundos» en «2 segundos».
+- **No se pierde ningún nombre.** Si el aviso conjunto de Sara sobre paradas o abandonos no llega, los nombres vuelven a sonar. Con muchísimos avisos se descarta primero el menos importante, nunca un abandono.
+- **Diagnóstico.** El tiempo de respuesta a tus preguntas mide solo la respuesta, no otro aviso intermedio.
+
+### Alpha 0.35: el equipo habla según la situación
+
+- **Sin niveles de radio.** Ben, Mik y Sara deciden cuándo llega cada información: los eventos al momento, el coche de delante y el de detrás más a menudo, lo técnico cuando hay hueco.
+- **Spotter por radio.** «Spotter activado» y «spotter apagado» funcionan al momento y duran hasta reiniciar, también al pasar de la clasificación a la carrera.
+- **No se pierde nada.** Un mensaje que nunca oíste no cuenta como dicho y llega en el siguiente intento. Neumáticos y estado del coche ya no desaparecen con un informe descartado.
+- **Mejores sectores en carrera**, también en pleno duelo.
+- **Avisos más honestos.** «Se acerca» solo cuando el de detrás de verdad se acerca; «la has recuperado» solo tras perder de verdad la posición. En carrera una vuelta más rápida es tu «mejor vuelta de carrera», y la vuelta de salida ya no sirve de referencia.
+- **Primero las vueltas.** «Quedan dos vueltas» y «última vuelta» llegan antes del tiempo de vuelta.
+- **Mik toma notas cuando se lo pides** («apúntalo»).
+- **Estable.** Parar y reiniciar rápido entre clasificación y carrera ya no hace caer Crew Chief, y el modo del spotter se guarda.
+
+### Alpha 0.32: el equipo vive la carrera
+
+Ben comenta adelantamientos y duelos con emoción y con la historia del duelo, cada vez distinto (si la frase de la IA no llega en 2,5 segundos, usa la frase fija). Sara avisa de paradas, abandonos y descalificaciones de toda la parrilla, varias en una frase, y de trompos y accidentes detrás de ti. En carreras por tiempo Ben avisa a 15, 10, 5 y 2 minutos del final con tu posición. Tras la bandera Mik también nombra tus paradas.

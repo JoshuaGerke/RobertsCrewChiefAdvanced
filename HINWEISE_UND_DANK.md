@@ -8,7 +8,7 @@ Die Quellcode-Lizenz gewährt keine Rechte an Soundpaketen, Stimmen, Marken oder
 
 Externe KI-, Spracherkennungs- und Stimmenanbieter benötigen eigene Konten und Schlüssel; ihre Dienste können Geld kosten. Relevante Renndaten, Fragen, ausgewählte Erinnerungen, PTT-Sprachabschnitte und gesprochener Text können an die gewählten Anbieter gehen. Schlüssel werden lokal für deinen Windows-Nutzer mit DPAPI geschützt und zur Authentifizierung an ihren Anbieter übermittelt. Keine Schlüssel, privaten Logs oder Stimmen-Caches veröffentlichen.
 
-Nur für Rennsimulationen. Falsche, verspätete und fehlende Ansagen sind möglich. Nicht in realen Fahrzeugen oder als Sicherheitsgerät verwenden. Echte Fahrtests mit allen Simulationen stehen noch aus. Oberfläche DE/EN/ES; gesprochener Rennfunk derzeit deutsch.
+Nur für Rennsimulationen. Falsche, verspätete und fehlende Ansagen sind möglich. Nicht in realen Fahrzeugen oder als Sicherheitsgerät verwenden. Echte Fahrtests laufen vor allem mit iRacing, Automobilista 2, RaceRoom und Le Mans Ultimate; andere Simulationen sind weniger getestet. Oberfläche und gesprochener Rennfunk: Deutsch, Englisch oder Spanisch.
 
 Anleitungen: ANLEITUNG_RRCA_DE.pdf, GUIDE_RRCA_EN.pdf und GUIA_RRCA_ES.pdf mit Bildern sowie README_DE.md, README_EN.md und README_ES.md im Hauptverzeichnis.
 
