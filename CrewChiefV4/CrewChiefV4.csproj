@@ -315,6 +315,7 @@
     <Compile Include="AiTeam\Field\LMUNativeField.cs" />
     <Compile Include="AiTeam\Field\ACEFieldSource.cs" />
     <Compile Include="AiTeam\Field\FieldFrame.cs" />
+    <Compile Include="AiTeam\Hazards\RrcaRules.cs" />
     <Compile Include="AiTeam\Field\MenuBriefing.cs" />
     <Compile Include="AiTeam\Field\SessionDebrief.cs" />
     <Compile Include="AiTeam\Field\FieldPicture.cs" />

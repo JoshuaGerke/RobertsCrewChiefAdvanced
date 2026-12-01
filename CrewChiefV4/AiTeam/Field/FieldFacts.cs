@@ -111,7 +111,8 @@ namespace CrewChiefV4.AiTeam.Field
                 ["vorne_frei"] = ahead == null || ahead.GapS > 3, ["hinten_frei"] = behind == null || behind.GapS < -2,
                 ["hinweis"] = "frei = vorne mehr als 3 s, hinten mehr als 2 s Luft auf der Strecke"
             };
-            o["gefahren_auf_strecke"] = new JArray(v.Cars.Where(c => !c.IsPlayer && (c.Motion == CarMotion.Slow || c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun))
+            // 0.43 (A1): Nur bestätigte Gefahren (steht, kriecht, dreht). „Langsam“ aus dem Tempovergleich ist kein Gefahrenbeleg.
+            o["gefahren_auf_strecke"] = new JArray(v.Cars.Where(c => !c.IsPlayer && (c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun))
                 .OrderBy(c => c.GapM < 0 ? c.GapM + v.TrackLength : c.GapM).Take(6).Select(c => Row(c, names, v.Utc)));
             // IR5 (iRacing): Wer hat seinen Fast Repair schon verbraucht? Das heißt, er hatte Schaden.
             var repaired = v.Cars.Where(c => !c.IsPlayer && c.FastRepairsUsed > 0).Take(12).ToList();

@@ -64,10 +64,12 @@ namespace UnitTest.AiTeamTests
 
         // IR1 / S2: Raine 70 m und Yüksel 90 m hinter Rob blieben ungesagt.
         [Test]
-        public void Slow_and_spun_cars_within_200_metres_behind_are_reported()
+        public void Spun_and_stopped_cars_within_200_metres_behind_are_reported()
         {
-            var slow = RearIncidentWatch.Nearest(View(Car("Lucas Raine", -73, -1.9f, CarMotion.Slow)), T);
-            Assert.IsNotNull(slow); Assert.IsTrue(slow.Slow); Assert.IsFalse(slow.Stopped);
+            // 0.43 (A1): „Langsam“ allein ist hinten keine Gefahr mehr (Imola 30.11.: sechs Fehlmeldungen „hinter dir“).
+            Assert.IsNull(RearIncidentWatch.Nearest(View(Car("Lucas Raine", -73, -1.9f, CarMotion.Slow)), T), "nur langsam: keine Meldung");
+            var stopped = RearIncidentWatch.Nearest(View(Car("Lucas Raine", -73, -1.9f, CarMotion.Stopped)), T);
+            Assert.IsNotNull(stopped); Assert.IsTrue(stopped.Stopped);
             StringAssert.Contains("Lucas Raine", new RearIncidentWatch().Text("Lucas Raine", false, true));
             Assert.IsNotNull(RearIncidentWatch.Nearest(View(Car("Ali Yüksel", -150, -5.5f, CarMotion.Spun)), T), "200 m zählen, nicht 4 s");
             Assert.IsNull(RearIncidentWatch.Nearest(View(Car("A", -250, -6f, CarMotion.Spun)), T), "über 200 m: nichts");

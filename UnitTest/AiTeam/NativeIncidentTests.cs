@@ -11,8 +11,8 @@ namespace UnitTest.AiTeamTests
     {
         private static readonly DateTime T=new DateTime(2026,11,4,13,0,0,DateTimeKind.Utc);
         private NativeIncidentWatch watch;
-        [SetUp]public void Setup(){watch=new NativeIncidentWatch();watch.Reset();NativeIncidentWatch.Enabled=true;}
-        [TearDown]public void Cleanup(){watch.Reset();NativeIncidentWatch.Enabled=false;}
+        [SetUp]public void Setup(){watch=new NativeIncidentWatch();watch.Reset();NativeIncidentWatch.Enabled=true;NativeIncidentWatch.Speak=true;}
+        [TearDown]public void Cleanup(){watch.Reset();NativeIncidentWatch.Enabled=false;NativeIncidentWatch.Speak=false;}
         private static GameStateData State(SessionType type=SessionType.Race)
         {
             var s=new GameStateData(T.Ticks);s.SessionData.SessionId=12;s.SessionData.SessionType=type;s.SessionData.SessionPhase=SessionPhase.Green;

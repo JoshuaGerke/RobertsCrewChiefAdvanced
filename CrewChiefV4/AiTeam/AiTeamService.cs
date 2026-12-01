@@ -244,7 +244,8 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
             NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
             NativeTrafficBridge.Clear();
-            NativeIncidentWatch.Enabled=settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
+            NativeIncidentWatch.Enabled=settings.Enabled;
+            NativeIncidentWatch.Speak=settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
             nativeIncidents.Reset();
             timingEvents.Reset();pendingTimingDelivery=null;
             CrewChiefV4.Events.Timings.NativeTimingHandoff=settings.Enabled && settings.ReplaceCrewChiefVoice
@@ -254,6 +255,9 @@ namespace CrewChiefV4.AiTeam
                     if(settings.BenEnabled)timingEvents.Capture(fact);return true; }) : null;
             raceTraffic.CoveredAhead=nativeIncidents.CoversAhead;
             trackWatch.CoveredAhead=nativeIncidents.CoversAhead;
+            // 0.43 (A4): „Spotter aus“ schaltet nur gewöhnlichen Verkehr ab; bestätigte Gefahren, Flaggen, Safety Car und Rennereignisse bleiben.
+            raceTraffic.OrdinaryTrafficOn=()=>GlobalBehaviourSettings.spotterEnabled;
+            trackWatch.OrdinaryTrafficOn=()=>GlobalBehaviourSettings.spotterEnabled;
             DriverMemory.Configure(settings.Enabled && settings.PersistentMemory);
             ConfigureCrewLog(newSettings.WriteLog);
             AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled;
@@ -335,7 +339,8 @@ namespace CrewChiefV4.AiTeam
             settings = AiTeamSettings.Load();
             NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
             NativeTrafficBridge.Clear();
-            NativeIncidentWatch.Enabled=settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
+            NativeIncidentWatch.Enabled=settings.Enabled;
+            NativeIncidentWatch.Speak=settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
             AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled;
             Status(TeamRouter.DisplayName(member)+(enabled?" aktiviert.":" deaktiviert; wartende Meldungen werden verworfen."));
         }
@@ -909,7 +914,8 @@ namespace CrewChiefV4.AiTeam
             if (raceCall == null)
                 raceCall = raceSummary.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning ||
                     !AllowsRadioNow(false), settings.IsMemberEnabled(TeamMember.Ben)); // keine Bremszone, keine Kurvenlast
-            if (raceCall == null)
+            // 0.43 (A4): Überrundungen sind gewöhnlicher Verkehr und schweigen bei „Spotter aus“.
+            if (raceCall == null && Hazards.RrcaRules.OrdinaryTrafficAllowed(GlobalBehaviourSettings.spotterEnabled, true, true, false))
                 raceCall = backmarkers.Take(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null,
                     settings.IsMemberEnabled(TeamMember.Ben));
             if (raceCall == null)

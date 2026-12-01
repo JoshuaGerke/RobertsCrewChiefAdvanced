@@ -100,6 +100,15 @@ namespace CrewChiefV4.AiTeam.Field
     {
         internal const float CellM = 10f;
         internal const int ProfileMin = 3;
+        /// <summary>Je Zelle die letzten so vielen Durchfahrten (je Wagen und Runde eine), Referenz ist der Median.</summary>
+        internal const int PassRing = 12;
+        /// <summary>Ein Soll für „langsam“ gibt es erst, wenn so viele verschiedene Wagen in dieser Session die Stelle gefahren sind.</summary>
+        internal const int HazardMinCars = 4;
+        /// <summary>Kriechen: bis 5 m/s (gleiche Grenze wie <c>NativeIncidentWatch.IsAhead</c>) über 1,5 s gilt wie Stillstand.</summary>
+        internal const float CrawlMps = 5f, StopMps = 2.5f;
+        internal static readonly TimeSpan StopConfirm = TimeSpan.FromSeconds(1), CrawlConfirm = TimeSpan.FromSeconds(1.5);
+        /// <summary>Mindestens so viele neue Messbilder, bevor ein Stillstand gilt (ein eingefrorenes Bild zählt nicht).</summary>
+        internal const int FreshFramesMin = 3;
         internal static readonly FieldPicture Shared = new FieldPicture();
 
         private sealed class CarState
@@ -119,11 +128,34 @@ namespace CrewChiefV4.AiTeam.Field
             public float DataX = float.NaN, DataDist = float.NaN;
             public DateTime DataUtc;
             public readonly List<float> Laps = new List<float>();
+            // 0.43 (A1): Stillstand und Kriechen nur über neue Messbilder und bestätigt durch geringe Ortsänderung.
+            public DateTime CrawlSince;
+            public int StopFresh, CrawlFresh;
+            public float StopAnchorX = float.NaN, StopAnchorZ = float.NaN, StopAnchorDist = float.NaN;
+            public float CrawlAnchorX = float.NaN, CrawlAnchorZ = float.NaN, CrawlAnchorDist = float.NaN;
+            // Streckenfortschritt der letzten Sekunde (Gegenprobe zum Tacho).
+            public readonly DateTime[] HistUtc = new DateTime[32];
+            public readonly float[] HistDist = new float[32];
+            public int HistNext, HistCount;
+        }
+
+        /// <summary>Die letzten Durchfahrten einer Zelle: je Wagen (Slot), Runde und Session-Generation ein Mittelwert.</summary>
+        private sealed class CellPasses
+        {
+            public readonly int[] Slot = new int[PassRing], Lap = new int[PassRing], Gen = new int[PassRing], N = new int[PassRing];
+            public readonly float[] Sum = new float[PassRing];
+            public int Count, Next;
         }
 
         private readonly object gate = new object();
-        private float[] speed = new float[0], dirX = new float[0], dirZ = new float[0];
-        private int[] count = new int[0];
+        // speed: Median aller gespeicherten Durchfahrten (für Abstände und Fahrzeiten).
+        // hazard: Median nur der laufenden Session, erst ab HazardMinCars verschiedenen Wagen (für „langsam“).
+        // count: Zahl der gespeicherten Durchfahrten; dirN: Zahl der Richtungsproben.
+        private float[] speed = new float[0], hazard = new float[0], dirX = new float[0], dirZ = new float[0];
+        private int[] count = new int[0], dirN = new int[0];
+        private CellPasses[] passes = new CellPasses[0];
+        private int generation;
+        private double lastSimTime = double.NaN;
         private string profileKey, sessionKey;
         private float length = float.NaN;
         private readonly Dictionary<int, CarState> cars = new Dictionary<int, CarState>();
@@ -136,7 +168,8 @@ namespace CrewChiefV4.AiTeam.Field
         {
             lock (gate)
             {
-                speed = new float[0]; dirX = new float[0]; dirZ = new float[0]; count = new int[0];
+                speed = new float[0]; hazard = new float[0]; dirX = new float[0]; dirZ = new float[0]; count = new int[0]; dirN = new int[0];
+                passes = new CellPasses[0]; generation = 0; lastSimTime = double.NaN;
                 profileKey = null; sessionKey = null; length = float.NaN; cars.Clear(); lapsAtTimeZero = -1;
                 Volatile.Write(ref view, null);
             }
@@ -149,15 +182,22 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 PrepareTrack(f);
                 string sk = f.Sim + "|" + f.Track + "|" + f.Layout + "|" + f.RawSession + "|" + f.SessionIteration;
-                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); lapsAtTimeZero = -1; }
+                // 0.43 (A1): Neue Session = neue Generation. Das Soll für „langsam“ beginnt leer; Quali-Werte gehen nicht ins Rennen.
+                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); lapsAtTimeZero = -1; NewGeneration(); }
                 // Unter FCY und bei Unterbrechung fährt das ganze Feld langsam oder steht: kein Wagen gilt dann als Gefahr, nichts wird gelernt.
                 bool racing = f.Phase == FieldPhase.Green || f.Phase == FieldPhase.Checkered;
+                // Gelernt wird nur bei Grün und nie nach Ablauf der Uhr in Training oder Quali (AMS2 Imola 30.11.: nach Quali-Ende
+                // kamen 125 Werte über 85 m/s, Spitze 123 m/s, 47 davon mit consistent=1).
+                bool learnPhase = LearnPhase(f);
+                // Ein Bild ist neu, wenn die Sim-Zeit weiterläuft; ohne Sim-Zeit zählt jedes gelesene Bild.
+                bool freshFrame = double.IsNaN(f.SimTime) || f.SimTime <= 0 || f.SimTime != lastSimTime;
+                lastSimTime = f.SimTime;
                 var result = new List<FieldCarView>(f.Cars.Length);
                 FieldCarView player = null;
                 foreach (var c in f.Cars)
                 {
                     if (c == null || c.Slot < 0) continue;
-                    var v = Track(c, f, racing);
+                    var v = Track(c, f, racing, learnPhase, freshFrame);
                     result.Add(v);
                     if (c.IsPlayer) player = v;
                 }
@@ -191,9 +231,127 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 profileKey = key; length = len;
                 int n = Math.Max(1, (int)Math.Ceiling(Math.Max(len, CellM) / CellM));
-                speed = new float[n]; dirX = new float[n]; dirZ = new float[n]; count = new int[n];
+                speed = new float[n]; hazard = new float[n]; dirX = new float[n]; dirZ = new float[n]; count = new int[n]; dirN = new int[n];
+                passes = new CellPasses[n];
+                for (int i = 0; i < n; i++) hazard[i] = float.NaN;
             }
         }
+
+        private void NewGeneration()
+        {
+            generation++;
+            for (int i = 0; i < hazard.Length; i++) hazard[i] = float.NaN;
+        }
+
+        /// <summary>Lernen nur bei Grün und nicht nach Ablauf der Uhr außerhalb des Rennens.</summary>
+        internal static bool LearnPhase(FieldFrame f) =>
+            f != null && f.Phase == FieldPhase.Green &&
+            !(f.TimedSession && !float.IsNaN(f.TimeRemaining) && f.TimeRemaining <= 0 && f.Session != FieldSession.Race);
+
+        /// <summary>Tacho passt zum Streckenfortschritt: höchstens 15 % plus 3 m/s daneben, Fortschritt vorwärts.</summary>
+        internal static bool TachoFitsProgress(float v, float rate) =>
+            !float.IsNaN(rate) && rate > 0 && v >= 0 && Math.Abs(v - rate) <= .15f * Math.Max(v, rate) + 3f;
+
+        /// <summary>Streckenmeter klebt an 0 oder am Streckenende (AMS2 nach Quali-Ende, 52 von 125 Geisterwerten).</summary>
+        internal static bool AtTrackEdge(float lapDistance, float trackLength) =>
+            float.IsNaN(lapDistance) || lapDistance < 1f || !float.IsNaN(trackLength) && lapDistance > trackLength - 3f;
+
+        /// <summary>Fortschritt in m/s aus dem Streckenmeter: ältestes Bild, das 0,3 bis 1 s alt ist; NaN, wenn keins da ist.</summary>
+        private float ProgressRate(CarState s, float dist, DateTime now)
+        {
+            if (float.IsNaN(dist) || float.IsNaN(length) || length <= 0) return float.NaN;
+            float best = float.NaN; double bestAge = 0;
+            for (int i = 0; i < s.HistCount; i++)
+            {
+                double age = (now - s.HistUtc[i]).TotalSeconds;
+                if (age < .3 || age > 1.0 || age <= bestAge) continue;
+                float d = dist - s.HistDist[i];
+                if (d < -length / 2) d += length; else if (d > length / 2) d -= length;
+                best = (float)(d / age); bestAge = age;
+            }
+            return best;
+        }
+
+        private static void Remember(CarState s, float dist, DateTime now)
+        {
+            if (float.IsNaN(dist)) return;
+            s.HistUtc[s.HistNext] = now; s.HistDist[s.HistNext] = dist;
+            s.HistNext = (s.HistNext + 1) % s.HistUtc.Length;
+            if (s.HistCount < s.HistUtc.Length) s.HistCount++;
+        }
+
+        /// <summary>
+        /// 0.43 (A1): Eine Durchfahrt zählt einmal (Mittel je Wagen und Runde), die Zelle hält die letzten <see cref="PassRing"/>.
+        /// Kein Einbahnlernen mehr: Auch eine zu hoch gelernte Stelle kommt mit normalen Durchfahrten auf den Median zurück.
+        /// </summary>
+        private void Learn(int cell, int slot, int lap, float v)
+        {
+            var p = passes[cell] ?? (passes[cell] = new CellPasses());
+            int idx = -1;
+            for (int i = 0; i < p.Count; i++)
+                if (p.Slot[i] == slot && p.Lap[i] == lap && p.Gen[i] == generation) { idx = i; break; }
+            if (idx >= 0) { p.Sum[idx] += v; p.N[idx]++; }
+            else
+            {
+                idx = p.Next;
+                p.Slot[idx] = slot; p.Lap[idx] = lap; p.Gen[idx] = generation; p.Sum[idx] = v; p.N[idx] = 1;
+                p.Next = (p.Next + 1) % PassRing;
+                if (p.Count < PassRing) p.Count++;
+            }
+            Recompute(cell);
+        }
+
+        private readonly float[] all = new float[PassRing], current = new float[PassRing];
+        private readonly int[] currentSlots = new int[PassRing];
+
+        private void Recompute(int cell)
+        {
+            var p = passes[cell];
+            int na = 0, nc = 0, distinct = 0;
+            for (int i = 0; i < p.Count; i++)
+            {
+                float mean = p.Sum[i] / Math.Max(1, p.N[i]);
+                all[na++] = mean;
+                if (p.Gen[i] != generation) continue;
+                bool seen = false;
+                for (int k = 0; k < nc; k++) if (currentSlots[k] == p.Slot[i]) { seen = true; break; }
+                if (!seen) distinct++;
+                currentSlots[nc] = p.Slot[i]; current[nc++] = mean;
+            }
+            count[cell] = p.Count;
+            speed[cell] = Median(all, na);
+            hazard[cell] = distinct >= HazardMinCars ? Median(current, nc) : float.NaN;
+        }
+
+        internal static float Median(float[] values, int n)
+        {
+            if (n <= 0) return float.NaN;
+            var copy = new float[n];
+            Array.Copy(values, copy, n);
+            Array.Sort(copy);
+            return n % 2 == 1 ? copy[n / 2] : (copy[n / 2 - 1] + copy[n / 2]) / 2f;
+        }
+
+        /// <summary>Ortsänderung seit dem Anker (Weltposition, sonst Streckenmeter), NaN wenn unbekannt.</summary>
+        private float Displacement(float ax, float az, float ad, FieldCarFrame c)
+        {
+            if (!float.IsNaN(ax) && !float.IsNaN(c.X))
+            {
+                float dx = c.X - ax, dz = c.Z - az;
+                return (float)Math.Sqrt(dx * dx + dz * dz);
+            }
+            if (!float.IsNaN(ad) && !float.IsNaN(c.LapDistance))
+            {
+                float d = Math.Abs(c.LapDistance - ad);
+                if (!float.IsNaN(length) && length > 0 && d > length / 2) d = length - d;
+                return d;
+            }
+            return float.NaN;
+        }
+
+        /// <summary>Die geringe Geschwindigkeit wird durch geringe Ortsänderung bestätigt (Tacho 0 bei 40 m/s Fahrt zählt nicht).</summary>
+        internal static bool DisplacementFits(float moved, float limitMps, double seconds) =>
+            float.IsNaN(moved) || moved <= limitMps * 1.5f * seconds + 5f;
 
         /// <summary>Neben der Strecke und unter 70 % des Feldtempos an dieser Stelle (oder ohne gelerntes Tempo unter 15 m/s).</summary>
         internal static bool OffTrackSpin(bool offTrack, float v, float expected) =>
@@ -213,9 +371,15 @@ namespace CrewChiefV4.AiTeam.Field
 
         private int Cell(float d) => count.Length == 0 || float.IsNaN(d) ? -1 : Math.Max(0, Math.Min(count.Length - 1, (int)(d / CellM)));
         private float Expected(int cell) => cell >= 0 && count[cell] >= ProfileMin ? speed[cell] : float.NaN;
+        /// <summary>Feldtempo dieser Session an der Stelle, nur aus mindestens <see cref="HazardMinCars"/> Wagen (NaN sonst).</summary>
+        private float HazardExpected(int cell) => cell >= 0 ? hazard[cell] : float.NaN;
+        /// <summary>Gelerntes Feldtempo am Streckenmeter (alle gespeicherten Durchfahrten), NaN = noch nicht gelernt.</summary>
+        internal float FieldSpeedAt(float lapDistance) { lock (gate) return Expected(Cell(lapDistance)); }
+        /// <summary>Soll für „langsam“ am Streckenmeter (nur diese Session, mindestens vier Wagen), NaN = keins.</summary>
+        internal float HazardSpeedAt(float lapDistance) { lock (gate) return HazardExpected(Cell(lapDistance)); }
         private float Coverage() => count.Length == 0 ? 0 : count.Count(x => x >= ProfileMin) / (float)count.Length;
 
-        private FieldCarView Track(FieldCarFrame c, FieldFrame f, bool racing)
+        private FieldCarView Track(FieldCarFrame c, FieldFrame f, bool racing, bool learnPhase = true, bool freshFrame = true)
         {
             DateTime now = f.Utc;
             CarState s;
@@ -223,19 +387,24 @@ namespace CrewChiefV4.AiTeam.Field
             if (s.DataUtc == default(DateTime) || !SameValue(c.X, s.DataX) || !SameValue(c.LapDistance, s.DataDist))
             { s.DataUtc = now; s.DataX = c.X; s.DataDist = c.LapDistance; }
             int cell = Cell(c.LapDistance);
-            float expected = Expected(cell);
-            bool moved = false; float hx = 0, hz = 0;
+            float expected = HazardExpected(cell);
+            float rate = ProgressRate(s, c.LapDistance, now);
+            Remember(s, c.LapDistance, now);
+            bool moved = false, jumped = false; float hx = 0, hz = 0;
             if (!float.IsNaN(c.X) && !float.IsNaN(s.LastX))
             {
                 float dx = c.X - s.LastX, dz = c.Z - s.LastZ, len = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (len >= 0.3f && len < 80f) { moved = true; hx = dx / len; hz = dz / len; }
-                else if (len >= 80f) { s.HasDir = false; } // Sprung (Box, Neustart): keine Richtung
+                else if (len >= 80f) { s.HasDir = false; jumped = true; } // Sprung (Box, Neustart): keine Richtung
             }
-            if (!float.IsNaN(c.X) && (moved || float.IsNaN(s.LastX))) { s.LastX = c.X; s.LastZ = c.Z; }
+            // Nach einem Sprung gilt die neue Position als Ausgangspunkt (vorher blieb die alte stehen und jedes weitere Bild war ein „Sprung“).
+            if (!float.IsNaN(c.X) && (moved || jumped || float.IsNaN(s.LastX))) { s.LastX = c.X; s.LastZ = c.Z; }
+            // Jerez 30.11. (mcknight): Nach einem Sprung beginnt die Prüfung auf Stillstand neu (neue Identitätsprüfung).
+            if (jumped) { s.StopSince = s.CrawlSince = default(DateTime); s.StopFresh = s.CrawlFresh = 0; }
             // Sims ohne Weltposition (iRacing): Richtung aus der Streckenposition – rückwärts = Dreher, vorwärts = Lernprobe.
             bool noWorld = float.IsNaN(c.X);
             float step = float.IsNaN(c.LapDistance) || float.IsNaN(s.LastDist) ? 0 : c.LapDistance - s.LastDist;
-            bool progressed = noWorld && step >= .3f && step < 80, backwards = noWorld && step <= -.3f && step > -50;
+            bool backwards = noWorld && step <= -.3f && step > -50;
             if (!float.IsNaN(c.LapDistance) && (!noWorld || Math.Abs(step) >= .3f || float.IsNaN(s.LastDist))) s.LastDist = c.LapDistance;
             if (moved) { s.DirX = hx; s.DirZ = hz; s.HasDir = true; }
 
@@ -244,13 +413,13 @@ namespace CrewChiefV4.AiTeam.Field
             if (c.InPit) m = CarMotion.InPit;
             else if (c.FinishStatus == 1) m = CarMotion.Finished;
             else if (c.FinishStatus >= 2) m = CarMotion.Retired;
-            else if (!racing || v < 0) { m = CarMotion.Normal; s.StopSince = s.SlowSince = s.SpinSince = default(DateTime); }
+            else if (!racing || v < 0) { m = CarMotion.Normal; s.StopSince = s.SlowSince = s.SpinSince = s.CrawlSince = default(DateTime); s.StopFresh = s.CrawlFresh = 0; }
             else
             {
-                bool stopCond = v < 2.5f;
+                bool stopCond = v < StopMps, crawlCond = v <= CrawlMps;
                 bool slowCond = !float.IsNaN(expected) && expected >= 20 && v < expected * .55f && expected - v > 12;
                 bool spinCond = backwards && v > 2;
-                if (s.HasDir && v > 2 && cell >= 0 && count[cell] >= ProfileMin)
+                if (s.HasDir && v > 2 && cell >= 0 && dirN[cell] >= ProfileMin)
                 {
                     float rx = dirX[cell], rz = dirZ[cell], rl = (float)Math.Sqrt(rx * rx + rz * rz);
                     if (rl > .5f) spinCond = (s.DirX * rx + s.DirZ * rz) / rl < .34f; // mehr als ~70° quer zur Fahrtrichtung
@@ -258,10 +427,22 @@ namespace CrewChiefV4.AiTeam.Field
                 // Rob 28.11. (iRacing Navarra): Abflüge sofort. Neben der Strecke und klar unter dem Feldtempo dieser Stelle ist
                 // ein Abflug, auch wenn sich die Streckenposition nicht rückwärts bewegt (iRacing hat keine Weltposition).
                 if (OffTrackSpin(c.OffTrack, v, expected)) spinCond = true;
-                s.StopSince = stopCond ? (s.StopSince == default(DateTime) ? now : s.StopSince) : default(DateTime);
+                if (stopCond && s.StopSince == default(DateTime)) { s.StopSince = now; s.StopFresh = 0; s.StopAnchorX = c.X; s.StopAnchorZ = c.Z; s.StopAnchorDist = c.LapDistance; }
+                else if (!stopCond) { s.StopSince = default(DateTime); s.StopFresh = 0; }
+                if (crawlCond && s.CrawlSince == default(DateTime)) { s.CrawlSince = now; s.CrawlFresh = 0; s.CrawlAnchorX = c.X; s.CrawlAnchorZ = c.Z; s.CrawlAnchorDist = c.LapDistance; }
+                else if (!crawlCond) { s.CrawlSince = default(DateTime); s.CrawlFresh = 0; }
+                bool freshCar = freshFrame && !c.Extrapolated;
+                if (stopCond && freshCar) s.StopFresh++;
+                if (crawlCond && freshCar) s.CrawlFresh++;
                 s.SlowSince = slowCond ? (s.SlowSince == default(DateTime) ? now : s.SlowSince) : default(DateTime);
                 s.SpinSince = spinCond ? (s.SpinSince == default(DateTime) ? now : s.SpinSince) : default(DateTime);
-                if (s.StopSince != default(DateTime) && now - s.StopSince >= TimeSpan.FromSeconds(1)) m = CarMotion.Stopped;
+                // 0.43 (A1, Mastercode StoppedAcrossFreshFrames): Stillstand unter 2,5 m/s über 1 s oder Kriechen bis 5 m/s über 1,5 s,
+                // jeweils über mindestens drei neue Messbilder und mit einer Ortsänderung, die zum niedrigen Tempo passt.
+                bool stopped = s.StopSince != default(DateTime) && now - s.StopSince >= StopConfirm && s.StopFresh >= FreshFramesMin &&
+                    DisplacementFits(Displacement(s.StopAnchorX, s.StopAnchorZ, s.StopAnchorDist, c), StopMps, (now - s.StopSince).TotalSeconds);
+                bool crawling = s.CrawlSince != default(DateTime) && now - s.CrawlSince >= CrawlConfirm && s.CrawlFresh >= FreshFramesMin &&
+                    DisplacementFits(Displacement(s.CrawlAnchorX, s.CrawlAnchorZ, s.CrawlAnchorDist, c), CrawlMps, (now - s.CrawlSince).TotalSeconds);
+                if (stopped || crawling) m = CarMotion.Stopped;
                 else if (s.SpinSince != default(DateTime) && now - s.SpinSince >= TimeSpan.FromMilliseconds(200)) m = CarMotion.Spun;
                 else if (s.SlowSince != default(DateTime) && now - s.SlowSince >= TimeSpan.FromMilliseconds(400)) m = CarMotion.Slow;
                 else m = CarMotion.Normal;
@@ -270,17 +451,20 @@ namespace CrewChiefV4.AiTeam.Field
             }
             if (m != s.Motion) { s.Motion = m; s.MotionSince = now; }
 
-            // Feldtempo nur aus Wagen lernen, die normal fahren.
-            if (m == CarMotion.Normal && racing && cell >= 0 && v > 5 && (float.IsNaN(expected) || v >= expected * .6f))
+            // 0.43 (A1): Feldtempo nur aus sauberen Messwerten lernen. Der Tacho muss zum Streckenfortschritt passen (AMS2 nach
+            // Quali-Ende: rückwärts laufender Streckenmeter oder Tacho 25 % über dem Fortschritt), der Streckenmeter darf nicht am
+            // Rand kleben, und die Session muss laufen. Langsame Wagen zählen mit (sonst steigt eine Stelle nur noch, Imola 30.11.);
+            // gedrehte und stehende nicht.
+            bool clean = learnPhase && !c.InPit && cell >= 0 && v > 5 && !AtTrackEdge(c.LapDistance, length) && TachoFitsProgress(v, rate);
+            if (clean && (m == CarMotion.Normal || m == CarMotion.Slow)) Learn(cell, c.Slot, c.CompletedLaps, v);
+            if (clean && m == CarMotion.Normal)
             {
-                speed[cell] = count[cell] == 0 ? v : speed[cell] * .8f + v * .2f;
-                if (progressed && count[cell] < int.MaxValue) count[cell]++;
                 if (moved)
                 {
-                    float px = count[cell] == 0 ? hx : dirX[cell] * .8f + hx * .2f, pz = count[cell] == 0 ? hz : dirZ[cell] * .8f + hz * .2f;
+                    float px = dirN[cell] == 0 ? hx : dirX[cell] * .8f + hx * .2f, pz = dirN[cell] == 0 ? hz : dirZ[cell] * .8f + hz * .2f;
                     float pl = (float)Math.Sqrt(px * px + pz * pz);
                     if (pl > 1e-3f) { dirX[cell] = px / pl; dirZ[cell] = pz / pl; }
-                    if (count[cell] < int.MaxValue) count[cell]++;
+                    if (dirN[cell] < int.MaxValue) dirN[cell]++;
                 }
                 if (float.IsNaN(s.Top) || v > s.Top) { s.Top = v; s.TopAt = c.LapDistance; }
             }
