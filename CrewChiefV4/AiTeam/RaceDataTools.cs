@@ -352,15 +352,21 @@ namespace CrewChiefV4.AiTeam
             {
                 o["temperatur_hinweis"] = "Je Reifen [links, mitte, rechts] aus Fahrersicht, °C";
             }
+            // 0.43 (A5, iRacing Navarra 28.11.): Jede Reifenzahl nur zusammen mit ihrem Stand („aktuell“, „letzter Messstand“,
+            // „unbekannt“). Ein Temperaturfenster und „überhitzt“ gelten nur für aktuelle Werte.
+            string tempStand = OwnTyreAnswer.Stand(SimChannel.TyreTemperature, o["temperatur_c"].Type != JTokenType.Null);
+            o["temperatur_stand"] = tempStand;
+            bool tempsCurrent = tempStand == OwnTyreAnswer.Current;
             // Rob 16.11.: „welche Temperatur meine Reifen am besten haben“ – Crew Chief kennt Grenzwerte je Klasse/Reifentyp.
-            if (TyreGripWatch.Window(ctx.GameState, out float windowLow, out float windowHigh))
+            float windowLow = -1, windowHigh = -1;
+            if (tempsCurrent && TyreGripWatch.Window(ctx.GameState, out windowLow, out windowHigh))
                 o["temperaturfenster_c"] = new JObject { ["von"] = Math.Round(windowLow), ["bis"] = Math.Round(windowHigh),
                     ["quelle"] = TyreGripWatch.IsRaceSlick(t.FrontLeftTyreType)
                         ? "Robs Richtwert für Rennreifen: ab 65 °C fahrbar, Ziel 80–90 °C; kein Herstellerwert"
                         : "Crew-Chief-Richtwert für Klasse und Reifentyp (Spitzentemperatur), kein Herstellerwert" };
-            else missing.Add("temperaturfenster_fuer_diesen_reifentyp");
+            else if (tempsCurrent) missing.Add("temperaturfenster_fuer_diesen_reifentyp");
             var hotCorners = TyreGripWatch.HotCorners(TyreGripWatch.Temps(ctx.GameState), windowHigh);
-            if (hotCorners.Count > 0)
+            if (tempsCurrent && hotCorners.Count > 0)
                 o["ueberhitzt"] = new JObject { ["ecken"] = TyreGripWatch.Corners(hotCorners),
                     ["folge"] = "Weniger Grip und Traktion an diesen Ecken, bis sie abkühlen; Grund: über dem Fenster oder mindestens 12 °C heißer als die anderen." };
             if (t.DirtPickupEmulationActive && t.TyreDirtPickupStatus.hasValueAtLevel(TyreDirtPickupState.MAJOR))
@@ -370,6 +376,7 @@ namespace CrewChiefV4.AiTeam
             {
                 o["druck_kpa"] = Round4(pressures, 1);
                 o["druck_psi"] = Round4(pressures.Select(p => p / 6.894f).ToArray(), 2);
+                o["druck_stand"] = OwnTyreAnswer.Stand(SimChannel.TyrePressure, true);
             }
             else
             {
@@ -394,6 +401,7 @@ namespace CrewChiefV4.AiTeam
             {
                 o["verschleiss_prozent"] = CheckedArray(new[] { t.FrontLeftPercentWear, t.FrontRightPercentWear, t.RearLeftPercentWear, t.RearRightPercentWear }, 1, 0, 100, "reifenverschleiss", missing);
                 o["verschleiss_hinweis"] = "0 = neu, 100 = komplett abgefahren; Reihenfolge VL, VR, HL, HR";
+                o["verschleiss_stand"] = OwnTyreAnswer.Stand(SimChannel.TyreWear, o["verschleiss_prozent"].Type != JTokenType.Null);
                 var perLap = ctx.Memory != null ? ctx.Memory.AverageWearPerLap() : null;
                 if (perLap != null)
                 {

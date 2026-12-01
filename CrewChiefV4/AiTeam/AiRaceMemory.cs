@@ -61,6 +61,8 @@ namespace CrewChiefV4.AiTeam
         private float segmentMetres;
         private DateTime segmentLastStamp;
         private bool pitDuringLap;
+        /// <summary>0.43 (A6): letzter Takt in der Boxengasse. Eine Runde, die bis 10 s danach beginnt, ist eine Outlap.</summary>
+        private DateTime lastInPitUtc = DateTime.MinValue;
         private bool invalidDuringLap;
         private bool greenDuringLap;
         private SessionType lastSessionType = SessionType.Unavailable;
@@ -91,6 +93,7 @@ namespace CrewChiefV4.AiTeam
                 pitDuringLap = false;
                 invalidDuringLap = false;
                 greenDuringLap = false;
+                lastInPitUtc = DateTime.MinValue;
             }
         }
 
@@ -135,7 +138,12 @@ namespace CrewChiefV4.AiTeam
                 if (inPit)
                 {
                     pitDuringLap = true;
+                    lastInPitUtc = nowUtc;
                 }
+                // AMS2 Jerez 30.11.: Box kurz vor der Ziellinie, Ausfahrt und Linienüberfahrt im selben Takt. Die folgende Runde begann in
+                // der Boxengasse und ist eine Outlap; danach galt sie mit 2:05,413 als „erste gültige Zeit“.
+                bool lapStartsAtPitExit = inPit || lastInPitUtc != DateTime.MinValue && nowUtc >= lastInPitUtc &&
+                    nowUtc - lastInPitUtc < SessionLapObserver.PitExitLineGuard;
                 float fuel = current.FuelData.FuelLeft;
                 bool fuelAvailable = current.FuelData.FuelUseActive && fuel >= 0 &&
                     !float.IsInfinity(fuel) && fuel <= 10000;
@@ -208,7 +216,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         laps.RemoveAt(0);
                     }
-                    pitDuringLap = inPit;
+                    pitDuringLap = lapStartsAtPitExit;
                     invalidDuringLap = false;
                 }
                 // A start-line crossing may START the first timed lap without completing
@@ -216,7 +224,7 @@ namespace CrewChiefV4.AiTeam
                 if (current.SessionData.IsNewLap && (previous == null || !previous.SessionData.IsNewLap ||
                     current.SessionData.CompletedLaps != previous.SessionData.CompletedLaps))
                 {
-                    pitDuringLap = inPit;
+                    pitDuringLap = lapStartsAtPitExit;
                     invalidDuringLap = false;
                     greenDuringLap = green;
                     fuelAtLapStart = fuelAvailable && !inPit ? fuel : -1;

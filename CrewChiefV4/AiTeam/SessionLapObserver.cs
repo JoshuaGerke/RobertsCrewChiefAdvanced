@@ -168,8 +168,18 @@ namespace CrewChiefV4.AiTeam
             unconfirmedLap = null; unconfirmedUtc = DateTime.MinValue; earlyFuelOffered = false;
             sectorSeedOpen = true; observedBest = -1; liveS1Lap = -1; liveS1Pb = liveS1Purple = false; liveS1Utc = DateTime.MinValue; sessionSectorCount = 0;
             edgeLap = edgeSector = -1; edgeUtc = DateTime.MinValue; flyingLap = -1; hotLap = -1;
-            timedLapAttempts = 0; lastGapLap = -100; lastGapUtc = DateTime.MinValue; wasInPit = false; pendingQualiTarget = false; lastAnalysisLap = -100; lastAnalysisUtc = DateTime.MinValue; lastAttemptsAnnounced = -1; lastOutlapGapLap = -1;
+            timedLapAttempts = 0; lastGapLap = -100; lastGapUtc = DateTime.MinValue; wasInPit = false; lastInPitlaneUtc = DateTime.MinValue; pitExitLap = false; pendingQualiTarget = false; lastAnalysisLap = -100; lastAnalysisUtc = DateTime.MinValue; lastAttemptsAnnounced = -1; lastOutlapGapLap = -1;
         }
+
+        /// <summary>
+        /// 0.43 (A6, AMS2 Jerez 30.11., 19:12:44): Die Box liegt dort kurz vor der Ziellinie. Beim Verlassen der Boxengasse meldete
+        /// AMS2 im selben Takt „neue Runde“ und „Outlap vorbei“; die Crew sagte „Die erste gezeitete Runde beginnt“, Rob: „das ist
+        /// meine Outlap“. Eine Linienüberfahrt so kurz nach der Boxengasse beginnt keine gezeitete Runde.
+        /// </summary>
+        internal static readonly TimeSpan PitExitLineGuard = TimeSpan.FromSeconds(10);
+        private DateTime lastInPitlaneUtc = DateTime.MinValue;
+        /// <summary>Die Linie wurde direkt an der Boxenausfahrt überfahren: Die laufende Runde ist noch die Outlap, auch wenn die Sim sie nicht mehr so nennt.</summary>
+        private bool pitExitLap;
 
         public static bool Supported(SessionType t)
         { return t == SessionType.Practice || t == SessionType.LonePractice || t == SessionType.Qualify || t == SessionType.PrivateQualify || t == SessionType.HotLap; }
@@ -195,6 +205,10 @@ namespace CrewChiefV4.AiTeam
             // Neue Ausfahrt im Quali/Training: die nächste schnelle Runde bekommt wieder eine Ansage.
             if (!race && gs.PitData.InPitlane && !wasInPit && firstTimedLapCalled) { firstTimedLapCalled = false; timedLapAttempts++; }
             wasInPit = gs.PitData.InPitlane;
+            if (gs.PitData.InPitlane || previous != null && previous.PitData.InPitlane) lastInPitlaneUtc = now;
+            bool leftPitLaneJustNow = lastInPitlaneUtc != DateTime.MinValue && now >= lastInPitlaneUtc && now - lastInPitlaneUtc < PitExitLineGuard;
+            if (gs.PitData.InPitlane) pitExitLap = false;
+            bool onOutLap = gs.PitData.OnOutLap || pitExitLap, wasOnOutLap = previous != null && (previous.PitData.OnOutLap || pitExitLap);
             if (!green && (race || s.SessionPhase != SessionPhase.Checkered && s.SessionPhase != SessionPhase.Finished))
             { pending.Clear(); return; }
             bool ownCall = false;
@@ -226,7 +240,7 @@ namespace CrewChiefV4.AiTeam
             float speed = gs.PositionAndMotionData.CarSpeed;
             if (QualifyingResultWatch.Supported(type) && green && !firstTimedLapCalled && previous != null &&
                 previous.SessionData.SessionId == s.SessionId && previous.SessionData.SessionType == type &&
-                s.CurrentLapIsValid && gs.PitData.OnOutLap && !gs.PitData.InPitlane && length > 100 &&
+                s.CurrentLapIsValid && onOutLap && !gs.PitData.InPitlane && length > 100 &&
                 distance > length * .8f && distance < length && speed > 15 && speed < 120 &&
                 (length - distance) / speed >= 3 && (length - distance) / speed <= 7 &&
                 step > 0 && step <= 1.5f && distance >= previous.PositionAndMotionData.DistanceRoundTrack &&
@@ -240,8 +254,8 @@ namespace CrewChiefV4.AiTeam
             bool continuous = !float.IsNaN(step) && !float.IsInfinity(step) && step > 0 && step <= 1.5f && previous != null &&
                 length - previous.PositionAndMotionData.DistanceRoundTrack + gs.PositionAndMotionData.DistanceRoundTrack <= 180 * step + 15;
             if (!race && green && !firstTimedLapCalled && continuous && previous != null && previous.SessionData.SessionId == s.SessionId &&
-                previous.SessionData.SessionType == s.SessionType && previous.PitData.OnOutLap && !gs.PitData.OnOutLap &&
-                !gs.PitData.InPitlane && s.IsNewLap && gs.SessionData.CurrentLapIsValid && length > 100 &&
+                previous.SessionData.SessionType == s.SessionType && wasOnOutLap && !gs.PitData.OnOutLap &&
+                !gs.PitData.InPitlane && !leftPitLaneJustNow && s.IsNewLap && gs.SessionData.CurrentLapIsValid && length > 100 &&
                 previous.PositionAndMotionData.DistanceRoundTrack > length * .8f &&
                 gs.PositionAndMotionData.DistanceRoundTrack >= 0 && gs.PositionAndMotionData.DistanceRoundTrack < length * .2f)
             {
@@ -251,6 +265,9 @@ namespace CrewChiefV4.AiTeam
                 OfferQualiTarget(gs, now, names);
                 pendingQualiTarget = false;
             }
+            // 0.43 (A6): Linie direkt an der Boxenausfahrt überfahren – die Runde bleibt die Outlap bis zur nächsten Linie.
+            if (!race && s.IsNewLap && !gs.PitData.InPitlane && leftPitLaneJustNow) pitExitLap = true;
+            else if (s.IsNewLap && !leftPitLaneJustNow) pitExitLap = false;
             ObserveOutlapGap(gs, tracks, now);
             // Nach der Ansage vor der Linie kommt die Zielzeit, sobald die schnelle Runde wirklich läuft.
             if (pendingQualiTarget && !race && green && s.IsNewLap && !gs.PitData.OnOutLap && !gs.PitData.InPitlane && s.CurrentLapIsValid)
