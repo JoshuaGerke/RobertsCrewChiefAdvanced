@@ -106,6 +106,11 @@ namespace UnitTest.AiTeamTests
             // 0.43: Die Gutschrift für Funkzeit läuft an der echten Uhr. Eine Ansage oder Antwort aus einem anderen Ablauf, die während
             // der Simulation noch läuft, hielt eine wartende Meldung zufällig länger am Leben (CI: „ahead Lücke bei 3742.5 s“).
             DriverRadioGate.CreditDisabled = true;
+            // Josh 30.11.: „wackeln immer noch, etwa jedes zweite Mal“. Formulierungswahl und Satzgedächtnis laufen an der
+            // Simulationsuhr und mit festem Startwert, auch wenn ein Test davor Deterministic abgeschaltet hat.
+            double simSeconds = 0;
+            var clockWas = PhraseMemory.Clock;
+            PhraseMemory.Clock = () => T.AddSeconds(simSeconds);
             // Das Fahrergedächtnis lädt im Hintergrund gespeicherte Funkwünsche („Abstände häufiger/seltener“). Je nachdem, ob es
             // schon fertig war, änderte sich der Takt von Vorder- und Hintermann (CI 24.11.: „ahead Lücke bei 3734,5 s“ nur manchmal).
             bool memoryWas = DriverMemory.Enabled;
@@ -126,6 +131,7 @@ namespace UnitTest.AiTeamTests
                 for (int i = 0; i <= race * 2; i++)
                 {
                     double t = i * .5;
+                    simSeconds = t;
                     var now = T.AddSeconds(t);
                     var gs = Frame(t, race, cls, sim);
                     truth.Observe(gs, now);
@@ -155,7 +161,7 @@ namespace UnitTest.AiTeamTests
                     foreach (var b in bundled) run.Spoken[b].Add(t);
                 }
             }
-            finally { DriverRadioGate.CreditDisabled = false; RaceMind.Publish(null); DataTruth.Use(new DataTruth()); if (memoryWas) DriverMemory.Configure(true); }
+            finally { PhraseMemory.Clock = clockWas; DriverRadioGate.CreditDisabled = false; RaceMind.Publish(null); DataTruth.Use(new DataTruth()); if (memoryWas) DriverMemory.Configure(true); }
             return run;
         }
 

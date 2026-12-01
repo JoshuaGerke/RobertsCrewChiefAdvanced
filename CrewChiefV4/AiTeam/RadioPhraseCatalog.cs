@@ -17,7 +17,6 @@ namespace CrewChiefV4.AiTeam
             public readonly Queue<int> Recent = new Queue<int>(3);
             public int Candidate = -1;
         }
-        private static readonly Random random = new Random();
         private readonly Dictionary<string, Group> groups = new Dictionary<string, Group>(StringComparer.Ordinal);
         private int heard;
         public int Heard => Volatile.Read(ref heard);
@@ -51,7 +50,7 @@ namespace CrewChiefV4.AiTeam
                 if (group.Recent.Count == 0 && !memoryDecides) return group.Candidate = 0;
                 var available = (memoryDecides ? fresh : notRecent).ToArray();
                 int pick;
-                lock (random) pick = random.Next(available.Length);
+                pick = RadioVariants.Next(available.Length);
                 return group.Candidate = available[pick];
             }
         }

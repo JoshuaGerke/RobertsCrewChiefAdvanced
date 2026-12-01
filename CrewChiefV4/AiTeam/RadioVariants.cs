@@ -39,6 +39,14 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Reproduzierbare Folge (Tests, Replay): neuer Zufallsgenerator mit Startwert, Gedächtnis geleert.</summary>
         internal static void Seed(int seed) { lock (gate) { random = new Random(seed); recent.Clear(); held.Clear(); } }
 
+        /// <summary>
+        /// Gemeinsamer Zufall für alle Formulierungswahlen, auch die Vorlagen-Cursor im Satzkatalog. Josh 30.11.: Die 90-Minuten-
+        /// Rennsimulationen (iRacing, AC EVO) scheiterten etwa jedes zweite Mal („ahead Lücke bei 3742.5 s“). Ursache: Der Cursor
+        /// für die Abstandssätze würfelte mit einem eigenen, nicht setzbaren Zufall; je nach Satzlänge wurde gebündelt oder nicht,
+        /// und der Takt verschob sich. Mit <see cref="Seed"/> ist jetzt die ganze Wahl reproduzierbar.
+        /// </summary>
+        internal static int Next(int maxExclusive) { lock (gate) return random.Next(maxExclusive); }
+
         /// <summary>Wie viele der letzten Formulierungen bei <paramref name="count"/> Varianten gemieden werden.</summary>
         internal static int Avoided(int count) => Math.Max(0, Math.Min(AvoidLast, count / 2));
 
