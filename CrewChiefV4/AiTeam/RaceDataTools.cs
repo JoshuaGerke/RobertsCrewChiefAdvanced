@@ -66,7 +66,7 @@ namespace CrewChiefV4.AiTeam
             tools.Add(Tool("get_fuel_status", "Tankinhalt, Verbrauch pro Runde (gemessen), Reichweite, Crew-Chief-Rechnung für benötigten Sprit bis Rennende."));
             tools.Add(Tool("get_lap_times", "Eigene abgeschlossene Sektoren der laufenden Runde, letzte Rundenzeiten, persönliche Bestzeit und Session-Bestzeit."));
             tools.Add(Tool("get_race_pace_review", "Nach dem Rennen: Klassen-Top-Drei mit Name, sauberer Vergleichs-Rundenbasis, Durchschnitt, Streuung und belegten Sektordifferenzen."));
-            tools.Add(Tool("get_opponents_nearby", "Gegner direkt vor und hinter uns: Abstand, letzte/beste Runde, Pace-Trend, Boxenstopps, Reifen, Kurvenvergleich (wo schneller/langsamer). Dazu der Führende."));
+            tools.Add(Tool("get_opponents_nearby", "Gegner direkt vor und hinter uns: Abstand, letzte/beste Runde, Pace-Trend, Boxenstopps, letzter Stopp und Runden seit Stopp (Reifenalter), Reifen, Kurvenvergleich (wo schneller/langsamer). Dazu der Führende."));
             tools.Add(Tool("get_pit_info", "Boxenfenster, Pflichtstopp, eigene Stopps, Boxengasse, Gegner die gerade stoppen."));
             tools.Add(Tool("get_lmu_native", "Nur LMU: Werte direkt aus LMUs nativer Schnittstelle – ob die laufende Runde gestrichen ist, Tracklimit-Punkte und Schwelle zur Strafe, Abstände des Spiels, virtuelle Energie, Fahrhilfen, das ganze Feld mit offenen Strafen, Stopps, Boxenstatus, Runden zurück, sowie die letzten Meldungen der Rennleitung (Strafen, Tracklimits, Vorfälle). Für Fragen zu Strafen, Tracklimits, Rundengültigkeit, Überrundung und Rennlage."));
             tools.Add(Tool("get_race_chronicle", "Rennchronik: alle belegten Ereignisse dieses Rennens in zeitlicher Folge – Startplatz, Platzwechsel mit Gegnernamen (auf der Strecke oder durch Boxenstopp), eigene Runden und Bestzeiten, Fehler, Kontakte, Gelb mit Betroffenem, Dreher, Strafen, Boxenstopps, Ausfälle, Serverabgänge, letzte Runde. Für Rückblicke, Rivalen, Zusammenfassungen und 'was ist passiert'."));
@@ -101,7 +101,7 @@ namespace CrewChiefV4.AiTeam
                 },
             });
             tools.Add(Tool("get_race_field", "Alle erfassten Gegner, seitenweise mit Name, Gesamt-/Klassenplatz, Startnummer, Rundenzeiten und Boxenstatus.", RaceFieldTools.Parameters(false)));
-            tools.Add(Tool("get_opponent", "Gezielt einen Gegner aus dem gesamten Feld abfragen (inkl. Sektoren und Kurvenvergleich). Genau ein Suchmerkmal: Name, Startnummer oder Gesamtplatz. Mehrdeutigkeit niemals raten.", RaceFieldTools.Parameters(true)));
+            tools.Add(Tool("get_opponent", "Gezielt einen Gegner aus dem gesamten Feld abfragen (inkl. Boxenstopps, letzter Stopp / Runden seit Stopp als Reifenalter, Sektoren und Kurvenvergleich). Genau ein Suchmerkmal: Name, Startnummer oder Gesamtplatz. Mehrdeutigkeit niemals raten.", RaceFieldTools.Parameters(true)));
             return tools;
         }
 
