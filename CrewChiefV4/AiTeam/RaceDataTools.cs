@@ -247,6 +247,7 @@ namespace CrewChiefV4.AiTeam
                         data = RaceChronicle.Current.ToJson(ctx.NowUtc == DateTime.MinValue ? DateTime.UtcNow : ctx.NowUtc, 60, ctx.SendDriverNames);
                         break;
                     case "get_corner_analysis": data = ctx.Corners != null ? ctx.Corners.Analyse() : new JObject { ["verfuegbar"] = false, ["grund"] = "Kurvenanalyse nicht aktiv." }; break;
+                    case "watch_corner": data = new JObject { ["aktiviert"] = false, ["grund"] = "Keine Kurve angegeben." }; break;
                     default:
                         return new JObject { ["fehler"] = "Unbekanntes Werkzeug: " + toolName };
                 }
