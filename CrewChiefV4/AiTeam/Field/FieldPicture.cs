@@ -144,6 +144,9 @@ namespace CrewChiefV4.AiTeam.Field
             // 0.43 (A1): Stillstand und Kriechen nur über neue Messbilder und bestätigt durch geringe Ortsänderung.
             public DateTime CrawlSince;
             public int StopFresh, CrawlFresh;
+            // 0.45 (Rob 02.12.): Zeitpunkt des letzten neuen Sim-Bilds während Stillstand bzw. Kriechen. Die Bestätigungsdauer zählt
+            // nur bis dorthin: Kopien eines eingefrorenen Bilds verlängern den Beleg nicht.
+            public DateTime StopLastFresh, CrawlLastFresh;
             public float StopAnchorX = float.NaN, StopAnchorZ = float.NaN, StopAnchorDist = float.NaN;
             public float CrawlAnchorX = float.NaN, CrawlAnchorZ = float.NaN, CrawlAnchorDist = float.NaN;
             // Streckenfortschritt der letzten Sekunde (Gegenprobe zum Tacho).
@@ -201,7 +204,8 @@ namespace CrewChiefV4.AiTeam.Field
                 // 0.43 (A1): Neue Session = neue Generation. Das Soll für „langsam“ beginnt leer; Quali-Werte gehen nicht ins Rennen.
                 if (sk != sessionKey) { sessionKey = sk; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = -1; NewGeneration(); }
                 // Unter FCY und bei Unterbrechung fährt das ganze Feld langsam oder steht: kein Wagen gilt dann als Gefahr, nichts wird gelernt.
-                bool racing = f.Phase == FieldPhase.Green || f.Phase == FieldPhase.Checkered;
+                // 0.45 (Rob 02.12.): Ein Bild mit widersprüchlichem Kopf (RaceRoom „Layout ungeprüft“) liefert keine Gefahr und kein Feldtempo.
+                bool racing = f.LayoutVerified && (f.Phase == FieldPhase.Green || f.Phase == FieldPhase.Checkered);
                 // Gelernt wird nur bei Grün und nie nach Ablauf der Uhr in Training oder Quali (AMS2 Imola 30.11.: nach Quali-Ende
                 // kamen 125 Werte über 85 m/s, Spitze 123 m/s, 47 davon mit consistent=1).
                 bool learnPhase = LearnPhase(f);
@@ -285,7 +289,7 @@ namespace CrewChiefV4.AiTeam.Field
 
         /// <summary>Lernen nur bei Grün und nicht nach Ablauf der Uhr außerhalb des Rennens.</summary>
         internal static bool LearnPhase(FieldFrame f) =>
-            f != null && f.Phase == FieldPhase.Green &&
+            f != null && f.LayoutVerified && f.Phase == FieldPhase.Green &&
             !(f.TimedSession && !float.IsNaN(f.TimeRemaining) && f.TimeRemaining <= 0 && f.Session != FieldSession.Race);
 
         /// <summary>Tacho passt zum Streckenfortschritt: höchstens 15 % plus 3 m/s daneben, Fortschritt vorwärts.</summary>
@@ -467,21 +471,21 @@ namespace CrewChiefV4.AiTeam.Field
                 // Rob 28.11. (iRacing Navarra): Abflüge sofort. Neben der Strecke und klar unter dem Feldtempo dieser Stelle ist
                 // ein Abflug, auch wenn sich die Streckenposition nicht rückwärts bewegt (iRacing hat keine Weltposition).
                 if (OffTrackSpin(c.OffTrack, v, expected)) spinCond = true;
-                if (stopCond && s.StopSince == default(DateTime)) { s.StopSince = now; s.StopFresh = 0; s.StopAnchorX = c.X; s.StopAnchorZ = c.Z; s.StopAnchorDist = c.LapDistance; }
+                if (stopCond && s.StopSince == default(DateTime)) { s.StopSince = s.StopLastFresh = now; s.StopFresh = 0; s.StopAnchorX = c.X; s.StopAnchorZ = c.Z; s.StopAnchorDist = c.LapDistance; }
                 else if (!stopCond) { s.StopSince = default(DateTime); s.StopFresh = 0; }
-                if (crawlCond && s.CrawlSince == default(DateTime)) { s.CrawlSince = now; s.CrawlFresh = 0; s.CrawlAnchorX = c.X; s.CrawlAnchorZ = c.Z; s.CrawlAnchorDist = c.LapDistance; }
+                if (crawlCond && s.CrawlSince == default(DateTime)) { s.CrawlSince = s.CrawlLastFresh = now; s.CrawlFresh = 0; s.CrawlAnchorX = c.X; s.CrawlAnchorZ = c.Z; s.CrawlAnchorDist = c.LapDistance; }
                 else if (!crawlCond) { s.CrawlSince = default(DateTime); s.CrawlFresh = 0; }
                 bool freshCar = freshFrame && !c.Extrapolated;
-                if (stopCond && freshCar) s.StopFresh++;
-                if (crawlCond && freshCar) s.CrawlFresh++;
+                if (stopCond && freshCar) { s.StopFresh++; s.StopLastFresh = now; }
+                if (crawlCond && freshCar) { s.CrawlFresh++; s.CrawlLastFresh = now; }
                 s.SlowSince = slowCond ? (s.SlowSince == default(DateTime) ? now : s.SlowSince) : default(DateTime);
                 s.SpinSince = spinCond ? (s.SpinSince == default(DateTime) ? now : s.SpinSince) : default(DateTime);
                 // 0.43 (A1, Mastercode StoppedAcrossFreshFrames): Stillstand unter 2,5 m/s über 1 s oder Kriechen bis 5 m/s über 1,5 s,
                 // jeweils über mindestens drei neue Messbilder und mit einer Ortsänderung, die zum niedrigen Tempo passt.
-                bool stopped = s.StopSince != default(DateTime) && now - s.StopSince >= StopConfirm && s.StopFresh >= FreshFramesMin &&
-                    DisplacementFits(Displacement(s.StopAnchorX, s.StopAnchorZ, s.StopAnchorDist, c), StopMps, (now - s.StopSince).TotalSeconds);
-                bool crawling = s.CrawlSince != default(DateTime) && now - s.CrawlSince >= CrawlConfirm && s.CrawlFresh >= FreshFramesMin &&
-                    DisplacementFits(Displacement(s.CrawlAnchorX, s.CrawlAnchorZ, s.CrawlAnchorDist, c), CrawlMps, (now - s.CrawlSince).TotalSeconds);
+                bool stopped = s.StopSince != default(DateTime) && s.StopLastFresh - s.StopSince >= StopConfirm && s.StopFresh >= FreshFramesMin &&
+                    DisplacementFits(Displacement(s.StopAnchorX, s.StopAnchorZ, s.StopAnchorDist, c), StopMps, (s.StopLastFresh - s.StopSince).TotalSeconds);
+                bool crawling = s.CrawlSince != default(DateTime) && s.CrawlLastFresh - s.CrawlSince >= CrawlConfirm && s.CrawlFresh >= FreshFramesMin &&
+                    DisplacementFits(Displacement(s.CrawlAnchorX, s.CrawlAnchorZ, s.CrawlAnchorDist, c), CrawlMps, (s.CrawlLastFresh - s.CrawlSince).TotalSeconds);
                 if (stopped || crawling) m = CarMotion.Stopped;
                 else if (s.SpinSince != default(DateTime) && now - s.SpinSince >= TimeSpan.FromMilliseconds(200)) m = CarMotion.Spun;
                 else if (s.SlowSince != default(DateTime) && now - s.SlowSince >= TimeSpan.FromMilliseconds(400)) m = CarMotion.Slow;

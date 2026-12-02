@@ -55,6 +55,8 @@ namespace CrewChiefV4.AiTeam.Field
         {
             public string Track, Layout; public float LengthM = float.NaN, AirC = float.NaN, TrackC = float.NaN;
             public int PlayerIdx = -1;
+            /// <summary>0.45: Kennung des Events (WeekendInfo SessionID/SubSessionID); neues Event = neue Session im Lagebild.</summary>
+            public int EventId = -1;
             public readonly Dictionary<int, string> Names = new Dictionary<int, string>();
             public readonly List<Session> Sessions = new List<Session>();
         }
@@ -87,6 +89,9 @@ namespace CrewChiefV4.AiTeam.Field
             float km = Number(Field(yaml, "TrackLength")); r.LengthM = km > 0 ? km * 1000 : float.NaN;
             r.AirC = Number(Field(yaml, "TrackAirTemp")); r.TrackC = Number(Field(yaml, "TrackSurfaceTemp"));
             float player = Number(Field(yaml, "DriverCarIdx")); r.PlayerIdx = float.IsNaN(player) ? -1 : (int)player;
+            string sub = Field(yaml, "SubSessionID"), main = Field(yaml, "SessionID");
+            if (sub != null || main != null)
+                unchecked { r.EventId = ((sub ?? "").GetHashCode() * 397 ^ (main ?? "").GetHashCode()) & 0x7fffffff; }
             foreach (Match m in Regex.Matches(yaml, @"(?m)^\s*-\s*CarIdx:\s*(\d+)\s*$((?:\r?\n(?!\s*-\s).*)*)"))
             {
                 int idx = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
@@ -169,6 +174,8 @@ namespace CrewChiefV4.AiTeam.Field
         }
 
         private static double Val(Dictionary<string, IRacingDynamicsSource.Slot> map, byte[] b, string n) => IRacingDynamicsSource.Value(map, b, n);
+        /// <summary>Bezugspunkt, um iRacings Sessionzeit (Sekunden) als Zeitstempel zu führen.</summary>
+        private static readonly DateTime SourceEpoch = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         internal static bool Fill(Dictionary<string, IRacingDynamicsSource.Slot> map, byte[] b, SessionInfo info, FieldFrame f, DateTime utc,
             float[] lastPct, DateTime[] lastAt, float[] speed)
@@ -178,7 +185,13 @@ namespace CrewChiefV4.AiTeam.Field
             f.Track = info.Track; f.Layout = info.Layout; f.TrackLength = info.LengthM;
             int sessionNum = (int)Val(map, b, "SessionNum");
             var current = info.Sessions.Find(s => s.Num == sessionNum);
-            f.RawSession = sessionNum; f.SessionIteration = -1; f.Session = current?.Type ?? FieldSession.Unknown;
+            // 0.45 (Rob 02.12.): Neues Event mit gleicher SessionNum und gleichem Slot erbt keine Historie (SessionIteration aus der Event-Kennung).
+            f.RawSession = sessionNum; f.SessionIteration = info.EventId; f.Session = current?.Type ?? FieldSession.Unknown;
+            // Quelltakt: iRacings Sessionzeit. Das Tempo der Gegner wird daran gemessen, nicht an der Lesezeit.
+            double simClock = Val(map, b, "SessionTime");
+            bool sourceClock = !double.IsNaN(simClock) && simClock >= 0 && simClock < 1e7;
+            f.SimTime = sourceClock ? simClock : double.NaN;
+            DateTime clock = sourceClock ? SourceEpoch.AddSeconds(simClock) : utc;
             int state = (int)Val(map, b, "SessionState"); // 0 ungültig, 1 ins Auto, 2 Warm-up, 3 Paraderunden, 4 Rennen, 5 Zielflagge, 6 Auslaufen
             f.Phase = state == 4 ? FieldPhase.Green : state >= 5 ? FieldPhase.Checkered : state == 3 ? FieldPhase.Formation : state == 1 || state == 2 ? FieldPhase.Garage : FieldPhase.Unknown;
             if (f.Session != FieldSession.Race && state == 1) f.Phase = FieldPhase.Green; // Training/Quali laufen ab „ins Auto“
@@ -230,7 +243,7 @@ namespace CrewChiefV4.AiTeam.Field
                 float p = (float)pct;
                 if (!float.IsNaN(lastPct[i]) && lastAt[i] != default(DateTime) && p >= 0 && !float.IsNaN(f.TrackLength))
                 {
-                    double dt = (utc - lastAt[i]).TotalSeconds;
+                    double dt = (clock - lastAt[i]).TotalSeconds;
                     float dp = p - lastPct[i]; if (dp < -.5f) dp += 1; else if (dp > .5f) dp -= 1;
                     if (dt > .01 && dt < 2)
                     {
@@ -238,7 +251,7 @@ namespace CrewChiefV4.AiTeam.Field
                         if (v < 150) speed[i] = float.IsNaN(speed[i]) ? v : speed[i] * .6f + v * .4f;
                     }
                 }
-                if (p >= 0) { lastPct[i] = p; lastAt[i] = utc; }
+                if (p >= 0) { lastPct[i] = p; lastAt[i] = clock; }
                 c.Speed = surface < 0 ? float.NaN : speed[i];
                 c.CurrentLapValid = true; c.LapTimeCurrent = float.NaN;
                 c.BestS1 = c.BestS12 = c.SplitBest1 = c.SplitBest2 = c.SplitBest3 = float.NaN;

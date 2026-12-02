@@ -124,6 +124,7 @@
     <Compile Include="AiTeam\RrcaRulesTests.cs" />
     <Compile Include="AiTeam\Rrca043HazardTests.cs" />
     <Compile Include="AiTeam\Rrca045GapTrendTests.cs" />
+    <Compile Include="AiTeam\Rrca045ReaderTests.cs" />
     <Compile Include="AiTeam\Rrca043SpotterTests.cs" />
     <Compile Include="AiTeam\Rrca043RadioTests.cs" />
     <Compile Include="AiTeam\Rrca043TyreTests.cs" />

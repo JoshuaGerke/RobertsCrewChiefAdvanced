@@ -187,6 +187,8 @@ namespace CrewChiefV4.AiTeam.Field
                 c.TimeDeduction = F(b, o + dTimeDed); c.SlowDown = F(b, o + dSlowDown);
                 c.IsPlayer = c.Slot == playerSlot && playerSlot >= 0;
                 if (c.IsPlayer) f.PlayerIndex = i;
+                // 0.45 (Rob 02.12.): Passt der Kopf nicht zur eigenen Struktur, sind Namen, Ränge und Klassen der Gegner nicht belegt.
+                if (!verified && !c.IsPlayer) { c.Name = null; c.Place = c.PlaceClass = 0; c.ClassId = -1; }
             }
             return true;
         }

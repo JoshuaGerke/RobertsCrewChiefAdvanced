@@ -122,6 +122,9 @@ namespace CrewChiefV4.AiTeam.Field
             uint game = U(b, oGame);
             if (game == (uint)eGameState.GAME_EXITED) return false;
             f.Utc = utc; f.Sim = "AMS2"; f.LayoutVerified = true;
+            // 0.45 (Rob 02.12.): Die Sequenznummer ist AMS2s Quelltakt. Ein erneut gelesenes Bild (gleiche Nummer) ist kein neuer Beleg.
+            uint seq = U(b, oSeq);
+            f.SimTime = seq == 0 ? double.NaN : seq;
             f.InMenus = game == (uint)eGameState.GAME_FRONT_END || game == (uint)eGameState.GAME_INGAME_INMENU_TIME_TICKING;
             f.Paused = game == (uint)eGameState.GAME_INGAME_PAUSED;
             f.InReplay = game == (uint)eGameState.GAME_INGAME_REPLAY || game == (uint)eGameState.GAME_FRONT_END_REPLAY;

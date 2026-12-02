@@ -86,7 +86,10 @@ namespace CrewChiefV4.AiTeam.Field
             internal Func<float, float, float, float> SplineProjector = DefaultSpline;
         }
 
-        internal struct Last { public float X, Y, Z, Dist, Speed; public DateTime Utc; }
+        internal struct Last { public float X, Y, Z, Dist, Speed; public DateTime Utc, Moved; }
+
+        /// <summary>So lange muss ein Gegner in neuen Paketen auf derselben Stelle stehen, bevor sein Tempo 0 ist.</summary>
+        internal const double StillAfterS = .3;
 
         /// <summary>Crew Chiefs gespeicherte Streckenlinie für EVO (Anteil 0–1 → Meter), NaN ohne Linie oder zu weit weg.</summary>
         private static float DefaultSpline(float x, float y, float z)
@@ -136,6 +139,7 @@ namespace CrewChiefV4.AiTeam.Field
             if (player >= 0 && !float.IsNaN(length) && g.npos >= 0 && g.npos <= 1) myDist = g.npos * length;
             for (int i = 0; i < n; i++)
             {
+                bool moved = true;
                 var id = g.carIds[i];
                 if (id.carIdA == 0 && id.carIdB == 0) continue;
                 var pos = g.carCoordinates[i];
@@ -160,10 +164,12 @@ namespace CrewChiefV4.AiTeam.Field
                     float t = state.SplineProjector == null ? float.NaN : state.SplineProjector(pos.x, pos.y, pos.z);
                     c.LapDistance = !float.IsNaN(t) && !float.IsNaN(length) ? t * length : state.Path.Project(pos.x, pos.y, pos.z, hint);
                     c.Speed = had ? Speed(prev, pos, utc) : float.NaN;
+                    moved = !had || Moved(prev, pos);
                     c.Place = 0; c.PlaceClass = 0; c.CompletedLaps = myLaps;
                 }
                 c.FinishStatus = -1; c.ClassId = -1;
-                state.Cars[slot] = new Last { X = pos.x, Y = pos.y, Z = pos.z, Dist = c.LapDistance, Speed = c.Speed, Utc = utc };
+                state.Cars[slot] = new Last { X = pos.x, Y = pos.y, Z = pos.z, Dist = c.LapDistance, Speed = c.Speed, Utc = utc,
+                    Moved = moved || prev.Moved == default(DateTime) ? utc : prev.Moved };
                 list.Add(c);
             }
             // Rundenunterschied liefert EVO nicht: Gegner zählen als in Robs Runde, so dass nur der Abstand auf der Strecke zählt.
@@ -187,16 +193,30 @@ namespace CrewChiefV4.AiTeam.Field
             return s.Length == 0 ? null : s;
         }
 
-        /// <summary>Tempo aus dem Weg zwischen zwei Bildern; der alte Wert bleibt, wenn sich nichts bewegt hat (gleiches Bild).</summary>
+        private static bool Moved(Last prev, aceVec3 pos)
+        {
+            float dx = pos.x - prev.X, dy = pos.y - prev.Y, dz = pos.z - prev.Z;
+            return dx * dx + dy * dy + dz * dz >= 1e-6f;
+        }
+
+        /// <summary>
+        /// Tempo aus dem Weg seit der letzten Ortsänderung. Read liefert nur neue Pakete; steht ein Gegner in neuen Paketen
+        /// mindestens <see cref="StillAfterS"/> auf derselben Stelle, ist sein Tempo 0 (0.45: vorher blieb das letzte Fahrtempo
+        /// stehen, ein abrupt eingeschlagener Wagen galt nie als stehend). Nach Pause, Menü oder Wiederverbinden (über 1 s ohne
+        /// Ortsänderung) und bei Sprüngen gibt es kein altes Tempo, sondern erst wieder ein frisch gemessenes.
+        /// </summary>
         private static float Speed(Last prev, aceVec3 pos, DateTime utc)
         {
-            double dt = (utc - prev.Utc).TotalSeconds;
+            DateTime since = prev.Moved == default(DateTime) ? prev.Utc : prev.Moved;
+            double dt = (utc - since).TotalSeconds;
+            if (dt < 0) return float.NaN;
             float dx = pos.x - prev.X, dy = pos.y - prev.Y, dz = pos.z - prev.Z;
             float dist = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            if (dist < 1e-3f) return dt > 1 ? 0 : prev.Speed;
-            if (dt < .01 || dt > 1) return prev.Speed;
+            if (!Moved(prev, pos)) return dt >= StillAfterS ? 0 : prev.Speed;
+            if (dt > 1) return float.NaN;
+            if (dt < .01) return prev.Speed;
             float v = (float)(dist / dt);
-            if (v > 150) return prev.Speed; // Sprung (Box, Neustart)
+            if (v > 150) return float.NaN; // Sprung (Box, Neustart)
             return float.IsNaN(prev.Speed) ? v : prev.Speed * .5f + v * .5f;
         }
     }
