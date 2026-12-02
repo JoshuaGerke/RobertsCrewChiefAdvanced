@@ -19,6 +19,7 @@ namespace CrewChiefV4.AiTeam
         internal static readonly TimeSpan RoutinePositionWindow = TimeSpan.FromSeconds(20);
         private readonly Dictionary<string, DateTime> said = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly Dictionary<string, DateTime> events = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        private readonly Dictionary<string, KeyValuePair<string, DateTime>> observations = new Dictionary<string, KeyValuePair<string, DateTime>>(StringComparer.Ordinal);
         private int reportedPosition, reportedPositionSession = int.MinValue;
         private DateTime reportedPositionUtc = DateTime.MinValue;
         private int previousPosition, previousPositionSession = int.MinValue;
@@ -77,6 +78,9 @@ namespace CrewChiefV4.AiTeam
             {
                 if (call.SemanticKey != null && events.TryGetValue(call.SemanticKey, out var when) && now >= when && now - when < Window)
                 { reason = "crew_memory_same_event"; return true; }
+                if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var seen) &&
+                    seen.Key != call.ObservationSource && now >= seen.Value && now - seen.Value < Window)
+                { reason = "crew_memory_same_observation_other_source"; return true; }
                 if (call.StatedPosition > 0 && call.SessionId == reportedPositionSession && call.StatedPosition == reportedPosition &&
                     now >= reportedPositionUtc && now - reportedPositionUtc < PositionWindow)
                 { reason = "crew_memory_position_already_reported"; return true; }
@@ -94,6 +98,12 @@ namespace CrewChiefV4.AiTeam
                         if (events.Count > 200)
                             foreach (var old in events.Where(p => now - p.Value > Window).Select(p => p.Key).ToArray()) events.Remove(old);
                         events[call.SemanticKey] = now;
+                    }
+                    if (call.ObservationKey != null)
+                    {
+                        if (observations.Count > 200)
+                            foreach (var old in observations.Where(p => now - p.Value.Value > Window).Select(p => p.Key).ToArray()) observations.Remove(old);
+                        observations[call.ObservationKey] = new KeyValuePair<string, DateTime>(call.ObservationSource, now);
                     }
                     if (call.StatedPosition > 0)
                     { previousPosition = reportedPosition; previousPositionSession = reportedPositionSession; previousPositionUtc = reportedPositionUtc;
@@ -122,12 +132,14 @@ namespace CrewChiefV4.AiTeam
             {
                 if (key != null && said.TryGetValue(key, out var when) && when == rememberedAt) said.Remove(key);
                 if (call.SemanticKey != null && events.TryGetValue(call.SemanticKey, out var ev) && ev == rememberedAt) events.Remove(call.SemanticKey);
+                if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var ob) && ob.Value == rememberedAt &&
+                    ob.Key == call.ObservationSource) observations.Remove(call.ObservationKey);
                 if (call.StatedPosition > 0 && reportedPositionUtc == rememberedAt && reportedPosition == call.StatedPosition)
                 { reportedPosition = previousPosition; reportedPositionSession = previousPositionSession; reportedPositionUtc = previousPositionUtc; }
             }
         }
 
-        internal void Clear() { lock (gate) { said.Clear(); events.Clear(); reportedPosition = 0; reportedPositionSession = int.MinValue; reportedPositionUtc = DateTime.MinValue;
+        internal void Clear() { lock (gate) { said.Clear(); events.Clear(); observations.Clear(); reportedPosition = 0; reportedPositionSession = int.MinValue; reportedPositionUtc = DateTime.MinValue;
             previousPosition = 0; previousPositionSession = int.MinValue; previousPositionUtc = DateTime.MinValue; } }
     }
 }

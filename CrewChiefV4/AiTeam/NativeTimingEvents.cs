@@ -232,6 +232,9 @@ namespace CrewChiefV4.AiTeam
                         Position = fact.PlayerPosition, Member = TeamMember.Ben, Priority = 3, VariantCursor = cursor,
                         FieldNamesAllowed = entry.Names && fact.CanUseName && SafeName(fact.Name).Length > 0,
                         DetectedUtc = fact.Utc, ExpiresUtc = fact.Utc.Add(DecisionLifetime),
+                        ObservationKey = fact.Trend == NativeTimingTrend.Decreasing && fact.Relation != NativeTimingRelation.BehindOnTrack ?
+                            GapTrendWatch.ClosingKey(fact.Session, fact.Relation == NativeTimingRelation.ClassAhead, fact.Name + "#" + fact.CarNumber) : null,
+                        ObservationSource = "crewchief",
                         TimedValidity = (live, when) => StillCurrent(fact, live, when) && !AiRadioSchedule.BusyForRoutine(live) &&
                             MeasurementStillCurrent(fact, measurement, live, when, tracks)
                     };

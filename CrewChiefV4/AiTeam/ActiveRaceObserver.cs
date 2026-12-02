@@ -72,6 +72,10 @@ namespace CrewChiefV4.AiTeam
         /// <summary>RRCA 2.0 (6.3): semantische Ereignis-ID (z. B. „klassenbestzeit|80.108“). Gleiche ID = gleicher Vorfall,
         /// auch wenn ein anderer Wächter ihn anders formuliert.</summary>
         internal string SemanticKey;
+        /// <summary>0.45 (Rob 02.12.): dieselbe Beobachtung aus zwei Quellen, z. B. „González holt von hinten auf“ von Crew Chief
+        /// (Timings) und vom Abstandstrend der Crew. Gleiche Kennung aus der anderen Quelle im Gedächtnisfenster = nichts Neues;
+        /// die eigene Taktung jeder Quelle bleibt unberührt.</summary>
+        internal string ObservationKey, ObservationSource;
         internal PitGainEvidence PitGain;
         internal bool FieldNamesAllowed;
         internal bool IsReserved => Volatile.Read(ref deliveryState) == 1;

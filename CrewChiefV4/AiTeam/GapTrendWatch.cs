@@ -74,7 +74,8 @@ namespace CrewChiefV4.AiTeam
                 Topic = "gap-trend", Text = text, Evidence = "measured_class_gap_over_laps_same_rival", Member = TeamMember.Ben, Priority = 3,
                 Position = s.ClassPosition, SessionId = s.SessionId, SessionType = s.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(20),
                 AdditionalValidity = live => live.SessionData.ClassPosition == s.ClassPosition && !live.PitData.InPitlane &&
-                    StillSameRival(live, aheadCall, rivalId, kind, lastGap)
+                    StillSameRival(live, aheadCall, rivalId, kind, lastGap),
+                ObservationKey = ClosingKey(s.SessionId, aheadCall, rivalId), ObservationSource = "rrca"
             };
             LiveDiagnostics.Decision(call.Topic, "detected", call.Evidence, text, call.EventId);
         }
@@ -113,6 +114,10 @@ namespace CrewChiefV4.AiTeam
             var now = RaceDataTools.ReadGap(live, op, ahead);
             return !now.HasValue || now.Kind != kind || Math.Abs(now.Seconds - lastGap) <= .6f;
         }
+
+        /// <summary>0.45: Kennung der Beobachtung „Abstand zum direkten Gegner schrumpft“ (vorn: Rob holt auf, hinten: er holt auf).</summary>
+        internal static string ClosingKey(int session, bool ahead, string rivalId) =>
+            rivalId == null ? null : "closing|" + session + "|" + (ahead ? "front" : "rear") + "|" + rivalId;
 
         internal static string Rate(float rate)
         {
