@@ -835,12 +835,32 @@ namespace CrewChiefV4.AiTeam
             var d = new JObject
             {
                 ["position_klasse"] = op.ClassPosition,
+                ["aktuelle_runde"] = op.CompletedLaps + 1,
                 ["letzte_runde_s"] = op.LastLapTime > 0 && op.LastLapTime < 3600 ? (JToken)Math.Round(op.LastLapTime, 3) : null,
                 ["beste_runde_s"] = op.CurrentBestLapTime > 0 && op.CurrentBestLapTime < 3600 ? (JToken)Math.Round(op.CurrentBestLapTime, 3) : null,
                 ["in_der_box"] = op.InPits,
                 ["boxenstopps"] = op.NumPitStops,
                 ["reifen"] = op.CurrentTyres.ToString(),
             };
+            if (op.NumPitStops > 0)
+            {
+                if (op.InPits)
+                {
+                    d["letzter_stopp_runde"] = op.CompletedLaps + 1;
+                    d["runden_seit_stopp"] = 0;
+                }
+                else
+                {
+                    var pitLap = op.OpponentLapData?.OrderByDescending(l => l.LapNumber)
+                        .FirstOrDefault(l => l.InLap || (l.OutLap && l.LapNumber > 1));
+                    if (pitLap != null)
+                    {
+                        d["letzter_stopp_runde"] = pitLap.LapNumber;
+                        int currentLap = op.CompletedLaps + 1;
+                        d["runden_seit_stopp"] = Math.Max(0, pitLap.OutLap ? currentLap - pitLap.LapNumber : op.CompletedLaps - pitLap.LapNumber);
+                    }
+                }
+            }
             int stops = OpponentStopLog.Stops(op, out bool stoppedNow);
             if (stops > 0 || stoppedNow)
             {

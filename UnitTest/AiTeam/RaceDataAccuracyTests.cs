@@ -316,5 +316,32 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual("Kurve 6", (string)comp["langsamer_als_gegner"]["kurve"]);
             Assert.Greater((double)comp["langsamer_als_gegner"]["zeitdelta_s"], 0);
         }
+
+        [Test]
+        public void Opponent_description_reports_last_pit_lap_and_laps_since_stop()
+        {
+            var s = State();
+            var r = Rival(s, "Fernando Alonso");
+            r.NumPitStops = 1;
+            r.CompletedLaps = 8;
+            r.InPits = false;
+            r.OpponentLapData.Add(new LapData { LapNumber = 5, InLap = true, LapTime = 95f });
+            r.OpponentLapData.Add(new LapData { LapNumber = 6, OutLap = true, LapTime = 102f });
+            r.OpponentLapData.Add(new LapData { LapNumber = 7, LapTime = 90f, IsValid = true });
+            r.OpponentLapData.Add(new LapData { LapNumber = 8, LapTime = 90f, IsValid = true });
+
+            var ctx = Context(s);
+            var nearby = RaceDataTools.Execute("get_opponents_nearby", ctx);
+            var ahead = nearby["vor_uns"];
+            Assert.AreEqual(9, (int)ahead["aktuelle_runde"]);
+            Assert.AreEqual(6, (int)ahead["letzter_stopp_runde"]);
+            Assert.AreEqual(3, (int)ahead["runden_seit_stopp"]);
+
+            r.InPits = true;
+            nearby = RaceDataTools.Execute("get_opponents_nearby", ctx);
+            ahead = nearby["vor_uns"];
+            Assert.AreEqual(9, (int)ahead["letzter_stopp_runde"]);
+            Assert.AreEqual(0, (int)ahead["runden_seit_stopp"]);
+        }
     }
 }

@@ -1702,8 +1702,8 @@ namespace CrewChiefV4.AiTeam
             if (fieldInsights != null && gs.SessionData.SessionType == SessionType.Race) liveFacts["feld_erkenntnisse"] = fieldInsights;
             var drivingDynamics = gs == null ? null : DynamicsSampler.Facts(gs.SessionData.CompletedLaps);
             if (drivingDynamics != null) liveFacts["fahrdynamik"] = drivingDynamics;
-            // P4: Während der Fahrt beantwortet das schnelle Modell einfache Fragen in einer einzigen Anfrage.
-            bool singleShot = !longAllowed && model == settings.FastModel && !NeedsTools(routed.Question, gs);
+            // Always let the model choose tools on round 0 ("auto"); it still answers in 1 round when liveFacts suffice.
+            bool singleShot = false;
             // Robs Bestzeiten-Datenbank: Allzeit-Bestzeit für dieses Auto auf dieser Strecke mit den Bedingungen von damals.
             if (gs != null && DriverMemory.Enabled)
             {
