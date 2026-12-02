@@ -337,6 +337,85 @@ DriverInfo:
             Assert.AreEqual(500.050, f.SimTime, 1e-6, "Quelltakt im Bild");
         }
 
+        private const string IrYamlTwoClasses = @"WeekendInfo:
+ TrackDisplayName: Watkins Glen
+ TrackLength: 4.00 km
+ NumCarClasses: 2
+ SessionID: 777
+ SubSessionID: 1001
+SessionInfo:
+ Sessions:
+ - SessionNum: 0
+   SessionLaps: unlimited
+   SessionTime: 1800.0000 sec
+   SessionType: Race
+DriverInfo:
+ DriverCarIdx: 1
+ Drivers:
+ - CarIdx: 1
+   UserName: Rob Driver
+   CarClassID: 11
+   CarIsPaceCar: 0
+ - CarIdx: 2
+   UserName: Max Mustermann
+   CarClassID: 22
+   CarIsPaceCar: 0
+ - CarIdx: 3
+   UserName: Tom Beispiel
+   CarClassID: 11
+   CarIsPaceCar: 0
+ - CarIdx: 4
+   UserName: Ohne Klasse
+   CarIsPaceCar: 0
+";
+
+        /// <summary>Synthetisch: zwei Klassen, Max (Klasse 22) gesamt vorn, Rob P2 gesamt = P1 seiner Klasse, Tom P3 = P2 der Klasse.</summary>
+        private static FieldFrame IrTwoClasses(Dictionary<string, CrewChiefV4.AiTeam.IRacingDynamicsSource.Slot> map, byte[] b)
+        {
+            foreach (int i in new[] { 3, 4 }) { I(b, map["CarIdxTrackSurface"].Offset + 4 * i, 3); }
+            I(b, map["CarIdxPosition"].Offset + 4 * 1, 2); I(b, map["CarIdxPosition"].Offset + 4 * 2, 1);
+            I(b, map["CarIdxPosition"].Offset + 4 * 3, 3); I(b, map["CarIdxPosition"].Offset + 4 * 4, 4);
+            var info = IRacingFieldSource.ParseInfo(IrYamlTwoClasses);
+            var f = new FieldFrame();
+            IRacingFieldSource.Fill(map, b, info, f, T, Enumerable.Repeat(float.NaN, 64).ToArray(), new DateTime[64], Enumerable.Repeat(float.NaN, 64).ToArray());
+            return f;
+        }
+
+        [Test]
+        public void Iracing_two_classes_without_the_class_arrays_take_the_class_from_the_session_info()
+        {
+            // Telemetrie ohne CarIdxClass und CarIdxClassPosition (optionale Variablen fehlen).
+            var map = IrMap(out var b);
+            var f = IrTwoClasses(map, b);
+            var rob = f.Cars.Single(c => c.IsPlayer); var tom = f.Cars.Single(c => c.Name == "Tom Beispiel"); var max = f.Cars.Single(c => c.Name == "Max Mustermann");
+            Assert.AreEqual(11, rob.ClassId, "Klasse aus der Fahrerliste");
+            Assert.AreEqual(1, rob.PlaceClass, "Rob führt seine Klasse, auch wenn Max gesamt vorn ist");
+            Assert.AreEqual(2, tom.PlaceClass);
+            Assert.AreEqual(1, max.PlaceClass);
+            var unknown = f.Cars.Single(c => c.Name == "Ohne Klasse");
+            Assert.AreEqual(-1, unknown.ClassId, "keine Zuordnung: Klasse bleibt unbekannt");
+            Assert.AreEqual(0, unknown.PlaceClass, "unbekannte Klasse im Mehrklassenfeld: kein Klassenplatz behauptet");
+        }
+
+        [Test]
+        public void Iracing_class_position_from_the_sim_still_wins_when_present()
+        {
+            // Gegenprobe: liefert iRacing Klasse und Klassenplatz, gelten diese Werte.
+            var map = IrMap(out var b);
+            int o = b.Length;
+            map["CarIdxClass"] = new CrewChiefV4.AiTeam.IRacingDynamicsSource.Slot { Type = 2, Offset = o, Count = 64 };
+            map["CarIdxClassPosition"] = new CrewChiefV4.AiTeam.IRacingDynamicsSource.Slot { Type = 2, Offset = o + 256, Count = 64 };
+            Array.Resize(ref b, o + 512);
+            for (int i = 0; i < 64; i++) I(b, o + 4 * i, -1);
+            I(b, o + 4 * 1, 11); I(b, o + 4 * 2, 22); I(b, o + 4 * 3, 11); I(b, o + 4 * 4, 33);
+            I(b, o + 256 + 4 * 1, 1); I(b, o + 256 + 4 * 2, 1); I(b, o + 256 + 4 * 3, 2); I(b, o + 256 + 4 * 4, 1);
+            var f = IrTwoClasses(map, b);
+            Assert.AreEqual(1, f.Cars.Single(c => c.IsPlayer).PlaceClass);
+            Assert.AreEqual(2, f.Cars.Single(c => c.Name == "Tom Beispiel").PlaceClass);
+            Assert.AreEqual(33, f.Cars.Single(c => c.Name == "Ohne Klasse").ClassId);
+            Assert.AreEqual(1, f.Cars.Single(c => c.Name == "Ohne Klasse").PlaceClass);
+        }
+
         // ---------- LMU ----------
 
         [Test]
