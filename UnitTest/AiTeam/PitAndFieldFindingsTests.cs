@@ -182,5 +182,73 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual(-1, invalid.CurrentBestLapTime);
             Assert.AreEqual(-1, invalid.LastLapTime);
         }
+
+        [Test]
+        public void AMS2_player_pit_stop_count_persists_across_subsequent_frames()
+        {
+            CrewChiefV4.CrewChief.gameDefinition = CrewChiefV4.GameDefinition.ams2;
+            CrewChiefV4.Game.game = CrewChiefV4.GameEnum.AMS2;
+            CrewChiefV4.CarData.loadCarClassData();
+            if (CrewChiefV4.TrackData.TRACK_LANDMARKS_DATA == null)
+                CrewChiefV4.TrackData.TRACK_LANDMARKS_DATA = new CrewChiefV4.TrackLandmarksData();
+            if (!CrewChiefV4.TrackData.TRACK_LANDMARKS_DATA.trackLandmarksData.Exists(t => t.ams2TrackName == "Spa:GP"))
+                CrewChiefV4.TrackData.TRACK_LANDMARKS_DATA.trackLandmarksData.Add(new CrewChiefV4.TrackLandmarksForTrack
+                {
+                    genericTrackName = "Spa:GP",
+                    ams2TrackName = "Spa:GP",
+                    approximateTrackLength = 5000f,
+                    isOval = false,
+                    trackLandmarks = new System.Collections.Generic.List<CrewChiefV4.TrackLandmark>()
+                });
+            var mapper = new CrewChiefV4.AMS2.AMS2GameStateMapper();
+            int size = System.Runtime.InteropServices.Marshal.SizeOf(typeof(CrewChiefV4.AMS2.ams2APIStruct));
+            var ptr = System.Runtime.InteropServices.Marshal.AllocHGlobal(size);
+            CrewChiefV4.AMS2.ams2APIStruct raw;
+            try
+            {
+                System.Runtime.InteropServices.Marshal.Copy(new byte[size], 0, ptr, size);
+                raw = (CrewChiefV4.AMS2.ams2APIStruct)System.Runtime.InteropServices.Marshal.PtrToStructure(ptr, typeof(CrewChiefV4.AMS2.ams2APIStruct));
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(ptr); }
+            raw.mVersion = 13;
+            raw.mSessionState = (uint)CrewChiefV4.AMS2.eSessionState.SESSION_RACE;
+            raw.mGameState = (uint)CrewChiefV4.AMS2.eGameState.GAME_INGAME_PLAYING;
+            raw.mRaceState = (uint)CrewChiefV4.AMS2.eRaceState.RACESTATE_RACING;
+            raw.mViewedParticipantIndex = 0;
+            raw.mNumParticipants = 1;
+            raw.mTrackLength = 5000f;
+            raw.mEventTimeRemaining = 600f;
+            raw.mTrackLocation = System.Text.Encoding.UTF8.GetBytes("Spa\0");
+            raw.mTrackVariation = System.Text.Encoding.UTF8.GetBytes("GP\0");
+            raw.mCarClassName = System.Text.Encoding.UTF8.GetBytes("GT3\0");
+            raw.mCarName = System.Text.Encoding.UTF8.GetBytes("Porsche\0");
+            raw.mParticipantData[0].mIsActive = true;
+            raw.mParticipantData[0].mName = System.Text.Encoding.UTF8.GetBytes("Flavio\0");
+            raw.mParticipantData[0].mRacePosition = 1;
+            raw.mParticipantData[0].mCurrentLapDistance = 100f;
+
+            long t0 = new System.DateTime(2026, 12, 1, 20, 0, 0, System.DateTimeKind.Utc).Ticks;
+            var wrapper = new CrewChiefV4.AMS2.AMS2SharedMemoryReader.AMS2StructWrapper { data = raw, ticksWhenRead = t0 };
+            var gs = mapper.mapToGameStateData(wrapper, null);
+            Assert.IsNotNull(gs);
+            Assert.AreEqual(0, gs.PitData.NumPitStops);
+
+            // Advance 40 seconds on track, then enter pit lane
+            raw.mEventTimeRemaining = 560f;
+            raw.mPitMode = (uint)CrewChiefV4.AMS2.ePitMode.PIT_MODE_IN_PIT;
+            wrapper = new CrewChiefV4.AMS2.AMS2SharedMemoryReader.AMS2StructWrapper { data = raw, ticksWhenRead = t0 + System.TimeSpan.FromSeconds(40).Ticks };
+            gs = mapper.mapToGameStateData(wrapper, gs);
+            Assert.AreEqual(1, gs.PitData.NumPitStops);
+
+            // Subsequent frame still in pit lane and then back on track must keep NumPitStops == 1
+            wrapper = new CrewChiefV4.AMS2.AMS2SharedMemoryReader.AMS2StructWrapper { data = raw, ticksWhenRead = t0 + System.TimeSpan.FromSeconds(41).Ticks };
+            gs = mapper.mapToGameStateData(wrapper, gs);
+            Assert.AreEqual(1, gs.PitData.NumPitStops);
+
+            raw.mPitMode = (uint)CrewChiefV4.AMS2.ePitMode.PIT_MODE_NONE;
+            wrapper = new CrewChiefV4.AMS2.AMS2SharedMemoryReader.AMS2StructWrapper { data = raw, ticksWhenRead = t0 + System.TimeSpan.FromSeconds(50).Ticks };
+            gs = mapper.mapToGameStateData(wrapper, gs);
+            Assert.AreEqual(1, gs.PitData.NumPitStops);
+        }
     }
 }

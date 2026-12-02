@@ -602,6 +602,7 @@ namespace CrewChiefV4.AMS2
                     currentGameState.PitData.HasRequestedPitStop = previousGameState.PitData.HasRequestedPitStop;
                     currentGameState.PitData.PitStallOccupied = previousGameState.PitData.PitStallOccupied;
                     currentGameState.PitData.IsPitCrewReady = previousGameState.PitData.IsPitCrewReady;
+                    currentGameState.PitData.NumPitStops = previousGameState.PitData.NumPitStops;
 
                     currentGameState.SessionData.SessionTimesAtEndOfSectors = previousGameState.SessionData.SessionTimesAtEndOfSectors;
                     currentGameState.PenaltiesData.CutTrackWarnings = previousGameState.PenaltiesData.CutTrackWarnings;
