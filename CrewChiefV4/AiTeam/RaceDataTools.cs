@@ -51,7 +51,7 @@ namespace CrewChiefV4.AiTeam
         {
             "get_race_reader", "get_driver_history", "get_data_capabilities", "get_telemetry_values", "get_race_state", "get_tyre_status", "get_fuel_status", "get_lap_times", "get_opponents_nearby",
             "get_track_situation", "get_race_field", "get_opponent", "get_pit_info", "get_damage_and_engine", "get_track_conditions", "get_stint_analysis", "get_recent_events", "get_corner_analysis", "get_race_pace_review",
-            "get_strategy_picture", "get_raw_sim_fields", "get_strategy_odds", "get_lmu_native", "get_race_chronicle", "get_field_picture",
+            "get_strategy_picture", "get_raw_sim_fields", "get_strategy_odds", "get_lmu_native", "get_race_chronicle", "get_field_picture", "watch_corner",
         };
 
         public static JArray BuildToolDefinitions()
@@ -79,6 +79,17 @@ namespace CrewChiefV4.AiTeam
                 }, ["additionalProperties"] = false }));
             tools.Add(Tool("get_stint_analysis", "Runde-für-Runde-Verlauf dieses Stints: Rundenzeit, Spritverbrauch, Reifenverschleiß, Reifentemperaturspitzen, Abstände. Für Trends und Prognosen."));
             tools.Add(Tool("get_corner_analysis", "Kurve für Kurve: letzte gültige Runde gegen die eigene Bestrunde – Zeitverlust, Bremspunkt, Scheitel- und Ausgangstempo, Vollgaspunkt. Für Fahrercoaching (\"wo verliere ich Zeit\", \"wie fahre ich Kurve X\"). Für Kurvenvergleiche mit Gegnern get_opponents_nearby oder get_opponent nutzen."));
+            tools.Add(Tool("watch_corner", "Einmalige Ansage bei Einfahrt in eine bestimmte Kurve aktivieren (\"sag mir, wenn ich durch Kurve 9 fahre\").",
+                new JObject
+                {
+                    ["type"] = "object",
+                    ["properties"] = new JObject
+                    {
+                        ["corner"] = new JObject { ["type"] = "string", ["description"] = "Kurvenname oder -nummer, z. B. 'Turn 9', 'Kurve 9', 'La Source'." }
+                    },
+                    ["required"] = new JArray("corner"),
+                    ["additionalProperties"] = false
+                }));
             tools.Add(Tool("get_strategy_picture", "Rennen: Strategie-Gesamtbild an der letzten Ziellinie – Reichweite aus Sprit (mit Gegenprobe), virtueller Energie (LMU) und Reifen, was davon begrenzt, Plan (durchfahren, sparen, Reifen schonen, ein Stopp, zwei Stopps, Pflichtstopp), Boxenfenster in Runden, Spar-Ziel pro Runde und Tempotrend im Stint. Für Fragen nach Strategie, Boxenfenster, ob es reicht und ob das Tempo nachlässt zuerst verwenden."));
             tools.Add(Tool("get_raw_sim_fields", "Rohdatentafel: jedes Feld, das die Schnittstelle der laufenden Sim liefert, mit Wert, Zustand (live, langsam, eingefroren, konstant, ungültig) und Alter. Für Werte, die kein anderes Werkzeug kennt, z. B. Bremsentemperatur, Energie, Boxenmenü, Schadensfelder. Suchwörter im Feldnamen angeben.", Telemetry.RawSimBoard.ToolParameters()));
             tools.Add(Tool("get_strategy_odds", "Rennen: Wahrscheinlichkeiten für Durchfahren, Stopp jetzt, in einer oder in zwei Runden – reicht der Sprit, kommst du vor dem Hintermann raus (nur mit gemessenem Boxenverlust). Monte Carlo nur aus Messwerten, mit Empfehlung."));
@@ -122,6 +133,19 @@ namespace CrewChiefV4.AiTeam
         public static JObject Execute(string toolName, RaceDataContext ctx, string arguments)
         {
             if (toolName == "get_race_field" || toolName == "get_opponent") return RaceFieldTools.Read(toolName, ctx, arguments);
+            if (toolName == "watch_corner")
+            {
+                if (ctx?.Corners == null) return new JObject { ["aktiviert"] = false, ["grund"] = "Kurvenanalyse nicht aktiv." };
+                try
+                {
+                    var args = JObject.Parse(string.IsNullOrWhiteSpace(arguments) ? "{}" : arguments);
+                    string matched = ctx.Corners.WatchCorner(args["corner"]?.ToString(), out var available);
+                    return matched != null
+                        ? new JObject { ["aktiviert"] = true, ["kurve"] = matched }
+                        : new JObject { ["aktiviert"] = false, ["grund"] = "Kurve nicht gefunden.", ["bekannte_kurven"] = new JArray(available) };
+                }
+                catch (Exception) { return new JObject { ["fehler"] = "Ungültige Werkzeugargumente." }; }
+            }
             if (toolName == "get_raw_sim_fields") return Telemetry.RawSimBoard.Tool(arguments, ctx?.NowUtc > DateTime.MinValue ? ctx.NowUtc : DateTime.UtcNow);
             if (toolName == "get_race_reader")
             {

@@ -316,5 +316,33 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual("Kurve 6", (string)comp["langsamer_als_gegner"]["kurve"]);
             Assert.Greater((double)comp["langsamer_als_gegner"]["zeitdelta_s"], 0);
         }
+
+        [Test]
+        public void Watch_corner_tool_arms_and_fires_once_at_corner_entry()
+        {
+            var s = State();
+            var coach = new CornerCoach();
+            coach.SetTrack(new[]
+            {
+                new CornerDefinition { Name = "Kurve 1", Start = 200f, End = 300f },
+                new CornerDefinition { Name = "Kurve 2", Start = 500f, End = 650f },
+                new CornerDefinition { Name = "La Source", Start = 1000f, End = 1150f },
+            }, 5000f);
+            var ctx = Context(s);
+            ctx.Corners = coach;
+
+            var bad = RaceDataTools.Execute("watch_corner", ctx, "{\"corner\":\"Turn 99\"}");
+            Assert.IsFalse((bool)bad["aktiviert"]);
+            Assert.AreEqual(3, ((Newtonsoft.Json.Linq.JArray)bad["bekannte_kurven"]).Count);
+
+            var ok = RaceDataTools.Execute("watch_corner", ctx, "{\"corner\":\"Turn 2\"}");
+            Assert.IsTrue((bool)ok["aktiviert"]);
+            Assert.AreEqual("Kurve 2", (string)ok["kurve"]);
+
+            Assert.IsNull(coach.TakeWatchedCornerCallout(100f, false));
+            Assert.IsNull(coach.TakeWatchedCornerCallout(480f, true));
+            Assert.AreEqual("Kurve 2", coach.TakeWatchedCornerCallout(480f, false));
+            Assert.IsNull(coach.TakeWatchedCornerCallout(510f, false));
+        }
     }
 }

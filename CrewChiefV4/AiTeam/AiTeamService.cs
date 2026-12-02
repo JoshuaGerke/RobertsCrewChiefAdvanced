@@ -505,6 +505,26 @@ namespace CrewChiefV4.AiTeam
                 current.ControlData.ThrottlePedal, current.ControlData.BrakePedal, current.SessionData.SessionRunningTime, current.PitData.InPitlane,
                 current.TransmissionData.Gear);
             if (sampleDue) Corners.SampleCarsForOpponentComparison(current);
+            string watchedCorner = Corners.TakeWatchedCornerCallout(current.PositionAndMotionData.DistanceRoundTrack, current.PitData.InPitlane);
+            if (!string.IsNullOrEmpty(watchedCorner))
+            {
+                var call = new ObservedRaceCall
+                {
+                    Topic = "corner-watch",
+                    Text = RadioLanguage.T(watchedCorner + ", jetzt.", watchedCorner + " now.", watchedCorner + " ahora."),
+                    Evidence = "corner-watch:" + watchedCorner,
+                    Member = TeamMember.Mik,
+                    Priority = 1,
+                    Position = -1,
+                    SessionId = current.SessionData.SessionId,
+                    SessionType = current.SessionData.SessionType,
+                    CompletedLaps = current.SessionData.CompletedLaps,
+                    DetectedUtc = now,
+                    ExpiresUtc = now.AddSeconds(4),
+                };
+                LiveDiagnostics.Decision(call.Topic, "detected", call.Evidence, call.Text, call.EventId);
+                activeRace.Enqueue(call);
+            }
             if (Spotter().HasOverlap)
             {
                 lastOverlapUtc = now;
@@ -2059,7 +2079,7 @@ namespace CrewChiefV4.AiTeam
                 "kurve", "bremspunkt", "feld", "führende", "fuehrende", "wer ist", "wer fährt", "wer liegt", "box", "notiz", "merk",
                 // AC 20.11.: „Was hat so viel Temperatur gehabt?“ ohne Werkzeug → „aktuellere Reifendaten liegen mir nicht vor“.
                 "temperatur", "heiß", "heiss", "temperature", "hot", "caliente",
-                "weather", "rain", "damage", "engine", "history", "corner", "who is", "leader", "pit",
+                "weather", "rain", "damage", "engine", "history", "corner", "turn", "who is", "leader", "pit",
                 "clima", "lluvia", "daño", "curva", "quién", "boxes",
                 // AMS2 Spa 23.11.: Strafe, Rundengültigkeit, Standort und Abstand stehen jetzt im Lagebild (schnelle Antwort genügt).
                 // Notizen und Wünsche („notieren“, „das muss automatisch kommen“) brauchen save_note, und eine Gegenrechnung des

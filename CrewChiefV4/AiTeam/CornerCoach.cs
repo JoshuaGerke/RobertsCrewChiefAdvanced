@@ -62,6 +62,7 @@ namespace CrewChiefV4.AiTeam
         private readonly RadioVariantCursor improvementVariants = new RadioVariantCursor();
         private int trackRevision, validFollowLaps, lastFollowLap;
         private CoachingHint deliveredHint;
+        private int watchedCorner = -1;
         private DateTime lastImprovement;
 
         internal sealed class CoachingHint
@@ -168,6 +169,7 @@ namespace CrewChiefV4.AiTeam
                 lastHintLap.Clear();
                 trackRevision++;
                 deliveredHint = null;
+                watchedCorner = -1;
                 currentLap = new CornerLap();
                 pedalsSeen = false;
             }
@@ -520,6 +522,49 @@ namespace CrewChiefV4.AiTeam
             }
             var words = raw.Replace('_', ' ').Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return string.Join(" ", words.Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
+        }
+
+        public string WatchCorner(string query, out List<string> available)
+        {
+            lock (sync)
+            {
+                available = corners.Select(c => c.Name).ToList();
+                if (corners.Count == 0 || string.IsNullOrWhiteSpace(query)) return null;
+                string q = query.Trim();
+                int idx = corners.FindIndex(c => string.Equals(c.Name, q, StringComparison.OrdinalIgnoreCase));
+                if (idx < 0)
+                    idx = corners.FindIndex(c => c.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (idx < 0)
+                {
+                    var m = Regex.Match(q, @"\d+");
+                    if (m.Success && int.TryParse(m.Value, out int num) && num >= 1)
+                    {
+                        idx = corners.FindIndex(c => Regex.IsMatch(c.Name, @"\b" + num + @"\b"));
+                        if (idx < 0 && num <= corners.Count) idx = num - 1;
+                    }
+                }
+                if (idx < 0) return null;
+                watchedCorner = idx;
+                return corners[idx].Name;
+            }
+        }
+
+        public string TakeWatchedCornerCallout(float distanceRoundTrack, bool inPit)
+        {
+            lock (sync)
+            {
+                if (watchedCorner < 0 || watchedCorner >= corners.Count || inPit || !(trackLength > 0) || distanceRoundTrack < 0)
+                    return null;
+                var c = corners[watchedCorner];
+                float length = c.End >= c.Start ? c.End - c.Start : trackLength - c.Start + c.End;
+                float rel = Wrap(distanceRoundTrack - c.Start);
+                if (rel >= -30f && rel <= length)
+                {
+                    watchedCorner = -1;
+                    return c.Name;
+                }
+                return null;
+            }
         }
 
         /// <summary>Erfasst Kurvenzeiten und Ein-/Ausgangstempo für Spieler und Gegner anhand der geladenen oder erkannten Kurven.</summary>
