@@ -1394,6 +1394,10 @@ namespace CrewChiefV4.AiTeam
             var holder = Good(best) ? gs.OpponentData.Values.Where(o => SameClass(gs, o) && Good(o.CurrentBestLapTime) && Math.Abs(o.CurrentBestLapTime - best) < .01f).Take(2).ToArray() : new OpponentData[0];
             string who = names && holder.Length == 1 && holder[0].CanUseName ? RadioPhraseCatalog.SafeRivalName(holder[0].DriverRawName) : "";
             int pos = s.ClassPosition, target = TargetPosition(pos);
+            // 0.45 (Rob 02.12.): Steht nur Robs eigene Zeit auf der Liste, ist Platz 1 keine Pole, sondern ein Teilfeld. Unzureichend
+            // belegt: keine Zielansage.
+            if (Good(mine) && pos == 1 && !gs.OpponentData.Values.Any(o => o != null && SameClass(gs, o) && Good(o.CurrentBestLapTime)))
+            { LiveDiagnostics.Decision("quali-target", "rejected", "partial_field_only_own_time"); return; }
             float targetTime = Good(mine) && pos > 1 ? TimeAtPosition(gs, target) : -1;
             if (Good(mine) && Good(best) && mine < best) best = mine; // Rob selbst hat die Bestzeit
             var call = Add(gs, now, "quali-target", TargetText(best, who, Good(mine) ? pos : 0, mine, target, targetTime, targetVariant++),
