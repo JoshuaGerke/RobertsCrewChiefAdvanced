@@ -520,7 +520,7 @@ namespace CrewChiefV4.AiTeam
                     SessionType = current.SessionData.SessionType,
                     CompletedLaps = current.SessionData.CompletedLaps,
                     DetectedUtc = now,
-                    ExpiresUtc = now.AddSeconds(4),
+                    ExpiresUtc = now.AddSeconds(10),
                 };
                 LiveDiagnostics.Decision(call.Topic, "detected", call.Evidence, call.Text, call.EventId);
                 activeRace.Enqueue(call);
@@ -3585,6 +3585,7 @@ namespace CrewChiefV4.AiTeam
             topic == "ahead" || topic == "behind" || topic == "status" || topic == "formation" || topic == "start-verdict" ||
             topic == "own-lap" || topic == "near-best" || topic == "position" || topic == "position-loss" ||
             topic == "rear-pressure" || topic == "sector-best" || topic == "own-best-pace" || topic == "rival-sector-loss" ||
+            topic == "corner-watch" ||
             (topic ?? "").StartsWith("native-gap-", StringComparison.Ordinal) ||
             (topic ?? "").StartsWith("reader-pace-", StringComparison.Ordinal);
 

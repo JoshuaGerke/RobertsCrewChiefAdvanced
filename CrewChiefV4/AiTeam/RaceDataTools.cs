@@ -79,7 +79,7 @@ namespace CrewChiefV4.AiTeam
                 }, ["additionalProperties"] = false }));
             tools.Add(Tool("get_stint_analysis", "Runde-für-Runde-Verlauf dieses Stints: Rundenzeit, Spritverbrauch, Reifenverschleiß, Reifentemperaturspitzen, Abstände. Für Trends und Prognosen."));
             tools.Add(Tool("get_corner_analysis", "Kurve für Kurve: letzte gültige Runde gegen die eigene Bestrunde – Zeitverlust, Bremspunkt, Scheitel- und Ausgangstempo, Vollgaspunkt. Für Fahrercoaching (\"wo verliere ich Zeit\", \"wie fahre ich Kurve X\"). Für Kurvenvergleiche mit Gegnern get_opponents_nearby oder get_opponent nutzen."));
-            tools.Add(Tool("watch_corner", "Einmalige Ansage bei Einfahrt in eine bestimmte Kurve aktivieren (\"sag mir, wenn ich durch Kurve 9 fahre\").",
+            tools.Add(Tool("watch_corner", "Einmalige Ansage bei Einfahrt in eine bestimmte Kurve aktivieren (\"sag mir, wenn ich durch Kurve 9 fahre\", \"identify turn 6\", \"where is turn 10\").",
                 new JObject
                 {
                     ["type"] = "object",

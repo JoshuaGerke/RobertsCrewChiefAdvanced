@@ -558,7 +558,7 @@ namespace CrewChiefV4.AiTeam
                 var c = corners[watchedCorner];
                 float length = c.End >= c.Start ? c.End - c.Start : trackLength - c.Start + c.End;
                 float rel = Wrap(distanceRoundTrack - c.Start);
-                if (rel >= -30f && rel <= length)
+                if (rel >= -60f && rel <= length)
                 {
                     watchedCorner = -1;
                     return c.Name;
