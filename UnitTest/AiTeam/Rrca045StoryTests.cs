@@ -128,5 +128,27 @@ namespace UnitTest.AiTeamTests
             var call = PlaceChange((gs, rival) => { gs.PitData.InPitlane = true; gs.PitData.OnOutLap = true; });
             Assert.IsFalse(IsOvertakePraise(call), "Platz durch eigene Boxenfahrt ist kein Überholmanöver: " + call?.Text);
         }
+
+        [Test]
+        public void In_lap_after_the_flag_gives_no_gap_call()
+        {
+            // Trendmeldung aus der letzten grünen Runde; Rob fährt nach der Zielflagge die Auslaufrunde.
+            var mind = new RaceMind(); var watch = new GapTrendWatch();
+            GameStateData last = null; DateTime at = T; float[] gaps = { 3.2f, 2.8f, 2.4f, 2.0f };
+            for (int i = 0; i < gaps.Length; i++)
+            {
+                at = T.AddSeconds(130 * (i + 1));
+                var gs = Rrca045GapTrendTests.Lap(2 + i, at, true, gaps[i]);
+                var ctx = new RaceDataContext { GameState = gs, NowUtc = at, LastTelemetryUtc = at, SendDriverNames = true };
+                mind.Observe(gs, at, false, null, new RaceGapMeasurement(gaps[i], RaceGapKind.SimulatorTiming, at), null, () => ctx);
+                watch.Observe(gs, mind, () => ctx, at);
+                last = gs;
+            }
+            var call = watch.Take(last, at, false, true);
+            Assert.IsNotNull(call, "Gegenprobe: im Rennen kommt die Meldung");
+            var inLap = Rrca045GapTrendTests.Lap(5, at.AddSeconds(2), true, 1.98f);
+            inLap.SessionData.SessionPhase = SessionPhase.Checkered;
+            Assert.IsFalse(call.IsValid(inLap, at.AddSeconds(2)), "Auslaufrunde: kein Abstand im Ziel aus der Rennmessung");
+        }
     }
 }
