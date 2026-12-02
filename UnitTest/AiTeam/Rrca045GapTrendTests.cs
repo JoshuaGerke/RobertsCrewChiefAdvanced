@@ -160,5 +160,32 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual(1, mind.Rear.Gaps.Count, "neue Session: Verlauf beginnt leer");
             Assert.IsNull(watch.Take(next, t, false, true));
         }
+
+        [Test]
+        public void Real_ams2_watkins_glen_catch_up_is_still_called()
+        {
+            // Anonymisierter Realwert (AMS2 Watkins Glen 01.12., Mitschnitt 15837b7ca4): Abstand nach vorn zum selben Gegner an der
+            // Linie, Runden 3–6: 14,23 → 12,44 → 9,25 → 6,47 s. 0.44 meldete „2,6 s pro Runde, in etwa 3 Runden dran“, nach
+            // Runde 9 war Rob dran. Die Meldung war richtig und muss mit 0.45 genauso kommen.
+            var mind = new RaceMind(); var watch = new GapTrendWatch();
+            float[] gaps = { 14.23285f, 12.44391f, 9.25348f, 6.47198f };
+            GameStateData last = null; DateTime at = T;
+            for (int i = 0; i < gaps.Length; i++)
+            {
+                at = T.AddSeconds(108 * (i + 1));
+                var gs = Lap(3 + i, at, true, 4f);
+                gs.SessionData.OpponentKeyInFront = "front"; gs.OpponentData["front"].DriverRawName = "Gegner A"; gs.OpponentData["front"].CarNumber = "A";
+                gs.SessionData.TimeDeltaFront = gaps[i]; gs.SessionData.LapsDeltaFront = 0;
+                var ctx = new RaceDataContext { GameState = gs, NowUtc = at, LastTelemetryUtc = at, SendDriverNames = true };
+                mind.Observe(gs, at, false, Gap(gaps[i], RaceGapKind.SimulatorTiming, at), Gap(4f, RaceGapKind.SimulatorTiming, at), null, () => ctx);
+                watch.Observe(gs, mind, () => ctx, at);
+                last = gs;
+            }
+            var call = watch.Take(last, at, false, true);
+            Assert.IsNotNull(call, "realer Aufholtrend nach vorn bleibt erkannt");
+            StringAssert.Contains("Gegner A", call.Text);
+            StringAssert.Contains("2,6", call.Text);
+            StringAssert.Contains("3 Runden", call.Text);
+        }
     }
 }
