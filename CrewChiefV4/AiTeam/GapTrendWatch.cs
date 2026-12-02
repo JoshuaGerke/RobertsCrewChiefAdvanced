@@ -60,14 +60,21 @@ namespace CrewChiefV4.AiTeam
             int left = LapWatch.LapsLeft(s);
             if (left == 1) return;
             var ctx = context();
-            string text = Decide(ctx, mind.Front, front, true, left) ?? Decide(ctx, mind.Rear, rear, false, left);
+            bool aheadCall = true;
+            string text = Decide(ctx, mind.Front, front, true, left);
+            if (text == null) { text = Decide(ctx, mind.Rear, rear, false, left); aheadCall = false; }
             if (text == null) return;
             lastCallLap = s.CompletedLaps;
+            var basis = aheadCall ? mind.Front : mind.Rear;
+            string rivalId = basis.Id;
+            RaceGapKind kind = basis.Kind;
+            float lastGap = basis.Gaps[basis.Gaps.Count - 1];
             call = new ObservedRaceCall
             {
                 Topic = "gap-trend", Text = text, Evidence = "measured_class_gap_over_laps_same_rival", Member = TeamMember.Ben, Priority = 3,
                 Position = s.ClassPosition, SessionId = s.SessionId, SessionType = s.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(20),
-                AdditionalValidity = live => live.SessionData.ClassPosition == s.ClassPosition && !live.PitData.InPitlane
+                AdditionalValidity = live => live.SessionData.ClassPosition == s.ClassPosition && !live.PitData.InPitlane &&
+                    StillSameRival(live, aheadCall, rivalId, kind, lastGap)
             };
             LiveDiagnostics.Decision(call.Topic, "detected", call.Evidence, text, call.EventId);
         }
@@ -92,6 +99,19 @@ namespace CrewChiefV4.AiTeam
             if (!tooLate) RaceStorylineWatch.Expect(s.SessionId, t.Id, ahead, s.CompletedLaps + laps);
             int v = variant++;
             return ahead ? AheadText(name, rate, laps, tooLate, lapsLeft, gap, v) : BehindText(name, rate, laps, tooLate, v);
+        }
+
+        /// <summary>
+        /// 0.45 (Rob 02.12.): Die Prognose gilt nur, solange derselbe Gegner (Name und Startnummer) direkt vor bzw. hinter Rob fährt
+        /// und nicht in der Box ist. Ist ein Abstand derselben Messart lesbar, darf er sich seit der letzten Messung nicht sprunghaft
+        /// verändert haben (mehr als 0,6 s). Wechselt der Gegner vor dem Audiostart, wird die alte Prognose verworfen.
+        /// </summary>
+        internal static bool StillSameRival(GameStateData live, bool ahead, string rivalId, RaceGapKind kind, float lastGap)
+        {
+            var op = RaceDataTools.Neighbour(live, ahead);
+            if (op == null || op.InPits || rivalId == null || OpponentStopLog.Key(op) != rivalId) return false;
+            var now = RaceDataTools.ReadGap(live, op, ahead);
+            return !now.HasValue || now.Kind != kind || Math.Abs(now.Seconds - lastGap) <= .6f;
         }
 
         internal static string Rate(float rate)

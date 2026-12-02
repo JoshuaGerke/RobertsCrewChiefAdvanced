@@ -110,7 +110,9 @@ namespace CrewChiefV4.AiTeam
     {
         public string Id;
         public readonly List<float> Gaps = new List<float>();
-        internal void Clear() { Gaps.Clear(); }
+        /// <summary>0.45: Messart der gespeicherten Werte. Ein Wechsel (Linie ↔ 5-m-Punkt) beginnt den Verlauf neu.</summary>
+        public RaceGapKind Kind = RaceGapKind.Unknown;
+        internal void Clear() { Gaps.Clear(); Kind = RaceGapKind.Unknown; }
     }
 
     /// <summary>
@@ -295,6 +297,8 @@ namespace CrewChiefV4.AiTeam
             // Nur derselbe Gegner, keine Boxrunden, keine reinen Streckenmeter-Schätzungen.
             if (op == null || ownPitLap || op.InPits || gap == null || !gap.IsRaceGap || gap.Kind == RaceGapKind.TrackDistanceEstimate ||
                 !(gap.Seconds > 0) || gap.Seconds > 60) { h.Clear(); return; }
+            // 0.45 (Rob 02.12.): Nur Werte derselben Messart sind vergleichbar. Ein Messpunktwechsel ist kein Aufholen.
+            if (h.Kind != gap.Kind) { h.Gaps.Clear(); h.Kind = gap.Kind; }
             h.Gaps.Add(gap.Seconds);
             if (h.Gaps.Count > 5) h.Gaps.RemoveAt(0);
         }
