@@ -2260,7 +2260,7 @@ namespace CrewChiefV4.AiTeam
             }
             // RaceRoom Mantorp 21.11.: Crew Chief meldete erst „Hotlap“, nach 2½ Minuten „Qualifying“ – dieselbe Session laut Spiel.
             // Ben begrüßte zweimal. Ist die Session im Lagebild dieselbe, bleibt es bei einer Begrüßung.
-            var spoken = GreetingHeard(spokenGreeting) ? spokenGreeting : null;
+            var spoken = spokenGreeting; // erst beim Abspielstart gesetzt (NoteGreetingSpoken)
             if (spoken != null && FieldAlreadyGreeted(spokenGreetingField, spoken.DeliveryStartedUtc, Field.MenuBriefing.Key(Field.FieldPicture.Shared.Current), now))
             {
                 if (!trackWelcomeDone) { trackWelcomeDone = true; LiveDiagnostics.Decision("greeting", "suppressed", "field_session_already_greeted"); }
@@ -2479,7 +2479,6 @@ namespace CrewChiefV4.AiTeam
         private int greetingAttempts;
         private void NoteGreetingSpoken(ObservedRaceCall call)
         {
-            if (!GreetingHeard(call)) return;
             spokenGreetingField = Field.MenuBriefing.Key(Field.FieldPicture.Shared.Current);
             spokenGreetingTrack = CrewChief.currentGameState?.SessionData?.TrackDefinition?.name;
             spokenGreetingUtc = DateTime.UtcNow;
@@ -2533,7 +2532,7 @@ namespace CrewChiefV4.AiTeam
         private ObservedRaceCall TakeTrackWelcome(GameStateData current, DateTime now, TeamMember speaker)
         {
             var s = current.SessionData;
-            if (trackWelcomeDone || pendingGreeting != null && pendingGreeting.DeliveryStartedUtc != DateTime.MinValue) { trackWelcomeDone = true; return null; }
+            if (trackWelcomeDone || GreetingHeard(pendingGreeting)) { trackWelcomeDone = true; return null; }
             if (s.SessionType == SessionType.Race || !SessionLapObserver.Supported(s.SessionType) || now > sessionSeenUtc.AddMinutes(5)) return null;
             if (trackWelcome != null && trackWelcome.DeliveryStartedUtc != DateTime.MinValue) { trackWelcomeDone = true; trackWelcome = null; return null; }
             if (trackWelcome == null || !trackWelcome.IsValid(current, now) && !trackWelcome.IsReserved)
