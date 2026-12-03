@@ -2933,6 +2933,8 @@ namespace CrewChiefV4.AiTeam
             if (!SaraFlagPolicy.Allows(call.Topic, CrewChief.currentGameState, Field.FieldService.Fresh(2), DateTime.UtcNow, out string flagWhy))
             {
                 var at = DateTime.UtcNow;
+                if (SaraFlagPolicy.AwaitsConfirmation(call.Topic, flagWhy, call.DetectedUtc, at))
+                { call.HoldBack(at, TimeSpan.FromMilliseconds(250), flagWhy + "_waits"); return; }
                 radioSchedule.ReleaseBundle(call, at);
                 call.MarkConsumed(at);
                 LiveDiagnostics.Decision(call.Topic, "suppressed", flagWhy, call.Text);

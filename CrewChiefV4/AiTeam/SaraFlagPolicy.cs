@@ -153,12 +153,30 @@ namespace CrewChiefV4.AiTeam
         internal static IEnumerable<string> HazardLeadPhrases =>
             LeadOptions(true, true).Concat(LeadOptions(false, true)).Concat(LeadOptions(true, false));
 
+        /// <summary>RaceRoom Road America 02.12. (21:39:10): „Vorne Unfall“ verworfen, obwohl Carlo Logi 15 m vor Rob mit 23,7 m/s
+        /// (Rob 33,5 m/s) aus dem Dreher kam. Ein deutlich langsamer Wagen dicht voraus bestätigt den Unfall auch.</summary>
+        internal const float SlowAheadM = 150f;
+        internal static bool SlowAhead(FieldCarView c, float ownSpeed)
+        {
+            if (c.Motion == CarMotion.Slow) return true;
+            float reference = c.ExpectedSpeed >= 20 ? c.ExpectedSpeed : c.GapM <= 60 ? ownSpeed : float.NaN;
+            return !float.IsNaN(reference) && !float.IsNaN(c.Speed) && c.Speed >= 0 && c.Speed < .75f * reference && reference - c.Speed > 6;
+        }
+
+        /// <summary>„Unfall voraus“ ohne bestätigten Wagen wartet bis zu 4 s auf das Lagebild, statt sofort zu entfallen.</summary>
+        internal static bool AwaitsConfirmation(string topic, string reason, DateTime detectedUtc, DateTime now) =>
+            topic == "warning-flag-8" && reason == "incident_without_stopped_car_ahead" && detectedUtc != DateTime.MinValue &&
+            now >= detectedUtc && now - detectedUtc < TimeSpan.FromSeconds(4);
+
         /// <summary>Steht, dreht oder schleicht ein Wagen kurz vor Rob?</summary>
         internal static bool IncidentConfirmed(GameStateData gs, FieldView view, DateTime now)
         {
             if (view != null && view.Cars != null && view.Fresh(now, 2))
-                return view.Cars.Any(c => c != null && !c.IsPlayer && !c.InPit && (c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun) &&
-                    !float.IsNaN(c.GapM) && c.GapM > 0 && c.GapM <= IncidentAheadM);
+            {
+                float ownSpeed = gs != null ? gs.PositionAndMotionData.CarSpeed : view.Player != null ? view.Player.Speed : float.NaN;
+                return view.Cars.Any(c => c != null && !c.IsPlayer && !c.InPit && !float.IsNaN(c.GapM) && c.GapM > 0 &&
+                    ((c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun) && c.GapM <= IncidentAheadM || c.GapM <= SlowAheadM && SlowAhead(c, ownSpeed)));
+            }
             if (gs == null || gs.OpponentData == null || gs.SessionData.TrackDefinition == null) return false;
             float length = gs.SessionData.TrackDefinition.trackLength, own = gs.PositionAndMotionData.DistanceRoundTrack;
             if (!(length > 100) || float.IsNaN(own)) return false;

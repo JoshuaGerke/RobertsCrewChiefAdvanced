@@ -230,6 +230,37 @@ namespace UnitTest.AiTeamTests
             Assert.IsTrue(order.SupersededAsync(3, TimeSpan.FromMilliseconds(250)).Result, "bleibt offen: im Zweifel die neuere");
         }
 
+        // ---------- Fix 8: Unfall voraus mit langsamem Wagen dicht vor Rob ----------
+
+        [Test]
+        public void Road_america_incident_ahead_is_confirmed_by_the_slow_car_right_in_front()
+        {
+            // 02.12. 20:39:11,65 UTC: Carlo Logi ~15 m vor Rob mit 23,7 m/s, Rob 33,5 m/s. „Vorne Unfall“ war 21:39:10 verworfen.
+            var at = T.Date.AddHours(20).AddMinutes(39).AddSeconds(11.65);
+            var gs = Hotlap(5, 1200); gs.SessionData.SessionType = SessionType.Race; gs.PositionAndMotionData.CarSpeed = 33.5f;
+            var logi = new FieldCarView { Name = "Carlo Logi", Motion = CarMotion.Normal, Speed = 23.7f, GapM = 15 };
+            var v = new FieldView { Utc = at, Sim = "RaceRoom", Session = FieldSession.Race, Phase = FieldPhase.Green,
+                Player = new FieldCarView { IsPlayer = true, Speed = 33.5f }, Cars = new[] { logi } };
+            Assert.IsTrue(SaraFlagPolicy.IncidentConfirmed(gs, v, at), "deutlich langsamer, 15 m voraus");
+            Assert.IsTrue(SaraFlagPolicy.Allows("warning-flag-8", gs, v, at, out _));
+            logi.Speed = 30f;
+            Assert.IsFalse(SaraFlagPolicy.IncidentConfirmed(gs, v, at), "nur etwas langsamer: kein Unfall");
+            logi.Speed = 23.7f; logi.GapM = 200;
+            Assert.IsFalse(SaraFlagPolicy.IncidentConfirmed(gs, v, at), "zu weit weg");
+            logi.GapM = 120; logi.ExpectedSpeed = 45;
+            Assert.IsTrue(SaraFlagPolicy.IncidentConfirmed(gs, v, at), "weiter weg: Maßstab ist das übliche Tempo dort");
+            logi.Motion = CarMotion.Slow; logi.ExpectedSpeed = float.NaN; logi.Speed = 40;
+            Assert.IsTrue(SaraFlagPolicy.IncidentConfirmed(gs, v, at), "Lagebild meldet langsam");
+        }
+
+        [Test]
+        public void Unconfirmed_incident_ahead_waits_briefly_for_the_field_picture()
+        {
+            Assert.IsTrue(SaraFlagPolicy.AwaitsConfirmation("warning-flag-8", "incident_without_stopped_car_ahead", T, T.AddSeconds(1.65)));
+            Assert.IsFalse(SaraFlagPolicy.AwaitsConfirmation("warning-flag-8", "incident_without_stopped_car_ahead", T, T.AddSeconds(4)), "nach 4 s entfällt es");
+            Assert.IsFalse(SaraFlagPolicy.AwaitsConfirmation("warning-flag-0", "rob_no_plain_yellow", T, T.AddSeconds(1)), "gewöhnliches Gelb bleibt stumm");
+        }
+
         // ---------- Fix 2: Neustart der Hotlap ----------
 
         [Test]
