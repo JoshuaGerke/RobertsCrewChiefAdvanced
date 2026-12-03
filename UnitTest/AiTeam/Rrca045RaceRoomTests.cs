@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using CrewChiefV4;
 using CrewChiefV4.AiTeam;
@@ -170,6 +171,42 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual("crew_memory_position_already_reported", why);
             Assert.IsFalse(memory.NothingNew(RaceCall("judge-overtake", 4, 7), T.AddSeconds(25), out why), "für Bewertungen gilt die Platzregel 20 s");
             Assert.IsTrue(memory.NothingNew(RaceCall("position-gain", 4, 7), T.AddSeconds(25), out why), "andere Ansagen: weiter 90 s");
+        }
+
+        // ---------- Fix 6: Letzte Runde ohne Neu-Erkennen im 5-s-Takt ----------
+
+        [Test]
+        public void Road_america_last_lap_reports_dropped_by_the_race_mind_are_not_requeued_every_five_seconds()
+        {
+            // 02.12.: status/ahead/behind/tyres/vehicle alle ~5 s neu erkannt und verworfen (last_lap_only_essentials → requeued).
+            var prefs = new AiRadioPreferences();
+            foreach (var o in AiRadioPreferences.Options) prefs.Set(o.Id, 0);
+            prefs.Set("status", 60); prefs.Set("tyres", 60); prefs.Set("vehicle", 60);
+            var gs = new GameStateData(T.Ticks);
+            gs.SessionData.SessionId = 5; gs.SessionData.SessionType = SessionType.Race; gs.SessionData.SessionPhase = SessionPhase.Green;
+            gs.SessionData.ClassPosition = 4; gs.SessionData.SessionNumberOfLaps = 12; gs.SessionData.SessionLapsRemaining = 1; gs.SessionData.CompletedLaps = 11;
+            gs.carClass = new CarData.CarClass(); gs.PositionAndMotionData.CarSpeed = 60;
+            var schedule = new AiRadioSchedule(3);
+            var taken = new List<string>();
+            try
+            {
+                for (int t = 0; t <= 240; t++)
+                {
+                    var now = T.AddSeconds(t);
+                    RaceMind.Publish(new RaceSituation { Utc = now, SessionId = 5, Phase = RacePhase.LastLap, Attention = RaceAttention.Open, Focus = RaceFocus.BringHome });
+                    schedule.Observe(gs, now, prefs);
+                    var call = schedule.Take(new RaceDataContext { GameState = gs, NowUtc = now, LastTelemetryUtc = now }, prefs, false, null, false);
+                    if (call == null) continue;
+                    taken.Add(call.Topic);
+                    call.MarkConsumed(now); // Rennkopf: last_lap_only_essentials
+                }
+            }
+            finally { RaceMind.Publish(null); }
+            Assert.IsNotEmpty(taken, "ein Bericht wurde erkannt");
+            Assert.LessOrEqual(taken.Count(x => x == "status"), 1, string.Join(",", taken));
+            Assert.AreEqual(taken.Count, taken.Distinct().Count(), "kein Thema zweimal in derselben Runde: " + string.Join(",", taken));
+            gs.SessionData.CompletedLaps = 12;
+            Assert.IsFalse(schedule.QuietThisLap("status", gs), "nächste Runde: neu bewerten");
         }
 
         // ---------- Fix 2: Neustart der Hotlap ----------
