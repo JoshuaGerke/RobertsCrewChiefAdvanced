@@ -2337,13 +2337,14 @@ namespace CrewChiefV4.AiTeam
             lock (menuGate)
             {
                 bool race = v.Session == Field.FieldSession.Race;
-                bool finished = v.Player != null && v.Player.Motion == Field.CarMotion.Finished;
+                key = v.Sim + "|" + v.Track + "|" + v.Session + "|" + v.TimeDuration;
+                // RaceRoom Road America 02.12.: In der Box zeigt das Lagebild InPit statt Finished – die Bilanz blieb aus.
+                bool finished = race ? RaceFinishLatched(v, key, ref raceFinishedKey) : v.Player != null && v.Player.Motion == Field.CarMotion.Finished;
                 bool over = race ? finished : v.Phase == Field.FieldPhase.Checkered || v.TimedSession && !float.IsNaN(v.TimeRemaining) && v.TimeRemaining <= 0 || finished;
                 bool parked = v.Player != null && (v.Player.InPit && v.Player.Speed < 3 || v.PlayerInGarage || v.InMenus);
                 // RaceRoom Hockenheim 23.11.: Nach dem Rennen fehlte die Bilanz. Im Rennen kommt sie in der Box oder spätestens
                 // 25 s nach der Ziellinie in der Auslaufrunde, wenn die Zielansage durch ist.
-                bool cooled = race && finished && v.Player.MotionSinceUtc != default(DateTime) && now - v.Player.MotionSinceUtc >= TimeSpan.FromSeconds(25);
-                key = v.Sim + "|" + v.Track + "|" + v.Session + "|" + v.TimeDuration;
+                bool cooled = race && finished && v.Player != null && v.Player.MotionSinceUtc != default(DateTime) && now - v.Player.MotionSinceUtc >= TimeSpan.FromSeconds(25);
                 if (!settings.Enabled || v.Player == null || !over || !parked && !cooled ||
                     v.Session != Field.FieldSession.Practice && v.Session != Field.FieldSession.Qualify && !race) { debriefKey = null; return; }
                 if (key != debriefKey) { debriefKey = key; debriefSinceUtc = now; }
@@ -2376,6 +2377,15 @@ namespace CrewChiefV4.AiTeam
             Task.Run(async () => { if (!await SpeakAsync(TeamMember.Ben, text, true, CancellationToken.None, _ => true, true, 3, discarded: retry, observedTopic: "session-debrief").ConfigureAwait(false)) retry(); });
         }
         private int debriefRetries;
+        private string raceFinishedKey;
+
+        /// <summary>Einmal im Ziel bleibt das Rennen beendet, auch wenn das Lagebild danach InPit meldet – bis eine neue Phase beginnt.</summary>
+        internal static bool RaceFinishLatched(Field.FieldView v, string key, ref string latchedKey)
+        {
+            if (v.Player != null && v.Player.Motion == Field.CarMotion.Finished) { latchedKey = key; return true; }
+            if (v.Phase != Field.FieldPhase.Checkered && v.Phase != Field.FieldPhase.Unknown) { latchedKey = null; return false; }
+            return latchedKey != null && latchedKey == key;
+        }
         private string debriefRetryKey;
 
         private void MenuGreeting(Field.FieldView v)

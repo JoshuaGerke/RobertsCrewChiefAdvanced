@@ -3,6 +3,7 @@ using System.Linq;
 using CrewChiefV4;
 using CrewChiefV4.AiTeam;
 using CrewChiefV4.GameState;
+using CrewChiefV4.AiTeam.Field;
 using NUnit.Framework;
 
 namespace UnitTest.AiTeamTests
@@ -83,6 +84,25 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(AiTeamService.FlyingStart(gs, null, T), "nie im Rennen");
             gs.SessionData.SessionType = SessionType.HotLap; gs.PositionAndMotionData.CarSpeed = 3;
             Assert.IsFalse(AiTeamService.FlyingStart(gs, null, T), "rollt nur");
+        }
+
+        // ---------- Fix 3: Rennende bleibt erkannt, auch in der Box ----------
+
+        [Test]
+        public void Road_america_race_stays_finished_when_the_field_picture_shows_the_player_in_the_pit()
+        {
+            // 02.12. nach der Zielflagge: Lagebild stuft InPit vor Finished ein – die Rennbilanz kam nicht.
+            var v = new FieldView { Utc = T, Sim = "RaceRoom", Track = "Road America", Session = FieldSession.Race, Phase = FieldPhase.Checkered,
+                Player = new FieldCarView { IsPlayer = true, Motion = CarMotion.Finished } };
+            string latch = null;
+            Assert.IsTrue(AiTeamService.RaceFinishLatched(v, "k", ref latch));
+            v.Player = new FieldCarView { IsPlayer = true, Motion = CarMotion.InPit, InPit = true };
+            Assert.IsTrue(AiTeamService.RaceFinishLatched(v, "k", ref latch), "in der Box weiter im Ziel");
+            Assert.IsFalse(AiTeamService.RaceFinishLatched(v, "anderes Rennen", ref latch));
+            v.Phase = FieldPhase.Gridwalk;
+            Assert.IsFalse(AiTeamService.RaceFinishLatched(v, "k", ref latch), "neue Phase löst den Riegel");
+            v.Phase = FieldPhase.Checkered;
+            Assert.IsFalse(AiTeamService.RaceFinishLatched(v, "k", ref latch), "nie im Ziel gewesen");
         }
 
         // ---------- Fix 2: Neustart der Hotlap ----------
