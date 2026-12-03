@@ -24,6 +24,7 @@ namespace CrewChiefV4.AiTeam
         private DateTime reportedPositionUtc = DateTime.MinValue;
         private int previousPosition, previousPositionSession = int.MinValue;
         private DateTime previousPositionUtc = DateTime.MinValue;
+        private ObservedRaceCall reportedPositionCall, previousPositionCall;
         private readonly object gate = new object();
 
         internal static string Normalize(string text)
@@ -81,12 +82,22 @@ namespace CrewChiefV4.AiTeam
                 if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var seen) &&
                     seen.Key != call.ObservationSource && now >= seen.Value && now - seen.Value < Window)
                 { reason = "crew_memory_same_observation_other_source"; return true; }
+                // RaceRoom Road America 02.12.: Bewertungen nach Überholen/Zurückholen fielen weg, weil die Platzmeldung erst
+                // vorgemerkt war (oder 90 s zurücklag). Für judge-* gilt die Platzregel 20 s; läuft die Platzmeldung noch nicht, wartet sie.
+                bool judge = (call.Topic ?? "").StartsWith("judge-", StringComparison.Ordinal);
                 if (call.StatedPosition > 0 && call.SessionId == reportedPositionSession && call.StatedPosition == reportedPosition &&
-                    now >= reportedPositionUtc && now - reportedPositionUtc < PositionWindow)
-                { reason = "crew_memory_position_already_reported"; return true; }
+                    now >= reportedPositionUtc && now - reportedPositionUtc < (judge ? RoutinePositionWindow : PositionWindow))
+                {
+                    var by = reportedPositionCall;
+                    reason = judge && by != null && !ReferenceEquals(by, call) && by.DeliveryStartedUtc == DateTime.MinValue && !by.DeliveryFailed ?
+                        PositionReportPending : "crew_memory_position_already_reported";
+                    return true;
+                }
             }
             return false;
         }
+
+        internal const string PositionReportPending = "crew_memory_position_report_pending";
 
         internal void Remember(ObservedRaceCall call, DateTime now)
         {
@@ -107,7 +118,8 @@ namespace CrewChiefV4.AiTeam
                     }
                     if (call.StatedPosition > 0)
                     { previousPosition = reportedPosition; previousPositionSession = reportedPositionSession; previousPositionUtc = reportedPositionUtc;
-                      reportedPosition = call.StatedPosition; reportedPositionSession = call.SessionId; reportedPositionUtc = now; }
+                      previousPositionCall = reportedPositionCall;
+                      reportedPosition = call.StatedPosition; reportedPositionSession = call.SessionId; reportedPositionUtc = now; reportedPositionCall = call; }
                 }
             string key = call == null ? null : Normalize(call.Text);
             if (key == null) return;
@@ -135,7 +147,7 @@ namespace CrewChiefV4.AiTeam
                 if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var ob) && ob.Value == rememberedAt &&
                     ob.Key == call.ObservationSource) observations.Remove(call.ObservationKey);
                 if (call.StatedPosition > 0 && reportedPositionUtc == rememberedAt && reportedPosition == call.StatedPosition)
-                { reportedPosition = previousPosition; reportedPositionSession = previousPositionSession; reportedPositionUtc = previousPositionUtc; }
+                { reportedPosition = previousPosition; reportedPositionSession = previousPositionSession; reportedPositionUtc = previousPositionUtc; reportedPositionCall = previousPositionCall; }
             }
         }
 

@@ -128,6 +128,50 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(AiTeamService.HoldAfterWorkload(new ObservedRaceCall(), gs, T), "nicht reserviert");
         }
 
+        // ---------- Fix 5: Zweikampf bekommt je Runde ein Fenster ----------
+
+        private static ObservedRaceCall RaceCall(string topic, int priority = 4, int position = -1) => new ObservedRaceCall
+        {
+            Topic = topic, Text = topic + " text", Member = TeamMember.Ben, Priority = priority, Position = -1, StatedPosition = position,
+            SessionId = 5, SessionType = SessionType.Race, DetectedUtc = T, ExpiresUtc = T.AddSeconds(30)
+        };
+
+        [Test]
+        public void Road_america_long_battle_gets_one_fight_call_per_lap_despite_radio_load()
+        {
+            // 02.12. ab 21:41:44: insight-battle-ahead 20×, battle-sector 12×, endgame 17× gehalten (load_tension_too_high_for_event),
+            // judge-* 30× busy_judgement_waits, 0 gespielt.
+            var mind = new RaceMind();
+            try
+            {
+                RaceMind.Publish(new RaceSituation { Utc = T, SessionId = 5, Phase = RacePhase.Middle, Attention = RaceAttention.Battle, Focus = RaceFocus.Rhythm });
+                mind.Load.Update(1, T);
+                Assert.AreEqual(MindVerdict.Admit, mind.Judge(RaceCall("insight-battle-ahead"), T, out string why), why);
+                Assert.AreEqual(MindVerdict.Admit, mind.Judge(RaceCall("judge-defence"), T, out why), why);
+                mind.NoteSpoken("insight-battle-ahead", "Vorne", T);
+                Assert.AreEqual(MindVerdict.Hold, mind.Judge(RaceCall("battle-sector"), T, out why), "Fenster dieser Runde ist verbraucht");
+                Assert.AreEqual("load_tension_too_high_for_event", why);
+                Assert.AreEqual(MindVerdict.Hold, mind.Judge(RaceCall("judge-defence"), T, out why));
+                Assert.AreEqual(MindVerdict.Hold, mind.Judge(RaceCall("status", 3), T, out why), "nur der eigene Kampf bekommt das Fenster");
+            }
+            finally { RaceMind.Publish(null); }
+        }
+
+        [Test]
+        public void Judgement_after_a_pass_waits_for_the_pending_position_report_instead_of_being_dropped()
+        {
+            var memory = new CrewMemory();
+            var position = RaceCall("position", 4, 7);
+            memory.Remember(position, T);
+            Assert.IsTrue(memory.NothingNew(RaceCall("judge-overtake", 4, 7), T.AddSeconds(1), out string why));
+            Assert.AreEqual(CrewMemory.PositionReportPending, why, "Platzmeldung läuft noch nicht: warten");
+            position.TryReserve(T); position.MarkPlaybackStarted(T.AddSeconds(2));
+            Assert.IsTrue(memory.NothingNew(RaceCall("judge-overtake", 4, 7), T.AddSeconds(3), out why));
+            Assert.AreEqual("crew_memory_position_already_reported", why);
+            Assert.IsFalse(memory.NothingNew(RaceCall("judge-overtake", 4, 7), T.AddSeconds(25), out why), "für Bewertungen gilt die Platzregel 20 s");
+            Assert.IsTrue(memory.NothingNew(RaceCall("position-gain", 4, 7), T.AddSeconds(25), out why), "andere Ansagen: weiter 90 s");
+        }
+
         // ---------- Fix 2: Neustart der Hotlap ----------
 
         [Test]

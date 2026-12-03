@@ -3007,6 +3007,8 @@ namespace CrewChiefV4.AiTeam
             if (crewMemory.NothingNew(call, DateTime.UtcNow, out string sameEvent))
             {
                 var at = DateTime.UtcNow;
+                if (sameEvent == CrewMemory.PositionReportPending)
+                { call.HoldBack(at, TimeSpan.FromSeconds(1), sameEvent); eventLog.Note(call, EventStatus.Deferred, at, sameEvent); return; }
                 radioSchedule.ReleaseBundle(call, at);
                 call.MarkConsumed(at);
                 LiveDiagnostics.Decision(call.Topic, "suppressed", sameEvent, call.Text); radioSchedule.Arbiter.Done(call.Topic);

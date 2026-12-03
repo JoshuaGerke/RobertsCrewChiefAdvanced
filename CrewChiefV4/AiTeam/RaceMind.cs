@@ -149,7 +149,24 @@ namespace CrewChiefV4.AiTeam
         internal readonly RadioLoad Load = new RadioLoad();
 
         /// <summary>Vom Dienst bei jedem Sprechbeginn: zählt die Sprechzeit für die Funklast.</summary>
-        internal void NoteSpoken(string topic, string text, DateTime now) => Load.NoteSpoken(topic, text, now);
+        internal void NoteSpoken(string topic, string text, DateTime now)
+        {
+            if (FightWindowTopic(topic)) Volatile.Write(ref fightWindowLap, SampledLap);
+            Load.NoteSpoken(topic, text, now);
+        }
+
+        /// <summary>RaceRoom Road America 02.12.: Im Dauerzweikampf kam ab 21:41 keine Zweikampfansage und keine Bewertung mehr
+        /// (Funklast, busy_judgement_waits). Je Runde bekommt der eigene Kampf ein Fenster.</summary>
+        internal static bool FightWindowTopic(string topic) =>
+            topic != null && (RadioLoad.FightContext(topic) || topic == "endgame-brief" || topic.StartsWith("judge-", StringComparison.Ordinal));
+        private int fightWindowLap = int.MinValue;
+        /// <summary>Im Zweikampf ist in dieser Runde noch keine Kampfansage gelaufen.</summary>
+        internal bool FightWindowOpen(ObservedRaceCall call, DateTime now)
+        {
+            var x = Latest;
+            return call != null && FightWindowTopic(call.Topic) && x != null && x.Fresh(now) && x.SessionId == call.SessionId &&
+                x.Attention == RaceAttention.Battle && x.Phase != RacePhase.Start && Volatile.Read(ref fightWindowLap) != SampledLap;
+        }
 
         private int lastLapHeardSession = int.MinValue;
         /// <summary>
@@ -161,7 +178,7 @@ namespace CrewChiefV4.AiTeam
 
         internal void Reset()
         {
-            session = int.MinValue; SampledLap = -1; Volatile.Write(ref lastLapHeardSession, int.MinValue); battleUntil = trafficUntil = lastPositionNews = DateTime.MinValue; fuelShort = false; lastSummary = null; mood = DriverMoodState.Neutral; moodReason = null; lastFrustratedCoaching = DateTime.MinValue; Load.Reset();
+            session = int.MinValue; SampledLap = -1; Volatile.Write(ref lastLapHeardSession, int.MinValue); Volatile.Write(ref fightWindowLap, int.MinValue); battleUntil = trafficUntil = lastPositionNews = DateTime.MinValue; fuelShort = false; lastSummary = null; mood = DriverMoodState.Neutral; moodReason = null; lastFrustratedCoaching = DateTime.MinValue; Load.Reset();
             Front.Id = Rear.Id = null; Front.Clear(); Rear.Clear();
             Volatile.Write(ref latest, null);
         }
@@ -541,6 +558,8 @@ namespace CrewChiefV4.AiTeam
             if (verdict == MindVerdict.Hold && BattleWait(reason) && call != null && Latest != null && Latest.Fresh(now) &&
                 Latest.Attention == RaceAttention.Battle && Load.SilenceEarned(now))
             { verdict = MindVerdict.Admit; reason = null; }
+            bool fightWindow = FightWindowOpen(call, now);
+            if (verdict == MindVerdict.Hold && reason == "busy_judgement_waits" && fightWindow) { verdict = MindVerdict.Admit; reason = null; }
             if (verdict != MindVerdict.Admit || call == null || call.SessionType != SessionType.Race) return verdict;
             string t = call.Topic ?? "";
             if (t == "position" && call.Priority <= 2 && now - call.DetectedUtc < TimeSpan.FromSeconds(2.5))
@@ -559,7 +578,7 @@ namespace CrewChiefV4.AiTeam
             if (!call.Guaranteed && RepeatsRecentColour(call, now)) { reason = "repeat_within_minutes"; return MindVerdict.Drop; }
             // Funklast: je angespannter und je mehr schon gefunkt wurde, desto wichtiger muss eine Ansage sein.
             // Ein zugesagter Routinebericht hat schon lange genug gewartet; die Funklast hält ihn nicht noch einmal auf.
-            if (!call.Guaranteed && !RoutineReport(call) && !Load.Allows(t, call.Priority, now, out string loadReason)) { reason = loadReason; return MindVerdict.Hold; }
+            if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason)) { reason = loadReason; return MindVerdict.Hold; }
             // Frustriert: höchstens ein Fahrtechnik-Hinweis je zwei Minuten, die übrigen entfallen.
             if (DriverMood.IsCoaching(t) && latest != null && latest.SessionId == call.SessionId && latest.Fresh(now) && latest.Mood == DriverMoodState.Frustration)
             {
