@@ -202,6 +202,13 @@ namespace CrewChiefV4.AiTeam
                 SeedSectors(gs);
                 return;
             }
+            // RaceRoom Road America 02.12. (Hotlap): Nach dem Neustart fiel der Rundenzähler 2 → 0. Alle an Rundennummern hängenden
+            // Merker gehören zum alten Lauf; Bestzeit und Sektor-Bestmarken der Session bleiben.
+            if (AiRaceMemory.LapCounterRestarted(previous, gs))
+            {
+                lastLap = lastSectorCallLap = lastSectorCall = liveS1Lap = edgeLap = edgeSector = flyingLap = hotLap = lastOutlapGapLap = -1;
+                lastGapLap = lastAnalysisLap = -100;
+            }
             bool green = s.SessionPhase == SessionPhase.Green;
             // Neue Ausfahrt im Quali/Training: die nächste schnelle Runde bekommt wieder eine Ansage.
             if (!race && gs.PitData.InPitlane && !wasInPit && firstTimedLapCalled) { firstTimedLapCalled = false; timedLapAttempts++; }

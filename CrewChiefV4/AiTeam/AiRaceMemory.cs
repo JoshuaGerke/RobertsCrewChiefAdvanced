@@ -97,6 +97,12 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>Training, Quali, Hotlap: Der Rundenzähler fällt in derselben Session (Neustart des Laufs, z. B. RaceRoom-Hotlap).</summary>
+        internal static bool LapCounterRestarted(GameStateData previous, GameStateData current) =>
+            previous != null && current != null && current.SessionData.SessionType != SessionType.Race &&
+            previous.SessionData.SessionId == current.SessionData.SessionId && previous.SessionData.SessionType == current.SessionData.SessionType &&
+            current.SessionData.CompletedLaps < previous.SessionData.CompletedLaps;
+
         /// <summary>Ein Telemetrie-Tick. Liefert true, wenn gerade eine Runde abgeschlossen wurde.</summary>
         public bool Update(GameStateData previous, GameStateData current, DateTime nowUtc, RaceGapMeasurement front = null, RaceGapMeasurement rear = null)
         {
@@ -124,6 +130,17 @@ namespace CrewChiefV4.AiTeam
                     // erst ab der ersten Überfahrt messen, sonst zählen Einführungsrunde und Startaufstellung mit
                     fuelAtLapStart = -1;
                     previousFuel = -1;
+                    fuelStartLap = -1;
+                    pitDuringLap = false;
+                    invalidDuringLap = false;
+                    greenDuringLap = false;
+                }
+                else if (LapCounterRestarted(previous, current))
+                {
+                    // RaceRoom Road America 02.12. (Hotlap): Neustart setzte den Rundenzähler 2 → 0, Session und Uhr liefen weiter.
+                    // Die gültige 2:14,490 danach galt als schon erfasst und blieb stumm. Ein sinkender Zähler beginnt einen neuen Lauf.
+                    lastRecordedLap = current.SessionData.CompletedLaps;
+                    lapClockStart = -1; lapClockLap = -1;
                     fuelStartLap = -1;
                     pitDuringLap = false;
                     invalidDuringLap = false;
