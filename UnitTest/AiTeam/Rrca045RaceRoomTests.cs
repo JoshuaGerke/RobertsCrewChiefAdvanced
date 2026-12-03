@@ -105,6 +105,29 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(AiTeamService.RaceFinishLatched(v, "k", ref latch), "nie im Ziel gewesen");
         }
 
+        // ---------- Fix 4: Warten auf Ruhe verbraucht keinen Versuch ----------
+
+        [Test]
+        public void Road_america_fuel_baseline_held_for_driver_workload_comes_back_instead_of_expiring()
+        {
+            // 02.12. 21:39–21:46: Sprit-Basis 4× erkannt, 0× gespielt (Warten auf Ruhe, nach zwei Versuchen verworfen).
+            var gs = Hotlap(3, 600); gs.SessionData.SessionType = SessionType.Race;
+            var call = new ObservedRaceCall { Topic = "fuel-baseline", Text = "Sprit", Member = TeamMember.Mik, Priority = 3, Position = -1,
+                SessionId = -1, SessionType = SessionType.Race, CompletedLaps = 3, DetectedUtc = T, ExpiresUtc = T.AddSeconds(180) };
+            for (int i = 0; i < 5; i++)
+            {
+                var at = T.AddSeconds(i * 3);
+                Assert.IsTrue(call.TryReserve(at), "Versuch " + (i + 1));
+                Assert.IsTrue(AiTeamService.HoldAfterWorkload(call, gs, at), "zurückgestellt statt verbraucht");
+                Assert.IsFalse(call.CanReserve(at.AddSeconds(1)), "nicht sofort wieder");
+            }
+            Assert.IsFalse(call.DeliveryFailed);
+            gs.SessionData.CompletedLaps = 4;
+            Assert.IsTrue(call.TryReserve(T.AddSeconds(20)));
+            Assert.IsFalse(AiTeamService.HoldAfterWorkload(call, gs, T.AddSeconds(20)), "neue Runde: nicht mehr gültig, normaler Weg");
+            Assert.IsFalse(AiTeamService.HoldAfterWorkload(new ObservedRaceCall(), gs, T), "nicht reserviert");
+        }
+
         // ---------- Fix 2: Neustart der Hotlap ----------
 
         [Test]

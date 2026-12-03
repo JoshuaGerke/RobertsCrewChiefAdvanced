@@ -3172,6 +3172,16 @@ namespace CrewChiefV4.AiTeam
                             call.DeferDelivery(now, "refresh_tactical_facts_after_delay");
                         else call.ReleaseForRetry(now, reason);
                     }
+                    // RaceRoom Road America 02.12.: Sprit-Basis 4× erkannt, 0× gespielt; Topspeed verfallen. Wartet eine Meldung nur auf
+                    // Ruhe beim Fahrer, verbraucht das keinen Zustellversuch – sie wird 2 s zurückgestellt, solange sie gilt.
+                    int workloadHit = 0;
+                    bool HeldForWorkload()
+                    {
+                        if (Interlocked.Exchange(ref workloadHit, 0) == 0 || generation != Volatile.Read(ref sessionGeneration)) return false;
+                        if (!HoldAfterWorkload(call, CrewChief.currentGameState, DateTime.UtcNow)) return false;
+                        Unheard();
+                        return true;
+                    }
                     if (!valid(text)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "event_no_longer_valid:" + invalidReason); return; }
                     invalidReason = null;
                     // Kein bezahltes Neu-Erzeugen ohne Ende und kein Sekundentakt bei ausgefallener Stimme (RaceRoom Mantorp 22.11.).
@@ -3210,7 +3220,7 @@ namespace CrewChiefV4.AiTeam
                                     "gap_front_s",call.AheadGap>=0?(object)call.AheadGap:null,"gap_behind_s",call.BehindGap>=0?(object)call.BehindGap:null),call.EventId);
                             }
                         },
-                        () => { PaidDone(true); DeferOrRelease("audio_discarded_before_playback"); },
+                        () => { PaidDone(true); if (!HeldForWorkload()) DeferOrRelease("audio_discarded_before_playback"); },
                         interrupted => {
                             PaidDone(false);
                             var finishedUtc = DateTime.UtcNow;
@@ -3233,7 +3243,7 @@ namespace CrewChiefV4.AiTeam
                             if (call.Topic == "race-end" && call.LapsRemaining == 1 && outcome.Heard) raceMind.NoteLastLapHeard(call.SessionId);
                             var again = RadioPlayback.Repeat(call, outcome, DateTime.UtcNow);
                             if (again != null && generation == Volatile.Read(ref sessionGeneration)) Interlocked.Exchange(ref pendingRepeat, again);
-                        }).ConfigureAwait(false);
+                        }, () => Interlocked.Exchange(ref workloadHit, 1)).ConfigureAwait(false);
                     if (!queued)
                     {
                         PaidDone(true);
@@ -3245,12 +3255,20 @@ namespace CrewChiefV4.AiTeam
                             LiveDiagnostics.Decision(call.Topic, "suppressed", "ai_voice_unavailable", call.Text, call.EventId);
                             eventLog.Note(call, EventStatus.Dropped, at, "ai_voice_unavailable");
                         }
-                        else DeferOrRelease(invalidReason == null ? "speech_not_queued" : "speech_not_queued:" + invalidReason);
+                        else if (!HeldForWorkload()) DeferOrRelease(invalidReason == null ? "speech_not_queued" : "speech_not_queued:" + invalidReason);
                     }
                 }
                 catch (Exception e) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "delivery_exception"); Log("Lokaler Rennfunk: " + e.Message); }
                 finally { releaseRender(); }
             });
+        }
+
+        /// <summary>Wartet eine reservierte, noch gültige Meldung nur auf Ruhe beim Fahrer, wird sie zurückgestellt statt verbraucht.</summary>
+        internal static bool HoldAfterWorkload(ObservedRaceCall call, GameStateData live, DateTime now)
+        {
+            if (call == null || live == null || !call.IsReserved || !call.IsValid(live, now)) return false;
+            call.HoldBack(now, TimeSpan.FromSeconds(2), "workload_hold_expired_retry");
+            return true;
         }
 
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> humanLines =
@@ -3379,7 +3397,7 @@ namespace CrewChiefV4.AiTeam
 
         private async Task<bool> SpeakAsync(TeamMember member, string text, bool isReply, CancellationToken ct, Func<string, bool> stillValid, bool localOnly = false, int localPriority = 4, Action playbackStarted = null, Action discarded = null, Action<bool> playbackEnded = null, string observedTopic = null, Action renderCompleted = null,
             byte[] preparedSuffix = null, string baseText = null, string eventId = null, byte[] preparedPrefix = null,
-            Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> playbackOutcome = null)
+            Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> playbackOutcome = null, Action workloadHeld = null)
         {
             if (!settings.IsMemberEnabled(member)) { LiveDiagnostics.Decision("radio","suppressed","member_disabled"); return false; }
             {
@@ -3417,11 +3435,11 @@ namespace CrewChiefV4.AiTeam
             // RaceRoom Hockenheim 23.11.: Im Pulk war Rob 72 % der Zeit „im Zweikampf“; außer Abständen und Platz kam nichts mehr
             // durch. Auf der Geraden (keine Bremse, kein Lenkeinschlag, kein Auto daneben) dürfen jetzt auch Berichte, der eigene
             // Kampf (Sektorvergleich, Näherkommen, Wegfahren), Saras Feldnachrichten und – nach einer Funkstille – alles andere kommen.
-            bool battleStraight = localOnly && !shortTactical && (AiRadioSchedule.IsRoutineTopic(observedTopic) ||
+            bool battleStraight = localOnly && !shortTactical && (AiRadioSchedule.IsRoutineTopic(observedTopic) || observedTopic == "fuel-baseline" ||
                 RadioLoad.FightContext(observedTopic) || NativeFieldEvents.SaraNews(observedTopic) || raceMind.Load.SilenceEarned(DateTime.UtcNow));
             bool overdue = localOnly && eventId != null && overdueRoutineEvents.ContainsKey(eventId);
             if (needsCalm && radioRenderGate.PreparedRoutineBusy && !AllowsRadioNow(shortTactical, battleStraight, overdue))
-            { LiveDiagnostics.Decision("radio", "deferred", "prepared_routine_slot_busy"); return false; }
+            { workloadHeld?.Invoke(); LiveDiagnostics.Decision("radio", "deferred", "prepared_routine_slot_busy"); return false; }
             // Ohne nAudio kann der Spotter laufende Clips nicht unterbrechen – dann nur kurze Funksprüche
             if (!AudioPlayer.playWithNAudio && text.Length > 160)
             {
@@ -3475,7 +3493,7 @@ namespace CrewChiefV4.AiTeam
             }
             renderCompleted?.Invoke();
             if (needsCalm && CrewIsRunning() && !await WaitForCalmAsync(text, deadline, generation, stillValid, ct, shortTactical, battleStraight, overdue).ConfigureAwait(false))
-            { LiveDiagnostics.Decision("radio", "suppressed", "workload_hold_expired_or_slot_busy"); return false; }
+            { workloadHeld?.Invoke(); LiveDiagnostics.Decision("radio", "suppressed", "workload_hold_expired_or_slot_busy"); return false; }
             // Nicht-dringliche KI-Meldungen nach TTS nicht mitten im Zweikampf abspielen.
             // Sofortige Fahrerantworten und lokale Sicherheits-/Schadensmeldungen bleiben möglich.
             if (!isReply && (Spotter().HasOverlap || !overdue && radioDirector.TrafficQuiet(DateTime.UtcNow)))
@@ -3550,6 +3568,7 @@ namespace CrewChiefV4.AiTeam
                         stillValid != null && !stillValid(text) ? "event_or_facts_changed" :
                         needsCalm && !AllowsRadioNow(shortTactical, battleStraight, overdue) ? "driver_workload_changed" :
                         !isReply && (Spotter().HasOverlap || !overdue && radioDirector.TrafficQuiet(DateTime.UtcNow)) ? "traffic_priority" : null;
+                    if (reason == "driver_workload_changed") workloadHeld?.Invoke();
                     if (reason != null) LiveDiagnostics.Decision("audio", "suppressed", reason, eventId:eventId);
                     return reason == null;
                 },

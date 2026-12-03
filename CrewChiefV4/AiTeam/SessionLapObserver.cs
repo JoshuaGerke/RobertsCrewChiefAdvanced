@@ -1813,7 +1813,7 @@ namespace CrewChiefV4.AiTeam
                 Position=-1, SessionId=session, SessionType=type, CompletedLaps=gs.SessionData.CompletedLaps,
                 AllowLapFinish=topic == "own-lap" || topic == "near-best",
                 DetectedUtc=now, ExpiresUtc=now.AddSeconds(topic.StartsWith("timed-lap-", StringComparison.Ordinal) ? 4 :
-                    topic == "own-lap" ? 22 : topic == "race-lap" ? 20 : topic == "first-lap-fuel" || topic == "fuel-baseline" || topic == "fuel-early" ? 30 :
+                    topic == "own-lap" ? 22 : topic == "race-lap" ? 20 : topic == "fuel-baseline" ? 180 : topic == "first-lap-fuel" || topic == "fuel-early" ? 30 :
                     topic == "qualifying-last" ? 7 : topic == "quali-target" ? 15 :
                     // Die Sektorbestzeit darf im Rennen auf eine Lücke im Funk warten (LMU Sebring 24.11.: dreimal nach 8 s verfallen).
                     topic == "sector-best" && type == SessionType.Race ? 20 : type == SessionType.Race ? 8 : 12) };
