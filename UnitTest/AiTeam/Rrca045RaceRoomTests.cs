@@ -209,6 +209,27 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(schedule.QuietThisLap("status", gs), "nächste Runde: neu bewerten");
         }
 
+        // ---------- Fix 7: Leere zweite Sprechtaste verdrängt die Frage nicht ----------
+
+        [Test]
+        public void Road_america_question_survives_an_empty_second_push_to_talk()
+        {
+            // 02.12. 21:33:55,7 zweite Sprechtaste ohne Text, 21:33:56 Frage erkannt – keine Antwort. Rob: „Keine Antwort?“
+            var order = new UtteranceOrder();
+            order.Pressed(1); order.Pressed(2);
+            Assert.IsNull(order.Superseded(1), "zweite Aufnahme noch offen: warten");
+            order.Resolved(1, true);
+            order.Resolved(2, false);
+            Assert.AreEqual(false, order.Superseded(1), "alle neueren leer: Frage beantworten");
+            Assert.IsFalse(order.SupersededAsync(1, TimeSpan.FromSeconds(1)).Result);
+            order.Pressed(3);
+            order.Resolved(3, true);
+            Assert.AreEqual(true, order.Superseded(1), "neuere Frage mit Text ersetzt sie");
+            Assert.AreEqual(false, order.Superseded(3));
+            order.Pressed(4);
+            Assert.IsTrue(order.SupersededAsync(3, TimeSpan.FromMilliseconds(250)).Result, "bleibt offen: im Zweifel die neuere");
+        }
+
         // ---------- Fix 2: Neustart der Hotlap ----------
 
         [Test]

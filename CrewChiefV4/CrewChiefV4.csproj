@@ -289,6 +289,7 @@
     <Compile Include="AiTeam\VirtualEnergyWatch.cs" />
     <Compile Include="AiTeam\AnswerClaimCheck.cs" />
     <Compile Include="AiTeam\CrewMemory.cs" />
+    <Compile Include="AiTeam\UtteranceOrder.cs" />
     <Compile Include="AiTeam\PitLossMeter.cs" />
     <Compile Include="AiTeam\RadioVariants.cs" />
     <Compile Include="AiTeam\RaceStartLatch.cs" />

@@ -142,6 +142,7 @@ namespace CrewChiefV4.AiTeam
         private readonly SemaphoreSlim requestLock = new SemaphoreSlim(1, 1);
         private CancellationTokenSource currentRequest;
         private int pressSequence;
+        private readonly UtteranceOrder utterances = new UtteranceOrder();
         /// <summary>Funkspruch von Rob, auf den der laufende Ablauf antwortet; steht im Diagnoseprotokoll an der Antwort.</summary>
         private static readonly AsyncLocal<int?> answeringUtterance = new AsyncLocal<int?>();
         private int sessionGeneration;
@@ -1286,7 +1287,7 @@ namespace CrewChiefV4.AiTeam
                 return;
             }
             // Der Fahrer will sprechen: Aufnahme zuerst, dann laufende KI-Anfrage und KI-Funkspruch stoppen
-            Interlocked.Increment(ref pressSequence);
+            utterances.Pressed(Interlocked.Increment(ref pressSequence));
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("ptt.pressed",LiveDiagnostics.Data("utterance_sequence",pressSequence));
             // Rob 16.11.: Funkstille, solange er spricht – auch für Crew-Chief-Ansagen; die Warteschlange läuft danach weiter.
             DriverRadioGate.Pressed(DateTime.UtcNow);
@@ -1318,6 +1319,7 @@ namespace CrewChiefV4.AiTeam
             }
             if (wav == null)
             {
+                utterances.Resolved(Volatile.Read(ref pressSequence), false);
                 Status("Funkspruch zu kurz, ignoriert.");
                 return;
             }
@@ -1344,6 +1346,8 @@ namespace CrewChiefV4.AiTeam
                 answeringUtterance.Value = sequence;
                 try
                 {
+            try
+            {
             if (!HasApiKey)
             {
                 Status("Kein API-Schlüssel hinterlegt (Menü \"KI-Team\").");
@@ -1358,6 +1362,7 @@ namespace CrewChiefV4.AiTeam
             }
             catch (Exception e)
             {
+                utterances.Resolved(sequence, false);
                 Log("Spracherkennung fehlgeschlagen: " + e.Message);
                 Status("Spracherkennung fehlgeschlagen: " + e.Message);
                 await SpeakAsync(TeamMember.Mik, SpokenError(e, RadioLanguage.T("Funk war nicht zu verstehen, die Verbindung hakt.", "Couldn't understand that, the connection is patchy.", "No se te ha entendido, la conexión falla.")), true, CancellationToken.None).ConfigureAwait(false);
@@ -1365,10 +1370,15 @@ namespace CrewChiefV4.AiTeam
             }
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("stt.recognized",LiveDiagnostics.Data("transcript",text,"utterance_sequence",sequence,"confidence_available",false));
             Log("Erkannt (" + (long)(DateTime.UtcNow - releasedUtc).TotalMilliseconds + " ms): " + text);
-            if (sequence != pressSequence)
+            utterances.Resolved(sequence, !string.IsNullOrWhiteSpace(text));
+            if (sequence != pressSequence && !string.IsNullOrWhiteSpace(text))
             {
-                Log("Verworfen, der Fahrer hat inzwischen neu gefunkt.");
-                return;
+                if (await utterances.SupersededAsync(sequence, TimeSpan.FromSeconds(10)).ConfigureAwait(false))
+                {
+                    Log("Verworfen, der Fahrer hat inzwischen neu gefunkt.");
+                    return;
+                }
+                LiveDiagnostics.Decision("question", "kept", "newer_push_to_talk_empty", text);
             }
             if (string.IsNullOrWhiteSpace(text))
             {
@@ -1376,6 +1386,8 @@ namespace CrewChiefV4.AiTeam
                 return;
             }
             await AskAsync(text, releasedUtc).ConfigureAwait(false);
+            }
+            finally { utterances.Resolved(sequence, false); }
 
                 }
                 catch (Exception diagnosticError) { diagnosticSpan.Fail(diagnosticError); throw; }
