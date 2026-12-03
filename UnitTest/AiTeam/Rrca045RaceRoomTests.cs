@@ -29,6 +29,62 @@ namespace UnitTest.AiTeamTests
             return s;
         }
 
+        // ---------- Fix 1: Begrüßung zählt erst beim Abspielen ----------
+
+        private static ObservedRaceCall Welcome(string topic = "track-welcome") => new ObservedRaceCall
+        {
+            Topic = topic, Text = "Funkcheck", Member = TeamMember.Ben, Priority = 2, Position = -1, AllowPitlane = topic == "greeting",
+            SessionId = -1, SessionType = SessionType.HotLap, DetectedUtc = T, ExpiresUtc = T.AddSeconds(20)
+        };
+
+        [Test]
+        public void Road_america_hotlap_welcome_discarded_by_push_to_talk_is_not_counted_and_may_be_rebuilt()
+        {
+            // 02.12. 21:12:11,5 Begrüßung fertig, 21:12:12,0 Sprechtaste → verworfen. Danach galt sie als gesagt (greeted_moments_ago).
+            var call = Welcome();
+            Assert.IsTrue(call.TryReserve(T));
+            call.ReleaseForRetry(T.AddMilliseconds(500), "audio_discarded_before_playback");
+            Assert.IsFalse(AiTeamService.GreetingHeard(call), "verworfen ist nicht gesagt");
+            Assert.IsTrue(AiTeamService.TrackWelcomeMayRebuild(call, 0));
+            Assert.IsTrue(AiTeamService.TrackWelcomeMayRebuild(call, 2));
+            Assert.IsFalse(AiTeamService.TrackWelcomeMayRebuild(call, 3), "höchstens drei neue Anläufe");
+            Assert.IsTrue(AiTeamService.TrackWelcomeMayRebuild(Welcome(), 3), "nur abgelaufen, nie versucht: wie bisher");
+            Assert.IsTrue(call.TryReserve(T.AddSeconds(2)));
+            call.MarkPlaybackStarted(T.AddSeconds(3));
+            Assert.IsTrue(AiTeamService.GreetingHeard(call), "erst der Abspielstart zählt");
+            var consumed = Welcome(); consumed.TryReserve(T); consumed.MarkConsumed(T.AddSeconds(1));
+            Assert.IsFalse(AiTeamService.GreetingHeard(consumed), "nur verbucht, nie gehört");
+        }
+
+        [Test]
+        public void Road_america_race_greeting_dropped_after_grid_change_does_not_block_the_next_one()
+        {
+            // 02.12. 21:32:13,998 reserviert („Startplatz 4 von 27…“), 21:32:14,938 event_or_facts_changed (Platz 4 → 1).
+            var greeting = Welcome("greeting");
+            greeting.SessionType = SessionType.Race;
+            Assert.IsTrue(greeting.TryReserve(T));
+            greeting.ReleaseForRetry(T.AddMilliseconds(940), "event_or_facts_changed");
+            Assert.IsFalse(AiTeamService.GreetingHeard(greeting));
+            Assert.IsFalse(AiTeamService.GreetingHeard(null));
+        }
+
+        [Test]
+        public void Flying_start_outside_the_race_gets_the_track_welcome_at_once()
+        {
+            var gs = Hotlap(0, 12);
+            Assert.IsTrue(AiTeamService.FlyingStart(gs, null, T), "Hotlap mit 57 m/s, keine Standbegrüßung");
+            var standing = Welcome("greeting");
+            Assert.IsTrue(AiTeamService.FlyingStart(gs, standing, T), "Standbegrüßung passt nicht mehr");
+            standing.TryReserve(T);
+            Assert.IsFalse(AiTeamService.FlyingStart(gs, standing, T), "läuft gerade an: nicht doppelt");
+            gs.PitData.InPitlane = true;
+            Assert.IsFalse(AiTeamService.FlyingStart(gs, null, T), "Boxengasse: Standbegrüßung kommt noch");
+            gs.PitData.InPitlane = false; gs.SessionData.SessionType = SessionType.Race;
+            Assert.IsFalse(AiTeamService.FlyingStart(gs, null, T), "nie im Rennen");
+            gs.SessionData.SessionType = SessionType.HotLap; gs.PositionAndMotionData.CarSpeed = 3;
+            Assert.IsFalse(AiTeamService.FlyingStart(gs, null, T), "rollt nur");
+        }
+
         // ---------- Fix 2: Neustart der Hotlap ----------
 
         [Test]

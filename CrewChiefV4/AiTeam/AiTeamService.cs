@@ -370,7 +370,7 @@ namespace CrewChiefV4.AiTeam
                 OnSessionCleared();
                 Corners.SetTrack(null, 0);
                 pendingGreeting = null; greetingAttempts = 0; greetingRetryAfter = DateTime.MinValue;
-                trackWelcome = null; trackWelcomeDone = false;
+                trackWelcome = null; trackWelcomeDone = false; trackWelcomeRebuilds = 0;
                 RaceStartLatch.Reset();
                 Interlocked.Exchange(ref callsThisSession, 0);
                 lastProactiveLap = -1;
@@ -2248,7 +2248,7 @@ namespace CrewChiefV4.AiTeam
             }
             // RaceRoom Mantorp 21.11.: Crew Chief meldete erst „Hotlap“, nach 2½ Minuten „Qualifying“ – dieselbe Session laut Spiel.
             // Ben begrüßte zweimal. Ist die Session im Lagebild dieselbe, bleibt es bei einer Begrüßung.
-            var spoken = spokenGreeting;
+            var spoken = GreetingHeard(spokenGreeting) ? spokenGreeting : null;
             if (spoken != null && FieldAlreadyGreeted(spokenGreetingField, spoken.DeliveryStartedUtc, Field.MenuBriefing.Key(Field.FieldPicture.Shared.Current), now))
             {
                 if (!trackWelcomeDone) { trackWelcomeDone = true; LiveDiagnostics.Decision("greeting", "suppressed", "field_session_already_greeted"); }
@@ -2261,9 +2261,8 @@ namespace CrewChiefV4.AiTeam
                 return null;
             }
             // Fährt Rob los, bevor die Begrüßung im Stand lief, gleich die kurze Begrüßung auf der Strecke (nicht erst nach 45 s).
-            bool greetingMissed = pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
-                current.SessionData.SessionType != SessionType.Race && current.PositionAndMotionData.CarSpeed > 5 && !pendingGreeting.IsValid(current, now);
-            if (now > sessionSeenUtc.AddSeconds(45) || greetingMissed) return TakeTrackWelcome(current, now, speaker);
+            // RaceRoom Road America 02.12. (Hotlap): fliegender Start – auch ohne vorbereitete Standbegrüßung sofort.
+            if (now > sessionSeenUtc.AddSeconds(45) || FlyingStart(current, pendingGreeting, now)) return TakeTrackWelcome(current, now, speaker);
             // Reserve once, acknowledge only at the audio backend, retry at most once within the safe window.
             // RaceRoom 20.11. (Hotlap): Die Begrüßung wurde einmal wegen Fahrerbelastung verworfen und kam danach nie mehr –
             // Rob: „Es kam keine Begrüßung.“ Ein verworfener Versuch wird im Fenster bis zu dreimal neu angesetzt.
@@ -2455,6 +2454,14 @@ namespace CrewChiefV4.AiTeam
         }
 
         private int greetingAttempts;
+        private void NoteGreetingSpoken(ObservedRaceCall call)
+        {
+            if (!GreetingHeard(call)) return;
+            spokenGreetingField = Field.MenuBriefing.Key(Field.FieldPicture.Shared.Current);
+            spokenGreetingTrack = CrewChief.currentGameState?.SessionData?.TrackDefinition?.name;
+            spokenGreetingUtc = DateTime.UtcNow;
+            spokenGreeting = call;
+        }
         private DateTime greetingRetryAfter = DateTime.MinValue;
         private volatile ObservedRaceCall spokenGreeting;
         private readonly RaceRhythm raceRhythm = new RaceRhythm();
@@ -2468,6 +2475,22 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>iRacing Montreal 27.11.: vier Begrüßungen in 13 s, weil das Spiel beim Einstieg mehrfach eine neue Session
         /// meldete und das Lagebild noch keinen Schlüssel hatte. Gleiche Strecke und Sitzungsart innerhalb von 3 Minuten: begrüßt.</summary>
+        /// <summary>RaceRoom Road America 02.12.: Eine Begrüßung zählt erst als gesagt, wenn ihre Wiedergabe wirklich begonnen hat.
+        /// Vorher galt schon das Einreihen – nach Sprechtaste oder geänderten Fakten kam keine zweite.</summary>
+        internal static bool GreetingHeard(ObservedRaceCall greeting) =>
+            greeting != null && greeting.DeliveryStartedUtc != DateTime.MinValue && !greeting.ConsumedOnly;
+
+        /// <summary>Fliegender Start außerhalb des Rennens (RaceRoom-Hotlap): Die Standbegrüßung kann nicht mehr kommen.</summary>
+        internal static bool FlyingStart(GameStateData current, ObservedRaceCall pending, DateTime now) =>
+            current != null && current.SessionData.SessionType != SessionType.Race && current.PositionAndMotionData.CarSpeed > 5 &&
+            (pending == null ? !current.PitData.InPitlane :
+                pending.DeliveryStartedUtc == DateTime.MinValue && !pending.IsReserved && !pending.IsValid(current, now));
+
+        /// <summary>Nach einer verworfenen Streckenbegrüßung höchstens drei neue Anläufe je Session.</summary>
+        internal const int TrackWelcomeMaxRebuilds = 3;
+        internal static bool TrackWelcomeMayRebuild(ObservedRaceCall previous, int rebuilds) =>
+            previous == null || !(previous.Attempted || previous.DeliveryFailed) || rebuilds < TrackWelcomeMaxRebuilds;
+
         internal static bool GreetedMomentsAgo(string greetedTrack, SessionType greetedType, DateTime greetedUtc, string track, SessionType type, DateTime now) =>
             greetedUtc != DateTime.MinValue && now >= greetedUtc && now - greetedUtc < TimeSpan.FromMinutes(3) &&
             !string.IsNullOrEmpty(greetedTrack) && greetedTrack == track && greetedType == type;
@@ -2478,7 +2501,7 @@ namespace CrewChiefV4.AiTeam
             now >= greetedUtc && now - greetedUtc <= TimeSpan.FromMinutes(15);
         private ObservedRaceCall trackWelcome;
         private bool trackWelcomeDone;
-        private int trackWelcomeVariant;
+        private int trackWelcomeVariant, trackWelcomeRebuilds;
 
         /// <summary>
         /// Rob 16.11.: Im Training oder Hotlapping kam keine Begrüßung, weil er schon fuhr. Fehlt die Begrüßung nach dem
@@ -2493,6 +2516,12 @@ namespace CrewChiefV4.AiTeam
             if (trackWelcome == null || !trackWelcome.IsValid(current, now) && !trackWelcome.IsReserved)
             {
                 if (s.SessionPhase != SessionPhase.Green || current.FlagData.isLocalYellow || current.PitData.InPitlane) return null;
+                if (!TrackWelcomeMayRebuild(trackWelcome, trackWelcomeRebuilds)) return null;
+                if (trackWelcome != null && (trackWelcome.Attempted || trackWelcome.DeliveryFailed))
+                {
+                    trackWelcomeRebuilds++;
+                    LiveDiagnostics.Decision("track-welcome", "retry", "previous_attempt_not_played_" + trackWelcomeRebuilds);
+                }
                 string track = SessionGreetingDirector.SpokenTrack(s.TrackDefinition != null ? s.TrackDefinition.name : current.trackName);
                 string name = AiPersonas.CleanForRadio(settings.RadioName ?? "", 30, false);
                 string who = name.Length > 0 ? name : RadioLanguage.T("Fahrer", "driver", "piloto");
@@ -2928,13 +2957,6 @@ namespace CrewChiefV4.AiTeam
                 if (RadioDirectorPolicy.Classify(call.Topic) == RadioRank.Safety) lastSafetyCallUtc = at;
                 if (call.Topic == "pit-limit") lastPitLimitCallUtc = at;
             }
-            if (call.Topic == "greeting" || call.Topic == "track-welcome")
-            {
-                spokenGreetingField = Field.MenuBriefing.Key(Field.FieldPicture.Shared.Current);
-                spokenGreetingTrack = CrewChief.currentGameState?.SessionData?.TrackDefinition?.name;
-                spokenGreetingUtc = DateTime.UtcNow;
-                spokenGreeting = call; // zählt erst, wenn die Wiedergabe wirklich begonnen hat
-            }
             eventLog.Note(call, EventStatus.Detected, DateTime.UtcNow);
             int generation = Volatile.Read(ref sessionGeneration);
             bool ownResult = call.Topic == "own-lap" || call.Topic == "qualifying-last" ||
@@ -3167,6 +3189,8 @@ namespace CrewChiefV4.AiTeam
                     bool queued = await SpeakAsync(call.Member, text, true, CancellationToken.None, valid, true, Math.Min(10, call.Priority),
                         () => {
                             call.MarkPlaybackStarted(DateTime.UtcNow, combinedPit);
+                            // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
+                            if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
                             if (call.Topic == "crew-thermal-pit-handover") pitCycle.NoteMergeReport(DateTime.UtcNow);
                             if(LiveDiagnostics.Enabled) {
                                 var live=CrewChief.currentGameState;
