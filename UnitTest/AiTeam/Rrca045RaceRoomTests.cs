@@ -261,6 +261,44 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(SaraFlagPolicy.AwaitsConfirmation("warning-flag-0", "rob_no_plain_yellow", T, T.AddSeconds(1)), "gewöhnliches Gelb bleibt stumm");
         }
 
+        // ---------- Fix 9: Pause/Menü und Hotlap-Quali ----------
+
+        [Test]
+        public void Paused_with_the_car_standing_the_frozen_workload_no_longer_blocks_the_radio()
+        {
+            var gs = new GameStateData(T.Ticks);
+            gs.SourceTelemetryUtc = gs.Now = T;
+            gs.SessionData.SessionId = 9; gs.SessionData.SessionType = SessionType.Race; gs.SessionData.SessionPhase = SessionPhase.Green;
+            gs.SessionData.SessionRunningTime = 330; gs.PositionAndMotionData.CarSpeed = 50;
+            var workload = new DriverWorkload();
+            gs.ControlData.SteeringWheelAngle = .3f;
+            workload.Observe(gs, T, false, null, null, null, SteeringMeasurement.Normalized);
+            Assert.AreEqual(DriverWorkloadMode.Corner, workload.Mode);
+            // Pause: Uhr steht, Auto steht (Menü). Vorher blieb „Kurve“ eingefroren.
+            for (int i = 1; i <= 30; i++)
+            {
+                gs.Now = gs.SourceTelemetryUtc = T.AddMilliseconds(100 * i);
+                gs.PositionAndMotionData.CarSpeed = 0;
+                workload.Observe(gs, gs.Now, false, null, null, null, SteeringMeasurement.Normalized);
+            }
+            Assert.AreEqual(DriverWorkloadMode.Management, workload.Mode);
+            Assert.IsTrue(workload.AllowsRoutine(gs.Now), "in der Pause darf gefunkt werden");
+            var moving = new DriverWorkload();
+            gs.PositionAndMotionData.CarSpeed = 50; gs.SessionData.SessionRunningTime = 400;
+            moving.Observe(gs, gs.Now, false, null, null, null, SteeringMeasurement.Normalized);
+            gs.Now = gs.SourceTelemetryUtc = gs.Now.AddSeconds(2);
+            moving.Observe(gs, gs.Now, false, null, null, null, SteeringMeasurement.Normalized);
+            Assert.AreEqual(DriverWorkloadMode.Corner, moving.Mode, "eingefroren in voller Fahrt bleibt wie bisher");
+        }
+
+        [Test]
+        public void Hotlap_qualifying_counts_as_the_same_session_as_the_field_picture_qualifying()
+        {
+            Assert.IsTrue(AiTeamService.SameSession(FieldSession.Qualify, SessionType.HotLap));
+            Assert.IsTrue(AiTeamService.SameSession(FieldSession.Qualify, SessionType.Qualify));
+            Assert.IsFalse(AiTeamService.SameSession(FieldSession.Race, SessionType.HotLap));
+        }
+
         // ---------- Fix 2: Neustart der Hotlap ----------
 
         [Test]

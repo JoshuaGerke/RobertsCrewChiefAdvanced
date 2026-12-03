@@ -2459,7 +2459,8 @@ namespace CrewChiefV4.AiTeam
             switch (field)
             {
                 case Field.FieldSession.Race: return type == SessionType.Race;
-                case Field.FieldSession.Qualify: return type == SessionType.Qualify || type == SessionType.PrivateQualify;
+                // RaceRoom Road America 02.12.: Crew Chief meldet die Hotlap-Quali als HotLap, das Lagebild als Qualify.
+                case Field.FieldSession.Qualify: return type == SessionType.Qualify || type == SessionType.PrivateQualify || type == SessionType.HotLap;
                 case Field.FieldSession.Practice: case Field.FieldSession.Warmup: return type == SessionType.Practice || type == SessionType.LonePractice;
                 default: return false;
             }
