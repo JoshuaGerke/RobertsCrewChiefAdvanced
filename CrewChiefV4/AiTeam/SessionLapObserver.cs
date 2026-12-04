@@ -9,6 +9,7 @@ namespace CrewChiefV4.AiTeam
     /// <summary>Bounded, local timed-lap and race personal-best observation. No network, audio or disk on the telemetry thread.</summary>
     public sealed class SessionLapObserver
     {
+        private readonly NativeFieldEvents.RivalBestGate rivalBestGate = new NativeFieldEvents.RivalBestGate();
         private readonly List<ObservedRaceCall> pending = new List<ObservedRaceCall>();
         private int session = int.MinValue, lastLap = -1;
         private RadioVariantCursor improvements = new RadioVariantCursor(), rivalBests = new RadioVariantCursor();
@@ -454,7 +455,11 @@ namespace CrewChiefV4.AiTeam
                 // Nur eine gerade gefahrene Runde; nachgeladene alte Bestzeiten (Session-Beitritt) bleiben still.
                 var rival = gs.OpponentData.Values.FirstOrDefault(o => SameClass(gs, o) && Good(o.CurrentBestLapTime) && Math.Abs(o.CurrentBestLapTime - nextBest) < .01f &&
                     (firstFieldTime ? Good(o.LastLapTime) && Math.Abs(o.LastLapTime - nextBest) < .01f : !Good(o.LastLapTime) || Math.Abs(o.LastLapTime - nextBest) < .01f));
-                if (rival != null)
+                // 0.46: derselbe Halter erst wieder ab 0,3 s Verbesserung (Buenos Aires: monstrinho 1:35,017 → 1:34,979 angesagt).
+                string smallGain = null;
+                if (rival != null && !rivalBestGate.Worth(s.SessionId, "rival-best", rival.DriverRawName, nextBest, out smallGain))
+                    LiveDiagnostics.Decision("rival-best", "stored", smallGain);
+                else if (rival != null)
                 {
                     string name = names ? new string((rival.DriverRawName ?? "").Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-').Take(50).ToArray()).Trim() : "";
                     float mine = Good(personalBest) && Good(s.PlayerLapTimeSessionBest) ? Math.Min(personalBest, s.PlayerLapTimeSessionBest) :

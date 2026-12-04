@@ -154,4 +154,67 @@ namespace CrewChiefV4.AiTeam
         internal void Clear() { lock (gate) { said.Clear(); events.Clear(); observations.Clear(); reportedPosition = 0; reportedPositionSession = int.MinValue; reportedPositionUtc = DateTime.MinValue;
             previousPosition = 0; previousPositionSession = int.MinValue; previousPositionUtc = DateTime.MinValue; } }
     }
+
+    /// <summary>
+    /// 0.46 (Buenos Aires 04.12., 19:30:30 und 19:30:37): Ben sagte „Visión kommt näher – 0,5 Sekunden Polster“ und sieben Sekunden
+    /// später im eingestellten Abstandsbericht „Visión liegt 0,5 Sekunden hinter dir“. Gesprochene Abstände je Gegner werden 20 s
+    /// gemerkt; der Routinebericht lässt einen Satz weg, der denselben Abstand zum selben Gegner nur wiederholt. Bleibt nichts übrig,
+    /// entfällt der Bericht dieses Mal.
+    /// </summary>
+    internal sealed class GapEcho
+    {
+        internal static readonly GapEcho Shared = new GapEcho();
+        internal static readonly TimeSpan Window = TimeSpan.FromSeconds(20);
+        internal const double SameGap = .15;
+        private static readonly System.Text.RegularExpressions.Regex Sentence = new System.Text.RegularExpressions.Regex(@"(?<=[.!?])\s+");
+        private static readonly System.Text.RegularExpressions.Regex Gap = new System.Text.RegularExpressions.Regex(
+            @"(?<i>\d+)(?:[,.](?<f>\d+))?\s*(?:Sekunden|Sekunde|seconds|second|segundos|segundo)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        private readonly Dictionary<string, KeyValuePair<double, DateTime>> said = new Dictionary<string, KeyValuePair<double, DateTime>>(StringComparer.OrdinalIgnoreCase);
+        private readonly object gate = new object();
+
+        internal void Reset() { lock (gate) said.Clear(); }
+
+        private static bool OneFact(string sentence, IList<string> names, out string name, out double gap)
+        {
+            name = null; gap = double.NaN;
+            var m = Gap.Matches(sentence);
+            if (m.Count != 1) return false;
+            string f = m[0].Groups["f"].Success ? m[0].Groups["f"].Value : "0";
+            gap = double.Parse(m[0].Groups["i"].Value + "." + f, System.Globalization.CultureInfo.InvariantCulture);
+            var found = (names ?? new string[0]).Where(n => !string.IsNullOrWhiteSpace(n) && n.Length >= 2 &&
+                sentence.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (found.Count != 1) return false;
+            name = found[0];
+            return true;
+        }
+
+        /// <summary>Merkt die Abstände, die beim Abspielen gerade gesagt werden.</summary>
+        internal void Note(string text, IEnumerable<string> names, DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var list = names?.ToList();
+            lock (gate)
+            {
+                foreach (string s in Sentence.Split(text))
+                    if (OneFact(s, list, out var name, out var gap)) said[name] = new KeyValuePair<double, DateTime>(gap, now);
+                if (said.Count > 64) said.Clear();
+            }
+        }
+
+        /// <summary>Der Bericht ohne Sätze, die nur einen gerade gesagten Abstand wiederholen; "" wenn nichts übrig bleibt.</summary>
+        internal string WithoutEcho(string text, IEnumerable<string> names, DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return text;
+            var list = names?.ToList();
+            var kept = new List<string>();
+            lock (gate)
+                foreach (string s in Sentence.Split(text))
+                {
+                    if (OneFact(s, list, out var name, out var gap) && said.TryGetValue(name, out var before) &&
+                        now >= before.Value && now - before.Value <= Window && Math.Abs(before.Key - gap) <= SameGap) continue;
+                    kept.Add(s);
+                }
+            return string.Join(" ", kept).Trim();
+        }
+    }
 }

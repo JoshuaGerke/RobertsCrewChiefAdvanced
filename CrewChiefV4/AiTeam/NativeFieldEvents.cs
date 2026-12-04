@@ -60,6 +60,7 @@ namespace CrewChiefV4.AiTeam
     /// <summary>Bounded handoff from native decisions to session-aware radio and race memory.</summary>
     public sealed class NativeFieldEvents
     {
+        private readonly RivalBestGate bestGate = new RivalBestGate();
         private readonly ConcurrentQueue<NativeFieldFact> incoming=new ConcurrentQueue<NativeFieldFact>();
         private readonly List<ObservedRaceCall> pending=new List<ObservedRaceCall>();
         private readonly Dictionary<string,DateTime> seen=new Dictionary<string,DateTime>();
@@ -379,6 +380,10 @@ namespace CrewChiefV4.AiTeam
                 if (fastest) variant = (variant + fastestAnnounced++) % RadioPhraseCatalog.Current.Count(group);
                 string text = Text(f, names, variant);
                 if(text==null)continue;
+                // 0.46 (Buenos Aires 04.12.): achtmal „X fährt die schnellste Runde“ in 22 Minuten. Derselbe Halter wird erst wieder
+                // genannt, wenn er seit der letzten Ansage mindestens 0,3 s schneller ist; ein neuer Halter immer.
+                if (fastest && !bestGate.Worth(f.Session, group, f.Key ?? f.Name, f.Seconds, out string smallGain))
+                { LiveDiagnostics.Decision("field-"+f.Kind,"stored",smallGain,text); continue; }
                 if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant);
                 if(fastest && fastestAnnounced%2==0)text=RadioPhraseCatalog.Address(text,AiPersonas.CleanForRadio(RadioName??"",30,false));
                 if(memory!=null)memory.AddObservation(text,now,"field-"+f.Kind,f.Key,f.Source);
@@ -410,6 +415,32 @@ namespace CrewChiefV4.AiTeam
                 LiveDiagnostics.Decision("field-"+f.Kind,"detected","native_semantic_handoff",text,call.EventId);
             }
         }
+        /// <summary>Wiederholsperre für Bestzeit-Ansagen (0.46).</summary>
+        internal sealed class RivalBestGate
+        {
+            internal const double MinGain = .3;
+            private readonly object gate = new object();
+            private readonly Dictionary<string, KeyValuePair<string, double>> last = new Dictionary<string, KeyValuePair<string, double>>();
+
+            /// <summary>Lohnt die Ansage? Neuer Halter immer; derselbe Halter erst ab 0,3 s Verbesserung gegenüber der letzten Ansage.</summary>
+            internal bool Worth(int session, string group, string holder, double seconds, out string reason)
+            {
+                reason = null;
+                string key = session + "|" + group;
+                lock (gate)
+                {
+                    if (last.Count > 32) last.Clear();
+                    if (last.TryGetValue(key, out var before) && holder != null && string.Equals(before.Key, holder, StringComparison.OrdinalIgnoreCase) &&
+                        before.Value - seconds < MinGain)
+                    { reason = "same_holder_gain_below_0.3s"; return false; }
+                    last[key] = new KeyValuePair<string, double>(holder, seconds);
+                    return true;
+                }
+            }
+
+            internal void Reset() { lock (gate) last.Clear(); }
+        }
+
         /// <summary>Feldereignisse für die Rennchronik (Masterplan Schritt 1): Boxenstopp, Ausfall, Serverabgang, neue Führung, Bestzeit.</summary>
         private static void Chronicle(NativeFieldFact f,GameStateData gs,DateTime now)
         {

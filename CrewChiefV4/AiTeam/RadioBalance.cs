@@ -91,6 +91,10 @@ namespace CrewChiefV4.AiTeam
             if (r.StartsWith(FilterNote.BeyondReach, StringComparison.Ordinal)) return "200-m-Regel (0.41, Robs Entscheidung)";
             if (r.StartsWith(FilterNote.AheadOnly, StringComparison.Ordinal)) return "Nur voraus, nichts von hinten (0.46, Robs Entscheidung)";
             if (r.StartsWith(FilterNote.PitZone, StringComparison.Ordinal)) return "Boxengasse/Pitstop ist keine Gefahr (0.46)";
+            // Kein verlorener Funkspruch: Ein Trend (Pace, Verbrauch) braucht 3 gegen 3 saubere Runden.
+            if (r.StartsWith("minimum_six_", StringComparison.Ordinal)) return "Trend braucht 6 saubere Runden (kein Funkverlust)";
+            if (r == "same_holder_gain_below_0.3s") return "Bestzeit desselben Fahrers unter 0,3 s (0.46)";
+            if (r == "same_gap_said_seconds_ago") return "Abstand gerade gesagt (0.46)";
             if (r.StartsWith(FilterNote.SlowNotHazard, StringComparison.Ordinal) || r.StartsWith("field_picture_slow", StringComparison.Ordinal) || r == "classify_none")
                 return "Langsames Auto ist keine Gefahr (0.43)";
             if (r == "race_start_phase_essentials_only" || r == "race_start_phase") return "Startphase: nur das Nötigste";

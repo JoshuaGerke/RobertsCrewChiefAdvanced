@@ -3133,6 +3133,24 @@ namespace CrewChiefV4.AiTeam
                     if (!call.RefreshBeforeSpeak(context)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "tactical_facts_no_longer_current"); return; }
                     float spokenGap = call.SpokenGapS;
                     string text = call.ComposeForDelivery(context, out var detailIsCurrent, pitAlreadyClaimed);
+                    // 0.46 (Buenos Aires 04.12.): Der eingestellte Abstandsbericht wiederholt keinen Abstand, den die Crew gerade gesagt hat.
+                    if (RaceMind.RoutineReport(call) && !call.RaceStatus)
+                    {
+                        string trimmed = GapEcho.Shared.WithoutEcho(text, RivalNames(CrewChief.currentGameState), DateTime.UtcNow);
+                        if (trimmed != text)
+                        {
+                            if (string.IsNullOrWhiteSpace(trimmed))
+                            {
+                                var at = DateTime.UtcNow;
+                                call.MarkConsumed(at);
+                                LiveDiagnostics.Decision(call.Topic, "suppressed", "same_gap_said_seconds_ago", call.Text, call.EventId);
+                                eventLog.Note(call, EventStatus.Dropped, at, "same_gap_said_seconds_ago");
+                                return;
+                            }
+                            LiveDiagnostics.Decision(call.Topic, "trimmed", "same_gap_said_seconds_ago", trimmed, call.EventId);
+                            text = trimmed;
+                        }
+                    }
                     bool detailUsesNames = detailIsCurrent != null && context?.SendDriverNames == true;
                     if (call.PreparedDetail != null)
                         text=call.ComposePreparedDetail(initialState,DateTime.UtcNow,candidate=>{
@@ -3258,6 +3276,7 @@ namespace CrewChiefV4.AiTeam
                             // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
                             if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
                             if (call.Topic == "crew-thermal-pit-handover") pitCycle.NoteMergeReport(DateTime.UtcNow);
+                            try { GapEcho.Shared.Note(text, RivalNames(CrewChief.currentGameState), DateTime.UtcNow); } catch (Exception) { }
                             if(LiveDiagnostics.Enabled) {
                                 var live=CrewChief.currentGameState;
                                 LiveDiagnostics.Emit("race.spoken_facts",LiveDiagnostics.Data("topic",call.Topic,"text",text,
@@ -3660,6 +3679,12 @@ namespace CrewChiefV4.AiTeam
 
         // RaceRoom Monza 22.11.: Das Startfazit („Start nach Maß, Platz 5, 10 Plätze besser“) wartete 68-mal auf ruhigen Funk
         // und verfiel nach 30 s – in der ersten Runde ist nie Ruhe. Es ist ein kurzer Satz über Robs eigenes Rennen.
+        /// <summary>Sprechbare Namen der Gegner (wie sie am Funk heißen), für <see cref="GapEcho"/>.</summary>
+        internal static IEnumerable<string> RivalNames(GameStateData gs) =>
+            gs?.OpponentData == null ? Enumerable.Empty<string>() :
+            gs.OpponentData.Values.Where(o => o != null && o.CanUseName && !string.IsNullOrWhiteSpace(o.DriverRawName))
+                .Select(o => RadioPhraseCatalog.SafeRivalName(o.DriverRawName)).Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+
         internal static bool IsShortTactical(string topic) =>
             topic == "ahead" || topic == "behind" || topic == "status" || topic == "formation" || topic == "start-verdict" ||
             topic == "own-lap" || topic == "near-best" || topic == "position" || topic == "position-loss" ||
