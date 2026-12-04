@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.44"
+VERSION = "0.46"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -40,10 +40,10 @@ WHITE = Color(1, 1, 1)
 TEXT = {
     "de": {
         "file": "ANLEITUNG_RRCA_DE.pdf",
-        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 1. Dezember 2026",
-        "cover_footer": "RRCA Alpha {v} | 01.12.2026",
+        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 4. Dezember 2026",
+        "cover_footer": "RRCA Alpha {v} | 04.12.2026",
         "cover_title": "Bitte zuerst lesen",
-        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 1. Dezember 2026",
+        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 4. Dezember 2026",
         "cover": [
             ("Diese Anleitung",
              "Die folgenden 16 Seiten zeigen Schritt für Schritt Einrichtung und Bedienung. Seite 2 fasst zusammen, was seit Alpha 0.32 "
@@ -83,7 +83,7 @@ TEXT = {
         "roles": ["<b>Ben:</b> Rennbeobachtung und Strategie, Vorder- und Hintermann, Antworten auf allgemeine Fragen.",
                   "<b>Mik:</b> Auto, Reifen, Sprit, Schäden und Technik.",
                   "<b>Sara:</b> Spotterin für links, rechts und frei, dazu Gelb, Unfälle, Dreher, stehende und langsame Autos bis "
-                  "200 m, Safety Car sowie Boxenstopps und Ausfälle im ganzen Feld."],
+                  "200 m voraus, Safety Car sowie Boxenstopps und Ausfälle im ganzen Feld."],
         "test_title": "Wichtig vor dem ersten Test",
         "test": "Alpha-Software kann falsche, verspätete oder fehlende Ansagen liefern. Geprüft wird laufend mit echten Rennen in "
                 "iRacing, Automobilista 2, RaceRoom und Le Mans Ultimate; andere Sims sind weniger getestet. Funk und Sara sprechen "
@@ -94,8 +94,8 @@ TEXT = {
         "new_title": "Neu seit Alpha 0.32: Nur Belegtes, viel Abwechslung",
         "new_sub": "Was bis Alpha {v} dazugekommen ist. Gilt in allen Sims gleich, wo nicht anders genannt.",
         "new": [
-            ("Sara warnt nur vor Belegtem:", "Dreher, stehende und kriechende Autos bis 200 m vor und hinter dir, meist in unter einer "
-             "Sekunde. Gelb nennt den Fahrer, der selbst die Gefahr ist."),
+            ("Sara warnt nur vor Belegtem:", "Dreher, stehende und echt langsame Autos bis 200 m voraus, nie in der Boxengasse. "
+             "Bremsen vor einer Kurve ist keine Gefahr. Gelb nennt den Fahrer, der selbst die Gefahr ist."),
             ("Spotter aus heißt nur Spotter aus:", "Links, rechts und frei schweigen. Verkehr, Gefahren, Gelb und Safety Car kommen "
              "weiter."),
             ("Viel mehr Abwechslung:", "Jede Ansage hat 6 bis 8 Fassungen in Deutsch, Englisch und Spanisch. Die Crew meidet die "
@@ -106,16 +106,16 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": "<b>Neu in Alpha {v}:</b> Die Funksätze aller drei Funksprachen liegen neben der EXE, und auf Nachfrage sagt die "
-                   "Crew, in welcher Kurve du gegenüber einem Gegner Zeit gewinnst oder verlierst. Alle Neuerungen Version für "
-                   "Version: README_DE.md.",
+        "new_box": "<b>Neu in Alpha {v}:</b> Sara schaut nur noch nach vorn: Gefahren bis 200 m voraus in allen Sims, langsame Autos nur "
+                   "bei echtem Tempoverlust an dieser Stelle, nie Boxengasse oder Boxenstopp. Kein Abstand doppelt, Bestzeiten "
+                   "gebündelt, Technikwarnungen nach höchstens 10 s. Alle Neuerungen Version für Version: README_DE.md.",
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
-        "footer": "RRCA Alpha {v} | Free test version | 1 December 2026",
-        "cover_footer": "RRCA Alpha {v} | 1 Dec 2026",
+        "footer": "RRCA Alpha {v} | Free test version | 4 December 2026",
+        "cover_footer": "RRCA Alpha {v} | 4 Dec 2026",
         "cover_title": "Read this first",
-        "cover_sub": "Free test version Alpha {v} | 1 December 2026",
+        "cover_sub": "Free test version Alpha {v} | 4 December 2026",
         "cover": [
             ("About this guide",
              "The following 16 pages walk you through setup and use step by step. Page 2 sums up what has been added since Alpha "
@@ -152,7 +152,7 @@ TEXT = {
         "roles_title": "The three roles",
         "roles": ["<b>Ben:</b> race watching and strategy, the cars ahead and behind, answers to general questions.",
                   "<b>Mik:</b> car, tyres, fuel, damage and technical matters.",
-                  "<b>Sara:</b> spotter for left, right and clear, plus yellows, crashes, spins, stopped and slow cars up to 200 m, "
+                  "<b>Sara:</b> spotter for left, right and clear, plus yellows, crashes, spins, stopped and slow cars up to 200 m ahead, "
                   "the safety car, and pit stops and retirements across the whole field."],
         "test_title": "Before your first test",
         "test": "Alpha software can give incorrect, late or missing calls. It is tested continuously in real races in iRacing, "
@@ -164,8 +164,8 @@ TEXT = {
         "new_title": "New since Alpha 0.32: only what's proven, plenty of variety",
         "new_sub": "What has been added up to Alpha {v}. Works the same in every sim unless stated otherwise.",
         "new": [
-            ("Sara only warns about real hazards:", "spins, stopped and crawling cars up to 200 m ahead and behind, usually within "
-             "a second. A yellow names the driver who is the hazard."),
+            ("Sara only warns about real hazards:", "spins, stopped and truly slow cars up to 200 m ahead, never in the pit lane. "
+             "Braking for a corner is no hazard. A yellow names the driver who is the hazard."),
             ("Spotter off means only the spotter:", "left, right and clear go quiet. Traffic, hazards, yellows and the safety car "
              "keep coming."),
             ("Much more variety:", "every call has 6 to 8 versions in German, English and Spanish. The crew avoids the ones you "
@@ -177,16 +177,16 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": "<b>New in Alpha {v}:</b> the radio lines for all three radio languages sit beside the EXE, and on request the "
-                   "crew tells you in which corner you gain or lose time against a rival. Every change, version by version: "
-                   "README_EN.md.",
+        "new_box": "<b>New in Alpha {v}:</b> Sara only looks ahead: hazards up to 200 m ahead in every sim, slow cars only when they "
+                   "really lose speed at that spot, never the pit lane or a pit stop. No gap twice, best laps bundled, technical "
+                   "warnings within 10 s. Every change, version by version: README.md.",
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
-        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 1 de diciembre de 2026",
-        "cover_footer": "RRCA Alpha {v} | 01.12.2026",
+        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 4 de diciembre de 2026",
+        "cover_footer": "RRCA Alpha {v} | 04.12.2026",
         "cover_title": "Lee esto primero",
-        "cover_sub": "Versión de prueba gratuita Alpha {v} | 1 de diciembre de 2026",
+        "cover_sub": "Versión de prueba gratuita Alpha {v} | 4 de diciembre de 2026",
         "cover": [
             ("Sobre esta guía",
              "Las 16 páginas siguientes explican paso a paso la configuración y el uso. La página 2 resume lo que se ha añadido desde "
@@ -226,7 +226,7 @@ TEXT = {
         "roles": ["<b>Ben:</b> observa la carrera y la estrategia, coches de delante y detrás, respuestas a preguntas generales.",
                   "<b>Mik:</b> coche, neumáticos, combustible, daños y técnica.",
                   "<b>Sara:</b> spotter para izquierda, derecha y libre, además de amarillas, accidentes, trompos, coches parados y "
-                  "lentos hasta 200 m, safety car, y paradas y abandonos de toda la parrilla."],
+                  "lentos hasta 200 m por delante, safety car, y paradas y abandonos de toda la parrilla."],
         "test_title": "Antes de la primera prueba",
         "test": "El software alfa puede emitir mensajes incorrectos, tardíos o ausentes. Se prueba continuamente en carreras reales "
                 "en iRacing, Automobilista 2, RaceRoom y Le Mans Ultimate; los demás simuladores están menos probados. La radio y "
@@ -237,8 +237,8 @@ TEXT = {
         "new_title": "Novedades desde Alpha 0.32: solo lo comprobado, mucha variedad",
         "new_sub": "Lo que se ha añadido hasta Alpha {v}. Igual en todos los simuladores salvo que se indique.",
         "new": [
-            ("Sara solo avisa de peligros comprobados:", "trompos, coches parados o casi parados hasta 200 m delante y detrás, "
-             "normalmente en menos de un segundo. La amarilla nombra al piloto que es el peligro."),
+            ("Sara solo avisa de peligros comprobados:", "trompos, coches parados o realmente lentos hasta 200 m por delante, nunca en el "
+             "pit lane. Frenar antes de una curva no es un peligro. La amarilla nombra al piloto que es el peligro."),
             ("Spotter apagado es solo el spotter:", "izquierda, derecha y libre se callan. Tráfico, peligros, amarillas y safety "
              "car siguen llegando."),
             ("Mucha más variedad:", "cada aviso tiene de 6 a 8 versiones en alemán, inglés y español. El equipo evita las que has "
@@ -250,9 +250,9 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": "<b>Novedad en Alpha {v}:</b> las frases de radio de los tres idiomas están junto al EXE y, si lo preguntas, el "
-                   "equipo te dice en qué curva ganas o pierdes tiempo frente a un rival. Todas las novedades, versión a versión: "
-                   "README_ES.md.",
+        "new_box": "<b>Novedad en Alpha {v}:</b> Sara solo mira hacia delante: peligros hasta 200 m por delante en todos los "
+                   "simuladores, coches lentos solo si pierden velocidad de verdad en ese punto, nunca el pit lane ni una parada. "
+                   "Ninguna distancia dos veces, mejores vueltas agrupadas, avisos técnicos en 10 s. Todas las novedades: README_ES.md.",
     },
 }
 
@@ -376,9 +376,8 @@ def build(lang, src_dir, out_dir):
     for page in fresh.pages:
         out.add_page(page)
     for index in range(3, len(old.pages)):
-        page = old.pages[index]
+        page = out.add_page(old.pages[index])
         page.merge_page(overlay_footer(t["footer"].format(v=VERSION), index))
-        out.add_page(page)
     out.add_metadata({"/Title": "RRCA – " + t["cover_title"], "/Producer": "pypdf"})
     out.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
     target = os.path.join(out_dir, t["file"])

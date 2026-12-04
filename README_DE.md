@@ -6,27 +6,22 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.44: Saubere Pakete in allen drei Sprachen.**
+> **Neu in Alpha 0.46: Sara schaut nur noch nach vorn.**
 >
-> - **Eigene Funksätze in jeder Funksprache.** Neben der EXE liegen jetzt `Rennfunk.de.json`, `Rennfunk.en.json` und `Rennfunk.es.json`. Bisher fehlten die englische und die spanische Datei im Paket, und die Oberfläche verwies auf die deutsche. Ist eine Datei fehlerhaft, meldet die Funkprobe das jetzt für jede Funksprache, und es gelten die eingebauten Sätze.
-> - **Kurvenvergleich mit Gegnern.** Fragst du nach einem Gegner, weiß die Crew, in welcher Kurve du schneller oder langsamer bist, mit Kurvenzeit sowie Ein- und Ausgangstempo. Danke an flaviorodrigo.
-> - **Anleitungen auf dem neuen Stand.** Die bebilderten PDFs in Deutsch, Englisch und Spanisch tragen Version und Datum von 0.44 und haben eine neue Seite „Neu seit Alpha 0.32“. Bisher stand dort noch Alpha 0.32.
-> - **Assetto Corsa EVO ohne Altlast.** RRCA liest AC EVO direkt über dessen Shared Memory. Die mitgelieferte Python-App aus Assetto Corsa 1 wurde nie benutzt und ist raus. Auch der alte Plugin-Installer schreibt nichts mehr in den AC-EVO-Ordner.
+> - **Gefahren nur bis 200 m voraus, in allen Sims.** Dreher, stehende und langsame Autos meldet Sara, sobald sie bis 200 m vor dir liegen. Was hinter dir passiert, sagt sie nicht mehr an, auch keinen schnellen Verkehr von hinten. Das ist Robs Entscheidung nach den Testfahrten.
+> - **Langsame Autos wieder, aber nur echte.** Langsam ist ein Auto, das 1,5 s lang unter der Hälfte des Tempos fährt, das das Feld an genau dieser Stelle fährt, oder das Crew Chief selbst als liegengeblieben meldet. Bremsen vor einer Kurve ist keine Gefahr. Nachgespielt mit echten Rennen: In Imola (30.11.) bleiben von 20 falschen „langsam“-Meldungen keine, in Buenos Aires (04.12.) kommen die Unfallwarnungen früher als in 0.45.
+> - **Boxengasse und Boxenstopp sind nie eine Gefahr.** Autos mit Box-Status oder in der Boxenzone, die RRCA in jeder Session selbst lernt, meldet Sara nicht, auch wenn du an der Boxengasse vorbeifährst.
+> - **Gefahr geht vor Daten, auch in der Quali.** Ein stehendes Auto vor dir wird nicht mehr von Miks oder Bens Bericht verdrängt.
+> - **Kein Abstand doppelt.** Hat die Crew einen Abstand gerade gesagt, wiederholt sie ihn 20 s lang nicht.
+> - **Bestzeiten gebündelt.** Eine neue schnellste Runde desselben Gegners kommt nur, wenn sie mindestens 0,3 s schneller ist als die zuletzt genannte.
+> - **Technikwarnungen warten höchstens 10 s.** Reifen zu heiß, Schmutz auf den Reifen, Bremsplatte und Motor kommen nach 10 s auch im Zweikampf, aber nie Seite an Seite und nicht in Kurven und Bremszonen.
+> - **Ausritte auch in AMS2.** Liefert die Sim keinen Untergrund, erkennt RRCA drei Räder neben der Strecke aus der Fahrdynamik.
+> - **Rennende und Bilanz.** Keine „letzte Runde“ in Zeitrennen, solange die Uhr noch eine Runde erlaubt. Der Zielplatz gilt ab deiner Ziellinie, und die Bilanz nutzt ihn. Fällst du am Start drei oder mehr Plätze zurück, sagt die Crew das auch in der Startphase.
+> - **Spottermodus Realistisch macht Sara nie stumm.** Er ändert nur die Art: knapp „links“, „rechts“, „frei“.
+> - **Kurvenwache und Reifenalter der Gegner.** Die Crew kann dir einmal Bescheid geben, wenn du eine bestimmte Kurve erreichst, und weiß, wie viele Runden die Reifen eines Gegners seit seinem Stopp alt sind. In AMS2 fällt deine Boxenstopp-Zahl nicht mehr auf 0 zurück. Danke an flaviorodrigo.
+> - **Funkbilanz nach jedem Rennen.** Ist der Diagnoserecorder eingeschaltet, liegt 3 Minuten nach dem Ziel unter `RCCA-LiveDiagnostics\Funkbilanz` ein Bericht: was jede Stimme gesagt hat, was welche Regel weggelassen hat und welche Signale die Sim liefert, zum Beispiel „Spritverbrauch im Spiel aus“.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.42 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
->
-> **Seit Alpha 0.43: Nur Belegtes am Funk.**
->
-> - **Sara warnt nur vor belegten Gefahren.** Ein Auto steht oder kriecht über mehrere frische Messbilder, Crew Chief meldet es selbst als liegengeblieben, oder es dreht sich. Etwas langsameres Tempo allein ist keine Gefahr mehr, das war die Quelle der falschen „langsam“-Meldungen. Gelb nennt nur einen Fahrer, der selbst eine Gefahr ist.
-> - **„Spotter aus“ schaltet nur links, rechts und frei ab.** Verkehr, Gefahren bis 200 m, Gelb, Safety Car und alle Rennmeldungen laufen weiter. Saras Bestätigung sagt das jetzt auch.
-> - **Sprit und Zeit zu Rennbeginn.** Vor der ersten Rennrunde rechnet ein fester Rechner mit der Quali-Zeit derselben Strecke und desselben Autos, sagt das dazu und prüft, ob die Menge in den Tank passt.
-> - **Die letzte Runde wird gehört.** Der Funk merkt sich, was wirklich gespielt, abgebrochen oder verworfen wurde. „Letzte Runde“ darf nur eine echte Gefahr abschneiden, dann kommt sie sofort kurz noch einmal.
-> - **Bestzeit schon in der ersten fliegenden Runde.** Ist die erste gezählte Rennrunde gleich die schnellste der Klasse, sagt Mik das an.
-> - **Die Rennbilanz kommt sicher.** Nach dem Ziel wartet sie nicht mehr auf eine ruhige Fahrlage und versucht es erneut, wenn sie verloren geht. Fragst du nach der Zusammenfassung, wiederholt Ben sie sofort.
-> - **Kein Tempovergleich aus einer Unfallrunde.** Der Rundenschnitt gegen einen Gegner zählt nur aus drei gleichmäßigen Runden und kommt nicht zweimal mit denselben Runden.
-> - **Reifen nur mit Messstand.** Jede Reifenansage sagt, ob der Wert aktuell oder alt ist. Zu alten Werten gibt es kein „überhitzt“ mehr.
-> - **AMS2: Boxenausfahrt ist keine Runde.** Liegt die Box kurz vor der Linie, beginnt beim Herausfahren keine gezeitete Runde mehr.
-> - **Endspurt nur im letzten Drittel**, kein Lob bei einem Platzverlust, und ein schnellerer Fahrer, der die Session verlassen hat, wird in der Zeitenliste genannt. Startplatz-Antwort und Statusmeldung nutzen dieselbe Quelle.
+> Ältere Neuerungen von Alpha 0.32 bis 0.44 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -266,7 +261,27 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.43 und 0.44 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.46 neu ist, steht ganz oben.
+
+### Alpha 0.44: Saubere Pakete in allen drei Sprachen
+
+- **Eigene Funksätze in jeder Funksprache.** Neben der EXE liegen jetzt `Rennfunk.de.json`, `Rennfunk.en.json` und `Rennfunk.es.json`. Bisher fehlten die englische und die spanische Datei im Paket, und die Oberfläche verwies auf die deutsche. Ist eine Datei fehlerhaft, meldet die Funkprobe das jetzt für jede Funksprache, und es gelten die eingebauten Sätze.
+- **Kurvenvergleich mit Gegnern.** Fragst du nach einem Gegner, weiß die Crew, in welcher Kurve du schneller oder langsamer bist, mit Kurvenzeit sowie Ein- und Ausgangstempo. Danke an flaviorodrigo.
+- **Anleitungen auf dem neuen Stand.** Die bebilderten PDFs in Deutsch, Englisch und Spanisch tragen Version und Datum von 0.44 und haben eine neue Seite „Neu seit Alpha 0.32“. Bisher stand dort noch Alpha 0.32.
+- **Assetto Corsa EVO ohne Altlast.** RRCA liest AC EVO direkt über dessen Shared Memory. Die mitgelieferte Python-App aus Assetto Corsa 1 wurde nie benutzt und ist raus. Auch der alte Plugin-Installer schreibt nichts mehr in den AC-EVO-Ordner.
+
+### Alpha 0.43: Nur Belegtes am Funk
+
+- **Sara warnt nur vor belegten Gefahren.** Ein Auto steht oder kriecht über mehrere frische Messbilder, Crew Chief meldet es selbst als liegengeblieben, oder es dreht sich. Etwas langsameres Tempo allein ist keine Gefahr mehr, das war die Quelle der falschen „langsam“-Meldungen. Gelb nennt nur einen Fahrer, der selbst eine Gefahr ist.
+- **„Spotter aus“ schaltet nur links, rechts und frei ab.** Verkehr, Gefahren bis 200 m, Gelb, Safety Car und alle Rennmeldungen laufen weiter. Saras Bestätigung sagt das jetzt auch.
+- **Sprit und Zeit zu Rennbeginn.** Vor der ersten Rennrunde rechnet ein fester Rechner mit der Quali-Zeit derselben Strecke und desselben Autos, sagt das dazu und prüft, ob die Menge in den Tank passt.
+- **Die letzte Runde wird gehört.** Der Funk merkt sich, was wirklich gespielt, abgebrochen oder verworfen wurde. „Letzte Runde“ darf nur eine echte Gefahr abschneiden, dann kommt sie sofort kurz noch einmal.
+- **Bestzeit schon in der ersten fliegenden Runde.** Ist die erste gezählte Rennrunde gleich die schnellste der Klasse, sagt Mik das an.
+- **Die Rennbilanz kommt sicher.** Nach dem Ziel wartet sie nicht mehr auf eine ruhige Fahrlage und versucht es erneut, wenn sie verloren geht. Fragst du nach der Zusammenfassung, wiederholt Ben sie sofort.
+- **Kein Tempovergleich aus einer Unfallrunde.** Der Rundenschnitt gegen einen Gegner zählt nur aus drei gleichmäßigen Runden und kommt nicht zweimal mit denselben Runden.
+- **Reifen nur mit Messstand.** Jede Reifenansage sagt, ob der Wert aktuell oder alt ist. Zu alten Werten gibt es kein „überhitzt“ mehr.
+- **AMS2: Boxenausfahrt ist keine Runde.** Liegt die Box kurz vor der Linie, beginnt beim Herausfahren keine gezeitete Runde mehr.
+- **Endspurt nur im letzten Drittel**, kein Lob bei einem Platzverlust, und ein schnellerer Fahrer, der die Session verlassen hat, wird in der Zeitenliste genannt. Startplatz-Antwort und Statusmeldung nutzen dieselbe Quelle.
 
 ### Alpha 0.42 „Funkfeuer“: das große Sprachen-Update
 

@@ -6,27 +6,22 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.44: clean packages in all three languages.**
+> **New in Alpha 0.46: Sara only looks ahead.**
 >
-> - **Your own radio lines in every radio language.** `Rennfunk.de.json`, `Rennfunk.en.json` and `Rennfunk.es.json` now sit beside the EXE. Until now the English and Spanish files were missing from the package, and the app pointed you to the German one. If a file is invalid, the radio test now flags it for every radio language, and the built-in lines apply.
-> - **Corner comparison with rivals.** Ask about a rival and the crew knows in which corner you are faster or slower, with corner time plus entry and exit speed. Thanks to flaviorodrigo.
-> - **Guides brought up to date.** The illustrated PDFs in German, English and Spanish carry the 0.44 version and date and have a new page "New since Alpha 0.32". Until now they still said Alpha 0.32.
-> - **Assetto Corsa EVO without leftovers.** RRCA reads AC EVO directly through its shared memory. The bundled Python app from Assetto Corsa 1 was never used and is gone. The old plugin installer no longer writes anything into the AC EVO folder either.
+> - **Hazards only up to 200 m ahead, in every sim.** Sara calls spins, stopped and slow cars as soon as they are within 200 m in front of you. She no longer calls what happens behind you, including fast traffic from behind. This is Rob's decision after the test races.
+> - **Slow cars are back, but only real ones.** A car is slow if it runs below half the speed the field drives at that exact spot for 1.5 s, or if Crew Chief itself reports it as stranded. Braking for a corner is no hazard. Replayed with real races: at Imola (30 Nov) none of 20 false "slow car" calls remain, at Buenos Aires (4 Dec) crash warnings come earlier than in 0.45.
+> - **Pit lane and pit stops are never a hazard.** Sara does not call cars with a pit status or inside the pit zone, which RRCA learns itself in each session, also when you drive past the pit lane.
+> - **Hazards come before data, also in qualifying.** A stopped car ahead is no longer pushed back by Mik's or Ben's report.
+> - **No gap twice.** If the crew has just said a gap, it does not repeat it for 20 s.
+> - **Best laps bundled.** A new fastest lap by the same rival is only called if it is at least 0.3 s faster than the one last called.
+> - **Technical warnings wait at most 10 s.** Tyres too hot, dirty tyres, flat spot and engine come after 10 s even in a battle, but never side by side and not in corners or braking zones.
+> - **Off-track also in AMS2.** If the sim gives no surface, RRCA detects three wheels off the track from the car's dynamics.
+> - **Race end and debrief.** No "last lap" in timed races while the clock still allows another lap. Your finishing place counts from your own finish line, and the debrief uses it. If you drop three or more places at the start, the crew says so even in the start phase.
+> - **Realistic spotter mode never mutes Sara.** It only changes the style: short "left", "right", "clear".
+> - **Corner watch and rival tyre age.** The crew can tell you once when you reach a corner you choose, and knows how many laps old a rival's tyres are since their stop. In AMS2 your pit stop count no longer falls back to 0. Thanks to flaviorodrigo.
+> - **Radio report after every race.** With the diagnostics recorder on, 3 minutes after the finish a report is saved under `RCCA-LiveDiagnostics\Funkbilanz`: what each voice said, what each rule held back and which signals the sim provides, for example "fuel usage off in the game".
 >
-> Older changes from Alpha 0.32 to 0.42 are listed under [14. Version history](#14-version-history).
->
-> **Since Alpha 0.43: only what's proven goes on the radio.**
->
-> - **Sara only warns about confirmed hazards.** A car stopped or crawling across several fresh frames, a car Crew Chief itself reports as stranded, or a spin. Being a bit slower is no longer a hazard; that caused the false "slow car" calls. A yellow only names a driver who is a hazard themselves.
-> - **"Spotter off" only switches off left, right and clear.** Traffic, hazards within 200 m, yellows, the safety car and all race calls keep coming. Sara's confirmation now says so.
-> - **Fuel and time at the race start.** Before the first race lap a fixed calculator uses the qualifying time for the same track and car, says so, and checks that the amount fits in the tank.
-> - **The last lap is heard.** The radio remembers what was really played, cut off or dropped. Only a real hazard may cut off "last lap", and then it comes again straight away in short form.
-> - **Best lap on the first flying lap.** If the first counted race lap is already the fastest in class, Mik calls it.
-> - **The race debrief always comes.** After the finish it no longer waits for a calm moment, and it retries if it gets lost. Ask for the summary and Ben repeats it at once.
-> - **No pace comparison from a crash lap.** The lap average against a rival only counts three even laps and is not repeated with the same laps.
-> - **Tyres only with a reading.** Every tyre call says whether the value is current or old. No "overheating" from old values.
-> - **AMS2: the pit exit is not a lap.** If the pits are just before the line, leaving them no longer starts a timed lap.
-> - **Final push only in the last third**, no praise after losing a place, and a faster driver who has left the session is named in the times. The start position answer and the status call use the same source.
+> Older changes from Alpha 0.32 to 0.44 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -266,7 +261,27 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.43 and 0.44 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.46 is at the top of this page.
+
+### Alpha 0.44: Clean packages in all three languages
+
+- **Your own radio lines in every radio language.** `Rennfunk.de.json`, `Rennfunk.en.json` and `Rennfunk.es.json` now sit beside the EXE. Until now the English and Spanish files were missing from the package, and the app pointed you to the German one. If a file is invalid, the radio test now flags it for every radio language, and the built-in lines apply.
+- **Corner comparison with rivals.** Ask about a rival and the crew knows in which corner you are faster or slower, with corner time plus entry and exit speed. Thanks to flaviorodrigo.
+- **Guides brought up to date.** The illustrated PDFs in German, English and Spanish carry the 0.44 version and date and have a new page "New since Alpha 0.32". Until now they still said Alpha 0.32.
+- **Assetto Corsa EVO without leftovers.** RRCA reads AC EVO directly through its shared memory. The bundled Python app from Assetto Corsa 1 was never used and is gone. The old plugin installer no longer writes anything into the AC EVO folder either.
+
+### Alpha 0.43: Only what's proven goes on the radio
+
+- **Sara only warns about confirmed hazards.** A car stopped or crawling across several fresh frames, a car Crew Chief itself reports as stranded, or a spin. Being a bit slower is no longer a hazard; that caused the false "slow car" calls. A yellow only names a driver who is a hazard themselves.
+- **"Spotter off" only switches off left, right and clear.** Traffic, hazards within 200 m, yellows, the safety car and all race calls keep coming. Sara's confirmation now says so.
+- **Fuel and time at the race start.** Before the first race lap a fixed calculator uses the qualifying time for the same track and car, says so, and checks that the amount fits in the tank.
+- **The last lap is heard.** The radio remembers what was really played, cut off or dropped. Only a real hazard may cut off "last lap", and then it comes again straight away in short form.
+- **Best lap on the first flying lap.** If the first counted race lap is already the fastest in class, Mik calls it.
+- **The race debrief always comes.** After the finish it no longer waits for a calm moment, and it retries if it gets lost. Ask for the summary and Ben repeats it at once.
+- **No pace comparison from a crash lap.** The lap average against a rival only counts three even laps and is not repeated with the same laps.
+- **Tyres only with a reading.** Every tyre call says whether the value is current or old. No "overheating" from old values.
+- **AMS2: the pit exit is not a lap.** If the pits are just before the line, leaving them no longer starts a timed lap.
+- **Final push only in the last third**, no praise after losing a place, and a faster driver who has left the session is named in the times. The start position answer and the status call use the same source.
 
 ### Alpha 0.42 "Funkfeuer": the big language update
 
