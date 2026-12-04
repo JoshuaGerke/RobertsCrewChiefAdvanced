@@ -2069,7 +2069,7 @@ iracing_overrides_units_filter = IRACING
 
 # Property: Realistic mode
 realistic_mode = Realistic mode
-realistic_mode_help = Restrict available message types based on the car and track in use. Among other things that means the spotter only works on ovals.
+realistic_mode_help = Restrict available message types based on the car and track in use. RRCA: the spotter stays on in both modes; realistic mode only keeps the side calls short on road courses (no repeated "still there").
 realistic_mode_metadata = RESTART_REQUIRED
 realistic_mode_category = SPOTTER;VIPS
 

@@ -28,8 +28,8 @@ namespace CrewChiefV4.GameState
      *
      *
      * The spotterEnabled flag starts out as whatever the use has set it to in properties screen. This is the initial
-     * state of the spotter and it can be enabled (or disabled) at any time via a button or voice command. In realisticMode
-     * the spotter will be 'off' at the start of each session unless you're on an oval (useOvalLogic is true).
+     * state of the spotter and it can be enabled (or disabled) at any time via a button or voice command. RRCA: realisticMode
+     * no longer switches the spotter off on road courses; it only makes the side calls shorter (see AiTeam.SpotterMode).
      */
     class GlobalBehaviourSettings
     {
@@ -197,17 +197,11 @@ namespace CrewChiefV4.GameState
                 }
                 else
                 {
-                    // Rob 17.11.2026: Der Schalter „Realistisch“ hatte keine Wirkung, weil Sara ihn auf Rundstrecken übersprang.
-                    // Realistisch heißt jetzt wie in der Hilfe beschrieben: Spotter nur auf Ovalen, auch für Sara.
-                    if (!realisticMode)
-                    {
-                        spotterEnabled = true;
-                        Log.Commentary("Spotter enabled on road circuit because Realistic Mode is not checked");
-                    }
-                    else
-                    {
-                        Log.Warning("SPOTTER NOT ENABLED on road circuit because Realistic Mode is checked");
-                    }
+                    // Rob 04.12.2026: Der Spottermodus darf Sara nie stumm machen (RaceRoom 02.12.: 0 statt 112 Spotterclips, weil
+                    // „Realistisch“ den Spotter auf Rundstrecken abschaltete). Realistisch ändert nur Art und Umfang der Ansagen,
+                    // siehe AiTeam.SpotterMode.
+                    spotterEnabled = CrewChiefV4.AiTeam.SpotterMode.EnabledAtSessionStart(spotterEnabledInitialState, useOvalLogic);
+                    Console.WriteLine("Spotter enabled on road circuit" + (realisticMode ? " (realistic mode: short calls, no repeated 'still there')" : ""));
                 }
             }
             if (driverSpotterChoice.HasValue)

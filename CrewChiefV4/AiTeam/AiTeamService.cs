@@ -217,7 +217,7 @@ namespace CrewChiefV4.AiTeam
         private int radioAmountReplies, spotterReplies;
         /// <summary>
         /// Spotter per Funk: schaltet nur Crew Chiefs Nahbereichsspotter (links, rechts, frei) für diese Sitzung. Gefahren, Gelb,
-        /// Unfälle und Safety Car laufen über Rennleitung und Saras Gefahrenmeldungen weiter (wie im Spottermodus Realistisch).
+        /// Unfälle und Safety Car laufen über Rennleitung und Saras Gefahrenmeldungen weiter.
         /// </summary>
         internal string ApplySpotterCommand(bool on)
         {
@@ -4001,7 +4001,7 @@ namespace CrewChiefV4.AiTeam
             WarmOpponentName(phrases, Volatile.Read(ref sessionGeneration), sara ? TeamMember.Sara : TeamMember.Ben);
         }
 
-        /// <summary>Sara spottet gerade: KI-Sara aktiv und der Spotter auf dieser Strecke eingeschaltet (Realistisch: nur Ovale).</summary>
+        /// <summary>Sara spottet gerade: KI-Sara aktiv und der Spotter eingeschaltet (in beiden Spottermodi; aus nur per „Spotter aus“ oder Einstellung).</summary>
         private bool SaraSpotting() => settings.IsMemberEnabled(TeamMember.Sara) && GlobalBehaviourSettings.spotterEnabled;
 
         private void WarmOpponentName(string[] phrases, int generation, TeamMember member = TeamMember.Ben)

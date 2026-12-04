@@ -274,14 +274,10 @@ namespace CrewChiefV4.AiTeam
                     UserSettings.GetUserSettings().saveUserSettings();
                     if (UserSettings.GetUserSettings().getBoolean("realistic_mode") != realistic) { Post(BuildInit()); break; }
                     {
-                        GlobalBehaviourSettings.realisticMode = realistic;
-                        // Eine neue Wahl im Cockpit ersetzt ein früheres „Spotter ein/aus“ per Funk.
-                        GlobalBehaviourSettings.driverSpotterChoice = null;
-                        // Sofort wirksam: auf Rundstrecken Sara an (Normal) oder aus (Realistisch); auf Ovalen bleibt sie immer an.
-                        if (!GlobalBehaviourSettings.useOvalLogic)
-                            GlobalBehaviourSettings.spotterEnabled = !realistic && GlobalBehaviourSettings.spotterEnabledInitialState;
-                        Notice(realistic ? "Spottermodus Realistisch: Sara spottet nur noch auf Ovalen. Gilt sofort."
-                            : "Spottermodus Normal: Sara spottet auf jeder Strecke. Gilt sofort.");
+                        // Rob 04.12.: Sofort wirksam, Sara bleibt in beiden Modi an; Realistisch macht nur die Seitenansagen knapper.
+                        SpotterMode.Switch(realistic);
+                        Notice(realistic ? "Spottermodus Realistisch: Sara spottet knapp – links, rechts, frei, ohne wiederholtes „noch da“. Gilt sofort."
+                            : "Spottermodus Normal: Sara spottet ausführlich – links, rechts, noch da, frei. Gilt sofort.");
                     }
                     break;
                 case "setRadioEffect":
