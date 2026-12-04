@@ -6,22 +6,15 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.46: Sara only looks ahead.**
+> **New in Alpha 0.47: Quiet at the start.**
 >
-> - **Hazards only up to 200 m ahead, in every sim.** Sara calls spins, stopped and slow cars as soon as they are within 200 m in front of you. She no longer calls what happens behind you, including fast traffic from behind. This is Rob's decision after the test races.
-> - **Slow cars are back, but only real ones.** A car is slow if it runs below half the speed the field drives at that exact spot for 1.5 s, or if Crew Chief itself reports it as stranded. Braking for a corner is no hazard. Replayed with real races: at Imola (30 Nov) none of 20 false "slow car" calls remain, at Buenos Aires (4 Dec) crash warnings come earlier than in 0.45.
-> - **Pit lane and pit stops are never a hazard.** Sara does not call cars with a pit status or inside the pit zone, which RRCA learns itself in each session, also when you drive past the pit lane.
-> - **Hazards come before data, also in qualifying.** A stopped car ahead is no longer pushed back by Mik's or Ben's report.
-> - **No gap twice.** If the crew has just said a gap, it does not repeat it for 20 s.
-> - **Best laps bundled.** A new fastest lap by the same rival is only called if it is at least 0.3 s faster than the one last called.
-> - **Technical warnings wait at most 10 s.** Tyres too hot, dirty tyres, flat spot and engine come after 10 s even in a battle, but never side by side and not in corners or braking zones.
-> - **Off-track also in AMS2.** If the sim gives no surface, RRCA detects three wheels off the track from the car's dynamics.
-> - **Race end and debrief.** No "last lap" in timed races while the clock still allows another lap. Your finishing place counts from your own finish line, and the debrief uses it. If you drop three or more places at the start, the crew says so even in the start phase.
-> - **Realistic spotter mode never mutes Sara.** It only changes the style: short "left", "right", "clear".
-> - **Corner watch and rival tyre age.** The crew can tell you once when you reach a corner you choose, and knows how many laps old a rival's tyres are since their stop. In AMS2 your pit stop count no longer falls back to 0. Thanks to flaviorodrigo.
-> - **Radio report after every race.** With the diagnostics recorder on, 3 minutes after the finish a report is saved under `RCCA-LiveDiagnostics\Funkbilanz`: what each voice said, what each rule held back and which signals the sim provides, for example "fuel usage off in the game".
+> - **Everything important before the start.** Before the race Ben checks in briefly and then says what matters: track and distance ("race, 15 minutes" or "12 laps"), grid slot, weather and the fuel strategy from practice and qualifying ("Fuel from practice: enough to the finish"). Without practice data he says nothing about strategy instead of guessing. There is only one call during the formation.
+> - **At green only a short start call.** "Green, go!", "Green, green, green!", "Go, go, go!" and three more, also in German and Spanish. No name, no advice. If the greeting is still running, the start call cuts it. If it can't play within 4 s of green, it is dropped. Crew Chief detects green; the crew says its call, never both together. If you keep Crew Chief's own voice on, only Crew Chief says green.
+> - **Quiet after the start.** Until the field has settled, only the spotter, hazards ahead, flags, damage and important warnings come through. An accident behind you and the fuel projection wait until the start phase is over. At RaceRoom Silverstone the fuel warning came 11 s after green, projected from a few hundred metres.
+> - **Radio balance for the whole race.** If the sim still reported "finished" from the previous session while loading, 0.46 wrote the report shortly after the start. The finish now only counts after a green phase has been driven.
+> - **Practice without false calls.** No practice debrief when you get in the car before driving (iRacing reported 0 time left). A long halt in the pits during practice, for repairs or setup, is no longer announced as a measured pit stop.
 >
-> Older changes from Alpha 0.32 to 0.44 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.46 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -261,7 +254,22 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.46 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.47 is at the top of this page.
+
+### Alpha 0.46: Sara only looks ahead
+
+- **Hazards only up to 200 m ahead, in every sim.** Sara calls spins, stopped and slow cars as soon as they are within 200 m in front of you. She no longer calls what happens behind you, including fast traffic from behind. This is Rob's decision after the test races.
+- **Slow cars are back, but only real ones.** A car is slow if it runs below half the speed the field drives at that exact spot for 1.5 s, or if Crew Chief itself reports it as stranded. Braking for a corner is no hazard. Replayed with real races: at Imola (30 Nov) none of 20 false "slow car" calls remain, at Buenos Aires (4 Dec) crash warnings come earlier than in 0.45.
+- **Pit lane and pit stops are never a hazard.** Sara does not call cars with a pit status or inside the pit zone, which RRCA learns itself in each session, also when you drive past the pit lane.
+- **Hazards come before data, also in qualifying.** A stopped car ahead is no longer pushed back by Mik's or Ben's report.
+- **No gap twice.** If the crew has just said a gap, it does not repeat it for 20 s.
+- **Best laps bundled.** A new fastest lap by the same rival is only called if it is at least 0.3 s faster than the one last called.
+- **Technical warnings wait at most 10 s.** Tyres too hot, dirty tyres, flat spot and engine come after 10 s even in a battle, but never side by side and not in corners or braking zones.
+- **Off-track also in AMS2.** If the sim gives no surface, RRCA detects three wheels off the track from the car's dynamics.
+- **Race end and debrief.** No "last lap" in timed races while the clock still allows another lap. Your finishing place counts from your own finish line, and the debrief uses it. If you drop three or more places at the start, the crew says so even in the start phase.
+- **Realistic spotter mode never mutes Sara.** It only changes the style: short "left", "right", "clear".
+- **Corner watch and rival tyre age.** The crew can tell you once when you reach a corner you choose, and knows how many laps old a rival's tyres are since their stop. In AMS2 your pit stop count no longer falls back to 0. Thanks to flaviorodrigo.
+- **Radio report after every race.** With the diagnostics recorder on, 3 minutes after the finish a report is saved under `RCCA-LiveDiagnostics\Funkbilanz`: what each voice said, what each rule held back and which signals the sim provides, for example "fuel usage off in the game".
 
 ### Alpha 0.44: Clean packages in all three languages
 

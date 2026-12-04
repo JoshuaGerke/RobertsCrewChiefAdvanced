@@ -167,7 +167,9 @@ namespace CrewChiefV4.AiTeam
                         if ((phase == "Green" || phase == "FullCourseYellow") && lastTelemetryUtc != DateTime.MinValue && utc > lastTelemetryUtc)
                             greenSeconds += Math.Min(2.0, (utc - lastTelemetryUtc).TotalSeconds);
                         lastTelemetryUtc = utc;
-                        if ((phase == "Finished" || phase == "Checkered") && finishedUtc == DateTime.MinValue) finishedUtc = utc;
+                        // 0.47 (RaceRoom Silverstone 04.12.): Das Rennen meldete beim Laden noch „Finished“ aus dem Training davor; die
+                        // Bilanz war nach 3 min geschrieben, das echte Rennen bekam keine. Ziel zählt erst nach gefahrener Grünphase.
+                        if ((phase == "Finished" || phase == "Checkered") && finishedUtc == DateTime.MinValue && greenSeconds > 0) finishedUtc = utc;
                         double laps = Num(get, "laps_remaining"), time = Num(get, "time_remaining_s");
                         if (laps >= 0 && laps < 100000) ccLaps = true;
                         if (time > 0 && time < 100000) ccTime = true;

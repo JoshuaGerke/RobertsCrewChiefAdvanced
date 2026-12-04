@@ -113,6 +113,9 @@ namespace CrewChiefV4.AiTeam
         {
             if (string.IsNullOrEmpty(topic)) return true; // ohne Thema: Antworten an Rob und Crew-Chief-Kernmeldungen
             if (topic == "warning-invalid-lap") return false;
+            // 0.47 (RaceRoom Silverstone 04.12.): „Unfall hinter dir, Bernard Claassens steht.“ 21 s nach Grün. Im Startgetümmel zählt,
+            // was vorn passiert; ein Unfall hinter Rob wartet nicht und entfällt.
+            if (topic == "warning-incident-behind") return false;
             return topic.StartsWith("warning-", StringComparison.Ordinal) || topic.StartsWith("race-hazard", StringComparison.Ordinal) ||
                 topic.StartsWith("race-traffic", StringComparison.Ordinal) || topic.StartsWith("race-class", StringComparison.Ordinal) ||
                 topic.StartsWith("pit-", StringComparison.Ordinal) || topic.StartsWith("penalty", StringComparison.Ordinal) ||
