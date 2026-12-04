@@ -82,6 +82,9 @@ namespace UnitTest.AiTeamTests
             StringAssert.Contains("Crew Chief kennt die Distanz nicht, RRCA nimmt die der Sim", signals);
             StringAssert.Contains("Untergrund (neben der Strecke) von Crew Chief: nein; eigene Messung hat Ausritte gesehen: ja", signals);
             StringAssert.Contains("Signal fehlt in der Sim", signals);
+            StringAssert.Contains("Verbrauch: nein → Tank bleibt bei 10,0 l, Spritverbrauch im Spiel aus", signals,
+                "Buenos Aires: 10,0 l vom Start bis ins Ziel, deshalb keine Spritmeldung");
+            StringAssert.Contains("Verbrauch: ja", string.Join(" | ", Load("038-ams2-oulton-race").SignalLines()), "Oulton Park 0.38 mit Verbrauch");
         }
 
         [Test]

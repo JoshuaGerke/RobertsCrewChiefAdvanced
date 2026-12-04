@@ -38,6 +38,7 @@ namespace CrewChiefV4.AiTeam
         private int ccRejected, invalidated;
         // Signal-Inventar
         private bool ccLaps, ccTime, ccOffSurface, ccGaps, ccFuel, ccTyreWear, fieldSeen, fieldLaps, fieldTimed, ownOffTrack;
+        private double fuelMax = double.NaN, fuelMin = double.NaN;
 
         internal string Game { get { lock (gate) return game; } }
         internal string SessionType { get { lock (gate) return sessionType; } }
@@ -166,7 +167,13 @@ namespace CrewChiefV4.AiTeam
                         if (time > 0 && time < 100000) ccTime = true;
                         if (Flag(get, "off_racing_surface")) ccOffSurface = true;
                         if (Num(get, "gap_front_s") > 0 || Num(get, "gap_behind_s") > 0) ccGaps = true;
-                        if (Num(get, "fuel_l") > 0 && Flag(get, "fuel_active")) ccFuel = true;
+                        double fuel = Num(get, "fuel_l");
+                        if (fuel > 0 && Flag(get, "fuel_active"))
+                        {
+                            ccFuel = true;
+                            if (double.IsNaN(fuelMax) || fuel > fuelMax) fuelMax = fuel;
+                            if (double.IsNaN(fuelMin) || fuel < fuelMin) fuelMin = fuel;
+                        }
                         if (Flag(get, "tyre_wear_active")) ccTyreWear = true;
                         // Nach dem Ziel (spätestens 3 min danach) steht die Bilanz fest.
                         if (WriteReports && !reportWritten && finishedUtc != DateTime.MinValue && utc - finishedUtc >= TimeSpan.FromMinutes(3))
@@ -215,6 +222,7 @@ namespace CrewChiefV4.AiTeam
             game = g; track = tr; sessionType = type; startUtc = utc; lastTelemetryUtc = finishedUtc = DateTime.MinValue; greenSeconds = 0;
             reportWritten = false; topicByEvent.Clear(); spoken.Clear(); filtered.Clear(); filteredByCategory.Clear(); ccRejected = invalidated = 0;
             ccLaps = ccTime = ccOffSurface = ccGaps = ccFuel = ccTyreWear = fieldSeen = fieldLaps = fieldTimed = ownOffTrack = false;
+            fuelMax = fuelMin = double.NaN;
         }
 
         /// <summary>Am Programmende: Bericht der laufenden Session schreiben, falls noch keiner da ist.</summary>
@@ -350,7 +358,11 @@ namespace CrewChiefV4.AiTeam
             lines.Add("Untergrund (neben der Strecke) von Crew Chief: " + J(ccOffSurface) + "; eigene Messung hat Ausritte gesehen: " + J(ownOffTrack) +
                 (!ccOffSurface && ownOffTrack ? " → Signal fehlt in der Sim, Ausritt-Warnung läuft über die eigene Messung." : ""));
             lines.Add("Abstände vorn/hinten von Crew Chief: " + J(ccGaps));
-            lines.Add("Kraftstoff: " + J(ccFuel) + "; Reifenverschleiß: " + J(ccTyreWear));
+            // AMS2 Buenos Aires 04.12.: Der Tank stand das ganze Wochenende bei 10,0 l. Ohne Verbrauch gibt es keine Spritmeldung.
+            bool fuelUse = ccFuel && fuelMax - fuelMin >= .2;
+            lines.Add("Kraftstoff: " + J(ccFuel) + (ccFuel ? "; Verbrauch: " + J(fuelUse) + (fuelUse ? "" : " → Tank bleibt bei " +
+                fuelMax.ToString("0.0", CultureInfo.GetCultureInfo("de-DE")) + " l, Spritverbrauch im Spiel aus: keine Spritmeldungen möglich.") : "") +
+                "; Reifenverschleiß: " + J(ccTyreWear));
             return lines;
         }
 
