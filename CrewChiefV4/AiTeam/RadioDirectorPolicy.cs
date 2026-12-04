@@ -46,7 +46,8 @@ namespace CrewChiefV4.AiTeam
             if (topic == "warning-penalty" || topic.StartsWith("warning-rc-pen", StringComparison.Ordinal) ||
                 topic.StartsWith("warning-rc-giveback", StringComparison.Ordinal) || topic == "warning-flag-5" ||
                 topic == "race-disqualified" || topic == "warning-tracklimit" || topic.StartsWith("pit-", StringComparison.Ordinal) ||
-                topic.StartsWith("damage", StringComparison.Ordinal) || topic.StartsWith("warning-engine", StringComparison.Ordinal))
+                topic.StartsWith("damage", StringComparison.Ordinal) || topic.StartsWith("warning-engine", StringComparison.Ordinal) ||
+                topic == "corner-watch")
                 return RadioRank.Mandatory;
             if (topic.StartsWith("warning-", StringComparison.Ordinal) || topic.StartsWith("race-hazard", StringComparison.Ordinal) ||
                 topic.StartsWith("race-traffic", StringComparison.Ordinal) || topic.StartsWith("race-class", StringComparison.Ordinal) ||
