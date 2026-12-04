@@ -2970,6 +2970,7 @@ namespace CrewChiefV4.AiTeam
                 {
                     PlayerOut = RaceExclusion.Active(live), StartPhase = start,
                     SameHazardNamed = start && startNames.NamedRecently(call.OpponentNameClip, at),
+                    BigPositionLoss = RadioDirectorPolicy.BigLoss(call.Topic, call.Evidence),
                     LastSafetyUtc = lastSafetyCallUtc, LastPitLimitUtc = lastPitLimitCallUtc, Now = at,
                 };
                 var verdict = RadioDirectorPolicy.Decide(call.Topic, situation, out string why);

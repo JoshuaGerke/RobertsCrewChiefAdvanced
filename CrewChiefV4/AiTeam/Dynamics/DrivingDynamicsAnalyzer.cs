@@ -95,7 +95,7 @@ namespace CrewChiefV4.AiTeam
                 {
                     scale[i] = 0; scaleSamples[i] = 0; lockSince[i] = spinSince[i] = double.NaN;
                 }
-                offSince = offClear = double.NaN; offWheels = 0; lap = int.MinValue;
+                offSince = offClear = double.NaN; offWheels = 0; liveOffWheels = 0; lap = int.MinValue;
                 steerGain = 0; steerSamples = 0; underSince = overSince = double.NaN;
                 events.Clear(); heavy.Clear(); bigOff.Clear(); reported.Clear();
                 firstFrame = lastFrame = double.NaN; frames = 0; lastFrameUtc = DateTime.MinValue;
@@ -116,6 +116,18 @@ namespace CrewChiefV4.AiTeam
         internal DateTime LastFrameUtc { get { lock (gate) return lastFrameUtc; } }
 
         internal bool Calibrated(int wheel) { lock (gate) return scaleSamples[wheel] >= CalibrationSamples; }
+
+        private int liveOffWheels;
+        /// <summary>
+        /// AMS2 Buenos Aires 04.12. (Rob, Quali): 11,6 s und 10,6 s mit vier Rädern neben der Strecke, keine Warnung. AMS2 und
+        /// RaceRoom melden den Untergrund nicht an Crew Chief (IsOffRacingSurface bleibt false), die Räder aber schon.
+        /// Wahr, solange laut frischem Bild (höchstens 0,5 s alt) mindestens drei Räder neben der Strecke sind.
+        /// </summary>
+        internal bool OffTrackNow(DateTime nowUtc)
+        {
+            lock (gate) return liveOffWheels >= 3 && lastFrameUtc != DateTime.MinValue && nowUtc >= lastFrameUtc.AddSeconds(-1) &&
+                nowUtc - lastFrameUtc <= TimeSpan.FromSeconds(.5);
+        }
 
         /// <summary>Verhältnis Radumfangsgeschwindigkeit zu Fahrzeugtempo (1 = rollt frei, 0 = steht); NaN ungeeicht.</summary>
         private float Ratio(DynamicsFrame f, int i) =>
@@ -138,7 +150,7 @@ namespace CrewChiefV4.AiTeam
                 if (!f.Driving || f.InPit || f.Speed < 1)
                 {
                     for (int i = 0; i < 4; i++) lockSince[i] = spinSince[i] = double.NaN;
-                    offSince = offClear = double.NaN;
+                    offSince = offClear = double.NaN; liveOffWheels = 0;
                     underSince = overSince = double.NaN;
                     return;
                 }
@@ -217,6 +229,7 @@ namespace CrewChiefV4.AiTeam
         private void TrackOff(DynamicsFrame f)
         {
             int off = f.Surfaces.Count(s => s == WheelSurface.Off || s == WheelSurface.Wall);
+            liveOffWheels = f.Speed >= 5 ? off : 0;
             if (off >= 2 && f.Speed >= 5)
             {
                 if (double.IsNaN(offSince)) { offSince = f.TimeS; offDistance = f.LapDistance; offWheels = off; offSpeed = f.Speed; }

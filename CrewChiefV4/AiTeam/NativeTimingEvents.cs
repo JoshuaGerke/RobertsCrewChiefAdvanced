@@ -74,9 +74,13 @@ namespace CrewChiefV4.AiTeam
             public NativeTimingFact Fact;
             public bool Names;
             public ObservedRaceCall Call;
+            public float Seconds = float.NaN;
         }
         private readonly List<Entry> pending = new List<Entry>();
         private readonly Dictionary<string, DateTime> seen = new Dictionary<string, DateTime>();
+        /// <summary>Zuletzt gesprochener gemessener Abstand je Gegner und Richtung.</summary>
+        private readonly Dictionary<string, float> spoken = new Dictionary<string, float>();
+        private static string SpokenKey(NativeTimingFact fact) => fact.Key + "#" + fact.Relation;
         private DateTime lastRadio = DateTime.MinValue;
         private readonly RadioVariantCursor[,] variants = CreateVariants();
 
@@ -101,7 +105,7 @@ namespace CrewChiefV4.AiTeam
         {
             NativeTimingFact unused;
             while (incoming.TryDequeue(out unused)) { }
-            pending.Clear(); seen.Clear(); lastRadio = DateTime.MinValue;
+            pending.Clear(); seen.Clear(); spoken.Clear(); lastRadio = DateTime.MinValue;
         }
         private static string SafeName(string name)
         { return new string((name ?? "").Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '\'').Take(60).ToArray()).Trim(); }
@@ -194,7 +198,11 @@ namespace CrewChiefV4.AiTeam
             foreach (Entry entry in pending.ToArray())
             {
                 if (entry.Call != null && entry.Call.DeliveryStartedUtc != DateTime.MinValue)
-                { lastRadio = entry.Call.DeliveryStartedUtc; pending.Remove(entry); }
+                {
+                    lastRadio = entry.Call.DeliveryStartedUtc;
+                    if (!float.IsNaN(entry.Seconds)) spoken[SpokenKey(entry.Fact)] = entry.Seconds;
+                    pending.Remove(entry);
+                }
                 else if (!StillCurrent(entry.Fact, gs, now) || entry.Call != null && !entry.Call.IsValid(gs, now)) pending.Remove(entry);
             }
             if (!enabled || minimal) { pending.Clear(); return null; }
@@ -216,10 +224,12 @@ namespace CrewChiefV4.AiTeam
                     var cursor = variants[(int)fact.Relation, (int)fact.Trend];
                     string group = null;
                     int index = -1;
+                    float before = spoken.TryGetValue(SpokenKey(fact), out float last) ? last : float.NaN;
                     string text = Text(fact, entry.Names, cursor.Heard, measurement, RaceRadioLanguage.SeparateClass(gs.SessionData), name => {
                         group = name;
                         return index = cursor.Select(name, RadioPhraseCatalog.Current.Count(name));
-                    });
+                    }, before);
+                    if (measurement.HasValue) entry.Seconds = measurement.Seconds;
                     if (text == null) { pending.Remove(entry); continue; }
                     RaceStorylineWatch.StoryComment comment = null;
                     if (fact.Trend == NativeTimingTrend.Increasing && Commentary != null) comment = Commentary(gs, fact, entry.Names);
@@ -264,8 +274,14 @@ namespace CrewChiefV4.AiTeam
             var live = ReadMeasurement(new RaceDataContext { GameState = gs, NowUtc = now, LastTelemetryUtc = gs.Now, Tracks = tracks }, fact);
             return live.HasValue && live.Kind == original.Kind && Math.Abs(live.Seconds - original.Seconds) <= .5f;
         }
+        /// <summary>
+        /// AMS2 Buenos Aires 04.12.: „3,1 Sekunden“, später „2,1 Sekunden, bleibt ähnlich“. Hat sich der eigene Messwert seit der letzten
+        /// Ansage zum selben Gegner um mehr als 0,5 s bewegt, widerspricht „gleichbleibend“ dem Gehörten; dann nur die Zahl.
+        /// </summary>
+        internal static bool SteadyContradicted(NativeTimingTrend trend, RaceGapMeasurement measurement, float lastSpoken) =>
+            trend == NativeTimingTrend.Steady && measurement != null && measurement.HasValue && !float.IsNaN(lastSpoken) && Math.Abs(measurement.Seconds - lastSpoken) > .5f;
         private static string Text(NativeTimingFact fact, bool names, int variant, RaceGapMeasurement measurement,
-            bool separateClass = false, Func<string,int> selectVariant = null)
+            bool separateClass = false, Func<string,int> selectVariant = null, float lastSpoken = float.NaN)
         {
             string name = names && fact.CanUseName ? SafeName(fact.Name) : "";
             bool ahead = fact.Relation == NativeTimingRelation.ClassAhead;
@@ -277,7 +293,8 @@ namespace CrewChiefV4.AiTeam
             string interval = measurement.HasValue ? (measurement.IsEstimated ? RadioLanguage.T("ungefähr ", "about ", "unos ") : "") +
                 RadioLanguage.Num(measurement.Seconds, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos") : null;
             bool gapDiffers = measurement.HasValue && fact.NativeSeconds > .05f &&
-                Math.Abs(measurement.Seconds - fact.NativeSeconds) > Math.Max(.25f, measurement.Seconds * .20f);
+                Math.Abs(measurement.Seconds - fact.NativeSeconds) > Math.Max(.25f, measurement.Seconds * .20f) ||
+                SteadyContradicted(fact.Trend, measurement, lastSpoken);
             string measuredGroup = ahead ? "gap-front-measured" : "gap-rear-measured";
             // The native trend may describe a different timing source. Never combine it with
             // a conflicting passage interval or call a distant class car "dicht dran".

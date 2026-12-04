@@ -290,7 +290,10 @@ namespace CrewChiefV4.AiTeam
             // Monza 21.11.: „Du hast mir wieder nicht gesagt, dass ich auf der letzten Runde bin.“ Alle Quali-Runden waren
             // gestrichen, die Restzeitprüfung lief nur auf gültigen Runden – die Ansage kam erst mit der Zielflagge. Das Lagebild
             // weiß an der Linie, ob die Uhr noch eine Runde zulässt, auch auf einer gestrichenen Runde.
-            bool fieldLast = green && s.IsNewLap && !gs.PitData.InPitlane && LapWatch.FieldLapsLeft(s) == 1;
+            // AMS2 Buenos Aires 04.12.: AMS2s geschätzte Restrunden sprangen 3 → 1 → 2 → 1 bei 125 s Restzeit und 98-s-Runden;
+            // „Letzte Runde“ kam, danach ging noch eine volle Runde. Im Zeitqualifying hat die Uhr das letzte Wort.
+            bool fieldLast = green && s.IsNewLap && !gs.PitData.InPitlane && LapWatch.FieldLapsLeft(s) == 1 &&
+                !ClockAllowsAnotherLap(s.SessionHasFixedTime, s.SessionTimeRemaining, s.PlayerLapTimeSessionBest, s.LapTimePrevious, s.PlayerClassSessionBestLapTime);
             bool finalQualifyingLap = QualifyingResultWatch.Supported(type) && previous?.SessionData.SessionId == session &&
                 previous.SessionData.SessionPhase == SessionPhase.Green && (s.SessionPhase == SessionPhase.Checkered ||
                 green && s.IsNewLap && s.SessionLapsRemaining == 1 && !s.SessionHasFixedTime || moreLaps == 0 && s.CompletedLaps > 0 || fieldLast);
@@ -1252,6 +1255,17 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Schnelle Runden, die nach der gerade begonnenen noch starten können; -1, wenn unsicher (Restzeit nah an einer
         /// Rundenzeit, ±3 s) oder ohne Messwerte. Eine Runde, die vor Ablauf beginnt, darf zu Ende gefahren werden.</summary>
+        /// <summary>
+        /// Zeitsession: Lässt die Uhr nach der gerade begonnenen Runde noch eine weitere zu? Rundenzeit: eigene Bestzeit, sonst
+        /// letzte Runde, sonst Klassenbestzeit. Ohne Uhr oder Rundenzeit false (dann entscheidet die Sim-Schätzung wie bisher).
+        /// </summary>
+        internal static bool ClockAllowsAnotherLap(bool fixedTime, float remaining, float ownBest, float lastLap, float classBest)
+        {
+            if (!fixedTime || float.IsNaN(remaining) || !(remaining > 0)) return false;
+            float lap = Good(ownBest) ? ownBest : Good(lastLap) ? lastLap : Good(classBest) ? classBest : float.NaN;
+            return !float.IsNaN(lap) && remaining > lap + 3;
+        }
+
         internal static int AttemptsAfterThisLap(float remaining, float lapTime)
         {
             if (!(remaining > 0) || !Good(lapTime)) return -1;

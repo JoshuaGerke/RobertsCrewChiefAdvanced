@@ -180,6 +180,8 @@ namespace CrewChiefV4.AiTeam
     internal sealed class ChronicleRecorder
     {
         internal const string OnTrack = "strecke", ByPit = "box", OwnPitStop = "eigener_stopp";
+        /// <summary>Detail des Zieleintrags, wenn Robs Platz beim Überfahren seiner eigenen Ziellinie feststeht.</summary>
+        internal const string AtOwnLine = "eigene_ziellinie";
         /// <summary>So lange muss Robs Klassenplatz stehen, bevor ein Wechsel als belegt gilt.</summary>
         internal static readonly TimeSpan Settle = TimeSpan.FromSeconds(2);
 
@@ -192,7 +194,8 @@ namespace CrewChiefV4.AiTeam
         private DateTime candidateSince = DateTime.MinValue;
         private Dictionary<string, Rival> stableField = new Dictionary<string, Rival>();
         private DateTime fieldUtc = DateTime.MinValue;
-        private bool gridDone, lastLapDone, finishDone, ownPitSinceStable, wasInPit;
+        private bool gridDone, lastLapDone, finishDone, finishLatched, ownPitSinceStable, wasInPit;
+        private ChronicleEntry finishEntry;
         private float best = -1;
 
         internal ChronicleRecorder(RaceChronicle chronicle = null) { this.chronicle = chronicle ?? RaceChronicle.Current; }
@@ -201,7 +204,7 @@ namespace CrewChiefV4.AiTeam
         {
             session = gs.SessionData.SessionId; type = gs.SessionData.SessionType;
             stableRank = candidateRank = 0; lastLap = -1; candidateSince = fieldUtc = DateTime.MinValue; stableField.Clear();
-            gridDone = lastLapDone = finishDone = ownPitSinceStable = wasInPit = false; best = -1;
+            gridDone = lastLapDone = finishDone = finishLatched = ownPitSinceStable = wasInPit = false; best = -1; finishEntry = null;
             chronicle.Follow(gs);
         }
 
@@ -264,7 +267,14 @@ namespace CrewChiefV4.AiTeam
             if (!finishDone && (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished) && s.ClassPosition > 0 && gridDone)
             {
                 finishDone = true;
-                chronicle.Add(gs, now, ChronicleKind.Finish, positionBefore: FirstGrid(), source: "zielankunft");
+                finishEntry = chronicle.Add(gs, now, ChronicleKind.Finish, positionBefore: FirstGrid(), source: "zielankunft");
+            }
+            // AMS2 Buenos Aires 04.12.: Zielansage „Platz 11“, Bilanz danach „Platz 10“. Karierte Flagge gilt ab dem Sieger, Robs Platz
+            // steht erst an seiner eigenen Linie fest, und das Live-Feld sortiert danach noch um. Der Platz an der Linie wird festgehalten.
+            if (!finishLatched && finishEntry != null && s.SessionPhase == SessionPhase.Finished && s.ClassPosition > 0)
+            {
+                finishLatched = true;
+                finishEntry.Position = s.ClassPosition; finishEntry.Detail = AtOwnLine;
             }
 
             if (!gridDone || !green || s.ClassPosition <= 0) return;

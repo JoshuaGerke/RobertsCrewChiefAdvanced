@@ -51,8 +51,41 @@ namespace CrewChiefV4.AiTeam
             if (gs == null || gs.SessionData.SessionType != SessionType.Race) return RaceLength.Unknown;
             var s = gs.SessionData;
             float lap = s.PlayerLapTimeSessionBest > 0 ? s.PlayerLapTimeSessionBest : s.LapTimePrevious;
-            return Classify(s.SessionHasFixedTime, s.SessionTotalRunTime, s.SessionNumberOfLaps, lap);
+            return Classify(s.SessionHasFixedTime, s.SessionTotalRunTime, SessionLaps(s), lap);
         }
+
+        /// <summary>
+        /// AMS2 Buenos Aires 04.12.: Crew Chief kannte die Rundenzahl nicht (0), das Lagebild aus der Sim schon (5 Runden).
+        /// Die Crew sagte im 5-Runden-Rennen „Ruhig bleiben am Start, das Rennen ist lang“. Ohne Zahl von Crew Chief gilt die der Sim.
+        /// </summary>
+        internal static int SessionLaps(SessionData s)
+        {
+            if (s == null) return 0;
+            if (s.SessionNumberOfLaps > 0 && s.SessionNumberOfLaps < 10000) return s.SessionNumberOfLaps;
+            if (s.SessionHasFixedTime) return 0;
+            var v = Field.FieldService.Fresh(2);
+            return v != null && v.Session == Field.FieldSession.Race && v.LapsSession && v.SessionLaps > 0 && v.SessionLaps < 10000 ? v.SessionLaps : 0;
+        }
+
+        /// <summary>Ist noch viel Rennen übrig? Kurzes Rennen, höchstens 5 Runden oder 10 Minuten übrig: nein. Unbekannt: ja.</summary>
+        internal static bool PlentyLeft(RaceLength length, int lapsLeft, bool fixedTime, float secondsLeft)
+        {
+            if (length == RaceLength.Short) return false;
+            if (lapsLeft >= 0 && lapsLeft <= 5) return false;
+            if (fixedTime && secondsLeft > 0 && secondsLeft < 600) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Stand der letzten Beobachtung, für Sätze wie „das Rennen ist noch lang“. Gilt nur im Rennen; ohne Beobachtung wahr,
+        /// damit nichts verschwindet, was die Crew sonst sagt.
+        /// </summary>
+        internal static volatile bool PlentyLeftNow = true;
+
+        /// <summary>Schlusssatz nach einem Rückschlag: „Das Rennen ist noch lang“ nur, wenn das stimmt.</summary>
+        internal static string StayCalmTail() => PlentyLeftNow
+            ? RadioLanguage.T("Das Rennen ist noch lang.", "Plenty of race left.", "Queda carrera.")
+            : RadioLanguage.T("Jede Runde zählt, dranbleiben.", "Every lap counts, stay on it.", "Cada vuelta cuenta, sigue ahí.");
 
         /// <summary>
         /// Faktor auf den eingestellten Abstand je Routinethema. Kurzes Rennen: Sprit, Reifen, Stint und Wetter halb so oft,
@@ -102,6 +135,12 @@ namespace CrewChiefV4.AiTeam
             string key = s.SessionId + "|" + s.SessionType + "|" + (s.TrackDefinition == null ? "" : s.TrackDefinition.name);
             if (key != session) { session = key; greenUtc = placeSinceUtc = SettledUtc = DateTime.MinValue; place = 0; settled = false; }
             Length = Classify(gs);
+            if (s.SessionType == SessionType.Race)
+            {
+                int total = SessionLaps(s), left = total > 0 ? Math.Max(0, total - s.CompletedLaps) : LapWatch.FieldLapsLeft(s);
+                PlentyLeftNow = PlentyLeft(Length, left, s.SessionHasFixedTime, s.SessionTimeRemaining);
+            }
+            else PlentyLeftNow = true;
             if (s.SessionType != SessionType.Race || settled) return false;
             if (s.SessionPhase != SessionPhase.Green && s.SessionPhase != SessionPhase.FullCourseYellow) return false;
             if (greenUtc == DateTime.MinValue) greenUtc = now;
