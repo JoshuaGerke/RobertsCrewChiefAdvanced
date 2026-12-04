@@ -14,6 +14,9 @@ namespace CrewChiefV4.AiTeam.Field
         public int Slot, ClassId, Place, PlaceClass, CompletedLaps;
         public string Name;
         public bool IsPlayer, InPit;
+        /// <summary>0.46 (Rob 04.12.): Der Wagen steht dort, wo in dieser Strecke schon Wagen mit Box-Status gefahren sind (Boxengasse,
+        /// Boxenplatz, Ein- und Ausfahrt). Fängt Sims und Momente ab, in denen der Box-Status fehlt oder zu spät kommt.</summary>
+        public bool InPitZone;
         public float LapDistance, Speed;
         /// <summary>Tempo, das das Feld an genau dieser Stelle normalerweise fährt (NaN = noch nicht gelernt).</summary>
         public float ExpectedSpeed = float.NaN;
@@ -128,6 +131,7 @@ namespace CrewChiefV4.AiTeam.Field
         {
             public string Name;
             public float LastX = float.NaN, LastZ = float.NaN, DirX, DirZ, LastDist = float.NaN;
+            public float PitX = float.NaN, PitZ = float.NaN;
             public bool HasDir;
             public DateTime SlowSince, StopSince, SpinSince, NormalSince;
             public CarMotion Motion = CarMotion.Unknown;
@@ -175,6 +179,9 @@ namespace CrewChiefV4.AiTeam.Field
         private string profileKey, sessionKey;
         private float length = float.NaN;
         private readonly Dictionary<int, CarState> cars = new Dictionary<int, CarState>();
+        /// <summary>0.46: Weltzellen (<see cref="PitCellM"/> m), in denen Wagen mit Box-Status waren; gilt je Strecke und Layout.</summary>
+        private readonly HashSet<long> pitCells = new HashSet<long>();
+        internal const float PitCellM = 4f;
         // 0.43 A7 (AMS2 Jerez 30.11.): SrAdolfo fuhr 1:47,595 und verließ um 19:18:07 die Session. Die Sim strich ihn aus der
         // Zeitenliste, Mik nannte Robs 1:48,020 um 19:21:11 „Platz 1“. Die Bestzeiten der Session bleiben hier erhalten.
         private readonly Dictionary<string, FieldDeparted> sessionBest = new Dictionary<string, FieldDeparted>(StringComparer.OrdinalIgnoreCase);
@@ -190,6 +197,7 @@ namespace CrewChiefV4.AiTeam.Field
                 speed = new float[0]; hazard = new float[0]; dirX = new float[0]; dirZ = new float[0]; count = new int[0]; dirN = new int[0];
                 passes = new CellPasses[0]; generation = 0; lastSimTime = double.NaN;
                 profileKey = null; sessionKey = null; length = float.NaN; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = -1;
+                pitCells.Clear();
                 Volatile.Write(ref view, null);
             }
         }
@@ -273,6 +281,7 @@ namespace CrewChiefV4.AiTeam.Field
             string key = f.Sim + "|" + f.Track + "|" + f.Layout;
             if (key != profileKey || len > 0 && (float.IsNaN(length) || Math.Abs(len - length) > 50))
             {
+                if (key != profileKey) pitCells.Clear();
                 profileKey = key; length = len;
                 int n = Math.Max(1, (int)Math.Ceiling(Math.Max(len, CellM) / CellM));
                 speed = new float[n]; hazard = new float[n]; dirX = new float[n]; dirZ = new float[n]; count = new int[n]; dirN = new int[n];
@@ -423,6 +432,19 @@ namespace CrewChiefV4.AiTeam.Field
         internal float HazardSpeedAt(float lapDistance) { lock (gate) return HazardExpected(Cell(lapDistance)); }
         private float Coverage() => count.Length == 0 ? 0 : count.Count(x => x >= ProfileMin) / (float)count.Length;
 
+        /// <summary>0.46: So lange muss ein Wagen deutlich unter dem Feldtempo seiner Stelle bleiben, bevor er als Gefahr gilt.</summary>
+        internal static readonly TimeSpan SlowHazardConfirm = TimeSpan.FromSeconds(1.5);
+        internal const float SlowHazardRatio = .5f;
+
+        /// <summary>
+        /// 0.46 (Rob 04.12.): Langsames Auto voraus als Gefahr. Bremsen vor der Kurve ist es nicht: Verglichen wird mit dem, was das
+        /// Feld dieser Session an genau dieser Stelle fährt, und der Wagen muss 1,5 s lang unter der Hälfte davon bleiben. Wagen in der
+        /// Boxengasse oder im Pitstop sind nie eine Gefahr.
+        /// </summary>
+        internal static bool SlowHazard(FieldCarView c, DateTime now) =>
+            c != null && !c.IsPlayer && !c.InPit && !c.InPitZone && c.Motion == CarMotion.Slow && c.MotionSinceUtc != default(DateTime) && now >= c.MotionSinceUtc &&
+            now - c.MotionSinceUtc >= SlowHazardConfirm && !float.IsNaN(c.ExpectedSpeed) && c.Speed >= 0 && c.Speed < c.ExpectedSpeed * SlowHazardRatio;
+
         private FieldCarView Track(FieldCarFrame c, FieldFrame f, bool racing, bool learnPhase = true, bool freshFrame = true)
         {
             DateTime now = f.Utc;
@@ -528,8 +550,10 @@ namespace CrewChiefV4.AiTeam.Field
             if (!float.IsNaN(c.LapTimeCurrent) && c.LapTimeCurrent > 0) s.LastCurrent = c.LapTimeCurrent;
             s.LastValid = c.CurrentLapValid;
 
+            bool pitZone = PitZone(s, c);
             var r = new FieldCarView
             {
+                InPitZone = pitZone,
                 Slot = c.Slot, Name = c.Name, ClassId = c.ClassId, Place = c.Place, PlaceClass = c.PlaceClass, CompletedLaps = c.CompletedLaps,
                 IsPlayer = c.IsPlayer, InPit = c.InPit, LapDistance = c.LapDistance, Speed = c.Speed, ExpectedSpeed = expected, OffTrack = c.OffTrack,
                 Motion = m, MotionSinceUtc = s.MotionSince, TopSpeed = s.Top, TopSpeedAtM = s.TopAt, BestLap = c.BestLap,
@@ -547,6 +571,40 @@ namespace CrewChiefV4.AiTeam.Field
                 if (!float.IsNaN(c.BestLap) && c.BestLap > 0 && !float.IsNaN(c.BestS12) && c.BestS12 > 0) r.BestS3 = c.BestLap - c.BestS12;
             }
             return r;
+        }
+
+        private static long PitKey(int ix, int iz) => ((long)ix << 32) ^ (uint)iz;
+
+        /// <summary>
+        /// 0.46 (Rob 04.12.: „Die Warnung kommt, wenn wir an der Boxengasse vorbeifahren und jemand im Pitstop ist“): Wo ein Wagen mit
+        /// Box-Status fährt, wird die Weltposition als Boxenzone gemerkt (auch die Strecke zwischen zwei Bildern). Ein Wagen in der
+        /// Boxenzone oder direkt daneben (Boxenplatz) ist nie langsam oder stehend auf der Strecke. Sims ohne Weltposition (iRacing)
+        /// haben einen zuverlässigen Box-Status (CarIdxOnPitRoad).
+        /// </summary>
+        private bool PitZone(CarState s, FieldCarFrame c)
+        {
+            if (float.IsNaN(c.X) || float.IsNaN(c.Z)) { s.PitX = s.PitZ = float.NaN; return c.InPit; }
+            if (c.InPit)
+            {
+                float fx = s.PitX, fz = s.PitZ;
+                float dx = float.IsNaN(fx) ? 0 : c.X - fx, dz = float.IsNaN(fz) ? 0 : c.Z - fz;
+                float dist = (float)Math.Sqrt(dx * dx + dz * dz);
+                int steps = float.IsNaN(fx) || dist > 60f ? 0 : (int)(dist / 2f);
+                for (int k = 0; k <= steps && pitCells.Count < 200000; k++)
+                {
+                    float t = steps == 0 ? 1f : k / (float)steps;
+                    float px = float.IsNaN(fx) || steps == 0 ? c.X : fx + dx * t, pz = float.IsNaN(fz) || steps == 0 ? c.Z : fz + dz * t;
+                    pitCells.Add(PitKey((int)Math.Floor(px / PitCellM), (int)Math.Floor(pz / PitCellM)));
+                }
+                s.PitX = c.X; s.PitZ = c.Z;
+                return true;
+            }
+            s.PitX = s.PitZ = float.NaN;
+            int cx = (int)Math.Floor(c.X / PitCellM), cz = (int)Math.Floor(c.Z / PitCellM);
+            for (int ix = -1; ix <= 1; ix++)
+                for (int iz = -1; iz <= 1; iz++)
+                    if (pitCells.Contains(PitKey(cx + ix, cz + iz))) return true;
+            return false;
         }
 
         /// <summary>Zeit, die das Feld von Streckenmeter a bis b (vorwärts, über die Ziellinie hinweg) braucht.</summary>

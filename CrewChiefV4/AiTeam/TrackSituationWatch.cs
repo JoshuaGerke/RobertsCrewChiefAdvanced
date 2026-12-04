@@ -204,6 +204,13 @@ namespace CrewChiefV4.AiTeam
                 bool ordinaryClosing = car.RouteGapM > 0 && !Relevant(car,s.PlayerSpeedMps.Value,true,AlertSeconds);
                 string topic=ordinaryClosing ? "traffic-closing-ahead" : car.RouteGapM>0?"traffic-catching":"traffic-approaching";
                 string key=car.Id+"|"+topic;DateTime previous;
+                // Rob 04.12. (0.46): nur noch, was bis 200 m voraus passiert, in allen Sims und Sessions; nichts mehr von hinten.
+                if(topic=="traffic-approaching" || car.RouteGapM>RaceTrafficWatch.HazardReachM)
+                {
+                    FilterNote.Note(topic,topic=="traffic-approaching"?FilterNote.AheadOnly:FilterNote.BeyondReach,car.Key,now,
+                        "gap_m="+((int)car.RouteGapM.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    continue;
+                }
                 if(last.TryGetValue(key,out previous) && (now<previous || now-previous<RepeatAfter)) continue;
                 if (HazardCase(car, topic))
                 {

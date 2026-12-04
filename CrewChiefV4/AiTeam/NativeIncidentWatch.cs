@@ -68,8 +68,8 @@ namespace CrewChiefV4.AiTeam
             float length=gs.SessionData.TrackDefinition.trackLength,own=gs.PositionAndMotionData.DistanceRoundTrack;
             if(!Good(length,100,100000) || !Good(own,0,length-.001f) || !Good(op.DistanceRoundTrack,0,length-.001f))return false;
             float ahead=(op.DistanceRoundTrack-own+length)%length;
-            float speed=gs.PositionAndMotionData.CarSpeed;
-            return ahead>=15 && ahead<=600 && (ahead<=200 || Good(speed,5,180) && ahead/speed<=10);
+            // Rob 04.12. (0.46): Gefahren nur bis 200 m voraus, in allen Sims (vorher bis 600 m bzw. 10 s).
+            return ahead>=15 && ahead<=RaceTrafficWatch.HazardReachM;
         }
         public bool CoversAhead(string key){return Volatile.Read(ref covered).Contains(key);}
         public void Observe(GameStateData gs,DateTime now,LiveWarningDispatcher warnings,AiRaceMemory memory,bool names)

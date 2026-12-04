@@ -45,20 +45,21 @@ namespace UnitTest.AiTeamTests
         [TestCase(SessionType.Practice,true)] [TestCase(SessionType.Qualify,true)]
         [TestCase(SessionType.Race,false)] [TestCase(SessionType.HotLap,false)]
         public void Physical_slow_traffic_is_only_announced_in_practice_and_qualifying(SessionType type,bool expected)
-        {var s=State(type);Assert.AreEqual(expected,Drive(s,Car(s,true),300,10)!=null);}
+        {var s=State(type);Assert.AreEqual(expected,Drive(s,Car(s,true),180,10)!=null);}
 
         [Test]
         public void Distant_stopped_car_is_not_announced_twenty_seconds_early()
         {var s=State();Assert.IsNull(Drive(s,Car(s),1000,0));}
 
         [Test]
-        public void First_stopped_car_alert_is_in_the_four_to_six_second_intercept_window()
+        public void First_stopped_car_alert_comes_as_soon_as_it_is_within_200_m()
         {
+            // 0.46 (Rob 04.12.): Gefahren erst ab 200 m voraus, dann sofort (vorher 4 bis 6 s vorher, bei 50 m/s bis 300 m).
             var s=State();var car=Car(s);var tracks=new TrackAwareness();var watch=new TrackSituationWatch();ObservedRaceCall call=null;
-            for(int i=0;i<=50 && call==null;i++)
+            for(int i=0;i<=80 && call==null;i++)
             {double t=i/10d;Move(s,car,t,400,0);tracks.Observe(s,T.AddSeconds(t));call=watch.Evaluate(tracks,s,T.AddSeconds(t));}
-            Assert.IsNotNull(call);double seconds=tracks.Snapshot.Cars.Single().RouteGapM.Value/tracks.Snapshot.Cars.Single().ClosingMps.Value;
-            Assert.That(seconds,Is.InRange(4d,6.01d));CollectionAssert.Contains(TrackSituationWatch.StoppedPhrases,call.Text);
+            Assert.IsNotNull(call);double gap=tracks.Snapshot.Cars.Single().RouteGapM.Value;
+            Assert.That(gap,Is.InRange(190d,200d));CollectionAssert.Contains(TrackSituationWatch.StoppedPhrases,call.Text);
         }
 
         [TestCase(48,true)] [TestCase(25,false)] [TestCase(20,false)]
@@ -83,9 +84,10 @@ namespace UnitTest.AiTeamTests
         public void A_crawling_car_can_be_reported_without_inventing_its_lap_status()
         {var s=State();var call=Drive(s,Car(s),280,5);Assert.IsNotNull(call);StringAssert.DoesNotContain("Auslaufrunde",call.Text);}
 
-        [TestCase(SessionType.Practice,true)] [TestCase(SessionType.Qualify,true)] [TestCase(SessionType.Race,false)]
-        public void Much_faster_rear_traffic_uses_closing_speed_in_nonrace_sessions(SessionType type,bool expected)
-        {var s=State(type);var call=Drive(s,Car(s),-150,70);Assert.AreEqual(expected,call!=null);if(call!=null)Assert.AreEqual("traffic-approaching",call.Topic);}
+        // 0.46 (Rob 04.12.): „nicht mehr hinten“ – auch im Training und in der Quali kein schneller Wagen von hinten mehr.
+        [TestCase(SessionType.Practice)] [TestCase(SessionType.Qualify)] [TestCase(SessionType.Race)]
+        public void Faster_rear_traffic_is_no_longer_announced(SessionType type)
+        {var s=State(type);Assert.IsNull(Drive(s,Car(s),-150,70));}
 
         [Test]
         public void A_rear_car_with_a_small_speed_advantage_does_not_trigger_a_warning()

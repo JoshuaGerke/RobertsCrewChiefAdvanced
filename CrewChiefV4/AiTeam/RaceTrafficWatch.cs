@@ -462,8 +462,8 @@ namespace CrewChiefV4.AiTeam
                 return;
             }
             if (gridQuiet) candidates=candidates.Where(c=>c.RouteGapM>0 && c.RouteGapM<=HazardReachM && c.SpeedMps<=1).ToArray();
-            var hazard=candidates.FirstOrDefault(c=>c.RouteGapM>0 && !string.IsNullOrWhiteSpace(c.Name) &&
-                (c.SpeedMps<=5 || spinning.Contains(c.Key) || CrewChiefSlow(c,gs)));
+            var hazard=candidates.FirstOrDefault(c=>c.RouteGapM>0 && c.RouteGapM<=HazardReachM && !string.IsNullOrWhiteSpace(c.Name) &&
+                (c.SpeedMps<=5 || spinning.Contains(c.Key) || CrewChiefSlow(c,gs) || FieldSlow(c,now)));
             if (hazard!=null)
             {
                 NoteHazard(hazard.Name,s.SessionId,now);
@@ -479,12 +479,17 @@ namespace CrewChiefV4.AiTeam
                 bool rear=car.RouteGapM<0, stopped=!rear && car.SpeedMps<=1, otherClass=MulticlassTraffic.OtherClass(car);
                 bool spin=!rear && !stopped && spinning.Contains(car.Key);
                 bool classAhead=!rear && !stopped && !spin && otherClass && !CrewChiefSlow(car,gs);
-                // Rob 28.11.: Gefahren (steht, dreht, langsam) nur bis 200 m voraus. Verkehr von hinten und klassenfremder Verkehr
-                // voraus sind keine Gefahr und behalten ihr eigenes Zeitfenster.
-                if (!rear && !classAhead && car.RouteGapM>HazardReachM)
+                // Rob 04.12. (0.46): „Lass mich warnen, wenn vorne etwas passiert, 200 Meter, und fertig. In allen Sims.“ Nichts mehr
+                // von hinten, und auch klassenfremder Verkehr voraus erst ab 200 m.
+                if (rear)
+                {
+                    FilterNote.Note("race-traffic-rear",FilterNote.AheadOnly,car.Key,now,"gap_m="+((int)car.RouteGapM.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    continue;
+                }
+                if (car.RouteGapM>HazardReachM)
                 {
                     // Funkbilanz 04.12.: sichtbar machen, was die 200-m-Regel weglässt (Gefahr, aber weiter weg).
-                    if (stopped || spin || car.SpeedMps<=5 || CrewChiefSlow(car,gs))
+                    if (stopped || spin || car.SpeedMps<=5 || CrewChiefSlow(car,gs) || FieldSlow(car,now))
                         FilterNote.Note("race-hazard-ahead",FilterNote.BeyondReach,car.Key,now,"gap_m="+((int)car.RouteGapM.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
                     continue;
                 }
@@ -583,12 +588,21 @@ namespace CrewChiefV4.AiTeam
                         if (!spinFirst.ContainsKey(c.Key ?? "")) spinFirst[c.Key ?? ""]=now;
                         if (SpinCallable(c.RouteGapM ?? 0,spinFirst[c.Key ?? ""],now)) spinning.Add(c.Key); else spinning.Remove(c.Key);
                         kept.Add(c); break;
-                    case Field.CarMotion.Stopped: case Field.CarMotion.Retired: spinning.Remove(c.Key); kept.Add(c); break;
+                    case Field.CarMotion.Stopped: case Field.CarMotion.Retired:
+                        spinning.Remove(c.Key);
+                        // 0.46: Ein stehender Wagen in der Boxengasse oder auf seinem Boxenplatz ist keine Gefahr auf der Strecke.
+                        if (seen.InPitZone) { FilterNote.Note("race-hazard-ahead",FilterNote.PitZone,c.Key,now,"gap_m="+((int)Math.Round(c.RouteGapM ?? 0)).ToString(System.Globalization.CultureInfo.InvariantCulture)); break; }
+                        kept.Add(c); break;
                     default:
                         spinning.Remove(c.Key); spinFirst.Remove(c.Key ?? "");
                         // 0.43 (A1): „Langsam“ ist, was Crew Chief dafür hält (stoppedInLandmark desselben Wagens). Das gilt auch, wenn
                         // unser eigener Tempovergleich den Wagen für normal oder nur „langsam“ hält; der war die Fehlerquelle (Imola 30.11.).
-                        if (CrewChiefSlow(c,gs)) { kept.Add(c); break; }
+                        if (CrewChiefSlow(c,gs) && !seen.InPitZone) { kept.Add(c); break; }
+                        // 0.46 (Rob 04.12.): Langsam ist auch, wer 1,5 s lang unter der Hälfte des Feldtempos dieser Stelle bleibt
+                        // (Wiedergabe Imola 30.11.: keiner der 20 Bremsfehlalarme, Buenos Aires 04.12.: alle Unfälle früher erkannt).
+                        if (Field.FieldPicture.SlowHazard(seen,view.Utc)) { kept.Add(c); break; }
+                        if (seen.InPitZone && (seen.Motion==Field.CarMotion.Slow || CrewChiefSlow(c,gs)))
+                            FilterNote.Note("race-hazard-ahead",FilterNote.PitZone,c.Key,now,"gap_m="+((int)Math.Round(c.RouteGapM ?? 0)).ToString(System.Globalization.CultureInfo.InvariantCulture));
                         if (!rejectedByField.TryGetValue(c.Key ?? "",out var last) || now-last>TimeSpan.FromSeconds(5))
                         {
                             rejectedByField[c.Key ?? ""]=now;
@@ -597,17 +611,11 @@ namespace CrewChiefV4.AiTeam
                         break;
                 }
             }
-            // Funkbilanz 04.12.: Was bis 0.42 als „langsam voraus“ gemeldet wurde und seit 0.43 (A1) keine Gefahr mehr ist, wird notiert.
-            foreach (var seen in view.Cars.Where(x=>!x.IsPlayer && !x.InPit && x.GapM>=15 && x.GapM<=HazardReachM && x.Motion==Field.CarMotion.Slow))
-            {
-                var c=s.Cars.FirstOrDefault(x=>x.NativeName==seen.Name && !x.IsSafetyCar && !x.InPits && x.RouteGapM>0);
-                if (c==null || MulticlassTraffic.OtherClass(c) || CrewChiefSlow(c,gs)) continue;
-                FilterNote.Note("race-hazard-ahead",FilterNote.SlowNotHazard,c.Key,now,"gap_m="+((int)seen.GapM).ToString(System.Globalization.CultureInfo.InvariantCulture));
-            }
-            // Was das Lagebild als Gefahr voraus sieht, aber die Bewegungsprüfung oben noch nicht erfasst hat, kommt dazu.
-            // 0.43 (A1): nur Dreher und bestätigter Stillstand (über frische Bilder, auch Kriechen bis 5 m/s), kein „langsam“ mehr.
+            // Was das Lagebild als Gefahr voraus sieht, aber die Bewegungsprüfung oben noch nicht erfasst hat, kommt dazu:
+            // Dreher, bestätigter Stillstand (über frische Bilder, auch Kriechen bis 5 m/s) und seit 0.46 anhaltende Langsamfahrt.
+            // Stillstand und Langsamfahrt in der Boxenzone nie (0.46).
             foreach (var seen in view.Cars.Where(x=>!x.IsPlayer && !x.InPit && x.GapM>=15 && x.GapM<=HazardReachM &&
-                (x.Motion==Field.CarMotion.Spun || x.Motion==Field.CarMotion.Stopped)))
+                (x.Motion==Field.CarMotion.Spun || x.Motion==Field.CarMotion.Stopped && !x.InPitZone || Field.FieldPicture.SlowHazard(x,view.Utc))))
             {
                 var c=s.Cars.FirstOrDefault(x=>x.NativeName==seen.Name && !x.IsSafetyCar && !x.InPits && x.RouteGapM.HasValue && x.RouteGapM>0 && x.SpeedMps.HasValue);
                 if (c==null || kept.Contains(c) || MulticlassTraffic.OtherClass(c)) continue;
@@ -651,16 +659,33 @@ namespace CrewChiefV4.AiTeam
         internal static TrafficFacts HazardFacts(TrackCarPosition c,Field.FieldCarView seen,GameStateData gs,bool spinningNow)
         {
             bool fieldStopped=seen!=null && (seen.Motion==Field.CarMotion.Stopped || seen.Motion==Field.CarMotion.Retired && c.SpeedMps<=5);
+            // 0.46: In der Boxenzone (Boxengasse, Boxenplatz) zählt nur ein Dreher, nie Stillstand oder Langsamfahrt.
+            bool pitZone=seen!=null && seen.InPitZone && !spinningNow;
             return new TrafficFacts {
                 WarningsApplicable=true,
-                TargetUsable=c!=null && !c.InPits && c.SpatiallyConsistent && (seen==null || !seen.InPit),
-                TargetRelevant=c!=null && c.RouteGapM.HasValue && c.RouteGapM>0,
+                TargetUsable=c!=null && !c.InPits && c.SpatiallyConsistent && (seen==null || !seen.InPit) && !pitZone,
+                TargetRelevant=c!=null && c.RouteGapM.HasValue && c.RouteGapM>0 && c.RouteGapM<=HazardReachM,
                 NativeStoppedOrCrawling=CrewChiefSlow(c,gs),
                 StoppedAcrossFreshFrames=seen!=null ? fieldStopped : c!=null && c.SpeedMps<=5,
                 CrossesRelevantPath=spinningNow,
-                SustainedLocalAnomaly=false,
-                PathObstructed=false
+                // 0.46: Langsamfahrt aus dem Lagebild: 1,5 s unter der Hälfte des Feldtempos dieser Session an genau dieser Stelle.
+                SustainedLocalAnomaly=seen!=null && Field.FieldPicture.SlowHazard(seen,LatestUtc(seen)),
+                // Räumlicher Befund, unabhängig vom Tempo: der Wagen liegt auf Robs Strecke voraus (Lage und Streckenmeter einig),
+                // nicht in der Boxenzone.
+                PathObstructed=c!=null && c.SpatiallyConsistent && c.RouteGapM>=15 && c.RouteGapM<=HazardReachM && !pitZone
             };
+        }
+
+        /// <summary>Zeitpunkt des Lagebilds, aus dem <paramref name="seen"/> stammt.</summary>
+        private static DateTime LatestUtc(Field.FieldCarView seen) { var v=Field.FieldService.Fresh(.5); return v!=null ? v.Utc : seen.DataUtc; }
+
+        /// <summary>0.46: Langsamfahrt laut Lagebild (anhaltend, unter halbem Feldtempo, nicht in der Boxenzone).</summary>
+        private static bool FieldSlow(TrackCarPosition c,DateTime now)
+        {
+            if (c?.NativeName==null || MulticlassTraffic.OtherClass(c)) return false;
+            var view=Field.FieldService.Fresh(.5);
+            var seen=view?.ByName(c.NativeName);
+            return seen!=null && Field.FieldPicture.SlowHazard(seen,view.Utc);
         }
         private readonly Dictionary<string,DateTime> rejectedByField=new Dictionary<string,DateTime>();
 
@@ -668,7 +693,7 @@ namespace CrewChiefV4.AiTeam
         private static bool StillHazardAhead(string nativeName)
         {
             var seen = nativeName == null ? null : Field.FieldService.Fresh(.5)?.ByName(nativeName);
-            return seen != null && !seen.InPit && (seen.Motion == Field.CarMotion.Spun || seen.Motion == Field.CarMotion.Stopped) &&
+            return seen != null && !seen.InPit && (seen.Motion == Field.CarMotion.Spun || seen.Motion == Field.CarMotion.Stopped && !seen.InPitZone) &&
                 !float.IsNaN(seen.GapM) && seen.GapM > 15 && seen.GapM <= HazardReachM;
         }
 

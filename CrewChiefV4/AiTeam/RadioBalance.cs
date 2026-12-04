@@ -89,6 +89,8 @@ namespace CrewChiefV4.AiTeam
             string r = reason ?? "";
             int semi = r.IndexOf(';'); if (semi >= 0) r = r.Substring(0, semi);
             if (r.StartsWith(FilterNote.BeyondReach, StringComparison.Ordinal)) return "200-m-Regel (0.41, Robs Entscheidung)";
+            if (r.StartsWith(FilterNote.AheadOnly, StringComparison.Ordinal)) return "Nur voraus, nichts von hinten (0.46, Robs Entscheidung)";
+            if (r.StartsWith(FilterNote.PitZone, StringComparison.Ordinal)) return "Boxengasse/Pitstop ist keine Gefahr (0.46)";
             if (r.StartsWith(FilterNote.SlowNotHazard, StringComparison.Ordinal) || r.StartsWith("field_picture_slow", StringComparison.Ordinal) || r == "classify_none")
                 return "Langsames Auto ist keine Gefahr (0.43)";
             if (r == "race_start_phase_essentials_only" || r == "race_start_phase") return "Startphase: nur das Nötigste";
@@ -392,6 +394,8 @@ namespace CrewChiefV4.AiTeam
     internal static class FilterNote
     {
         internal const string BeyondReach = "rule_041_beyond_200m", SlowNotHazard = "rule_043_slow_not_hazard";
+        /// <summary>0.46 (Rob 04.12.): nur noch Gefahren bis 200 m voraus, nichts mehr von hinten; Wagen in der Boxenzone nie.</summary>
+        internal const string AheadOnly = "rule_046_ahead_only", PitZone = "rule_046_pit_zone";
         internal static readonly TimeSpan Every = TimeSpan.FromSeconds(30);
         private static readonly object gate = new object();
         private static readonly Dictionary<string, DateTime> last = new Dictionary<string, DateTime>(StringComparer.Ordinal);

@@ -406,7 +406,8 @@ namespace UnitTest.AiTeamTests
             var a=new TrackAwareness();var watch=new TrackSituationWatch();ObservedRaceCall found=null;
             for(int i=0;i<=120;i++){var now=T.AddSeconds(i/10d);Move(s,car,i/10d,-150,50);a.Observe(s,now);found=watch.Evaluate(a,s,now)??found;}
             if(!practice) {Assert.IsNull(found,"Non-safety traffic coaching is disabled in races.");return;}
-            Assert.IsNotNull(found);Assert.AreEqual("traffic-approaching",found.Topic);Assert.AreEqual(TeamMember.Ben,found.Member);
+            // 0.46 (Rob 04.12.): „nur was 200 Meter voraus passiert“ – auch im Training nichts mehr von hinten.
+            Assert.IsNull(found,"0.46: kein Verkehr von hinten");
         }
         [Test]
         public void Unknown_class_is_not_evidence_for_a_different_faster_class()

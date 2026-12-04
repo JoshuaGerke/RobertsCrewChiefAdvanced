@@ -56,9 +56,10 @@ namespace UnitTest.AiTeamTests
         public void SpotterOff_OrdinaryTraffic_Suppressed()
         {
             var s = State(); TrackAwareness tracks; TrackSituationWatch watch;
-            Assert.IsNotNull(Drive(s, Car(s), -150, 70, () => true, out tracks, out watch), "Spotter an: schneller Wagen von hinten");
+            // 0.46 (Rob 04.12.): nichts mehr von hinten; gewöhnlicher Verkehr ist das Auflaufen im Training (bis 200 m voraus).
+            Assert.IsNotNull(Drive(s, Car(s), 120, 35, () => true, out tracks, out watch), "Spotter an: Auflaufen im Training");
             s = State();
-            Assert.IsNull(Drive(s, Car(s), -150, 70, () => false, out tracks, out watch), "Spotter aus: kein gewöhnlicher Verkehr");
+            Assert.IsNull(Drive(s, Car(s), 120, 35, () => false, out tracks, out watch), "Spotter aus: kein gewöhnlicher Verkehr");
         }
 
         [Test]
@@ -75,7 +76,7 @@ namespace UnitTest.AiTeamTests
         {
             bool on = true;
             var s = State(); TrackAwareness tracks; TrackSituationWatch watch;
-            var call = Drive(s, Car(s), -150, 70, () => on, out tracks, out watch);
+            var call = Drive(s, Car(s), 120, 35, () => on, out tracks, out watch);
             Assert.IsNotNull(call);
             var at = s.Now;
             Assert.IsTrue(call.IsValid(s, at), "vor dem Umschalten gültig");
