@@ -294,6 +294,7 @@ namespace CrewChiefV4.AiTeam
             x.Threats = threats.ToArray(); x.Opportunities = chances.ToArray();
             x.Focus = FocusOf(x);
             x.Mood = mood; x.MoodReason = moodReason;
+            Load.NoteOverlap(overlap, now);
             x.Tension = Load.Update(RadioLoad.RawTension(ahead, behind, overlap, x.Attention, phase, mood), now);
             Volatile.Write(ref latest, x);
 
@@ -578,7 +579,7 @@ namespace CrewChiefV4.AiTeam
             if (!call.Guaranteed && RepeatsRecentColour(call, now)) { reason = "repeat_within_minutes"; return MindVerdict.Drop; }
             // Funklast: je angespannter und je mehr schon gefunkt wurde, desto wichtiger muss eine Ansage sein.
             // Ein zugesagter Routinebericht hat schon lange genug gewartet; die Funklast hält ihn nicht noch einmal auf.
-            if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason)) { reason = loadReason; return MindVerdict.Hold; }
+            if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason, call.DetectedUtc)) { reason = loadReason; return MindVerdict.Hold; }
             // Frustriert: höchstens ein Fahrtechnik-Hinweis je zwei Minuten, die übrigen entfallen.
             if (DriverMood.IsCoaching(t) && latest != null && latest.SessionId == call.SessionId && latest.Fresh(now) && latest.Mood == DriverMoodState.Frustration)
             {

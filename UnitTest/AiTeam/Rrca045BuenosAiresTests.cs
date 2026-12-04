@@ -199,6 +199,27 @@ namespace UnitTest.AiTeamTests
             StringAssert.Contains("Ruhig bleiben am Start, das Rennen ist lang.", SessionGreetingDirector.Motivation(SessionType.Race, 4), "langes Rennen: wie bisher");
         }
 
+        // Rennen: „Reifen zu heiß“ lag 14-mal bereit und kam nie, Rob war 5 Runden lang im Zweikampf (Anspannung um 0,8 bis 1).
+        [Test]
+        public void Important_tyre_warning_waits_at_most_ten_seconds_but_never_side_by_side()
+        {
+            var load = new RadioLoad { DensityOverride = 1 };
+            var t0 = T;
+            load.Update(.9, t0);
+            string reason;
+            Assert.IsFalse(load.Allows("tyre-hot", 5, t0.AddSeconds(5), out reason, t0), "erst warten");
+            Assert.AreEqual("load_tension_data_waits", reason);
+            load.Update(.9, t0.AddSeconds(11));
+            Assert.IsTrue(load.Allows("tyre-hot", 5, t0.AddSeconds(11), out reason, t0), "nach 10 s auch im Zweikampf");
+            Assert.IsTrue(load.Allows("insight-dirty-tyres", 4, t0.AddSeconds(11), out reason, t0));
+            Assert.IsFalse(load.Allows("weather-track", 3, t0.AddSeconds(11), out reason, t0), "Wetter bleibt Statistik und wartet");
+            load.NoteOverlap(true, t0.AddSeconds(11));
+            load.Update(1, t0.AddSeconds(11.5));
+            Assert.IsFalse(load.Allows("tyre-hot", 5, t0.AddSeconds(11.5), out reason, t0), "Seite an Seite nie");
+            Assert.AreEqual("load_important_waits_side_by_side", reason);
+            Assert.IsTrue(load.Allows("tyre-hot", 5, t0.AddSeconds(14), out reason, t0), "zwei Sekunden frei: jetzt");
+        }
+
         // Fix 6: „Nick, was machst du eigentlich hier?“ – Ben: „Die Liste enthält keinen Fahrer namens Nick.“
         [Test]
         public void Nick_as_address_goes_to_Mik_but_a_rival_called_Nick_does_not()
