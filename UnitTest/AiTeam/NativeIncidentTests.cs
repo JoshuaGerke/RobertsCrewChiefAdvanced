@@ -32,7 +32,8 @@ namespace UnitTest.AiTeamTests
             Assert.IsTrue(watch.CoversAhead("rival"));Assert.IsTrue(call.IsValid(s,T));StringAssert.DoesNotContain("Unfall",call.Text);
             Assert.IsTrue(CrewSpeechPolicy.CacheOnly(true,7,TeamMember.Ben));Assert.IsTrue(CrewSpeechPolicy.IsPreparedPhrase(TeamMember.Ben,call.Text));
         }
-        [TestCase(900,50,false)] [TestCase(4900,50,false)] [TestCase(1800,20,false)] [TestCase(1400,50,true)]
+        // 0.46 (Rob 04.12.): nur bis 200 m voraus (1400 m bei 1000 m eigener Position = 400 m voraus, vorher erlaubt).
+        [TestCase(900,50,false)] [TestCase(4900,50,false)] [TestCase(1800,20,false)] [TestCase(1400,50,false)] [TestCase(1190,50,true)]
         public void Nearby_world_or_rank_is_not_enough_route_direction_and_approach_time_are_required(float rivalDistance,float speed,bool expected)
         {
             var s=State();s.OpponentData["rival"].DistanceRoundTrack=rivalDistance;s.PositionAndMotionData.CarSpeed=speed;

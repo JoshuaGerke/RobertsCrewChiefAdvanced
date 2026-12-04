@@ -9,6 +9,7 @@ namespace CrewChiefV4.AiTeam
     /// <summary>Bounded, local timed-lap and race personal-best observation. No network, audio or disk on the telemetry thread.</summary>
     public sealed class SessionLapObserver
     {
+        private readonly NativeFieldEvents.RivalBestGate rivalBestGate = new NativeFieldEvents.RivalBestGate();
         private readonly List<ObservedRaceCall> pending = new List<ObservedRaceCall>();
         private int session = int.MinValue, lastLap = -1;
         private RadioVariantCursor improvements = new RadioVariantCursor(), rivalBests = new RadioVariantCursor();
@@ -202,6 +203,13 @@ namespace CrewChiefV4.AiTeam
                 SeedSectors(gs);
                 return;
             }
+            // RaceRoom Road America 02.12. (Hotlap): Nach dem Neustart fiel der Rundenzähler 2 → 0. Alle an Rundennummern hängenden
+            // Merker gehören zum alten Lauf; Bestzeit und Sektor-Bestmarken der Session bleiben.
+            if (AiRaceMemory.LapCounterRestarted(previous, gs))
+            {
+                lastLap = lastSectorCallLap = lastSectorCall = liveS1Lap = edgeLap = edgeSector = flyingLap = hotLap = lastOutlapGapLap = -1;
+                lastGapLap = lastAnalysisLap = -100;
+            }
             bool green = s.SessionPhase == SessionPhase.Green;
             // Neue Ausfahrt im Quali/Training: die nächste schnelle Runde bekommt wieder eine Ansage.
             if (!race && gs.PitData.InPitlane && !wasInPit && firstTimedLapCalled) { firstTimedLapCalled = false; timedLapAttempts++; }
@@ -283,7 +291,10 @@ namespace CrewChiefV4.AiTeam
             // Monza 21.11.: „Du hast mir wieder nicht gesagt, dass ich auf der letzten Runde bin.“ Alle Quali-Runden waren
             // gestrichen, die Restzeitprüfung lief nur auf gültigen Runden – die Ansage kam erst mit der Zielflagge. Das Lagebild
             // weiß an der Linie, ob die Uhr noch eine Runde zulässt, auch auf einer gestrichenen Runde.
-            bool fieldLast = green && s.IsNewLap && !gs.PitData.InPitlane && LapWatch.FieldLapsLeft(s) == 1;
+            // AMS2 Buenos Aires 04.12.: AMS2s geschätzte Restrunden sprangen 3 → 1 → 2 → 1 bei 125 s Restzeit und 98-s-Runden;
+            // „Letzte Runde“ kam, danach ging noch eine volle Runde. Im Zeitqualifying hat die Uhr das letzte Wort.
+            bool fieldLast = green && s.IsNewLap && !gs.PitData.InPitlane && LapWatch.FieldLapsLeft(s) == 1 &&
+                !ClockAllowsAnotherLap(s.SessionHasFixedTime, s.SessionTimeRemaining, s.PlayerLapTimeSessionBest, s.LapTimePrevious, s.PlayerClassSessionBestLapTime);
             bool finalQualifyingLap = QualifyingResultWatch.Supported(type) && previous?.SessionData.SessionId == session &&
                 previous.SessionData.SessionPhase == SessionPhase.Green && (s.SessionPhase == SessionPhase.Checkered ||
                 green && s.IsNewLap && s.SessionLapsRemaining == 1 && !s.SessionHasFixedTime || moreLaps == 0 && s.CompletedLaps > 0 || fieldLast);
@@ -444,7 +455,11 @@ namespace CrewChiefV4.AiTeam
                 // Nur eine gerade gefahrene Runde; nachgeladene alte Bestzeiten (Session-Beitritt) bleiben still.
                 var rival = gs.OpponentData.Values.FirstOrDefault(o => SameClass(gs, o) && Good(o.CurrentBestLapTime) && Math.Abs(o.CurrentBestLapTime - nextBest) < .01f &&
                     (firstFieldTime ? Good(o.LastLapTime) && Math.Abs(o.LastLapTime - nextBest) < .01f : !Good(o.LastLapTime) || Math.Abs(o.LastLapTime - nextBest) < .01f));
-                if (rival != null)
+                // 0.46: derselbe Halter erst wieder ab 0,3 s Verbesserung (Buenos Aires: monstrinho 1:35,017 → 1:34,979 angesagt).
+                string smallGain = null;
+                if (rival != null && !rivalBestGate.Worth(s.SessionId, "rival-best", rival.DriverRawName, nextBest, out smallGain))
+                    LiveDiagnostics.Decision("rival-best", "stored", smallGain);
+                else if (rival != null)
                 {
                     string name = names ? new string((rival.DriverRawName ?? "").Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-').Take(50).ToArray()).Trim() : "";
                     float mine = Good(personalBest) && Good(s.PlayerLapTimeSessionBest) ? Math.Min(personalBest, s.PlayerLapTimeSessionBest) :
@@ -1245,6 +1260,17 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Schnelle Runden, die nach der gerade begonnenen noch starten können; -1, wenn unsicher (Restzeit nah an einer
         /// Rundenzeit, ±3 s) oder ohne Messwerte. Eine Runde, die vor Ablauf beginnt, darf zu Ende gefahren werden.</summary>
+        /// <summary>
+        /// Zeitsession: Lässt die Uhr nach der gerade begonnenen Runde noch eine weitere zu? Rundenzeit: eigene Bestzeit, sonst
+        /// letzte Runde, sonst Klassenbestzeit. Ohne Uhr oder Rundenzeit false (dann entscheidet die Sim-Schätzung wie bisher).
+        /// </summary>
+        internal static bool ClockAllowsAnotherLap(bool fixedTime, float remaining, float ownBest, float lastLap, float classBest)
+        {
+            if (!fixedTime || float.IsNaN(remaining) || !(remaining > 0)) return false;
+            float lap = Good(ownBest) ? ownBest : Good(lastLap) ? lastLap : Good(classBest) ? classBest : float.NaN;
+            return !float.IsNaN(lap) && remaining > lap + 3;
+        }
+
         internal static int AttemptsAfterThisLap(float remaining, float lapTime)
         {
             if (!(remaining > 0) || !Good(lapTime)) return -1;
@@ -1394,6 +1420,10 @@ namespace CrewChiefV4.AiTeam
             var holder = Good(best) ? gs.OpponentData.Values.Where(o => SameClass(gs, o) && Good(o.CurrentBestLapTime) && Math.Abs(o.CurrentBestLapTime - best) < .01f).Take(2).ToArray() : new OpponentData[0];
             string who = names && holder.Length == 1 && holder[0].CanUseName ? RadioPhraseCatalog.SafeRivalName(holder[0].DriverRawName) : "";
             int pos = s.ClassPosition, target = TargetPosition(pos);
+            // 0.45 (Rob 02.12.): Steht nur Robs eigene Zeit auf der Liste, ist Platz 1 keine Pole, sondern ein Teilfeld. Unzureichend
+            // belegt: keine Zielansage.
+            if (Good(mine) && pos == 1 && !gs.OpponentData.Values.Any(o => o != null && SameClass(gs, o) && Good(o.CurrentBestLapTime)))
+            { LiveDiagnostics.Decision("quali-target", "rejected", "partial_field_only_own_time"); return; }
             float targetTime = Good(mine) && pos > 1 ? TimeAtPosition(gs, target) : -1;
             if (Good(mine) && Good(best) && mine < best) best = mine; // Rob selbst hat die Bestzeit
             var call = Add(gs, now, "quali-target", TargetText(best, who, Good(mine) ? pos : 0, mine, target, targetTime, targetVariant++),
@@ -1802,7 +1832,7 @@ namespace CrewChiefV4.AiTeam
                 Position=-1, SessionId=session, SessionType=type, CompletedLaps=gs.SessionData.CompletedLaps,
                 AllowLapFinish=topic == "own-lap" || topic == "near-best",
                 DetectedUtc=now, ExpiresUtc=now.AddSeconds(topic.StartsWith("timed-lap-", StringComparison.Ordinal) ? 4 :
-                    topic == "own-lap" ? 22 : topic == "race-lap" ? 20 : topic == "first-lap-fuel" || topic == "fuel-baseline" || topic == "fuel-early" ? 30 :
+                    topic == "own-lap" ? 22 : topic == "race-lap" ? 20 : topic == "fuel-baseline" ? 180 : topic == "first-lap-fuel" || topic == "fuel-early" ? 30 :
                     topic == "qualifying-last" ? 7 : topic == "quali-target" ? 15 :
                     // Die Sektorbestzeit darf im Rennen auf eine Lücke im Funk warten (LMU Sebring 24.11.: dreimal nach 8 s verfallen).
                     topic == "sector-best" && type == SessionType.Race ? 20 : type == SessionType.Race ? 8 : 12) };

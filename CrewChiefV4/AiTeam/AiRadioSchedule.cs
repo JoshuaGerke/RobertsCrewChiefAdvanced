@@ -355,6 +355,22 @@ namespace CrewChiefV4.AiTeam
             return best;
         }
 
+        /// <summary>Letzte Runde oder Zielflagge laut Rennkopf (frisch, gleiche Session).</summary>
+        internal static bool LastLapQuiet(RaceSituation mind, GameStateData gs, DateTime now) =>
+            mind != null && gs != null && mind.Fresh(now) && mind.SessionId == gs.SessionData.SessionId &&
+            (mind.Phase == RacePhase.LastLap || mind.Phase == RacePhase.Finished);
+        private readonly HashSet<string> lastLapQuiet = new HashSet<string>(StringComparer.Ordinal);
+        private int lastLapQuietSession = int.MinValue, lastLapQuietLap = int.MinValue;
+        private void QuietUntilNextLap(string topic, GameStateData gs)
+        {
+            if (gs == null) return;
+            if (lastLapQuietSession != gs.SessionData.SessionId || lastLapQuietLap != gs.SessionData.CompletedLaps)
+            { lastLapQuiet.Clear(); lastLapQuietSession = gs.SessionData.SessionId; lastLapQuietLap = gs.SessionData.CompletedLaps; }
+            lastLapQuiet.Add(topic);
+        }
+        internal bool QuietThisLap(string topic, GameStateData gs) =>
+            gs != null && lastLapQuietSession == gs.SessionData.SessionId && lastLapQuietLap == gs.SessionData.CompletedLaps && lastLapQuiet.Contains(topic);
+
         internal bool StatusIsOverdue(DateTime now, AiRadioPreferences prefs) => prefs["status"] > 0 &&
             (outstanding?.Topic == "status" || due.TryGetValue("status", out var next) && now - next >= TimeSpan.FromSeconds(20));
         public ObservedRaceCall Take(RaceDataContext ctx, AiRadioPreferences prefs, bool busy, Func<TeamMember,bool> memberEnabled = null, bool filterUnchanged = true,string busyReason = null)
@@ -378,7 +394,18 @@ namespace CrewChiefV4.AiTeam
                     outstanding.RefreshBeforeSpeak(ctx);
                 // LMU Sebring 24.11.: Reifen und Fahrzeugzustand galten als „mit dem Wetter gebündelt gesprochen“, der Wetterbericht
                 // selbst wurde aber verworfen und nie abgespielt. Ein verworfener Bericht ist nicht gesprochen; seine Themen bleiben fällig.
-                if (outstanding.DeliveryStartedUtc != DateTime.MinValue && outstanding.ConsumedOnly)
+                // RaceRoom Road America 02.12.: In der letzten Runde wurden status/ahead/behind/tyres/vehicle alle 5 s neu erkannt und
+                // wieder verworfen (last_lap_only_essentials → requeued, ~40 Zeilen). In der letzten Runde und nach dem Ziel ruht das Thema.
+                if (outstanding.DeliveryStartedUtc != DateTime.MinValue && outstanding.ConsumedOnly && LastLapQuiet(RaceMind.Latest, gs, now))
+                {
+                    LiveDiagnostics.Decision(outstanding.Topic, "suppressed", "last_lap_no_requeue", outstanding.Evidence);
+                    due[outstanding.Topic] = now.AddSeconds(Delay(prefs, outstanding.Topic));
+                    overdueSince.Remove(outstanding.Topic);
+                    QuietUntilNextLap(outstanding.Topic, gs);
+                    ReleaseBundle(outstanding, now);
+                    outstanding = null;
+                }
+                else if (outstanding.DeliveryStartedUtc != DateTime.MinValue && outstanding.ConsumedOnly)
                 {
                     LiveDiagnostics.Decision(outstanding.Topic, "requeued", "report_dropped_unspoken", outstanding.Evidence);
                     bool keep = prefs[outstanding.Topic] > 0 && outstandingSince != DateTime.MinValue;
@@ -497,6 +524,7 @@ namespace CrewChiefV4.AiTeam
             {
                 // Technik-Budget: das Thema bleibt fällig und kommt, sobald die gemeinsame Pause vorbei ist.
                 if (TechnicalBudgetBlocks(topic, now, prefs)) continue;
+                if (QuietThisLap(topic, gs)) continue;
                 bool promisedTopic = Guaranteed(topic, now);
                 overdueSince.TryGetValue(topic, out var since);
                 overdueSince.Remove(topic);
@@ -998,9 +1026,9 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Du liegst " + rank + ". " + (gained ? "Gestartet bist du " + count + (count == 1 ? " Platz" : " Plätze") + " weiter hinten." : "Gestartet bist du " + count + (count == 1 ? " Platz" : " Plätze") + " weiter vorn."),
                             "You're running " + rank + ". " + (gained ? "You started " + count + " further back." : "You started " + count + " further up."),
                             "Vas " + rank + ". " + (gained ? "Saliste " + count + (count == 1 ? " puesto" : " puestos") + " más atrás." : "Saliste " + count + (count == 1 ? " puesto" : " puestos") + " más adelante.")),
-                        rank + RadioLanguage.T(gained ? ". Bilanz seit dem Start: " + count + " nach vorn. Weiter so." : ". Bilanz seit dem Start: " + count + " verloren. Ruhig bleiben, das Rennen ist lang.",
-                            gained ? ". Tally since the start: up " + count + ". Keep it going." : ". Tally since the start: down " + count + ". Stay calm, long way to go.",
-                            gained ? ". Balance desde la salida: " + count + " arriba. Sigue así." : ". Balance desde la salida: " + count + " abajo. Calma, queda carrera."),
+                        rank + RadioLanguage.T(gained ? ". Bilanz seit dem Start: " + count + " nach vorn. Weiter so." : ". Bilanz seit dem Start: " + count + " verloren. " + (RaceRhythm.PlentyLeftNow ? "Ruhig bleiben, das Rennen ist lang." : "Jede Runde zählt, dranbleiben."),
+                            gained ? ". Tally since the start: up " + count + ". Keep it going." : ". Tally since the start: down " + count + ". " + (RaceRhythm.PlentyLeftNow ? "Stay calm, long way to go." : "Every lap counts, stay on it."),
+                            gained ? ". Balance desde la salida: " + count + " arriba. Sigue así." : ". Balance desde la salida: " + count + " abajo. " + (RaceRhythm.PlentyLeftNow ? "Calma, queda carrera." : "Cada vuelta cuenta, sigue ahí.")),
                         RadioLanguage.T("Positionscheck: " + rank + ", " + (gained ? count + " gewonnen" : count + " abgegeben") + " seit der Startampel.",
                             "Position check: " + rank + ", " + (gained ? count + " gained" : count + " dropped") + " since the lights.",
                             "Control de posición: " + rank + ", " + (gained ? count + " " + (count == 1 ? "ganada" : "ganadas") : count + " " + (count == 1 ? "perdida" : "perdidas")) + " desde el semáforo."),

@@ -168,6 +168,8 @@ namespace CrewChiefV4.AiTeam
                 "field_top_speed_top3;slot=" + (slot == 0 ? "first_third" : "last_quarter") + ";top_kmh=" + Kmh(best) + ";own_kmh=" + Kmh(mine) + ";rank=" + rank);
             // Bis zum Ende des Abschnitts gültig: das erste Drittel bis zur Rennmitte, das letzte Viertel bis zur Zielflagge.
             fieldCall.ExpiresUtc = now.AddSeconds(slot == 0 ? 240 : 600);
+            // RaceRoom Road America 02.12.: Topspeed verfiel nach jedem Platzwechsel – die Feldliste hängt nicht am eigenen Platz.
+            fieldCall.Position = -1;
             LiveDiagnostics.Decision(fieldCall.Topic, "detected", fieldCall.Evidence, fieldCall.Text, fieldCall.EventId);
         }
 

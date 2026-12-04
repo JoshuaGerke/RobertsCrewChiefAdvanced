@@ -19,10 +19,12 @@ namespace CrewChiefV4.AiTeam
         internal static readonly TimeSpan RoutinePositionWindow = TimeSpan.FromSeconds(20);
         private readonly Dictionary<string, DateTime> said = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly Dictionary<string, DateTime> events = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        private readonly Dictionary<string, KeyValuePair<string, DateTime>> observations = new Dictionary<string, KeyValuePair<string, DateTime>>(StringComparer.Ordinal);
         private int reportedPosition, reportedPositionSession = int.MinValue;
         private DateTime reportedPositionUtc = DateTime.MinValue;
         private int previousPosition, previousPositionSession = int.MinValue;
         private DateTime previousPositionUtc = DateTime.MinValue;
+        private ObservedRaceCall reportedPositionCall, previousPositionCall;
         private readonly object gate = new object();
 
         internal static string Normalize(string text)
@@ -77,12 +79,25 @@ namespace CrewChiefV4.AiTeam
             {
                 if (call.SemanticKey != null && events.TryGetValue(call.SemanticKey, out var when) && now >= when && now - when < Window)
                 { reason = "crew_memory_same_event"; return true; }
+                if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var seen) &&
+                    seen.Key != call.ObservationSource && now >= seen.Value && now - seen.Value < Window)
+                { reason = "crew_memory_same_observation_other_source"; return true; }
+                // RaceRoom Road America 02.12.: Bewertungen nach Überholen/Zurückholen fielen weg, weil die Platzmeldung erst
+                // vorgemerkt war (oder 90 s zurücklag). Für judge-* gilt die Platzregel 20 s; läuft die Platzmeldung noch nicht, wartet sie.
+                bool judge = (call.Topic ?? "").StartsWith("judge-", StringComparison.Ordinal);
                 if (call.StatedPosition > 0 && call.SessionId == reportedPositionSession && call.StatedPosition == reportedPosition &&
-                    now >= reportedPositionUtc && now - reportedPositionUtc < PositionWindow)
-                { reason = "crew_memory_position_already_reported"; return true; }
+                    now >= reportedPositionUtc && now - reportedPositionUtc < (judge ? RoutinePositionWindow : PositionWindow))
+                {
+                    var by = reportedPositionCall;
+                    reason = judge && by != null && !ReferenceEquals(by, call) && by.DeliveryStartedUtc == DateTime.MinValue && !by.DeliveryFailed ?
+                        PositionReportPending : "crew_memory_position_already_reported";
+                    return true;
+                }
             }
             return false;
         }
+
+        internal const string PositionReportPending = "crew_memory_position_report_pending";
 
         internal void Remember(ObservedRaceCall call, DateTime now)
         {
@@ -95,9 +110,16 @@ namespace CrewChiefV4.AiTeam
                             foreach (var old in events.Where(p => now - p.Value > Window).Select(p => p.Key).ToArray()) events.Remove(old);
                         events[call.SemanticKey] = now;
                     }
+                    if (call.ObservationKey != null)
+                    {
+                        if (observations.Count > 200)
+                            foreach (var old in observations.Where(p => now - p.Value.Value > Window).Select(p => p.Key).ToArray()) observations.Remove(old);
+                        observations[call.ObservationKey] = new KeyValuePair<string, DateTime>(call.ObservationSource, now);
+                    }
                     if (call.StatedPosition > 0)
                     { previousPosition = reportedPosition; previousPositionSession = reportedPositionSession; previousPositionUtc = reportedPositionUtc;
-                      reportedPosition = call.StatedPosition; reportedPositionSession = call.SessionId; reportedPositionUtc = now; }
+                      previousPositionCall = reportedPositionCall;
+                      reportedPosition = call.StatedPosition; reportedPositionSession = call.SessionId; reportedPositionUtc = now; reportedPositionCall = call; }
                 }
             string key = call == null ? null : Normalize(call.Text);
             if (key == null) return;
@@ -122,12 +144,77 @@ namespace CrewChiefV4.AiTeam
             {
                 if (key != null && said.TryGetValue(key, out var when) && when == rememberedAt) said.Remove(key);
                 if (call.SemanticKey != null && events.TryGetValue(call.SemanticKey, out var ev) && ev == rememberedAt) events.Remove(call.SemanticKey);
+                if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var ob) && ob.Value == rememberedAt &&
+                    ob.Key == call.ObservationSource) observations.Remove(call.ObservationKey);
                 if (call.StatedPosition > 0 && reportedPositionUtc == rememberedAt && reportedPosition == call.StatedPosition)
-                { reportedPosition = previousPosition; reportedPositionSession = previousPositionSession; reportedPositionUtc = previousPositionUtc; }
+                { reportedPosition = previousPosition; reportedPositionSession = previousPositionSession; reportedPositionUtc = previousPositionUtc; reportedPositionCall = previousPositionCall; }
             }
         }
 
-        internal void Clear() { lock (gate) { said.Clear(); events.Clear(); reportedPosition = 0; reportedPositionSession = int.MinValue; reportedPositionUtc = DateTime.MinValue;
+        internal void Clear() { lock (gate) { said.Clear(); events.Clear(); observations.Clear(); reportedPosition = 0; reportedPositionSession = int.MinValue; reportedPositionUtc = DateTime.MinValue;
             previousPosition = 0; previousPositionSession = int.MinValue; previousPositionUtc = DateTime.MinValue; } }
+    }
+
+    /// <summary>
+    /// 0.46 (Buenos Aires 04.12., 19:30:30 und 19:30:37): Ben sagte „Visión kommt näher – 0,5 Sekunden Polster“ und sieben Sekunden
+    /// später im eingestellten Abstandsbericht „Visión liegt 0,5 Sekunden hinter dir“. Gesprochene Abstände je Gegner werden 20 s
+    /// gemerkt; der Routinebericht lässt einen Satz weg, der denselben Abstand zum selben Gegner nur wiederholt. Bleibt nichts übrig,
+    /// entfällt der Bericht dieses Mal.
+    /// </summary>
+    internal sealed class GapEcho
+    {
+        internal static readonly GapEcho Shared = new GapEcho();
+        internal static readonly TimeSpan Window = TimeSpan.FromSeconds(20);
+        internal const double SameGap = .15;
+        private static readonly System.Text.RegularExpressions.Regex Sentence = new System.Text.RegularExpressions.Regex(@"(?<=[.!?])\s+");
+        private static readonly System.Text.RegularExpressions.Regex Gap = new System.Text.RegularExpressions.Regex(
+            @"(?<i>\d+)(?:[,.](?<f>\d+))?\s*(?:Sekunden|Sekunde|seconds|second|segundos|segundo)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        private readonly Dictionary<string, KeyValuePair<double, DateTime>> said = new Dictionary<string, KeyValuePair<double, DateTime>>(StringComparer.OrdinalIgnoreCase);
+        private readonly object gate = new object();
+
+        internal void Reset() { lock (gate) said.Clear(); }
+
+        private static bool OneFact(string sentence, IList<string> names, out string name, out double gap)
+        {
+            name = null; gap = double.NaN;
+            var m = Gap.Matches(sentence);
+            if (m.Count != 1) return false;
+            string f = m[0].Groups["f"].Success ? m[0].Groups["f"].Value : "0";
+            gap = double.Parse(m[0].Groups["i"].Value + "." + f, System.Globalization.CultureInfo.InvariantCulture);
+            var found = (names ?? new string[0]).Where(n => !string.IsNullOrWhiteSpace(n) && n.Length >= 2 &&
+                sentence.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (found.Count != 1) return false;
+            name = found[0];
+            return true;
+        }
+
+        /// <summary>Merkt die Abstände, die beim Abspielen gerade gesagt werden.</summary>
+        internal void Note(string text, IEnumerable<string> names, DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var list = names?.ToList();
+            lock (gate)
+            {
+                foreach (string s in Sentence.Split(text))
+                    if (OneFact(s, list, out var name, out var gap)) said[name] = new KeyValuePair<double, DateTime>(gap, now);
+                if (said.Count > 64) said.Clear();
+            }
+        }
+
+        /// <summary>Der Bericht ohne Sätze, die nur einen gerade gesagten Abstand wiederholen; "" wenn nichts übrig bleibt.</summary>
+        internal string WithoutEcho(string text, IEnumerable<string> names, DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return text;
+            var list = names?.ToList();
+            var kept = new List<string>();
+            lock (gate)
+                foreach (string s in Sentence.Split(text))
+                {
+                    if (OneFact(s, list, out var name, out var gap) && said.TryGetValue(name, out var before) &&
+                        now >= before.Value && now - before.Value <= Window && Math.Abs(before.Key - gap) <= SameGap) continue;
+                    kept.Add(s);
+                }
+            return string.Join(" ", kept).Trim();
+        }
     }
 }

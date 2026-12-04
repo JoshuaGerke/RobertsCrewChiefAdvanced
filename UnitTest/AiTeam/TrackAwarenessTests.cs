@@ -317,13 +317,14 @@ namespace UnitTest.AiTeamTests
             Assert.IsTrue(evidence.IsCurrent(c));
         }
         [Test]
-        public void Sustained_traffic_closing_produces_one_non_safety_call_and_cooldown()
+        public void Sustained_stopped_car_ahead_produces_one_hazard_call_and_cooldown()
         {
             var s=State(SessionType.Practice);var car=Add(s);var a=new TrackAwareness();var watch=new TrackSituationWatch();
             var calls=new List<ObservedRaceCall>();
             for(int i=0;i<=40;i++){var now=T.AddSeconds(i/10d);Move(s,car,i/10d,240,0);a.Observe(s,now);var call=watch.Evaluate(a,s,now);if(call!=null){calls.Add(call);call.TryReserve(now);call.MarkPlaybackStarted(now);}}
             Assert.AreEqual(1,calls.Count);Assert.AreEqual("traffic-catching",calls[0].Topic);Assert.AreEqual(TeamMember.Ben,calls[0].Member);
-            Assert.Less(calls[0].Priority,6);StringAssert.DoesNotContain("frei",calls[0].Text.ToLowerInvariant());
+            // 0.46 (Buenos Aires 04.12., Quali): Ein stehender Wagen voraus wartet nicht mehr hinter Daten (vorher Priorität 4).
+            Assert.GreaterOrEqual(calls[0].Priority,7);StringAssert.DoesNotContain("frei",calls[0].Text.ToLowerInvariant());
         }
         [Test]
         public void Spatial_call_is_withdrawn_when_the_identified_car_pits_or_disappears()
@@ -406,7 +407,8 @@ namespace UnitTest.AiTeamTests
             var a=new TrackAwareness();var watch=new TrackSituationWatch();ObservedRaceCall found=null;
             for(int i=0;i<=120;i++){var now=T.AddSeconds(i/10d);Move(s,car,i/10d,-150,50);a.Observe(s,now);found=watch.Evaluate(a,s,now)??found;}
             if(!practice) {Assert.IsNull(found,"Non-safety traffic coaching is disabled in races.");return;}
-            Assert.IsNotNull(found);Assert.AreEqual("traffic-approaching",found.Topic);Assert.AreEqual(TeamMember.Ben,found.Member);
+            // 0.46 (Rob 04.12.): „nur was 200 Meter voraus passiert“ – auch im Training nichts mehr von hinten.
+            Assert.IsNull(found,"0.46: kein Verkehr von hinten");
         }
         [Test]
         public void Unknown_class_is_not_evidence_for_a_different_faster_class()

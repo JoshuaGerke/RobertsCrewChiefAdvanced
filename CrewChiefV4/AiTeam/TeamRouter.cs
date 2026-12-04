@@ -28,6 +28,14 @@ namespace CrewChiefV4.AiTeam
             { TeamMember.Mik, new[] { "mik", "mick", "mike", "mikk", "mic", "mig", "mieck", "mitch" } },
             { TeamMember.Sara, new[] { "sara", "sarah", "zara", "zarah", "sahra", "sarra" } },
         };
+        /// <summary>
+        /// AMS2 Buenos Aires 04.12.: Die Spracherkennung schrieb „Nick, was machst du eigentlich hier?“, Ben antwortete, es gebe
+        /// keinen Fahrer namens Nick. Hörfehler, die auch Gegnernamen sein können, zählen nur als Anrede: allererstes Wort, dann Komma.
+        /// </summary>
+        private static readonly Dictionary<string, TeamMember> firstWordOnly = new Dictionary<string, TeamMember>
+        {
+            { "nick", TeamMember.Mik }, { "nik", TeamMember.Mik }, { "nic", TeamMember.Mik }, { "mikey", TeamMember.Mik },
+        };
 
         // Vorfallpunkte und Tracklimits beantwortet Sara (RaceRoom Salzburg 24.11.: Rob: „Sehr gute Ansage“).
         private static readonly string[] saraTopics = { "vorfallpunkt", "vorfälle", "incident", "track limit", "tracklimit", "incidente", "límites de pista", "limites de pista" };
@@ -58,6 +66,9 @@ namespace CrewChiefV4.AiTeam
             string text = (transcript ?? "").Trim();
             string[] words = Regex.Split(text, @"[\s,.!?:;]+").Where(w => w.Length > 0).ToArray();
 
+            if (words.Length > 1 && text.StartsWith(words[0] + ",", StringComparison.Ordinal) &&
+                firstWordOnly.TryGetValue(words[0].ToLowerInvariant(), out TeamMember heard))
+                return new RoutedRequest { Member = heard, Question = StripLeadingName(text, words[0]), AddressedByName = true };
             // Name in den ersten drei Wörtern ("Ben, …", "Hey Mik …", "Okay Sara …")
             for (int i = 0; i < Math.Min(3, words.Length); i++)
             {

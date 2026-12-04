@@ -12,6 +12,8 @@ namespace CrewChiefV4.AiTeam
     internal struct RadioSituation
     {
         public bool PlayerOut, StartPhase, SameHazardNamed;
+        /// <summary>Gebündelter Platzverlust um mindestens <see cref="RadioDirectorPolicy.BigLossPlaces"/> Plätze.</summary>
+        public bool BigPositionLoss;
         /// <summary>Zuletzt gesendete Sicherheitsmeldung; MinValue = keine.</summary>
         public DateTime LastSafetyUtc;
         /// <summary>Zuletzt gesendete Erinnerung ans Boxenlimit; MinValue = keine.</summary>
@@ -31,6 +33,18 @@ namespace CrewChiefV4.AiTeam
     internal static class RadioDirectorPolicy
     {
         internal static readonly TimeSpan DataAfterSafety = TimeSpan.FromSeconds(6);
+        internal const int BigLossPlaces = 3;
+
+        /// <summary>Platzverlust laut Beleg („…;places=N“) um mindestens <see cref="BigLossPlaces"/> Plätze?</summary>
+        internal static bool BigLoss(string topic, string evidence)
+        {
+            if (topic != "position-loss" || evidence == null) return false;
+            int i = evidence.IndexOf(";places=", StringComparison.Ordinal);
+            if (i < 0) return false;
+            string rest = evidence.Substring(i + 8);
+            int end = rest.IndexOf(';');
+            return int.TryParse(end < 0 ? rest : rest.Substring(0, end), out int n) && n >= BigLossPlaces;
+        }
         /// <summary>RaceRoom Mantorp 21.11.: Hinweis zur Ausfahrt 3 s nach dem Boxenlimit. Er wartet, bis Rob das Limit verdaut hat.</summary>
         internal static readonly TimeSpan PitExitAfterLimit = TimeSpan.FromSeconds(8);
 
@@ -68,7 +82,10 @@ namespace CrewChiefV4.AiTeam
             if (s.PlayerOut && !RaceExclusion.Allowed(topic)) { reason = "player_out_of_race"; return RadioVerdict.Drop; }
             if (s.StartPhase)
             {
-                if (!RaceRhythm.StartEssential(topic)) { reason = "race_start_phase_essentials_only"; return RadioVerdict.Drop; }
+                // AMS2 Buenos Aires 04.12.: Rob drehte sich 76 s nach Grün und fiel von 5 auf 15. „Von Platz 5 auf 15 zurückgefallen“
+                // entfiel als Startphasen-Meldung und kam nie. Ein Absturz um drei und mehr Plätze gehört zum Nötigsten.
+                if (!RaceRhythm.StartEssential(topic) && !(topic == "position-loss" && s.BigPositionLoss))
+                { reason = "race_start_phase_essentials_only"; return RadioVerdict.Drop; }
                 // LMU 21.11.: „Sektor 1 ist gelb“ fiel weg, weil Sara 1 s vorher denselben Fahrer genannt hatte. Flaggen nie.
                 if (s.SameHazardNamed && !IsFlag(topic)) { reason = "race_start_same_hazard_named"; return RadioVerdict.Drop; }
             }

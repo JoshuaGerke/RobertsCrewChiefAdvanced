@@ -33,7 +33,10 @@ namespace CrewChiefV4.AiTeam.Field
             string name = string.IsNullOrWhiteSpace(driverName) ? "Rob" : driverName.Trim();
             var cls = v.Cars.Where(c => c.ClassId == p.ClassId).ToList();
             int Own(FieldCarView c) => c.PlaceClass > 0 ? c.PlaceClass : c.Place;
-            int place = Own(p);
+            // Platz an Robs eigener Ziellinie (Chronik) vor dem Live-Feld, das nach dem Ziel noch umsortiert (AMS2 Buenos Aires 04.12.).
+            int linePlace = chronicle.Where(e => e.Kind == ChronicleKind.Finish && e.Detail == ChronicleRecorder.AtOwnLine && e.Position > 0)
+                .Select(e => e.Position).LastOrDefault();
+            int place = linePlace > 0 ? linePlace : Own(p);
             var parts = new List<string>();
             parts.Add(RadioVariants.At(vv, RadioLanguage.Pick(
                 new[] { name + ", das Rennen in Zahlen.", "So, " + name + ", die Rennbilanz.", name + ", kurz zum Rennen.", name + ", hier die Auswertung vom Rennen.", "Rennen vorbei, " + name + ". Die Bilanz.", name + ", die Zusammenfassung vom Rennen.", "Flagge ist gefallen, " + name + ". Hier der Rückblick.", name + ", lass uns kurz aufs Rennen schauen." },
@@ -44,12 +47,22 @@ namespace CrewChiefV4.AiTeam.Field
             var winner = podium.FirstOrDefault(c => Own(c) == 1);
             if (winner != null && !string.IsNullOrWhiteSpace(winner.Name))
             {
+                float GapToWinner(FieldCarView c)
+                {
+                    bool measured = c.CompletedLaps == winner.CompletedLaps && !float.IsNaN(c.GapS) && !float.IsNaN(winner.GapS) && winner.GapS - c.GapS > 0 &&
+                        winner.GapS - c.GapS < 120;
+                    return measured ? winner.GapS - c.GapS : float.NaN;
+                }
+                // AMS2 Buenos Aires 04.12.: „dahinter X mit 8,7, dann Y mit 6,6 Sekunden“ – der Dritte näher am Sieger als der Zweite.
+                // Nach dem Ziel sind Live-Abstände nicht verlässlich; Abstände nur, wenn alle gemessen sind und mit dem Platz wachsen.
+                var podiumGaps = podium.Where(c => Own(c) > 1).Select(GapToWinner).ToList();
+                bool gapsTrusted = podiumGaps.Count > 0 && podiumGaps.All(g => !float.IsNaN(g));
+                for (int i = 1; gapsTrusted && i < podiumGaps.Count; i++) if (!(podiumGaps[i] > podiumGaps[i - 1])) gapsTrusted = false;
                 string Behind(FieldCarView c)
                 {
                     if (string.IsNullOrWhiteSpace(c.Name)) return null;
-                    bool measured = c.CompletedLaps == winner.CompletedLaps && !float.IsNaN(c.GapS) && !float.IsNaN(winner.GapS) && winner.GapS - c.GapS > 0 &&
-                        winner.GapS - c.GapS < 120;
-                    return measured ? c.Name + RadioLanguage.T(" mit " , " at ", " a ") + Gap(winner.GapS - c.GapS) : c.Name;
+                    float g = gapsTrusted ? GapToWinner(c) : float.NaN;
+                    return !float.IsNaN(g) ? c.Name + RadioLanguage.T(" mit " , " at ", " a ") + Gap(g) : c.Name;
                 }
                 if (winner.IsPlayer)
                     parts.Add(RadioLanguage.T("Du hast gewonnen!", "You won it!", "¡Has ganado!"));

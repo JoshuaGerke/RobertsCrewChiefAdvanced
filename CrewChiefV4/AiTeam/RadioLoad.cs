@@ -37,7 +37,26 @@ namespace CrewChiefV4.AiTeam
         private DateTime lastSpoken = DateTime.MinValue, lastTension = DateTime.MinValue, quietSince = DateTime.MinValue;
         private double tension;
 
-        internal void Reset() { lock (gate) { spoken.Clear(); spokenData.Clear(); lastSpoken = lastTension = quietSince = DateTime.MinValue; tension = 0; } }
+        internal void Reset() { lock (gate) { spoken.Clear(); spokenData.Clear(); lastSpoken = lastTension = quietSince = lastOverlap = DateTime.MinValue; tension = 0; } }
+
+        /// <summary>
+        /// AMS2 Buenos Aires 04.12.: „Reifen zu heiß“ lag 14-mal bereit und kam nie, „Schmutz auf den Reifen“ 11-mal – im
+        /// 5-Runden-Rennen war Rob dauernd im Zweikampf, die Anspannung fiel nie unter die Datengrenze. Wichtige Technikwarnungen
+        /// warten höchstens <see cref="ImportantMaxWait"/>; danach kommen sie auch im Zweikampf, nur nicht Seite an Seite.
+        /// Kurven und Bremszonen hält die Fahrerbelastung beim Abspielen weiter zurück, sie kommen also auf der Geraden.
+        /// </summary>
+        internal static readonly TimeSpan ImportantMaxWait = TimeSpan.FromSeconds(10), OverlapClear = TimeSpan.FromSeconds(2);
+
+        internal static bool ImportantData(string topic) =>
+            topic == "tyre-hot" || topic == "insight-dirty-tyres" || topic == "insight-flatspot" ||
+            topic != null && topic.StartsWith("engine-", StringComparison.Ordinal);
+
+        private DateTime lastOverlap = DateTime.MinValue;
+        internal void NoteOverlap(bool overlap, DateTime now) { if (overlap) lock (gate) lastOverlap = now; }
+        private bool OverlapRecently(DateTime now)
+        {
+            lock (gate) return lastOverlap != DateTime.MinValue && now >= lastOverlap && now - lastOverlap < OverlapClear;
+        }
 
         /// <summary>
         /// RaceRoom Hockenheim 23.11. (25 Autos, 15 Minuten): Rob war 72 % der Zeit im Zweikampf, die Anspannung stand fast
@@ -204,11 +223,16 @@ namespace CrewChiefV4.AiTeam
             topic == "personal-best-record";
 
         /// <summary>Darf diese Ansage jetzt sprechen? Sonst wartet sie (Hold) und verfällt, wenn ihre Zeit um ist.</summary>
-        internal bool Allows(string topic, int priority, DateTime now, out string reason)
+        internal bool Allows(string topic, int priority, DateTime now, out string reason, DateTime detectedUtc = default(DateTime))
         {
             reason = null;
             var c = Classify(topic, priority);
             if (c == RadioClass.Safety || OwnPositionChange(topic) || OwnFight(topic) || OwnResult(topic) || NativeFieldEvents.SaraNews(topic)) return true;
+            if (ImportantData(topic) && detectedUtc != default(DateTime) && now >= detectedUtc && now - detectedUtc >= ImportantMaxWait)
+            {
+                if (OverlapRecently(now)) { reason = "load_important_waits_side_by_side"; return false; }
+                return true;
+            }
             if (FightContext(topic)) c = RadioClass.Event;
             double t = Math.Max(0, Tension - SilenceRelief(SilentSeconds(now), Density));
             switch (c)

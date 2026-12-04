@@ -467,7 +467,7 @@ namespace CrewChiefV4.AiTeam
             (topic ?? "").StartsWith("warning-native-incident-", StringComparison.Ordinal);
 
         /// <summary>Rob 18.11.2026: Gefahrenwarnungen spricht Sara, damit sie eine laufende Ansage unterbrechen darf.
-        /// Spottet Sara gerade nicht (aus, oder Realistisch auf einer Rundstrecke), bleibt die Warnung bei Ben – ohne Unterbrechung.</summary>
+        /// Spottet Sara gerade nicht (aus, oder „Spotter aus“ per Funk), bleibt die Warnung bei Ben – ohne Unterbrechung.</summary>
         internal static TeamMember HazardSpeaker(string topic, TeamMember planned, bool saraSpotting) =>
             planned == TeamMember.Ben && saraSpotting && IsHazardTopic(topic) ? TeamMember.Sara : planned;
 

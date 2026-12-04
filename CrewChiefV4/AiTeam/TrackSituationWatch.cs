@@ -204,6 +204,13 @@ namespace CrewChiefV4.AiTeam
                 bool ordinaryClosing = car.RouteGapM > 0 && !Relevant(car,s.PlayerSpeedMps.Value,true,AlertSeconds);
                 string topic=ordinaryClosing ? "traffic-closing-ahead" : car.RouteGapM>0?"traffic-catching":"traffic-approaching";
                 string key=car.Id+"|"+topic;DateTime previous;
+                // Rob 04.12. (0.46): nur noch, was bis 200 m voraus passiert, in allen Sims und Sessions; nichts mehr von hinten.
+                if(topic=="traffic-approaching" || car.RouteGapM>RaceTrafficWatch.HazardReachM)
+                {
+                    FilterNote.Note(topic,topic=="traffic-approaching"?FilterNote.AheadOnly:FilterNote.BeyondReach,car.Key,now,
+                        "gap_m="+((int)car.RouteGapM.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    continue;
+                }
                 if(last.TryGetValue(key,out previous) && (now<previous || now-previous<RepeatAfter)) continue;
                 if (HazardCase(car, topic))
                 {
@@ -220,7 +227,10 @@ namespace CrewChiefV4.AiTeam
                     Topic=topic,Text=text,Evidence="practice_quali;continuous_route_positions_1.5s;speed_vs_route_consistent;intercept_within_" +
                         (topic=="traffic-approaching" ? rearAlertSeconds : AlertSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture) + "s;"+
                         (ordinaryClosing ? "ahead_closing_at_least_12mps_in_practice" : topic=="traffic-catching"?"slow_ahead_closing_at_least_8mps":"faster_rear_closing_at_least_3mps"),
-                    Member=TeamMember.Ben,Priority=4,Position=-1,SessionId=s.SessionId,SessionType=s.SessionType,
+                    // Buenos Aires 04.12. (Quali): 3 von 5 Warnungen vor stehenden oder langsamen Wagen warteten hinter Mik/Bens Daten
+                    // und verfielen („Vorsicht, der Wagen direkt vor dir steht“ 9 s). Eine Gefahr hat Vorrang wie im Rennen.
+                    Member=TeamMember.Ben,Priority=HazardCase(car,topic) ? RaceTrafficWatch.HazardPriority(false,false,false,false,stopped,car.RouteGapM.Value) : 4,
+                    Position=-1,SessionId=s.SessionId,SessionType=s.SessionType,
                     // AC 20.11.: „Welches Fahrzeug meinte die GT3-Meldung?“ – Klasse UND Name, wenn der Name erlaubt ist.
                     OpponentNameClip=string.IsNullOrWhiteSpace(car.Name)?null:RaceTrafficWatch.NameClipText(car.Name),
                     DetectedUtc=now,ExpiresUtc=now.AddSeconds(3),

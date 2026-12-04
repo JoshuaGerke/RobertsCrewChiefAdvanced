@@ -287,10 +287,12 @@ namespace CrewChiefV4.AiTeam
         private void Offer(GameStateData gs, DateTime now, string topic, string text, int priority, string evidence, Func<GameStateData, bool> stillTrue)
         {
             lastCall = now;
+            // Buenos Aires 04.12.: Nach 12 s war „Reifen zu heiß“ verfallen, bevor die Höchstwartezeit (10 s) eine Gerade fand.
+            int lifetime = RadioLoad.ImportantData(topic) ? 30 : 12;
             call = new ObservedRaceCall
             {
                 Topic = topic, Text = text, Evidence = evidence, Member = TeamMember.Mik, Priority = priority, Position = -1,
-                SessionId = gs.SessionData.SessionId, SessionType = gs.SessionData.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(12),
+                SessionId = gs.SessionData.SessionId, SessionType = gs.SessionData.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(lifetime),
                 AdditionalValidity = live => !live.PitData.InPitlane && stillTrue(live)
             };
             LiveDiagnostics.Decision(topic, "detected", evidence, text, call.EventId);

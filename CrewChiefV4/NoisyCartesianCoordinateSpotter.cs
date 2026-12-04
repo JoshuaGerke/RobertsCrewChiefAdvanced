@@ -1076,7 +1076,13 @@ namespace CrewChiefV4
                             reportedDoubleOverlapRight = false;
                             break;
                         case NextMessageType.stillThere:
-                            if (reportedSingleOverlapLeft || reportedSingleOverlapRight || reportedDoubleOverlapLeft || reportedDoubleOverlapRight)
+                            // RRCA Rob 04.12.: Spottermodus Realistisch auf Rundstrecken – knapp, ohne wiederholtes „noch da“.
+                            // „frei“ kommt weiter, sobald das Auto weg ist (getNextMessage setzt dann clearLeft/clearRight).
+                            if (!CrewChiefV4.AiTeam.SpotterMode.RepeatStillThere(GlobalBehaviourSettings.realisticMode, GlobalBehaviourSettings.useOvalLogic))
+                            {
+                                nextMessageType = NextMessageType.none;
+                            }
+                            else if (reportedSingleOverlapLeft || reportedSingleOverlapRight || reportedDoubleOverlapLeft || reportedDoubleOverlapRight)
                             {
                                 QueuedMessage holdYourLineMessage = new QueuedMessage(folderStillThere, holdMessageExpiresAfter);
                                 audioPlayer.removeImmediateMessages(new List<String>

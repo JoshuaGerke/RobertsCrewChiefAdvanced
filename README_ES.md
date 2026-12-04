@@ -6,27 +6,22 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.44: paquetes limpios en los tres idiomas.**
+> **Novedades de Alpha 0.46: Sara solo mira hacia delante.**
 >
-> - **Tus propias frases de radio en cada idioma.** Junto al EXE están ahora `Rennfunk.de.json`, `Rennfunk.en.json` y `Rennfunk.es.json`. Hasta ahora faltaban en el paquete los archivos en inglés y en español, y la aplicación remitía al alemán. Si un archivo no es válido, la prueba de radio lo indica ahora para cada idioma de radio y se usan las frases integradas.
-> - **Comparación por curvas con los rivales.** Si preguntas por un rival, el equipo sabe en qué curva eres más rápido o más lento, con el tiempo en curva y la velocidad de entrada y salida. Gracias a flaviorodrigo.
-> - **Guías actualizadas.** Los PDF ilustrados en alemán, inglés y español llevan la versión y la fecha de 0.44 y tienen una página nueva «Novedades desde Alpha 0.32». Hasta ahora seguían diciendo Alpha 0.32.
-> - **Assetto Corsa EVO sin restos.** RRCA lee AC EVO directamente a través de su memoria compartida. La app de Python de Assetto Corsa 1 incluida nunca se usaba y se ha eliminado. El instalador de plugins antiguo tampoco escribe ya nada en la carpeta de AC EVO.
+> - **Peligros solo hasta 200 m por delante, en todos los simuladores.** Sara avisa de trompos y coches parados o lentos en cuanto están a 200 m o menos delante de ti. Ya no avisa de lo que pasa detrás, tampoco del tráfico rápido que llega por detrás. Es la decisión de Rob tras las carreras de prueba.
+> - **Vuelven los coches lentos, pero solo los de verdad.** Un coche es lento si durante 1,5 s va por debajo de la mitad de la velocidad que lleva el pelotón en ese mismo punto, o si el propio Crew Chief lo da por detenido. Frenar antes de una curva no es un peligro. Reproducido con carreras reales: en Imola (30.11.) no queda ninguno de 20 falsos avisos de «coche lento», en Buenos Aires (04.12.) los avisos de accidente llegan antes que en 0.45.
+> - **El pit lane y las paradas nunca son un peligro.** Sara no avisa de coches con estado de boxes ni dentro de la zona de boxes, que RRCA aprende solo en cada sesión, tampoco cuando pasas junto al pit lane.
+> - **El peligro va antes que los datos, también en clasificación.** Un coche parado delante ya no queda detrás del informe de Mik o de Ben.
+> - **Ninguna distancia dos veces.** Si el equipo acaba de decir una distancia, no la repite durante 20 s.
+> - **Mejores vueltas agrupadas.** Una nueva vuelta rápida del mismo rival solo se avisa si es al menos 0,3 s más rápida que la última avisada.
+> - **Los avisos técnicos esperan como mucho 10 s.** Neumáticos demasiado calientes, suciedad en los neumáticos, plano y motor llegan tras 10 s también en un duelo, pero nunca rueda con rueda ni en curvas o zonas de frenada.
+> - **Salidas de pista también en AMS2.** Si el simulador no da la superficie, RRCA detecta tres ruedas fuera de la pista a partir de la dinámica del coche.
+> - **Final de carrera y resumen.** Sin «última vuelta» en carreras por tiempo mientras el reloj aún permita otra vuelta. Tu posición final cuenta desde tu propia línea de meta y el resumen la usa. Si pierdes tres o más posiciones en la salida, el equipo lo dice también en la fase de salida.
+> - **El modo de spotter realista nunca silencia a Sara.** Solo cambia el estilo: «izquierda», «derecha», «libre» cortos.
+> - **Vigilancia de curvas y edad de neumáticos de los rivales.** El equipo puede avisarte una vez al llegar a la curva que elijas y sabe cuántas vueltas llevan los neumáticos de un rival desde su parada. En AMS2 tu número de paradas ya no vuelve a 0. Gracias a flaviorodrigo.
+> - **Balance de radio tras cada carrera.** Con el grabador de diagnóstico activado, 3 minutos después de la meta se guarda un informe en `RCCA-LiveDiagnostics\Funkbilanz`: qué dijo cada voz, qué calló cada regla y qué señales da el simulador, por ejemplo «consumo de combustible desactivado en el juego».
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.42, están en [14. Historial de versiones](#14-historial-de-versiones).
->
-> **Desde Alpha 0.43: solo lo comprobado sale por radio.**
->
-> - **Sara solo avisa de peligros confirmados.** Un coche parado o casi parado durante varios datos frescos, uno que el propio Crew Chief da por detenido, o un trompo. Ir algo más lento ya no es un peligro; de ahí venían los falsos avisos de «coche lento». La amarilla solo nombra a un piloto que es él mismo un peligro.
-> - **«Spotter desactivado» solo apaga izquierda, derecha y libre.** Tráfico, peligros hasta 200 m, amarillas, safety car y todos los avisos de carrera siguen. La confirmación de Sara ahora lo dice.
-> - **Combustible y tiempo al inicio.** Antes de la primera vuelta de carrera, un cálculo fijo usa el tiempo de clasificación del mismo circuito y coche, lo dice y comprueba que la cantidad cabe en el depósito.
-> - **La última vuelta se oye.** La radio recuerda qué se reprodujo, se cortó o se descartó. Solo un peligro real puede cortar «última vuelta», y entonces vuelve enseguida en versión corta.
-> - **Mejor vuelta ya en la primera vuelta lanzada.** Si la primera vuelta contada de la carrera ya es la más rápida de la clase, Mik lo dice.
-> - **El resumen de carrera siempre llega.** Tras la meta ya no espera un momento tranquilo y lo reintenta si se pierde. Si pides el resumen, Ben lo repite al momento.
-> - **Sin comparación de ritmo con una vuelta de accidente.** La media frente a un rival solo cuenta tres vueltas regulares y no se repite con las mismas vueltas.
-> - **Neumáticos solo con medición.** Cada aviso de neumáticos dice si el dato es actual o antiguo. Ya no hay «sobrecalentado» con datos viejos.
-> - **AMS2: la salida de boxes no es una vuelta.** Si el box está justo antes de la línea, salir ya no inicia una vuelta cronometrada.
-> - **Empujón final solo en el último tercio**, sin elogios tras perder una posición, y un piloto más rápido que dejó la sesión aparece en los tiempos. La respuesta de posición de salida y el informe de estado usan la misma fuente.
+> Las novedades anteriores, de Alpha 0.32 a 0.44, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -266,7 +261,27 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.43 y 0.44 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.46 está al principio de esta página.
+
+### Alpha 0.44: Paquetes limpios en los tres idiomas
+
+- **Tus propias frases de radio en cada idioma.** Junto al EXE están ahora `Rennfunk.de.json`, `Rennfunk.en.json` y `Rennfunk.es.json`. Hasta ahora faltaban en el paquete los archivos en inglés y en español, y la aplicación remitía al alemán. Si un archivo no es válido, la prueba de radio lo indica ahora para cada idioma de radio y se usan las frases integradas.
+- **Comparación por curvas con los rivales.** Si preguntas por un rival, el equipo sabe en qué curva eres más rápido o más lento, con el tiempo en curva y la velocidad de entrada y salida. Gracias a flaviorodrigo.
+- **Guías actualizadas.** Los PDF ilustrados en alemán, inglés y español llevan la versión y la fecha de 0.44 y tienen una página nueva «Novedades desde Alpha 0.32». Hasta ahora seguían diciendo Alpha 0.32.
+- **Assetto Corsa EVO sin restos.** RRCA lee AC EVO directamente a través de su memoria compartida. La app de Python de Assetto Corsa 1 incluida nunca se usaba y se ha eliminado. El instalador de plugins antiguo tampoco escribe ya nada en la carpeta de AC EVO.
+
+### Alpha 0.43: Solo lo comprobado sale por radio
+
+- **Sara solo avisa de peligros confirmados.** Un coche parado o casi parado durante varios datos frescos, uno que el propio Crew Chief da por detenido, o un trompo. Ir algo más lento ya no es un peligro; de ahí venían los falsos avisos de «coche lento». La amarilla solo nombra a un piloto que es él mismo un peligro.
+- **«Spotter desactivado» solo apaga izquierda, derecha y libre.** Tráfico, peligros hasta 200 m, amarillas, safety car y todos los avisos de carrera siguen. La confirmación de Sara ahora lo dice.
+- **Combustible y tiempo al inicio.** Antes de la primera vuelta de carrera, un cálculo fijo usa el tiempo de clasificación del mismo circuito y coche, lo dice y comprueba que la cantidad cabe en el depósito.
+- **La última vuelta se oye.** La radio recuerda qué se reprodujo, se cortó o se descartó. Solo un peligro real puede cortar «última vuelta», y entonces vuelve enseguida en versión corta.
+- **Mejor vuelta ya en la primera vuelta lanzada.** Si la primera vuelta contada de la carrera ya es la más rápida de la clase, Mik lo dice.
+- **El resumen de carrera siempre llega.** Tras la meta ya no espera un momento tranquilo y lo reintenta si se pierde. Si pides el resumen, Ben lo repite al momento.
+- **Sin comparación de ritmo con una vuelta de accidente.** La media frente a un rival solo cuenta tres vueltas regulares y no se repite con las mismas vueltas.
+- **Neumáticos solo con medición.** Cada aviso de neumáticos dice si el dato es actual o antiguo. Ya no hay «sobrecalentado» con datos viejos.
+- **AMS2: la salida de boxes no es una vuelta.** Si el box está justo antes de la línea, salir ya no inicia una vuelta cronometrada.
+- **Empujón final solo en el último tercio**, sin elogios tras perder una posición, y un piloto más rápido que dejó la sesión aparece en los tiempos. La respuesta de posición de salida y el informe de estado usan la misma fuente.
 
 ### Alpha 0.42 «Funkfeuer»: la gran actualización de idiomas
 

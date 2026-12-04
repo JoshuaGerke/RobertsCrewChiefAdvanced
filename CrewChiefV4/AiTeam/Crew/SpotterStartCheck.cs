@@ -18,7 +18,7 @@ namespace CrewChiefV4.AiTeam
             if (!hasSpotter) return "no_spotter_for_this_game";
             if (running) return enabled ? "running" : "stopping";
             if (!enabledInSettings) return "spotter_switched_off_in_settings";
-            if (!enabled && realistic && !oval) return "realistic_mode_on_road_course";
+            // Rob 04.12.: Der Spottermodus (Realistisch) schaltet Sara nicht mehr ab, ist also nie der Grund für einen stummen Spotter.
             if (!enabled) return "spotter_off_for_this_session";
             if (!crewAndSaraOn && !exempt) return "crew_or_sara_switched_off";
             return "ready_to_start";

@@ -108,8 +108,8 @@ namespace UnitTest.AiTeamTests
             GlobalBehaviourSettings.spotterEnabledInitialState, GlobalBehaviourSettings.realisticMode, GlobalBehaviourSettings.useOvalLogic, true, false);
 
         /// <summary>
-        /// LMU Sebring 24.11.: Spottermodus Realistisch, Rundstrecke. „Spotter ein“ muss Sara sofort spotten lassen und darf beim
-        /// Wechsel vom Qualifying ins Rennen nicht wieder verloren gehen. „Spotter aus“ ebenso.
+        /// LMU Sebring 24.11.: „Spotter aus“ und „Spotter ein“ wirken sofort während der Fahrt und gehen beim Wechsel vom Qualifying
+        /// ins Rennen nicht verloren – auch im Spottermodus Realistisch. Rob 04.12.: Realistisch selbst macht Sara nie stumm.
         /// </summary>
         [Test]
         public void Spotter_on_and_off_by_radio_work_while_driving_and_survive_the_switch_to_the_race()
@@ -120,36 +120,99 @@ namespace UnitTest.AiTeamTests
             GlobalBehaviourSettings.driverSpotterChoice = null;
 
             GlobalBehaviourSettings.UpdateFromTrackDefinition(sebring); // Qualifying beginnt
-            Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled, "Realistisch: auf der Rundstrecke zunächst aus");
-            Assert.AreEqual("realistic_mode_on_road_course", StartReason());
+            Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled, "Realistisch: Sara spottet auch auf der Rundstrecke");
+            Assert.AreEqual("ready_to_start", StartReason());
 
-            SpotterCommand.Apply(true); // „Spotter ein“ während der Fahrt
+            SpotterCommand.Apply(false); // „Spotter aus“ während der Fahrt
+            Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled);
+            Assert.AreEqual("spotter_off_for_this_session", StartReason());
+
+            GlobalBehaviourSettings.UpdateFromTrackDefinition(sebring); // Qualifying → Rennen
+            Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled, "„Spotter aus“ gilt auch im Rennen");
+
+            SpotterCommand.Apply(true); // „Spotter ein“
             Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled);
             Assert.AreEqual("ready_to_start", StartReason(), "der Spielzyklus startet den Spotter beim nächsten Takt");
 
-            GlobalBehaviourSettings.UpdateFromTrackDefinition(sebring); // Qualifying → Rennen
-            Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled, "„Spotter ein“ gilt auch im Rennen");
-            Assert.AreEqual("ready_to_start", StartReason());
-
-            SpotterCommand.Apply(false); // „Spotter aus“
-            Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled);
+            SpotterCommand.Apply(false);
             GlobalBehaviourSettings.realisticMode = false;
             GlobalBehaviourSettings.UpdateFromTrackDefinition(sebring); // nächste Sitzung, Modus Normal
             Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled, "„Spotter aus“ gilt bis zum Neustart, auch im Modus Normal");
         }
 
-        [Test]
-        public void Without_a_radio_command_the_spotter_mode_decides()
+        /// <summary>
+        /// RaceRoom Road America 02.12.: Im Profil stand „Spottermodus Realistisch“, Sara sagte 0 statt 112 Seitenansagen.
+        /// Rob 04.12.: „Sie darf aber nicht stumm bleiben, dafür gibt es doch den Schalter Standard oder Realistisch.“
+        /// Ohne Funkbefehl spottet Sara in beiden Modi auf jeder Strecke; aus ist sie nur, wenn der Spotter in den Einstellungen aus ist.
+        /// </summary>
+        [TestCase(false, "Road America", 4014, false)]
+        [TestCase(true, "Road America", 4014, false)]
+        [TestCase(true, "Spa-Francorchamps", 7004, false)]
+        [TestCase(false, "Daytona International Speedway", 4023, true)]
+        [TestCase(true, "Daytona International Speedway", 4023, true)]
+        public void Without_a_radio_command_Sara_spots_in_both_modes(bool realistic, string name, float length, bool oval)
         {
-            var track = new TrackDefinition("Spa-Francorchamps", 7004);
+            var track = new TrackDefinition(name, length) { isOval = oval };
             GlobalBehaviourSettings.spotterEnabledInitialState = true;
             GlobalBehaviourSettings.driverSpotterChoice = null;
+            GlobalBehaviourSettings.realisticMode = realistic;
+            GlobalBehaviourSettings.UpdateFromTrackDefinition(track);
+            Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled, (realistic ? "Realistisch" : "Normal") + ", " + name);
+            Assert.AreEqual("ready_to_start", StartReason());
+        }
+
+        [Test]
+        public void Spotter_switched_off_in_settings_stays_off_on_road_courses_in_both_modes()
+        {
+            var track = new TrackDefinition("Road America", 4014);
+            GlobalBehaviourSettings.spotterEnabledInitialState = false;
+            GlobalBehaviourSettings.driverSpotterChoice = null;
+            foreach (bool realistic in new[] { false, true })
+            {
+                GlobalBehaviourSettings.realisticMode = realistic;
+                GlobalBehaviourSettings.UpdateFromTrackDefinition(track);
+                Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled, realistic ? "Realistisch" : "Normal");
+                Assert.AreEqual("spotter_switched_off_in_settings", StartReason());
+            }
+        }
+
+        /// <summary>
+        /// Umschalten in der RRCA-Oberfläche mitten in der Session: Sara bleibt an, ein früheres „Spotter aus“ per Funk wird durch
+        /// die neue Wahl ersetzt (wie bisher).
+        /// </summary>
+        [Test]
+        public void Switching_the_spotter_mode_in_the_cockpit_keeps_Sara_on()
+        {
+            GlobalBehaviourSettings.spotterEnabledInitialState = true;
+            GlobalBehaviourSettings.useOvalLogic = false;
             GlobalBehaviourSettings.realisticMode = false;
-            GlobalBehaviourSettings.UpdateFromTrackDefinition(track);
-            Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled, "Normal: Spotter auf jeder Strecke");
-            GlobalBehaviourSettings.realisticMode = true;
-            GlobalBehaviourSettings.UpdateFromTrackDefinition(track);
-            Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled, "Realistisch: nur auf Ovalen");
+            SpotterCommand.Apply(false);
+
+            SpotterMode.Switch(true);
+            Assert.IsTrue(GlobalBehaviourSettings.realisticMode);
+            Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled, "Realistisch: Sara spottet weiter");
+            Assert.IsNull(GlobalBehaviourSettings.driverSpotterChoice);
+
+            SpotterMode.Switch(false);
+            Assert.IsFalse(GlobalBehaviourSettings.realisticMode);
+            Assert.IsTrue(GlobalBehaviourSettings.spotterEnabled, "Normal: Sara spottet");
+
+            GlobalBehaviourSettings.spotterEnabledInitialState = false;
+            SpotterMode.Switch(true);
+            Assert.IsFalse(GlobalBehaviourSettings.spotterEnabled, "In den Einstellungen aus bleibt aus");
+        }
+
+        /// <summary>
+        /// Was der Schalter stattdessen ändert: Realistisch auf Rundstrecken ist knapp („links“, „rechts“, „frei“) ohne das
+        /// wiederholte „noch da“; Normal wiederholt „noch da“; auf Ovalen gilt in beiden Modi die volle Ansage.
+        /// </summary>
+        [Test]
+        public void Realistic_only_changes_how_much_Sara_says()
+        {
+            Assert.IsTrue(SpotterMode.RepeatStillThere(realistic: false, oval: false), "Normal, Rundstrecke");
+            Assert.IsFalse(SpotterMode.RepeatStillThere(realistic: true, oval: false), "Realistisch, Rundstrecke");
+            Assert.IsTrue(SpotterMode.RepeatStillThere(realistic: false, oval: true), "Normal, Oval");
+            Assert.IsTrue(SpotterMode.RepeatStillThere(realistic: true, oval: true), "Realistisch, Oval");
         }
 
         /// <summary>

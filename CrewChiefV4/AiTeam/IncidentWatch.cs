@@ -57,6 +57,11 @@ namespace CrewChiefV4.AiTeam
         private DateTime offTrackSinceUtc = DateTime.MinValue;
         private bool offTrackCounted;
         private DateTime lastOffTrackCallUtc = DateTime.MinValue;
+        /// <summary>
+        /// AMS2 Buenos Aires 04.12.: AMS2 und RaceRoom melden den Untergrund nicht an Crew Chief. Die schnelle Fahrdynamik sieht die
+        /// Räder trotzdem; mindestens drei Räder draußen gelten dann ebenfalls als Ausritt (Tests ersetzen die Quelle).
+        /// </summary>
+        internal Func<DateTime, bool> DynamicsOffTrack = now => DynamicsSampler.Analyzer.OffTrackNow(now);
         private int positionBeforeIncident;
         private DamageAssessment assessment;
         // AMS2 meldet gelegentlich kurz Platz 1 (Spieler taucht als Gegner auf) → Median statt Einzelwert
@@ -275,7 +280,8 @@ namespace CrewChiefV4.AiTeam
             }
 
             // Ausritt: nur Spiele, die den Untergrund melden (RaceRoom z. B. nicht). Kurz übers Gras zählt nicht.
-            if (current.PenaltiesData.IsOffRacingSurface && !inPit)
+            bool offSurface = current.PenaltiesData.IsOffRacingSurface || DynamicsOffTrack != null && DynamicsOffTrack(nowUtc);
+            if (offSurface && !inPit)
             {
                 if (offTrackSinceUtc == DateTime.MinValue) offTrackSinceUtc = nowUtc;
                 if (!offTrackCounted && nowUtc - offTrackSinceUtc > TimeSpan.FromSeconds(2))

@@ -68,7 +68,20 @@ namespace CrewChiefV4.AiTeam
                 return false;
             // A paused simulation can still be polled. Its clock is not a new driving observation.
             if (s.SessionPhase == SessionPhase.Green && s.SessionRunningTime == lastSimTime && history.Size > 0)
+            {
+                // RaceRoom Road America 02.12.: In Pause oder Menü blieb die letzte Fahrerlast (Kurve, Zweikampf) eingefroren und
+                // blockierte jede Meldung. Steht das Auto, gilt die Pause als ruhig.
+                if (state.PositionAndMotionData.CarSpeed < 1)
+                {
+                    lastSource = source;
+                    Interlocked.Exchange(ref sourceTicks, source.Ticks);
+                    Interlocked.Exchange(ref calmAfterTicks, 0);
+                    Interlocked.Exchange(ref controlCalmAfterTicks, 0);
+                    Volatile.Write(ref score, 10);
+                    Volatile.Write(ref publishedMode, (int)DriverWorkloadMode.Management);
+                }
                 return false;
+            }
             lastSource = source;
             lastSimTime = s.SessionRunningTime;
             var motion = state.PositionAndMotionData;

@@ -313,12 +313,13 @@ namespace UnitTest.AiTeamTests
             var s=State();TrackAwareness tracks;RaceTrafficWatch watch;
             Assert.IsNull(Traffic(s,Car(s),1200,0,out tracks,out watch));
         }
-        [TestCase(true,true)] [TestCase(false,false)]
-        public void Closing_other_class_is_automatic_but_normal_same_class_battle_is_not_spammed(bool otherClass,bool expected)
+        // 0.46 (Rob 04.12.): „Lass mich warnen, wenn vorne etwas passiert, 200 Meter, und fertig.“ Auch eine schnellere Klasse
+        // von hinten wird nicht mehr angesagt (die blaue Flagge sagt Sara weiter an).
+        [TestCase(true)] [TestCase(false)]
+        public void Traffic_from_behind_is_no_longer_announced(bool otherClass)
         {
             var s=State();TrackAwareness tracks;RaceTrafficWatch watch;
-            var call=Traffic(s,Car(s,otherClass,true),-250,70,out tracks,out watch);
-            Assert.AreEqual(expected,call!=null);if(call!=null)Assert.AreEqual("race-traffic-rear",call.Topic);
+            Assert.IsNull(Traffic(s,Car(s,otherClass,true),-250,70,out tracks,out watch));
         }
         [Test]
         public void Cars_in_pits_never_create_race_traffic_warnings()
@@ -345,8 +346,7 @@ namespace UnitTest.AiTeamTests
             NativeTrafficBridge.Enabled=true;NativeTrafficBridge.Publish(s,new[]{c.DriverRawName},true);
             var watch=new RaceTrafficWatch();var read=DateTime.UtcNow;
             watch.Observe(tracks,s,read);var call=watch.Take(s,read,false,true);
-            Assert.IsNotNull(call,"The confirmed native detector must reach KI radio even before closing-history warmup.");
-            StringAssert.Contains("native_multiclass_and_positions",call.Evidence);
+            Assert.IsNull(call,"0.46: nichts mehr von hinten, auch nicht mit Crew Chiefs Bestätigung");
         }
         [Test]
         public void Native_bridge_is_bounded_and_disabled_with_team()
@@ -569,11 +569,8 @@ namespace UnitTest.AiTeamTests
                 double t=i*.1;Move(s,one,t,-250,70);Move(s,two,t,-312.5,75);
                 tracks.Observe(s,T.AddSeconds(t));watch.Observe(tracks,s,T.AddSeconds(t));found=watch.Take(s,T.AddSeconds(t),false,true);end=t;
             }
-            // Andere Klasse: seit dem LMU-Test 18.11. mit Klassennamen; sonst der allgemeine Gruppensatz.
-            Assert.IsNotNull(found);Assert.IsTrue(RaceTrafficWatch.RearGroupPhrases.Contains(found.Text) || MulticlassTraffic.PreparedPhrases.Contains(found.Text),found.Text);
-            two.InPits=true;Move(s,one,end+.1,-250,70);Move(s,two,end+.1,-312.5,75);
-            tracks.Observe(s,T.AddSeconds(end+.1));watch.Observe(tracks,s,T.AddSeconds(end+.1));
-            Assert.IsFalse(found.IsValid(s,T.AddSeconds(end+.1)),"Do not announce multiple cars after only one remains.");
+            // 0.46 (Rob 04.12.): keine Gruppe schnellerer Wagen von hinten mehr.
+            Assert.IsNull(found);
         }
         [Test]
         public void Every_urgent_race_phrase_uses_selected_Ben_voice_and_requires_no_cloud_render_at_warning_time()

@@ -93,7 +93,12 @@ namespace CrewChiefV4.AiTeam
                     "Acércate al límite poco a poco, nosotros te damos los números.", "Hoy vamos a hacer de esto un coche rápido.",
                     "Entra con calma, tenemos tiempo.", "Coge sensaciones de la pista, nosotros miramos los datos.", "Hoy ponemos la base para la carrera.", "Disfruta ahí fuera, estamos contigo cada vuelta." };
             var pool = RadioLanguage.Pick(de, en, es);
-            return pool[((variant % pool.Length) + pool.Length) % pool.Length];
+            string line = pool[((variant % pool.Length) + pool.Length) % pool.Length];
+            // AMS2 Buenos Aires 04.12.: „das Rennen ist lang“ vor einem 5-Runden-Rennen.
+            if (race && !RaceRhythm.PlentyLeftNow && line == RadioLanguage.Pick(de, en, es)[4])
+                line = RadioLanguage.T("Ruhig bleiben am Start. Kurzes Rennen, jede Runde zählt.", "Stay calm at the start. Short race, every lap counts.",
+                    "Tranquilo en la salida. Carrera corta, cada vuelta cuenta.");
+            return line;
         }
 
         /// <summary>Feldgröße und – außerhalb des Rennens – wie viele gerade draußen sind; leer ohne Gegnerdaten.</summary>
@@ -212,7 +217,32 @@ namespace CrewChiefV4.AiTeam
             };
         }
 
+        private static readonly object weatherGate = new object();
+        private static string lastWeatherTrack, lastWeatherText;
+        private static DateTime lastWeatherUtc = DateTime.MinValue;
+        /// <summary>So lange gilt das zuletzt gemessene Wetter derselben Strecke noch für die Begrüßung.</summary>
+        internal static readonly TimeSpan WeatherCarryOver = TimeSpan.FromMinutes(20);
+
         private static string GreetingWeather(RaceDataContext context)
+        {
+            string track = context.GameState.SessionData.TrackDefinition?.name;
+            string measured = MeasuredWeather(context);
+            lock (weatherGate)
+            {
+                if (measured.Length > 0 && !string.IsNullOrEmpty(track))
+                { lastWeatherTrack = track; lastWeatherText = measured; lastWeatherUtc = context.NowUtc; }
+                // AMS2 Buenos Aires 04.12.: In der Quali kam das Wetter, im Rennen fehlte es, weil zum Rennstart noch kein frischer
+                // Messwert da war. Dieselbe Strecke, vor höchstens 20 Minuten gemessen: der Wert gilt noch.
+                if (measured.Length == 0 && track != null && track == lastWeatherTrack && lastWeatherText != null &&
+                    context.NowUtc >= lastWeatherUtc && context.NowUtc - lastWeatherUtc <= WeatherCarryOver)
+                    return lastWeatherText;
+            }
+            return measured;
+        }
+
+        internal static void ForgetWeather() { lock (weatherGate) { lastWeatherTrack = lastWeatherText = null; lastWeatherUtc = DateTime.MinValue; } }
+
+        private static string MeasuredWeather(RaceDataContext context)
         {
             var c = context.GameState.Conditions.LatestConditions;
             if (c == null || !WeatherWatch.Fresh(context.NowUtc, c.Time)) return "";
