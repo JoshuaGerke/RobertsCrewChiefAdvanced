@@ -2898,7 +2898,16 @@ namespace CrewChiefV4.AiTeam
         {
             // Rob 28.11. (iRacing Navarra): „Max 200 Meter vor und hinter mir, mehr nicht.“ Die Fernwarnung (3 bis 8 s, bis 1000 m)
             // ist aus; Gefahren bis 200 m meldet die Nahbereichswarnung, Gelb, Safety Car und FCY bleiben unberührt.
-            if (!YellowAheadWatch.FarWarnings) return;
+            if (!YellowAheadWatch.FarWarnings)
+            {
+                // Funkbilanz 04.12.: Gefahren 200–1000 m voraus, die die Regel weglässt, werden notiert (nicht gesprochen).
+                var view = Field.FieldService.Fresh(.5);
+                if (view?.Cars != null && current?.SessionData.SessionType == SessionType.Race)
+                    foreach (var car in view.Cars.Where(c => !c.IsPlayer && !c.InPit && c.GapM > RaceTrafficWatch.HazardReachM && c.GapM <= 1000 &&
+                        (c.Motion == Field.CarMotion.Spun || c.Motion == Field.CarMotion.Stopped)))
+                        FilterNote.Note("race-hazard-far", FilterNote.BeyondReach, car.Name, now, "gap_m=" + ((int)car.GapM).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return;
+            }
             if (current == null) return;
             var hazard = yellowAhead.Take(Field.FieldPicture.Shared.Current, current, now);
             if (hazard == null) return;

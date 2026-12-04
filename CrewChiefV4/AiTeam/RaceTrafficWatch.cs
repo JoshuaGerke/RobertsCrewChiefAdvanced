@@ -481,7 +481,13 @@ namespace CrewChiefV4.AiTeam
                 bool classAhead=!rear && !stopped && !spin && otherClass && !CrewChiefSlow(car,gs);
                 // Rob 28.11.: Gefahren (steht, dreht, langsam) nur bis 200 m voraus. Verkehr von hinten und klassenfremder Verkehr
                 // voraus sind keine Gefahr und behalten ihr eigenes Zeitfenster.
-                if (!rear && !classAhead && car.RouteGapM>HazardReachM) continue;
+                if (!rear && !classAhead && car.RouteGapM>HazardReachM)
+                {
+                    // Funkbilanz 04.12.: sichtbar machen, was die 200-m-Regel weglässt (Gefahr, aber weiter weg).
+                    if (stopped || spin || car.SpeedMps<=5 || CrewChiefSlow(car,gs))
+                        FilterNote.Note("race-hazard-ahead",FilterNote.BeyondReach,car.Key,now,"gap_m="+((int)car.RouteGapM.Value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    continue;
+                }
                 // 0.43 (A4, Mastercode OrdinaryTrafficAllowed): „Spotter aus“ schaltet gewöhnlichen Verkehr ab (von hinten, andere
                 // Klasse voraus). Bestätigte Gefahren voraus (steht, dreht, Crew-Chief-Stillstand) kommen weiter.
                 if ((rear || classAhead) && !RrcaRules.OrdinaryTrafficAllowed(SpotterOn(), true, true, false))
@@ -590,6 +596,13 @@ namespace CrewChiefV4.AiTeam
                         }
                         break;
                 }
+            }
+            // Funkbilanz 04.12.: Was bis 0.42 als „langsam voraus“ gemeldet wurde und seit 0.43 (A1) keine Gefahr mehr ist, wird notiert.
+            foreach (var seen in view.Cars.Where(x=>!x.IsPlayer && !x.InPit && x.GapM>=15 && x.GapM<=HazardReachM && x.Motion==Field.CarMotion.Slow))
+            {
+                var c=s.Cars.FirstOrDefault(x=>x.NativeName==seen.Name && !x.IsSafetyCar && !x.InPits && x.RouteGapM>0);
+                if (c==null || MulticlassTraffic.OtherClass(c) || CrewChiefSlow(c,gs)) continue;
+                FilterNote.Note("race-hazard-ahead",FilterNote.SlowNotHazard,c.Key,now,"gap_m="+((int)seen.GapM).ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
             // Was das Lagebild als Gefahr voraus sieht, aber die Bewegungsprüfung oben noch nicht erfasst hat, kommt dazu.
             // 0.43 (A1): nur Dreher und bestätigter Stillstand (über frische Bilder, auch Kriechen bis 5 m/s), kein „langsam“ mehr.

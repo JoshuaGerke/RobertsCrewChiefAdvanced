@@ -328,13 +328,14 @@ namespace CrewChiefV4.AiTeam
         }
         /// <summary>Klare Meldung statt Fehlername, wenn ältere Aufnahmen das Ordnerlimit füllen. Unterordner zählen nicht mit.</summary>
         internal const string LimitReached = "Diagnose-Speicherlimit erreicht (512 MiB). Ältere .jsonl-Dateien im Diagnoseordner in einen Unterordner (z. B. Archiv) verschieben und neu einschalten.";
-        public static void Stop() { var previous = Interlocked.Exchange(ref recorder,null); if(previous != null)previous.RequestStop(); }
-        public static void Shutdown() { var r = Interlocked.Exchange(ref recorder,null) ?? last; if(r != null) r.Dispose(); }
+        public static void Stop() { RadioBalance.Current.Flush(); var previous = Interlocked.Exchange(ref recorder,null); if(previous != null)previous.RequestStop(); }
+        public static void Shutdown() { RadioBalance.Current.Flush(); var r = Interlocked.Exchange(ref recorder,null) ?? last; if(r != null) r.Dispose(); }
         public static void Emit(string kind, Dictionary<string,object> fields = null, string correlation = null)
         {
             var r = Volatile.Read(ref recorder); if(r == null || !r.Accepting)return;
             var s = Volatile.Read(ref context);
             try { r.TryRecord(kind,fields,correlation ?? flow.Value,s.Id,s.Epoch); } catch(Exception) { }
+            try { RadioBalance.Current.Feed(kind,fields,DateTime.UtcNow); } catch(Exception) { }
         }
         public static Dictionary<string,object> Data(params object[] pairs)
         {
