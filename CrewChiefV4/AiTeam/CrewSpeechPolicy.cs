@@ -530,6 +530,12 @@ namespace CrewChiefV4.AiTeam
             return !string.IsNullOrEmpty(currentTopic) || incomingPriority >= InterruptAnswerPriority;
         }
 
+        /// <summary>
+        /// 0.47 (RaceRoom Silverstone 04.12.): Bens Begrüßung lief 12,5 s und endete 1,7 s nach Grün; der Startruf kam zu spät.
+        /// Bei Grün löst der kurze Startruf laufendes Vorstart-Gerede (Begrüßung, Formation, Routine bis Stufe 3) ab.
+        /// </summary>
+        internal static bool StartCutsPreStartTalk(string topic) => topic == "race-start";
+
         internal static bool CanInterruptForResult(bool currentIsAi, bool currentIsSpotter, bool currentIsBleep,
             int currentPriority, string currentTopic = null, string nextTopic = null)
         {

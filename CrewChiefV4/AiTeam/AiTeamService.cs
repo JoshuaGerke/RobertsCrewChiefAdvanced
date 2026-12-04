@@ -281,6 +281,8 @@ namespace CrewChiefV4.AiTeam
                     // Strafen) und die Feldereignisse für Ben gingen verloren. Abgreifen darf das Ereignis nie mehr abbrechen.
                     if(!allowed)
                     {
+                        // 0.47: Grün erkennt Crew Chief; die Crew sagt dazu nur ihren kurzen Startruf.
+                        if(CrewChiefGreen(m.messageName,m.messageFolders)) situationWatch.NoteCrewChiefGreen(DateTime.UtcNow);
                         try{liveWarnings.Capture(m,CrewChief.currentGameState,DateTime.UtcNow);}
                         catch(Exception e){CaptureFailed("live_warning",m,e);}
                         try{fieldEvents.Capture(m.NativeFieldEvent);}
@@ -317,6 +319,17 @@ namespace CrewChiefV4.AiTeam
                 pushToTalk.Stop();
             }
         }
+
+        /// <summary>Crew Chiefs eigene Grün-Ansage („lap_counter/green_green_green“).</summary>
+        internal static bool CrewChiefGreen(string messageName, IEnumerable<string> folders) =>
+            string.Equals(messageName, CrewChiefV4.Events.LapCounter.folderGreenGreenGreen, StringComparison.OrdinalIgnoreCase) ||
+            folders != null && folders.Any(f => string.Equals(f, CrewChiefV4.Events.LapCounter.folderGreenGreenGreen, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// 0.47: Spricht Crew Chief selbst (Originalstimme nicht ersetzt) und sagt er Grün an, sagt die Crew keinen zweiten Startruf.
+        /// </summary>
+        internal static bool CrewChiefSpeaksGreen(bool replaceCrewChiefVoice, bool greenLightMessagesEnabled) =>
+            !replaceCrewChiefVoice && greenLightMessagesEnabled;
 
         public void SetPersistentMemory(bool enabled)
         {
@@ -764,6 +777,9 @@ namespace CrewChiefV4.AiTeam
             if (routineDue) radioSchedule.Observe(current, now, radioPrefs);
             foreach (var situation in situationWatch.Evaluate(previous,current,now,settings.RadioName))
             {
+                if (situation.Topic == "race-start" && CrewChiefSpeaksGreen(settings.ReplaceCrewChiefVoice,
+                    UserSettings.GetUserSettings().getBoolean("enable_green_light_messages")))
+                { LiveDiagnostics.Decision(situation.Topic, "suppressed", "crew_chief_says_green_itself", situation.Text); continue; }
                 LiveDiagnostics.Decision(situation.Topic, "detected", situation.Evidence, situation.Text, situation.EventId);
                 activeRace.Enqueue(situation);
             }
@@ -1244,6 +1260,9 @@ namespace CrewChiefV4.AiTeam
             {
                 return;
             }
+            // 0.47 (RaceRoom Silverstone 04.12.): „Vorläufig gerechnet wird der Sprit eng“ 11 s nach Grün, hochgerechnet aus ein paar
+            // hundert Metern Startgetümmel. In der Startphase rechnet die Sprit-Warnung nicht; danach mit echten Metern.
+            if (raceRhythm.InStart(gs)) return;
             var estimate = FuelEstimate.From(BuildContext(gs));
             if (estimate == null) return;
             string warning = fuelWatch.Evaluate(s.CompletedLaps, gs.FuelData.FuelLeft, estimate.PerLap, estimate.LapsRemaining,
@@ -2373,6 +2392,9 @@ namespace CrewChiefV4.AiTeam
                 // RaceRoom Road America 02.12.: In der Box zeigt das Lagebild InPit statt Finished – die Bilanz blieb aus.
                 bool finished = race ? RaceFinishLatched(v, key, ref raceFinishedKey) : v.Player != null && v.Player.Motion == Field.CarMotion.Finished;
                 bool over = race ? finished : v.Phase == Field.FieldPhase.Checkered || v.TimedSession && !float.IsNaN(v.TimeRemaining) && v.TimeRemaining <= 0 || finished;
+                // 0.47 (iRacing Zandvoort 04.12.): Beim Einsteigen meldete iRacing die Restzeit 0; Ben sagte dreimal „das Training ist durch,
+                // eine gezeitete Runde hatten wir nicht“, bevor Rob überhaupt gefahren war. Bilanz nur, wenn Rob in der Session gefahren ist.
+                if (!race && !Field.SessionDebrief.PlayerDrove(v.Player)) over = false;
                 bool parked = v.Player != null && (v.Player.InPit && v.Player.Speed < 3 || v.PlayerInGarage || v.InMenus);
                 // RaceRoom Hockenheim 23.11.: Nach dem Rennen fehlte die Bilanz. Im Rennen kommt sie in der Box oder spätestens
                 // 25 s nach der Ziellinie in der Auslaufrunde, wenn die Zielansage durch ist.
@@ -3661,7 +3683,8 @@ namespace CrewChiefV4.AiTeam
                 bool mayInterrupt = CrewSpeechPolicy.MayInterruptCrew(member);
                 // LMU Algarve 24.11.: Sara hat Vorrang – ab Stufe 5 löst sie laufenden Funk von Ben und Mik mit niedrigerer Stufe ab.
                 audioPlayer.playMessageImmediately(message, interruptForAiHazard: mayInterrupt && localOnly && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
-                    interruptForAiResult: mayInterrupt && localOnly && (observedTopic == "own-lap" || observedTopic == "qualifying-last" || observedTopic == "position" && localPriority == 5),
+                    interruptForAiResult: localOnly && (mayInterrupt && (observedTopic == "own-lap" || observedTopic == "qualifying-last" || observedTopic == "position" && localPriority == 5) ||
+                        CrewSpeechPolicy.StartCutsPreStartTalk(observedTopic)),
                     aiTopic: observedTopic);
             }
             else

@@ -6,22 +6,15 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.46: Sara schaut nur noch nach vorn.**
+> **Neu in Alpha 0.47: Ruhe beim Start.**
 >
-> - **Gefahren nur bis 200 m voraus, in allen Sims.** Dreher, stehende und langsame Autos meldet Sara, sobald sie bis 200 m vor dir liegen. Was hinter dir passiert, sagt sie nicht mehr an, auch keinen schnellen Verkehr von hinten. Das ist Robs Entscheidung nach den Testfahrten.
-> - **Langsame Autos wieder, aber nur echte.** Langsam ist ein Auto, das 1,5 s lang unter der Hälfte des Tempos fährt, das das Feld an genau dieser Stelle fährt, oder das Crew Chief selbst als liegengeblieben meldet. Bremsen vor einer Kurve ist keine Gefahr. Nachgespielt mit echten Rennen: In Imola (30.11.) bleiben von 20 falschen „langsam“-Meldungen keine, in Buenos Aires (04.12.) kommen die Unfallwarnungen früher als in 0.45.
-> - **Boxengasse und Boxenstopp sind nie eine Gefahr.** Autos mit Box-Status oder in der Boxenzone, die RRCA in jeder Session selbst lernt, meldet Sara nicht, auch wenn du an der Boxengasse vorbeifährst.
-> - **Gefahr geht vor Daten, auch in der Quali.** Ein stehendes Auto vor dir wird nicht mehr von Miks oder Bens Bericht verdrängt.
-> - **Kein Abstand doppelt.** Hat die Crew einen Abstand gerade gesagt, wiederholt sie ihn 20 s lang nicht.
-> - **Bestzeiten gebündelt.** Eine neue schnellste Runde desselben Gegners kommt nur, wenn sie mindestens 0,3 s schneller ist als die zuletzt genannte.
-> - **Technikwarnungen warten höchstens 10 s.** Reifen zu heiß, Schmutz auf den Reifen, Bremsplatte und Motor kommen nach 10 s auch im Zweikampf, aber nie Seite an Seite und nicht in Kurven und Bremszonen.
-> - **Ausritte auch in AMS2.** Liefert die Sim keinen Untergrund, erkennt RRCA drei Räder neben der Strecke aus der Fahrdynamik.
-> - **Rennende und Bilanz.** Keine „letzte Runde“ in Zeitrennen, solange die Uhr noch eine Runde erlaubt. Der Zielplatz gilt ab deiner Ziellinie, und die Bilanz nutzt ihn. Fällst du am Start drei oder mehr Plätze zurück, sagt die Crew das auch in der Startphase.
-> - **Spottermodus Realistisch macht Sara nie stumm.** Er ändert nur die Art: knapp „links“, „rechts“, „frei“.
-> - **Kurvenwache und Reifenalter der Gegner.** Die Crew kann dir einmal Bescheid geben, wenn du eine bestimmte Kurve erreichst, und weiß, wie viele Runden die Reifen eines Gegners seit seinem Stopp alt sind. In AMS2 fällt deine Boxenstopp-Zahl nicht mehr auf 0 zurück. Danke an flaviorodrigo.
-> - **Funkbilanz nach jedem Rennen.** Ist der Diagnoserecorder eingeschaltet, liegt 3 Minuten nach dem Ziel unter `RCCA-LiveDiagnostics\Funkbilanz` ein Bericht: was jede Stimme gesagt hat, was welche Regel weggelassen hat und welche Signale die Sim liefert, zum Beispiel „Spritverbrauch im Spiel aus“.
+> - **Alles Wichtige vor dem Start.** Vor dem Rennen meldet sich Ben kurz und sagt dann, was zählt: Strecke und Distanz („Rennen über 15 Minuten“ oder „über 12 Runden“), Startplatz, Wetter und die Sprit-Strategie aus Training und Quali („Sprit laut Training: reicht bis ins Ziel“). Ohne Trainingswerte sagt er zur Strategie nichts, statt zu raten. In der Formation gibt es nur noch eine Ansage.
+> - **Bei Grün nur ein kurzer Startruf.** „Grün, los!“, „Grün, grün, grün!“, „Los, los, los!“ und drei weitere, auch auf Englisch und Spanisch. Kein Name, kein Ratschlag. Läuft noch die Begrüßung, bricht der Startruf sie ab. Kommt er nicht innerhalb von 4 s nach Grün, entfällt er. Grün erkennt Crew Chief; die Crew sagt dazu ihren Ruf, nie beide zusammen. Lässt du Crew Chiefs eigene Stimme an, sagt nur Crew Chief Grün.
+> - **Ruhe nach dem Start.** Bis sich das Feld sortiert hat, kommen nur Spotter, Gefahren voraus, Flaggen, Schäden und wichtige Warnungen. Ein Unfall hinter dir und die Sprit-Hochrechnung warten, bis die Startphase vorbei ist. In RaceRoom Silverstone kam die Spritwarnung 11 s nach Grün, aus ein paar hundert Metern hochgerechnet.
+> - **Funkbilanz fürs ganze Rennen.** Meldete die Sim beim Laden noch „Ziel“ aus der Session davor, schrieb 0.46 die Bilanz schon kurz nach dem Start. Das Ziel zählt jetzt erst nach einer gefahrenen Grünphase.
+> - **Training ohne Fehlmeldungen.** Keine Trainingsbilanz mehr beim Einsteigen, bevor du gefahren bist (iRacing meldete die Restzeit 0). Ein langer Halt an der Box im Training, etwa für Reparatur oder Setup, wird nicht mehr als „Boxenstopp gemessen“ angesagt.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.44 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.46 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -261,7 +254,22 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.46 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.47 neu ist, steht ganz oben.
+
+### Alpha 0.46: Sara schaut nur noch nach vorn
+
+- **Gefahren nur bis 200 m voraus, in allen Sims.** Dreher, stehende und langsame Autos meldet Sara, sobald sie bis 200 m vor dir liegen. Was hinter dir passiert, sagt sie nicht mehr an, auch keinen schnellen Verkehr von hinten. Das ist Robs Entscheidung nach den Testfahrten.
+- **Langsame Autos wieder, aber nur echte.** Langsam ist ein Auto, das 1,5 s lang unter der Hälfte des Tempos fährt, das das Feld an genau dieser Stelle fährt, oder das Crew Chief selbst als liegengeblieben meldet. Bremsen vor einer Kurve ist keine Gefahr. Nachgespielt mit echten Rennen: In Imola (30.11.) bleiben von 20 falschen „langsam“-Meldungen keine, in Buenos Aires (04.12.) kommen die Unfallwarnungen früher als in 0.45.
+- **Boxengasse und Boxenstopp sind nie eine Gefahr.** Autos mit Box-Status oder in der Boxenzone, die RRCA in jeder Session selbst lernt, meldet Sara nicht, auch wenn du an der Boxengasse vorbeifährst.
+- **Gefahr geht vor Daten, auch in der Quali.** Ein stehendes Auto vor dir wird nicht mehr von Miks oder Bens Bericht verdrängt.
+- **Kein Abstand doppelt.** Hat die Crew einen Abstand gerade gesagt, wiederholt sie ihn 20 s lang nicht.
+- **Bestzeiten gebündelt.** Eine neue schnellste Runde desselben Gegners kommt nur, wenn sie mindestens 0,3 s schneller ist als die zuletzt genannte.
+- **Technikwarnungen warten höchstens 10 s.** Reifen zu heiß, Schmutz auf den Reifen, Bremsplatte und Motor kommen nach 10 s auch im Zweikampf, aber nie Seite an Seite und nicht in Kurven und Bremszonen.
+- **Ausritte auch in AMS2.** Liefert die Sim keinen Untergrund, erkennt RRCA drei Räder neben der Strecke aus der Fahrdynamik.
+- **Rennende und Bilanz.** Keine „letzte Runde“ in Zeitrennen, solange die Uhr noch eine Runde erlaubt. Der Zielplatz gilt ab deiner Ziellinie, und die Bilanz nutzt ihn. Fällst du am Start drei oder mehr Plätze zurück, sagt die Crew das auch in der Startphase.
+- **Spottermodus Realistisch macht Sara nie stumm.** Er ändert nur die Art: knapp „links“, „rechts“, „frei“.
+- **Kurvenwache und Reifenalter der Gegner.** Die Crew kann dir einmal Bescheid geben, wenn du eine bestimmte Kurve erreichst, und weiß, wie viele Runden die Reifen eines Gegners seit seinem Stopp alt sind. In AMS2 fällt deine Boxenstopp-Zahl nicht mehr auf 0 zurück. Danke an flaviorodrigo.
+- **Funkbilanz nach jedem Rennen.** Ist der Diagnoserecorder eingeschaltet, liegt 3 Minuten nach dem Ziel unter `RCCA-LiveDiagnostics\Funkbilanz` ein Bericht: was jede Stimme gesagt hat, was welche Regel weggelassen hat und welche Signale die Sim liefert, zum Beispiel „Spritverbrauch im Spiel aus“.
 
 ### Alpha 0.44: Saubere Pakete in allen drei Sprachen
 

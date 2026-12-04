@@ -6,22 +6,15 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.46: Sara solo mira hacia delante.**
+> **Novedades de Alpha 0.47: Calma en la salida.**
 >
-> - **Peligros solo hasta 200 m por delante, en todos los simuladores.** Sara avisa de trompos y coches parados o lentos en cuanto están a 200 m o menos delante de ti. Ya no avisa de lo que pasa detrás, tampoco del tráfico rápido que llega por detrás. Es la decisión de Rob tras las carreras de prueba.
-> - **Vuelven los coches lentos, pero solo los de verdad.** Un coche es lento si durante 1,5 s va por debajo de la mitad de la velocidad que lleva el pelotón en ese mismo punto, o si el propio Crew Chief lo da por detenido. Frenar antes de una curva no es un peligro. Reproducido con carreras reales: en Imola (30.11.) no queda ninguno de 20 falsos avisos de «coche lento», en Buenos Aires (04.12.) los avisos de accidente llegan antes que en 0.45.
-> - **El pit lane y las paradas nunca son un peligro.** Sara no avisa de coches con estado de boxes ni dentro de la zona de boxes, que RRCA aprende solo en cada sesión, tampoco cuando pasas junto al pit lane.
-> - **El peligro va antes que los datos, también en clasificación.** Un coche parado delante ya no queda detrás del informe de Mik o de Ben.
-> - **Ninguna distancia dos veces.** Si el equipo acaba de decir una distancia, no la repite durante 20 s.
-> - **Mejores vueltas agrupadas.** Una nueva vuelta rápida del mismo rival solo se avisa si es al menos 0,3 s más rápida que la última avisada.
-> - **Los avisos técnicos esperan como mucho 10 s.** Neumáticos demasiado calientes, suciedad en los neumáticos, plano y motor llegan tras 10 s también en un duelo, pero nunca rueda con rueda ni en curvas o zonas de frenada.
-> - **Salidas de pista también en AMS2.** Si el simulador no da la superficie, RRCA detecta tres ruedas fuera de la pista a partir de la dinámica del coche.
-> - **Final de carrera y resumen.** Sin «última vuelta» en carreras por tiempo mientras el reloj aún permita otra vuelta. Tu posición final cuenta desde tu propia línea de meta y el resumen la usa. Si pierdes tres o más posiciones en la salida, el equipo lo dice también en la fase de salida.
-> - **El modo de spotter realista nunca silencia a Sara.** Solo cambia el estilo: «izquierda», «derecha», «libre» cortos.
-> - **Vigilancia de curvas y edad de neumáticos de los rivales.** El equipo puede avisarte una vez al llegar a la curva que elijas y sabe cuántas vueltas llevan los neumáticos de un rival desde su parada. En AMS2 tu número de paradas ya no vuelve a 0. Gracias a flaviorodrigo.
-> - **Balance de radio tras cada carrera.** Con el grabador de diagnóstico activado, 3 minutos después de la meta se guarda un informe en `RCCA-LiveDiagnostics\Funkbilanz`: qué dijo cada voz, qué calló cada regla y qué señales da el simulador, por ejemplo «consumo de combustible desactivado en el juego».
+> - **Todo lo importante antes de la salida.** Antes de la carrera Ben saluda en corto y dice lo que cuenta: circuito y distancia («carrera de 15 minutos» o «a 12 vueltas»), puesto de salida, tiempo y la estrategia de combustible de libres y clasificación («Combustible según los libres: llega a meta»). Sin datos de libres no dice nada de estrategia en vez de adivinar. En la vuelta de formación solo hay un aviso.
+> - **En verde solo un grito corto de salida.** «¡Verde, vamos!», «¡Verde, verde, verde!», «¡Vamos, vamos, vamos!» y tres más, también en alemán e inglés. Sin nombre y sin consejo. Si el saludo sigue sonando, el grito de salida lo corta. Si no puede sonar en los 4 s tras el verde, se descarta. El verde lo detecta Crew Chief; el equipo dice su grito, nunca los dos a la vez. Si dejas la voz propia de Crew Chief, solo Crew Chief dice verde.
+> - **Calma tras la salida.** Hasta que el pelotón se ordena solo hablan el spotter, los peligros por delante, las banderas, los daños y los avisos importantes. Un accidente detrás de ti y la proyección de combustible esperan a que acabe la fase de salida. En RaceRoom Silverstone el aviso de combustible llegó 11 s tras el verde, calculado con unos cientos de metros.
+> - **Balance de radio de toda la carrera.** Si el simulador aún indicaba «terminada» de la sesión anterior al cargar, 0.46 escribía el informe poco después de la salida. Ahora la meta solo cuenta tras una fase en verde.
+> - **Libres sin avisos falsos.** Ya no hay balance de libres al subir al coche antes de rodar (iRacing indicaba 0 de tiempo restante). Una parada larga en boxes durante los libres, por reparación o reglajes, ya no se anuncia como parada medida.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.44, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.46, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -261,7 +254,22 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.46 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.47 está al principio de esta página.
+
+### Alpha 0.46: Sara solo mira hacia delante
+
+- **Peligros solo hasta 200 m por delante, en todos los simuladores.** Sara avisa de trompos y coches parados o lentos en cuanto están a 200 m o menos delante de ti. Ya no avisa de lo que pasa detrás, tampoco del tráfico rápido que llega por detrás. Es la decisión de Rob tras las carreras de prueba.
+- **Vuelven los coches lentos, pero solo los de verdad.** Un coche es lento si durante 1,5 s va por debajo de la mitad de la velocidad que lleva el pelotón en ese mismo punto, o si el propio Crew Chief lo da por detenido. Frenar antes de una curva no es un peligro. Reproducido con carreras reales: en Imola (30.11.) no queda ninguno de 20 falsos avisos de «coche lento», en Buenos Aires (04.12.) los avisos de accidente llegan antes que en 0.45.
+- **El pit lane y las paradas nunca son un peligro.** Sara no avisa de coches con estado de boxes ni dentro de la zona de boxes, que RRCA aprende solo en cada sesión, tampoco cuando pasas junto al pit lane.
+- **El peligro va antes que los datos, también en clasificación.** Un coche parado delante ya no queda detrás del informe de Mik o de Ben.
+- **Ninguna distancia dos veces.** Si el equipo acaba de decir una distancia, no la repite durante 20 s.
+- **Mejores vueltas agrupadas.** Una nueva vuelta rápida del mismo rival solo se avisa si es al menos 0,3 s más rápida que la última avisada.
+- **Los avisos técnicos esperan como mucho 10 s.** Neumáticos demasiado calientes, suciedad en los neumáticos, plano y motor llegan tras 10 s también en un duelo, pero nunca rueda con rueda ni en curvas o zonas de frenada.
+- **Salidas de pista también en AMS2.** Si el simulador no da la superficie, RRCA detecta tres ruedas fuera de la pista a partir de la dinámica del coche.
+- **Final de carrera y resumen.** Sin «última vuelta» en carreras por tiempo mientras el reloj aún permita otra vuelta. Tu posición final cuenta desde tu propia línea de meta y el resumen la usa. Si pierdes tres o más posiciones en la salida, el equipo lo dice también en la fase de salida.
+- **El modo de spotter realista nunca silencia a Sara.** Solo cambia el estilo: «izquierda», «derecha», «libre» cortos.
+- **Vigilancia de curvas y edad de neumáticos de los rivales.** El equipo puede avisarte una vez al llegar a la curva que elijas y sabe cuántas vueltas llevan los neumáticos de un rival desde su parada. En AMS2 tu número de paradas ya no vuelve a 0. Gracias a flaviorodrigo.
+- **Balance de radio tras cada carrera.** Con el grabador de diagnóstico activado, 3 minutos después de la meta se guarda un informe en `RCCA-LiveDiagnostics\Funkbilanz`: qué dijo cada voz, qué calló cada regla y qué señales da el simulador, por ejemplo «consumo de combustible desactivado en el juego».
 
 ### Alpha 0.44: Paquetes limpios en los tres idiomas
 

@@ -193,10 +193,14 @@ namespace CrewChiefV4.AiTeam
             string opening = Openings[NextVariant()].Replace("Rob", name).Replace("Ben", TeamRouter.DisplayName(speaker));
             var type = gs.SessionData.SessionType;
             bool race = type == SessionType.Race, qualifying = type == SessionType.Qualify || type == SessionType.PrivateQualify;
+            // 0.47 (Rob 04.12., RaceRoom Silverstone): Vor dem Rennen bleibt oft nur die Startaufstellung. Dann zählt erst das Wichtige:
+            // kurzer Gruß, Distanz, Startplatz, Wetter, Sprit-Strategie, ein Satz zum Start.
+            if (race) opening = ShortOpening(opening, TeamRouter.DisplayName(speaker));
             // iRacing MX-5 28.11.: „Watkinsglen 2021 Fullnoloop“ ist der interne Name; das Lagebild kennt „Watkins Glen“.
             string display = Field.FieldService.Fresh(2)?.Track;
             string place = " " + SpokenTrack(!string.IsNullOrWhiteSpace(display) ? display : track) + ", " + RadioLanguage.T(race ? "Rennen" : qualifying ? "Qualifying" : "Training",
-                race ? "race" : qualifying ? "qualifying" : "practice", race ? "carrera" : qualifying ? "clasificación" : "libres") + ". ";
+                race ? "race" : qualifying ? "qualifying" : "practice", race ? "carrera" : qualifying ? "clasificación" : "libres") +
+                (race ? RaceDistance(gs.SessionData) : "") + ". ";
             string weather = GreetingWeather(context);
             string field = FieldLine(gs);
             int grid = FieldSize(gs);
@@ -205,16 +209,82 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("", "Starting ", "Sales ") + RaceRadioLanguage.Rank(gs.SessionData, gs.SessionData.ClassPosition) +
                 (!RaceRadioLanguage.SeparateClass(gs.SessionData) && grid > 1 ? RadioLanguage.T("", " of " + grid, " de " + grid) : "") + ". ") : "";
             string encouragement = Motivation(type, random.Next(8));
+            string strategy = race ? FuelPlan(context) : "";
             return new ObservedRaceCall {
-                Topic = "greeting", Text = opening + place + weather + field + start + encouragement,
+                Topic = "greeting", Text = race ? opening + place + start + weather + field + strategy + encouragement : opening + place + weather + field + start + encouragement,
                 Evidence = "confirmed_track_and_session; weather_only_when_fresh", Member = speaker, Priority = 3,
                 SessionId = gs.SessionData.SessionId, SessionType = type, Position = -1, AllowPitlane = true,
                 DetectedUtc = context.NowUtc, ExpiresUtc = windowEnd,
                 AdditionalValidity = live => live.SessionData.TrackDefinition != null && live.SessionData.TrackDefinition.name == track &&
-                    (type != SessionType.Race || live.SessionData.SessionPhase != SessionPhase.Countdown) &&
+                    (type != SessionType.Race || BeforeStart(live)) &&
                     (start.Length == 0 || live.SessionData.ClassPosition == gs.SessionData.ClassPosition) &&
                     (weather.Length == 0 || weather == GreetingWeather(new RaceDataContext { GameState = live, NowUtc = DateTime.UtcNow }))
             };
+        }
+
+        /// <summary>Nur der erste Satz der Begrüßung („Okay Rob, Ben hier.“) – vor dem Rennen zählt die Zeit bis Grün.</summary>
+        internal static string ShortOpening(string opening, string speakerName = "Ben")
+        {
+            if (string.IsNullOrEmpty(opening)) return opening;
+            // Bis zum Satz, in dem sich der Sprecher meldet („Willkommen zurück im Auto, Rob. Ben hier.“ bleibt ganz).
+            for (int end = opening.IndexOf(". ", StringComparison.Ordinal); end > 0; end = opening.IndexOf(". ", end + 2, StringComparison.Ordinal))
+                if (string.IsNullOrEmpty(speakerName) || opening.Substring(0, end).Contains(speakerName)) return opening.Substring(0, end + 1);
+            return opening;
+        }
+
+        /// <summary>
+        /// 0.47: Die Begrüßung vor dem Rennen gilt nur bis zum Start. Ampel läuft oder grün (außer Start aus der Boxengasse): sie entfällt,
+        /// damit nichts in den Start hineinredet.
+        /// </summary>
+        internal static bool BeforeStart(GameStateData live)
+        {
+            var phase = live.SessionData.SessionPhase;
+            if (phase == SessionPhase.Countdown) return false;
+            if (phase == SessionPhase.Green) return live.PitData.InPitlane || RaceSituationWatch.InFormation(live, DateTime.UtcNow);
+            return true;
+        }
+
+        /// <summary>Renndistanz für die Begrüßung: „ über 15 Minuten“ oder „ über 12 Runden“, leer wenn unbekannt.</summary>
+        internal static string RaceDistance(SessionData s)
+        {
+            if (s == null) return "";
+            if (s.SessionHasFixedTime && s.SessionTotalRunTime >= 60 && s.SessionTotalRunTime < 48 * 3600)
+            {
+                int minutes = (int)Math.Round(s.SessionTotalRunTime / 60.0);
+                if (minutes >= 120 && minutes % 60 == 0)
+                {
+                    string h = (minutes / 60).ToString(RadioLanguage.Culture);
+                    return RadioLanguage.T(" über " + h + " Stunden", ", " + h + " hours", " de " + h + " horas");
+                }
+                string m = minutes.ToString(RadioLanguage.Culture);
+                return RadioLanguage.T(" über " + m + " Minuten", ", " + m + " minutes", " de " + m + " minutos");
+            }
+            int laps = RaceRhythm.SessionLaps(s);
+            if (laps <= 0) return "";
+            string l = laps.ToString(RadioLanguage.Culture);
+            return laps == 1 ? RadioLanguage.T(" über eine Runde", ", one lap", " a una vuelta") :
+                RadioLanguage.T(" über " + l + " Runden", ", " + l + " laps", " a " + l + " vueltas");
+        }
+
+        /// <summary>
+        /// Sprit-Strategie vor dem Start, nur aus dem Verbrauch von Training und Quali dieser Strecke (Prüfliste 9). Ohne diese Daten
+        /// sagt Ben nichts dazu – eine Hochrechnung aus dem Stand wäre geraten.
+        /// </summary>
+        internal static string FuelPlan(RaceDataContext context)
+        {
+            var gs = context?.GameState;
+            if (gs == null || context.Memory == null || !(FuelCarry.For(gs) > 0)) return "";
+            FuelEstimate e;
+            try { e = FuelEstimate.From(context); } catch (Exception) { return ""; }
+            if (e == null || !e.ProvisionalConsumption || e.PerLap != FuelCarry.For(gs)) return "";
+            string lead = RadioLanguage.T("Sprit laut Training: ", "Fuel from practice: ", "Combustible según los libres: ");
+            if (e.AdditionalWithoutReserve + e.ReserveLitres <= 0)
+                return lead + RadioLanguage.T("reicht bis ins Ziel. ", "enough to the finish. ", "llega a meta. ");
+            if (e.AdditionalWithoutReserve <= 0)
+                return lead + RadioLanguage.T("knapp, mit wenig Reserve. ", "tight, little reserve. ", "justo, con poca reserva. ");
+            return lead + (gs.PitData.IsRefuellingAllowed
+                ? RadioLanguage.T("reicht nicht, ein Tankstopp ist nötig. ", "not enough, we need a fuel stop. ", "no llega, hace falta repostar. ")
+                : RadioLanguage.T("reicht nicht, wir müssen sparen. ", "not enough, we have to save. ", "no llega, hay que ahorrar. "));
         }
 
         private static readonly object weatherGate = new object();

@@ -13,6 +13,10 @@ namespace CrewChiefV4.AiTeam.Field
     {
         internal const int Variants = 8;
 
+        /// <summary>Ist Rob in dieser Session gefahren (Runde, Rundenzeit oder mehr als Schritttempo)? Ohne das gibt es keine Bilanz.</summary>
+        internal static bool PlayerDrove(FieldCarView p) =>
+            p != null && (p.CompletedLaps > 0 || p.LapsTimed > 0 || !float.IsNaN(p.FastestAnyLap) || p.TopSpeed > 15f);
+
         private static string Gap(float s) => RadioLanguage.Num(s, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
 
         /// <summary>
