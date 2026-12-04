@@ -62,6 +62,7 @@ namespace CrewChiefV4.AiTeam
         private readonly RadioVariantCursor improvementVariants = new RadioVariantCursor();
         private int trackRevision, validFollowLaps, lastFollowLap;
         private CoachingHint deliveredHint;
+        private int watchedCorner = -1;
         private DateTime lastImprovement;
 
         internal sealed class CoachingHint
@@ -118,7 +119,7 @@ namespace CrewChiefV4.AiTeam
                         brake -= pass.BrakePointBeforeEntryM;
                     float toBrake = (brake - distance + trackLength) % trackLength;
                     float fromBrake = (distance - brake + trackLength) % trackLength;
-                    if (toBrake <= speed * 3.2f || fromBrake < corner.End - brake) return true;
+                    if (toBrake <= speed * 3.2f || fromBrake < CornerLength(corner) + (corner.Start - brake)) return true;
                 }
             }
             return false;
@@ -137,7 +138,7 @@ namespace CrewChiefV4.AiTeam
                 string best = null; float bestScore = float.MaxValue;
                 foreach (var c in corners)
                 {
-                    float rel = Wrap(distance - c.Start), length = c.End - c.Start;
+                    float rel = Wrap(distance - c.Start), length = CornerLength(c);
                     float score;
                     if (mode == 1) score = rel >= -150 && rel <= length ? (rel <= 0 ? -rel : 1000 + rel) : float.MaxValue;
                     else if (mode == 2) score = rel >= 0 && rel <= length + 120 ? (rel <= length ? 0 : rel - length) : float.MaxValue;
@@ -160,7 +161,8 @@ namespace CrewChiefV4.AiTeam
             lock (sync)
             {
                 corners = (definitions ?? Enumerable.Empty<CornerDefinition>())
-                    .Where(c => c.End > c.Start && c.Start >= 0).OrderBy(c => c.Start).ToList();
+                    .Where(c => c.Start >= 0 && c.End >= 0 && c.Start != c.End && (c.End > c.Start || (length > 0 && c.Start < length && c.End < length)))
+                    .OrderBy(c => c.Start).ToList();
                 trackLength = length;
                 laps.Clear();
                 trackers.Clear();
@@ -168,6 +170,7 @@ namespace CrewChiefV4.AiTeam
                 lastHintLap.Clear();
                 trackRevision++;
                 deliveredHint = null;
+                watchedCorner = -1;
                 currentLap = new CornerLap();
                 pedalsSeen = false;
             }
@@ -192,7 +195,7 @@ namespace CrewChiefV4.AiTeam
                 for (int i = 0; i < corners.Count; i++)
                 {
                     var c = corners[i];
-                    float length = c.End - c.Start;
+                    float length = CornerLength(c);
                     float rel = Wrap(distanceRoundTrack - c.Start);
                     if (rel < -WindowBeforeM || rel > length + TimingMarginM + 50)
                     {
@@ -375,7 +378,7 @@ namespace CrewChiefV4.AiTeam
                     }
                     var corner = corners[p.Index];
                     if (!recent.All(l => l.Corners[p.Index].FullWindow) ||
-                        corner.Start < TimingMarginM || corner.End + TimingMarginM >= trackLength) continue;
+                        corner.End < corner.Start || corner.Start < TimingMarginM || corner.End + TimingMarginM >= trackLength) continue;
                     lastHintLap[p.Index] = recent[1].LapNumber;
                     var de = CultureInfo.GetCultureInfo("de-DE");
                     string text = p.Name + ": in den letzten zwei Runden jeweils " + earlier.TimeLossS.ToString("0.00", de) + " und " +
@@ -504,6 +507,18 @@ namespace CrewChiefV4.AiTeam
             return delta;
         }
 
+        private float CornerLength(CornerDefinition c)
+        {
+            return c.End >= c.Start ? c.End - c.Start : trackLength - c.Start + c.End;
+        }
+
+        private bool CrossedForward(float prevDist, float dist, float target, out float overshoot)
+        {
+            float relPrev = Wrap(prevDist - target);
+            overshoot = Wrap(dist - target);
+            return relPrev < 0 && overshoot >= 0 && overshoot < 25f;
+        }
+
         private static readonly Regex turnPattern = new Regex(@"^(turn|t|corner|kurve)[_ ]?(\d+)$", RegexOptions.IgnoreCase);
 
         /// <summary>Crew-Chief-Kurvennamen ("turn6", "la_source") funktauglich machen.</summary>
@@ -520,6 +535,49 @@ namespace CrewChiefV4.AiTeam
             }
             var words = raw.Replace('_', ' ').Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return string.Join(" ", words.Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
+        }
+
+        public string WatchCorner(string query, out List<string> available)
+        {
+            lock (sync)
+            {
+                available = corners.Select(c => c.Name).ToList();
+                if (corners.Count == 0 || string.IsNullOrWhiteSpace(query)) return null;
+                string q = query.Trim();
+                int idx = corners.FindIndex(c => string.Equals(c.Name, q, StringComparison.OrdinalIgnoreCase));
+                if (idx < 0)
+                    idx = corners.FindIndex(c => c.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (idx < 0)
+                {
+                    var m = Regex.Match(q, @"\d+");
+                    if (m.Success && int.TryParse(m.Value, out int num) && num >= 1)
+                    {
+                        idx = corners.FindIndex(c => Regex.IsMatch(c.Name, @"\b" + num + @"\b"));
+                        if (idx < 0 && num <= corners.Count) idx = num - 1;
+                    }
+                }
+                if (idx < 0) return null;
+                watchedCorner = idx;
+                return corners[idx].Name;
+            }
+        }
+
+        public string TakeWatchedCornerCallout(float distanceRoundTrack, bool inPit)
+        {
+            lock (sync)
+            {
+                if (watchedCorner < 0 || watchedCorner >= corners.Count || inPit || !(trackLength > 0) || distanceRoundTrack < 0)
+                    return null;
+                var c = corners[watchedCorner];
+                float length = c.End >= c.Start ? c.End - c.Start : trackLength - c.Start + c.End;
+                float rel = Wrap(distanceRoundTrack - c.Start);
+                if (rel >= -60f && rel <= length)
+                {
+                    watchedCorner = -1;
+                    return c.Name;
+                }
+                return null;
+            }
         }
 
         /// <summary>Erfasst Kurvenzeiten und Ein-/Ausgangstempo für Spieler und Gegner anhand der geladenen oder erkannten Kurven.</summary>
@@ -555,33 +613,38 @@ namespace CrewChiefV4.AiTeam
                 state.PrevDist = dist;
                 return;
             }
-            if (state.PrevDist < 0 || Math.Abs(dist - state.PrevDist) > 250f)
+            if (state.PrevDist < 0 || Math.Abs(Wrap(dist - state.PrevDist)) > 250f)
             {
                 state.ActiveCorner = -1;
                 state.PrevDist = dist;
                 return;
             }
+            float step = Wrap(dist - state.PrevDist);
             if (state.ActiveCorner < 0)
             {
-                for (int i = 0; i < corners.Count; i++)
+                if (step > 0)
                 {
-                    var c = corners[i];
-                    if (state.PrevDist < c.Start && dist >= c.Start && dist - c.Start < 25f)
+                    for (int i = 0; i < corners.Count; i++)
                     {
-                        float error = speed < 120f ? (dist - c.Start) / speed : 0f;
-                        state.ActiveCorner = i;
-                        state.EntryTime = time - error;
-                        state.EntrySpeedMps = speed;
-                        break;
+                        float overshoot;
+                        if (CrossedForward(state.PrevDist, dist, corners[i].Start, out overshoot))
+                        {
+                            float error = speed < 120f ? overshoot / speed : 0f;
+                            state.ActiveCorner = i;
+                            state.EntryTime = time - error;
+                            state.EntrySpeedMps = speed;
+                            break;
+                        }
                     }
                 }
             }
             else
             {
                 var c = corners[state.ActiveCorner];
-                if (state.PrevDist < c.End && dist >= c.End && dist - c.End < 25f)
+                float overshoot;
+                if (step > 0 && CrossedForward(state.PrevDist, dist, c.End, out overshoot))
                 {
-                    float error = speed < 120f ? (dist - c.End) / speed : 0f;
+                    float error = speed < 120f ? overshoot / speed : 0f;
                     float duration = (time - error) - state.EntryTime;
                     if (duration > 0.2f && duration < 60f)
                     {
@@ -596,9 +659,13 @@ namespace CrewChiefV4.AiTeam
                     }
                     state.ActiveCorner = -1;
                 }
-                else if (dist < c.Start || dist > c.End + 25f)
+                else
                 {
-                    state.ActiveCorner = -1;
+                    float rel = Wrap(dist - c.Start);
+                    if (rel < 0 || rel > CornerLength(c) + 25f)
+                    {
+                        state.ActiveCorner = -1;
+                    }
                 }
             }
             state.PrevDist = dist;

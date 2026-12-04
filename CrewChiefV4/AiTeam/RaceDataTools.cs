@@ -51,7 +51,7 @@ namespace CrewChiefV4.AiTeam
         {
             "get_race_reader", "get_driver_history", "get_data_capabilities", "get_telemetry_values", "get_race_state", "get_tyre_status", "get_fuel_status", "get_lap_times", "get_opponents_nearby",
             "get_track_situation", "get_race_field", "get_opponent", "get_pit_info", "get_damage_and_engine", "get_track_conditions", "get_stint_analysis", "get_recent_events", "get_corner_analysis", "get_race_pace_review",
-            "get_strategy_picture", "get_raw_sim_fields", "get_strategy_odds", "get_lmu_native", "get_race_chronicle", "get_field_picture",
+            "get_strategy_picture", "get_raw_sim_fields", "get_strategy_odds", "get_lmu_native", "get_race_chronicle", "get_field_picture", "watch_corner",
         };
 
         public static JArray BuildToolDefinitions()
@@ -66,7 +66,7 @@ namespace CrewChiefV4.AiTeam
             tools.Add(Tool("get_fuel_status", "Tankinhalt, Verbrauch pro Runde (gemessen), Reichweite, Crew-Chief-Rechnung für benötigten Sprit bis Rennende."));
             tools.Add(Tool("get_lap_times", "Eigene abgeschlossene Sektoren der laufenden Runde, letzte Rundenzeiten, persönliche Bestzeit und Session-Bestzeit."));
             tools.Add(Tool("get_race_pace_review", "Nach dem Rennen: Klassen-Top-Drei mit Name, sauberer Vergleichs-Rundenbasis, Durchschnitt, Streuung und belegten Sektordifferenzen."));
-            tools.Add(Tool("get_opponents_nearby", "Gegner direkt vor und hinter uns: Abstand, letzte/beste Runde, Pace-Trend, Boxenstopps, Reifen, Kurvenvergleich (wo schneller/langsamer). Dazu der Führende."));
+            tools.Add(Tool("get_opponents_nearby", "Gegner direkt vor und hinter uns: Abstand, letzte/beste Runde, Pace-Trend, Boxenstopps, letzter Stopp und Runden seit Stopp (Reifenalter), Reifen, Kurvenvergleich (wo schneller/langsamer). Dazu der Führende."));
             tools.Add(Tool("get_pit_info", "Boxenfenster, Pflichtstopp, eigene Stopps, Boxengasse, Gegner die gerade stoppen."));
             tools.Add(Tool("get_lmu_native", "Nur LMU: Werte direkt aus LMUs nativer Schnittstelle – ob die laufende Runde gestrichen ist, Tracklimit-Punkte und Schwelle zur Strafe, Abstände des Spiels, virtuelle Energie, Fahrhilfen, das ganze Feld mit offenen Strafen, Stopps, Boxenstatus, Runden zurück, sowie die letzten Meldungen der Rennleitung (Strafen, Tracklimits, Vorfälle). Für Fragen zu Strafen, Tracklimits, Rundengültigkeit, Überrundung und Rennlage."));
             tools.Add(Tool("get_race_chronicle", "Rennchronik: alle belegten Ereignisse dieses Rennens in zeitlicher Folge – Startplatz, Platzwechsel mit Gegnernamen (auf der Strecke oder durch Boxenstopp), eigene Runden und Bestzeiten, Fehler, Kontakte, Gelb mit Betroffenem, Dreher, Strafen, Boxenstopps, Ausfälle, Serverabgänge, letzte Runde. Für Rückblicke, Rivalen, Zusammenfassungen und 'was ist passiert'."));
@@ -79,6 +79,17 @@ namespace CrewChiefV4.AiTeam
                 }, ["additionalProperties"] = false }));
             tools.Add(Tool("get_stint_analysis", "Runde-für-Runde-Verlauf dieses Stints: Rundenzeit, Spritverbrauch, Reifenverschleiß, Reifentemperaturspitzen, Abstände. Für Trends und Prognosen."));
             tools.Add(Tool("get_corner_analysis", "Kurve für Kurve: letzte gültige Runde gegen die eigene Bestrunde – Zeitverlust, Bremspunkt, Scheitel- und Ausgangstempo, Vollgaspunkt. Für Fahrercoaching (\"wo verliere ich Zeit\", \"wie fahre ich Kurve X\"). Für Kurvenvergleiche mit Gegnern get_opponents_nearby oder get_opponent nutzen."));
+            tools.Add(Tool("watch_corner", "Einmalige Ansage bei Einfahrt in eine bestimmte Kurve aktivieren (\"sag mir, wenn ich durch Kurve 9 fahre\", \"identify turn 6\", \"where is turn 10\").",
+                new JObject
+                {
+                    ["type"] = "object",
+                    ["properties"] = new JObject
+                    {
+                        ["corner"] = new JObject { ["type"] = "string", ["description"] = "Kurvenname oder -nummer, z. B. 'Turn 9', 'Kurve 9', 'La Source'." }
+                    },
+                    ["required"] = new JArray("corner"),
+                    ["additionalProperties"] = false
+                }));
             tools.Add(Tool("get_strategy_picture", "Rennen: Strategie-Gesamtbild an der letzten Ziellinie – Reichweite aus Sprit (mit Gegenprobe), virtueller Energie (LMU) und Reifen, was davon begrenzt, Plan (durchfahren, sparen, Reifen schonen, ein Stopp, zwei Stopps, Pflichtstopp), Boxenfenster in Runden, Spar-Ziel pro Runde und Tempotrend im Stint. Für Fragen nach Strategie, Boxenfenster, ob es reicht und ob das Tempo nachlässt zuerst verwenden."));
             tools.Add(Tool("get_raw_sim_fields", "Rohdatentafel: jedes Feld, das die Schnittstelle der laufenden Sim liefert, mit Wert, Zustand (live, langsam, eingefroren, konstant, ungültig) und Alter. Für Werte, die kein anderes Werkzeug kennt, z. B. Bremsentemperatur, Energie, Boxenmenü, Schadensfelder. Suchwörter im Feldnamen angeben.", Telemetry.RawSimBoard.ToolParameters()));
             tools.Add(Tool("get_strategy_odds", "Rennen: Wahrscheinlichkeiten für Durchfahren, Stopp jetzt, in einer oder in zwei Runden – reicht der Sprit, kommst du vor dem Hintermann raus (nur mit gemessenem Boxenverlust). Monte Carlo nur aus Messwerten, mit Empfehlung."));
@@ -101,7 +112,7 @@ namespace CrewChiefV4.AiTeam
                 },
             });
             tools.Add(Tool("get_race_field", "Alle erfassten Gegner, seitenweise mit Name, Gesamt-/Klassenplatz, Startnummer, Rundenzeiten und Boxenstatus.", RaceFieldTools.Parameters(false)));
-            tools.Add(Tool("get_opponent", "Gezielt einen Gegner aus dem gesamten Feld abfragen (inkl. Sektoren und Kurvenvergleich). Genau ein Suchmerkmal: Name, Startnummer oder Gesamtplatz. Mehrdeutigkeit niemals raten.", RaceFieldTools.Parameters(true)));
+            tools.Add(Tool("get_opponent", "Gezielt einen Gegner aus dem gesamten Feld abfragen (inkl. Boxenstopps, letzter Stopp / Runden seit Stopp als Reifenalter, Sektoren und Kurvenvergleich). Genau ein Suchmerkmal: Name, Startnummer oder Gesamtplatz. Mehrdeutigkeit niemals raten.", RaceFieldTools.Parameters(true)));
             return tools;
         }
 
@@ -122,6 +133,19 @@ namespace CrewChiefV4.AiTeam
         public static JObject Execute(string toolName, RaceDataContext ctx, string arguments)
         {
             if (toolName == "get_race_field" || toolName == "get_opponent") return RaceFieldTools.Read(toolName, ctx, arguments);
+            if (toolName == "watch_corner")
+            {
+                if (ctx?.Corners == null) return new JObject { ["aktiviert"] = false, ["grund"] = "Kurvenanalyse nicht aktiv." };
+                try
+                {
+                    var args = JObject.Parse(string.IsNullOrWhiteSpace(arguments) ? "{}" : arguments);
+                    string matched = ctx.Corners.WatchCorner(args["corner"]?.ToString(), out var available);
+                    return matched != null
+                        ? new JObject { ["aktiviert"] = true, ["kurve"] = matched }
+                        : new JObject { ["aktiviert"] = false, ["grund"] = "Kurve nicht gefunden.", ["bekannte_kurven"] = new JArray(available) };
+                }
+                catch (Exception) { return new JObject { ["fehler"] = "Ungültige Werkzeugargumente." }; }
+            }
             if (toolName == "get_raw_sim_fields") return Telemetry.RawSimBoard.Tool(arguments, ctx?.NowUtc > DateTime.MinValue ? ctx.NowUtc : DateTime.UtcNow);
             if (toolName == "get_race_reader")
             {
@@ -223,6 +247,7 @@ namespace CrewChiefV4.AiTeam
                         data = RaceChronicle.Current.ToJson(ctx.NowUtc == DateTime.MinValue ? DateTime.UtcNow : ctx.NowUtc, 60, ctx.SendDriverNames);
                         break;
                     case "get_corner_analysis": data = ctx.Corners != null ? ctx.Corners.Analyse() : new JObject { ["verfuegbar"] = false, ["grund"] = "Kurvenanalyse nicht aktiv." }; break;
+                    case "watch_corner": data = new JObject { ["aktiviert"] = false, ["grund"] = "Keine Kurve angegeben." }; break;
                     default:
                         return new JObject { ["fehler"] = "Unbekanntes Werkzeug: " + toolName };
                 }
@@ -835,12 +860,32 @@ namespace CrewChiefV4.AiTeam
             var d = new JObject
             {
                 ["position_klasse"] = op.ClassPosition,
+                ["aktuelle_runde"] = op.CompletedLaps + 1,
                 ["letzte_runde_s"] = op.LastLapTime > 0 && op.LastLapTime < 3600 ? (JToken)Math.Round(op.LastLapTime, 3) : null,
                 ["beste_runde_s"] = op.CurrentBestLapTime > 0 && op.CurrentBestLapTime < 3600 ? (JToken)Math.Round(op.CurrentBestLapTime, 3) : null,
                 ["in_der_box"] = op.InPits,
                 ["boxenstopps"] = op.NumPitStops,
                 ["reifen"] = op.CurrentTyres.ToString(),
             };
+            if (op.NumPitStops > 0)
+            {
+                if (op.InPits)
+                {
+                    d["letzter_stopp_runde"] = op.CompletedLaps + 1;
+                    d["runden_seit_stopp"] = 0;
+                }
+                else
+                {
+                    var pitLap = op.OpponentLapData?.OrderByDescending(l => l.LapNumber)
+                        .FirstOrDefault(l => l.InLap || (l.OutLap && l.LapNumber > 1));
+                    if (pitLap != null)
+                    {
+                        d["letzter_stopp_runde"] = pitLap.LapNumber;
+                        int currentLap = op.CompletedLaps + 1;
+                        d["runden_seit_stopp"] = Math.Max(0, pitLap.OutLap ? currentLap - pitLap.LapNumber : op.CompletedLaps - pitLap.LapNumber);
+                    }
+                }
+            }
             int stops = OpponentStopLog.Stops(op, out bool stoppedNow);
             if (stops > 0 || stoppedNow)
             {
