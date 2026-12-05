@@ -81,6 +81,7 @@ namespace CrewChiefV4.AiTeam
         private readonly EndgameBriefWatch endgameBrief = new EndgameBriefWatch();
         private readonly TyreWearWatch tyreWear = new TyreWearWatch();
         private readonly BackmarkerWatch backmarkers = new BackmarkerWatch();
+        private readonly LappingWatch lapping = new LappingWatch();
         private readonly DriverJudgementWatch judgement = new DriverJudgementWatch();
         private readonly CrewMemory crewMemory = new CrewMemory();
         /// <summary>RRCA 2.0 (4.2): Ereignisgedächtnis mit Status je Ansage.</summary>
@@ -416,6 +417,7 @@ namespace CrewChiefV4.AiTeam
                 endgameBrief.Reset();
                 tyreWear.Reset();
                 backmarkers.Reset();
+                lapping.Reset();
                 judgement.Reset();
                 crewMemory.Clear();
                 eventLog.Clear();
@@ -611,8 +613,11 @@ namespace CrewChiefV4.AiTeam
             if (penaltyCall != null && !excluded)
             {
                 DateTime penaltyAt = now;
+                // 0.48: Eine Strafe ohne Art wartet 2,5 s – kommt in der Zeit die Art von der Rennleitung, wird nur diese gesagt.
+                bool generic = LiveWarningDispatcher.GenericPenaltyJustNow(now);
                 liveWarnings.Offer("warning-penalty", penaltyCall, TeamMember.Ben, 9, current, now, live => true, "mapped_penalty_data",
-                    timed: (live, when) => when >= penaltyAt && when - penaltyAt < MandatoryPenaltyWindow);
+                    timed: (live, when) => when >= penaltyAt && when - penaltyAt < MandatoryPenaltyWindow,
+                    hold: generic ? TimeSpan.FromSeconds(2.5) : (TimeSpan?)null);
             }
             bool lateRace = current.SessionData.SessionType == SessionType.Race &&
                 (current.SessionData.SessionPhase == SessionPhase.Green || current.SessionData.SessionPhase == SessionPhase.Checkered) &&
@@ -809,6 +814,7 @@ namespace CrewChiefV4.AiTeam
                 focusBrief.Observe(current, RaceMind.Latest, frontName, rearName, AiPersonas.CleanForRadio(settings.RadioName ?? "", 30, false), now);
                 endgameBrief.Observe(current, RaceMind.Latest, frontName, rearName, now);
                 backmarkers.Observe(current, Tracks.Snapshot, RaceMind.Latest, settings.SendDriverNames, frontName, rearName, now);
+                lapping.Observe(current, Field.FieldService.Fresh(1), settings.SendDriverNames, now);
             }
             DataTruth.Current.Observe(current, now);
             VirtualEnergyWatch.Current.Observe(current, VirtualEnergyWatch.Read());
@@ -912,6 +918,9 @@ namespace CrewChiefV4.AiTeam
             if (raceCall == null) raceCall = pitDamage.Take(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy, settings.IsMemberEnabled);
             if (raceCall == null) raceCall = incidentPoints.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy,settings.IsMemberEnabled(TeamMember.Mik));
             if (raceCall == null) raceCall = raceTraffic.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy,settings.IsMemberEnabled(TeamMember.Ben));
+            // 0.48 (Rob, Paul Ricard 05.12.): Überrundung durch den Führenden früh ansagen, vor der blauen Flagge – auch bei „Spotter aus“.
+            if (raceCall == null) raceCall = lapping.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null,
+                settings.IsMemberEnabled(TeamMember.Sara),settings.IsMemberEnabled(TeamMember.Ben));
             // 0.43 (A3, Imola 30.11.): Die letzte Runde (und ihre Wiederholung nach einem Abbruch) kommt direkt nach den Gefahren,
             // nicht erst, wenn wartende Routine ihren Platz hatte.
             var repeat = Interlocked.Exchange(ref pendingRepeat, null);
@@ -2622,9 +2631,11 @@ namespace CrewChiefV4.AiTeam
         }
 
         private string lastDamageReport; private DateTime lastDamageReportUtc = DateTime.MinValue;
-        internal const double DamageRepeatSeconds = 120;
+        // 0.48 (LMU Paul Ricard 05.12.): „Aero stark beschädigt“ kam mehrfach, jedes Mal mit anderem Boxenrat – der Vergleich lief über
+        // den ganzen Text, und der Rat wechselt die Formulierung. Verglichen wird jetzt der Befund ohne Rat, unverändert alle fünf Minuten.
+        internal const double DamageRepeatSeconds = 300;
 
-        /// <summary>Gleicher Schadensbefund wird nicht wiederholt, solange er sich nicht ändert (höchstens alle zwei Minuten).</summary>
+        /// <summary>Gleicher Schadensbefund (ohne Boxenrat) wird nicht wiederholt, solange er sich nicht ändert (höchstens alle fünf Minuten).</summary>
         internal bool DamageReportIsNew(string report, DateTime now)
         {
             if (report == lastDamageReport && now >= lastDamageReportUtc && (now - lastDamageReportUtc).TotalSeconds < DamageRepeatSeconds) return false;
@@ -2646,9 +2657,10 @@ namespace CrewChiefV4.AiTeam
             string report = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: !paired, wheelsAlreadySaid: wheelsSaid);
             if (string.IsNullOrWhiteSpace(report)) return;
             // LMU 18.11.: „Aero stark beschädigt …“ achtmal wortgleich. Unveränderter Befund höchstens alle zwei Minuten.
-            if (!DamageReportIsNew(report, DateTime.UtcNow))
+            string core = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: false, wheelsAlreadySaid: wheelsSaid) ?? report;
+            if (!DamageReportIsNew(core, DateTime.UtcNow))
             {
-                LiveDiagnostics.Decision("incident-damage", "suppressed", "same_damage_report_within_120s", report);
+                LiveDiagnostics.Decision("incident-damage", "suppressed", "same_damage_report_within_300s", report);
                 return;
             }
             var valid = TimelyValidity(current, DateTime.UtcNow, 18, live =>
@@ -3391,8 +3403,9 @@ namespace CrewChiefV4.AiTeam
             var rivals = BattleVoice.NamesIn(text, field);
             var situation = RaceMind.Latest;
             bool loss = BattleVoice.LossEvidence(call.Topic, call.Evidence);
-            string tone = BattleVoice.Tone(call.Topic, text, situation?.Mood ?? DriverMoodState.Neutral, loss);
-            var facts = BattleVoice.Facts(call.Topic, text, tone, gs, situation, RaceChronicle.Current.All(), rivals, BattleVoice.Recent(), loss);
+            bool inherited = BattleVoice.InheritedEvidence(call.Topic, call.Evidence);
+            string tone = BattleVoice.Tone(call.Topic, text, situation?.Mood ?? DriverMoodState.Neutral, loss, inherited);
+            var facts = BattleVoice.Facts(call.Topic, text, tone, gs, situation, RaceChronicle.Current.All(), rivals, BattleVoice.Recent(), loss, inherited);
             string driver = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
             Interlocked.Increment(ref callsThisSession);
             var result = await BattleVoice.ColorAsync(async (messages, ct) =>

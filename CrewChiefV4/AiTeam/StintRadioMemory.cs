@@ -99,7 +99,7 @@ namespace CrewChiefV4.AiTeam
                     return Make("wear", new double[] { t.FrontLeftPercentWear, t.FrontRightPercentWear,
                         t.RearLeftPercentWear, t.RearRightPercentWear }, 2, 2, 2, 2);
                 case "vehicle":
-                    return Make(IncidentWatch.DamageReport(gs.CarDamageData, true), new[] {
+                    return Make(IncidentWatch.DamageReport(gs.CarDamageData, true, includeAdvice: false), new[] {
                         Valid(e.EngineWaterTemp, 1, 200), Valid(e.EngineOilTemp, 1, 250),
                         Valid(t.LeftFrontBrakeTemp, 1, 1500), Valid(t.RightFrontBrakeTemp, 1, 1500),
                         Valid(t.LeftRearBrakeTemp, 1, 1500), Valid(t.RightRearBrakeTemp, 1, 1500) }, 5, 5, 40, 40, 40, 40);

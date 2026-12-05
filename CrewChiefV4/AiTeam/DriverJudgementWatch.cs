@@ -804,6 +804,14 @@ namespace CrewChiefV4.AiTeam
             // nicht ausdrücklich, gehören aber zur selben Lage. Mit dem Platz erkennt das Crew-Gedächtnis die Doppelung.
             if (topic.StartsWith("judge-overtake", StringComparison.Ordinal) || topic == "judge-retake" || topic == "judge-dropped" || topic == "judge-slide")
                 call.StatedPosition = gs.SessionData.ClassPosition;
+            // 0.48 (LMU Paul Ricard 05.12.): „Platz zurückgeholt“ kam, als der Gegner schon wieder vorbei war. Lob für einen Platzgewinn
+            // gilt nur, solange Rob den Platz noch hält.
+            if ((topic == "judge-overtake" || topic == "judge-retake") && call.StatedPosition > 0)
+            {
+                int held = call.StatedPosition;
+                call.AdditionalValidity = live => !live.PitData.InPitlane && !live.FlagData.isLocalYellow &&
+                    live.SessionData.ClassPosition > 0 && live.SessionData.ClassPosition <= held;
+            }
             LiveDiagnostics.Decision(topic, "detected", evidence, call.Text, call.EventId);
         }
 

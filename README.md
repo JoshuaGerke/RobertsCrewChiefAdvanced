@@ -6,15 +6,16 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.47: Quiet at the start.**
+> **New in Alpha 0.48: Lapping, penalties and damage called cleanly.**
 >
-> - **Everything important before the start.** Before the race Ben checks in briefly and then says what matters: track and distance ("race, 15 minutes" or "12 laps"), grid slot, weather and the fuel strategy from practice and qualifying ("Fuel from practice: enough to the finish"). Without practice data he says nothing about strategy instead of guessing. There is only one call during the formation.
-> - **At green only a short start call.** "Green, go!", "Green, green, green!", "Go, go, go!" and three more, also in German and Spanish. No name, no advice. If the greeting is still running, the start call cuts it. If it can't play within 4 s of green, it is dropped. Crew Chief detects green; the crew says its call, never both together. If you keep Crew Chief's own voice on, only Crew Chief says green.
-> - **Quiet after the start.** Until the field has settled, only the spotter, hazards ahead, flags, damage and important warnings come through. An accident behind you and the fuel projection wait until the start phase is over. At RaceRoom Silverstone the fuel warning came 11 s after green, projected from a few hundred metres.
-> - **Radio balance for the whole race.** If the sim still reported "finished" from the previous session while loading, 0.46 wrote the report shortly after the start. The finish now only counts after a green phase has been driven.
-> - **Practice without false calls.** No practice debrief when you get in the car before driving (iRacing reported 0 time left). A long halt in the pits during practice, for repairs or setup, is no longer announced as a measured pit stop.
+> - **Early warning before you are lapped.** When a car of your class that is a lap ahead comes up from behind, Sara says so a few seconds before the blue flag, with name and gap. If it is the leader, she says exactly that. This also works with "spotter off", and the blue flag afterwards does not repeat it. Rob's wish after the LMU race at Paul Ricard (05.12.).
+> - **No false "last lap" in timed races.** If the leader reaches the line just before or after the clock runs out, it is open whether another lap follows. The crew then does not call the last lap. After the leader takes the flag, your current lap is the last. The pace for the projection comes from clean laps, not pit laps.
+> - **No damage that stays after the repair.** In LMU the crew kept saying "aero heavily damaged" after the pit stop because the game keeps the biggest impact of the session. With no dents and no detached parts the bodywork now counts as fine. The same damage comes at most every 5 minutes, and routine reports no longer add pit advice.
+> - **Penalties without duplicates.** If the penalty first arrives without its type and race control names it seconds later, the crew only says the one with the type. "Penalty still open" no longer comes right after serving it. A drive-through gets no repair pep talk and does not count as a pit stop in the debrief.
+> - **Right tone for position gains.** If you move up because the car ahead pits, Ben does not praise an overtake. "Took the place back" only comes while you still hold the place.
+> - **Names the same everywhere.** Field calls and the end-of-race debrief now clean driver names the same way as the rest of the radio.
 >
-> Older changes from Alpha 0.32 to 0.46 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.47 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -254,7 +255,15 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.47 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.48 is at the top of this page.
+
+### Alpha 0.47: Quiet at the start
+
+- **Everything important before the start.** Before the race Ben checks in briefly and then says what matters: track and distance ("race, 15 minutes" or "12 laps"), grid slot, weather and the fuel strategy from practice and qualifying ("Fuel from practice: enough to the finish"). Without practice data he says nothing about strategy instead of guessing. There is only one call during the formation.
+- **At green only a short start call.** "Green, go!", "Green, green, green!", "Go, go, go!" and three more, also in German and Spanish. No name, no advice. If the greeting is still running, the start call cuts it. If it can't play within 4 s of green, it is dropped. Crew Chief detects green; the crew says its call, never both together. If you keep Crew Chief's own voice on, only Crew Chief says green.
+- **Quiet after the start.** Until the field has settled, only the spotter, hazards ahead, flags, damage and important warnings come through. An accident behind you and the fuel projection wait until the start phase is over. At RaceRoom Silverstone the fuel warning came 11 s after green, projected from a few hundred metres.
+- **Radio balance for the whole race.** If the sim still reported "finished" from the previous session while loading, 0.46 wrote the report shortly after the start. The finish now only counts after a green phase has been driven.
+- **Practice without false calls.** No practice debrief when you get in the car before driving (iRacing reported 0 time left). A long halt in the pits during practice, for repairs or setup, is no longer announced as a measured pit stop.
 
 ### Alpha 0.46: Sara only looks ahead
 

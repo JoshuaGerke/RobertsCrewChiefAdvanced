@@ -110,6 +110,8 @@ namespace CrewChiefV4.AiTeam.Field
                 ["platz"] = p.Place, ["klassenplatz"] = p.PlaceClass, ["runden"] = p.CompletedLaps, ["in_box"] = p.InPit,
                 ["restrunden_inkl_laufender"] = v.PlayerLapsLeft >= 0 ? (JToken)v.PlayerLapsLeft : JValue.CreateNull(),
                 ["letzte_runde"] = v.PlayerOnLastLap,
+                // 0.48: knapp vor/nach Ablauf der Uhr – dann „eine oder zwei“ sagen, nie eine sichere letzte Runde.
+                ["restrunden_unsicher_plus_minus_1"] = v.PlayerLapsLeftUncertain,
                 ["beste_gueltige_runde_s"] = N(p.BestLap), ["schnellste_runde_auch_gestrichen_s"] = N(p.FastestAnyLap),
                 ["letzte_runde_s"] = N(p.LastLap), ["letzte_runde_gueltig"] = float.IsNaN(p.LastLap) ? (JToken)JValue.CreateNull() : p.LastLapValid,
                 ["hoechsttempo_kmh"] = N(p.TopSpeed * 3.6f, 1), ["hoechsttempo_bei_m"] = N(p.TopSpeedAtM, 0),

@@ -6,15 +6,16 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.47: Ruhe beim Start.**
+> **Neu in Alpha 0.48: Überrunden, Strafen und Schaden sauber angesagt.**
 >
-> - **Alles Wichtige vor dem Start.** Vor dem Rennen meldet sich Ben kurz und sagt dann, was zählt: Strecke und Distanz („Rennen über 15 Minuten“ oder „über 12 Runden“), Startplatz, Wetter und die Sprit-Strategie aus Training und Quali („Sprit laut Training: reicht bis ins Ziel“). Ohne Trainingswerte sagt er zur Strategie nichts, statt zu raten. In der Formation gibt es nur noch eine Ansage.
-> - **Bei Grün nur ein kurzer Startruf.** „Grün, los!“, „Grün, grün, grün!“, „Los, los, los!“ und drei weitere, auch auf Englisch und Spanisch. Kein Name, kein Ratschlag. Läuft noch die Begrüßung, bricht der Startruf sie ab. Kommt er nicht innerhalb von 4 s nach Grün, entfällt er. Grün erkennt Crew Chief; die Crew sagt dazu ihren Ruf, nie beide zusammen. Lässt du Crew Chiefs eigene Stimme an, sagt nur Crew Chief Grün.
-> - **Ruhe nach dem Start.** Bis sich das Feld sortiert hat, kommen nur Spotter, Gefahren voraus, Flaggen, Schäden und wichtige Warnungen. Ein Unfall hinter dir und die Sprit-Hochrechnung warten, bis die Startphase vorbei ist. In RaceRoom Silverstone kam die Spritwarnung 11 s nach Grün, aus ein paar hundert Metern hochgerechnet.
-> - **Funkbilanz fürs ganze Rennen.** Meldete die Sim beim Laden noch „Ziel“ aus der Session davor, schrieb 0.46 die Bilanz schon kurz nach dem Start. Das Ziel zählt jetzt erst nach einer gefahrenen Grünphase.
-> - **Training ohne Fehlmeldungen.** Keine Trainingsbilanz mehr beim Einsteigen, bevor du gefahren bist (iRacing meldete die Restzeit 0). Ein langer Halt an der Box im Training, etwa für Reparatur oder Setup, wird nicht mehr als „Boxenstopp gemessen“ angesagt.
+> - **Vorwarnung vor dem Überrunden.** Kommt ein Wagen deiner Klasse, der eine Runde vor dir liegt, von hinten heran, sagt Sara das einige Sekunden vor der blauen Flagge, mit Namen und Abstand. Ist es der Führende, sagt sie genau das. Das gilt auch bei „Spotter aus“, und die blaue Flagge danach wiederholt es nicht. Robs Wunsch nach dem LMU-Rennen in Paul Ricard (05.12.).
+> - **Keine falsche „letzte Runde“ im Zeitrennen.** Kommt der Führende nur knapp vor oder nach Ablauf der Uhr an die Linie, ist offen, ob noch eine Runde folgt. Dann sagt die Crew keine letzte Runde an. Nach der Zielflagge des Führenden ist deine laufende Runde die letzte. Das Tempo für die Hochrechnung kommt aus sauberen Runden, nicht aus Boxenrunden.
+> - **Kein Schaden mehr, der nach der Reparatur bleibt.** In LMU meldete die Crew nach dem Boxenstopp weiter „Aero stark beschädigt“, weil das Spiel den größten Einschlag der Session behält. Ohne Dellen und ohne abgerissene Teile gilt die Karosserie jetzt als heil. Derselbe Schaden kommt höchstens alle 5 Minuten, und Routineberichte hängen keinen Boxenrat mehr an.
+> - **Strafen ohne Doppelungen.** Kommt die Strafe erst ohne Art und Sekunden später mit Art von der Rennleitung, sagt die Crew nur die mit Art. „Strafe noch offen“ kommt nicht mehr direkt nach dem Absitzen. Bei einer Durchfahrt gibt es keinen Reparatur-Zuspruch, und in der Bilanz zählt sie nicht als Boxenstopp.
+> - **Richtiger Ton bei Platzgewinnen.** Rückst du vor, weil der Vordermann an die Box fährt, lobt Ben kein Überholmanöver. „Platz zurückgeholt“ kommt nur, solange du den Platz noch hältst.
+> - **Namen überall gleich.** Auch in Feldmeldungen und in der Bilanz am Ende werden Fahrernamen so bereinigt gesprochen wie im übrigen Funk.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.46 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.47 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -254,7 +255,15 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.47 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.48 neu ist, steht ganz oben.
+
+### Alpha 0.47: Ruhe beim Start
+
+- **Alles Wichtige vor dem Start.** Vor dem Rennen meldet sich Ben kurz und sagt dann, was zählt: Strecke und Distanz („Rennen über 15 Minuten“ oder „über 12 Runden“), Startplatz, Wetter und die Sprit-Strategie aus Training und Quali („Sprit laut Training: reicht bis ins Ziel“). Ohne Trainingswerte sagt er zur Strategie nichts, statt zu raten. In der Formation gibt es nur noch eine Ansage.
+- **Bei Grün nur ein kurzer Startruf.** „Grün, los!“, „Grün, grün, grün!“, „Los, los, los!“ und drei weitere, auch auf Englisch und Spanisch. Kein Name, kein Ratschlag. Läuft noch die Begrüßung, bricht der Startruf sie ab. Kommt er nicht innerhalb von 4 s nach Grün, entfällt er. Grün erkennt Crew Chief; die Crew sagt dazu ihren Ruf, nie beide zusammen. Lässt du Crew Chiefs eigene Stimme an, sagt nur Crew Chief Grün.
+- **Ruhe nach dem Start.** Bis sich das Feld sortiert hat, kommen nur Spotter, Gefahren voraus, Flaggen, Schäden und wichtige Warnungen. Ein Unfall hinter dir und die Sprit-Hochrechnung warten, bis die Startphase vorbei ist. In RaceRoom Silverstone kam die Spritwarnung 11 s nach Grün, aus ein paar hundert Metern hochgerechnet.
+- **Funkbilanz fürs ganze Rennen.** Meldete die Sim beim Laden noch „Ziel“ aus der Session davor, schrieb 0.46 die Bilanz schon kurz nach dem Start. Das Ziel zählt jetzt erst nach einer gefahrenen Grünphase.
+- **Training ohne Fehlmeldungen.** Keine Trainingsbilanz mehr beim Einsteigen, bevor du gefahren bist (iRacing meldete die Restzeit 0). Ein langer Halt an der Box im Training, etwa für Reparatur oder Setup, wird nicht mehr als „Boxenstopp gemessen“ angesagt.
 
 ### Alpha 0.46: Sara schaut nur noch nach vorn
 
