@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.47"
+VERSION = "0.48"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -106,9 +106,9 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": ("<b>Neu in Alpha {v}:</b> Ruhe beim Start. Alles Wichtige kommt vorher: Distanz, Startplatz, Wetter und Sprit-Strategie "
-                    "aus dem Training. Bei Grün nur ein kurzer Startruf wie „Grün, los!“, danach bis zur ersten Kurve nur Spotter, "
-                    "Gefahren voraus und Warnungen. Funkbilanz erst nach dem Rennen. Alle Neuerungen: README_DE.md."),
+        "new_box": ("<b>Neu in Alpha {v}:</b> Sara warnt dich, bevor der Führende oder ein anderer Wagen deiner Klasse zum Überrunden "
+                    "kommt, mit Name und Abstand. Keine falsche „letzte Runde“ im Zeitrennen, kein Schaden mehr, der nach der Reparatur "
+                    "bleibt, Strafen ohne Doppelungen. Alle Neuerungen: README_DE.md."),
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
@@ -177,9 +177,9 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": ("<b>New in Alpha {v}:</b> Quiet at the start. Everything important comes before it: distance, grid slot, weather and "
-                    "fuel strategy from practice. At green only a short call like “Green, go!”, then only the spotter, hazards ahead "
-                    "and warnings until the field settles. Radio balance only after the race. Every change: README.md."),
+        "new_box": ("<b>New in Alpha {v}:</b> Sara warns you before the leader or another car of your class comes through to lap you, "
+                    "with name and gap. No false “last lap” in timed races, no damage that stays after the repair, penalties without "
+                    "duplicates. Every change: README.md."),
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
@@ -250,9 +250,9 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": ("<b>Novedad en Alpha {v}:</b> Calma en la salida. Todo lo importante llega antes: distancia, puesto de salida, "
-                    "tiempo y estrategia de combustible de los libres. En verde solo un grito corto como «¡Verde, vamos!», luego solo "
-                    "spotter, peligros por delante y avisos. Balance de radio tras la carrera. Todas las novedades: README_ES.md."),
+        "new_box": ("<b>Novedad en Alpha {v}:</b> Sara te avisa antes de que el líder u otro coche de tu clase llegue para doblarte, "
+                    "con nombre y distancia. Sin «última vuelta» falsa en carreras por tiempo, ningún daño que siga tras la reparación, "
+                    "sanciones sin duplicados. Todas las novedades: README_ES.md."),
     },
 }
 
