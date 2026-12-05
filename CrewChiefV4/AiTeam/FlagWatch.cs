@@ -149,7 +149,8 @@ namespace CrewChiefV4.AiTeam
         }
 
         internal static bool BlueCoveredByClassCall(DateTime now) =>
-            now >= MulticlassTraffic.LastRearClassCallUtc && now - MulticlassTraffic.LastRearClassCallUtc <= MulticlassTraffic.BlueCoveredFor;
+            now >= MulticlassTraffic.LastRearClassCallUtc && now - MulticlassTraffic.LastRearClassCallUtc <= MulticlassTraffic.BlueCoveredFor ||
+            LappingWatch.CoversBlue(now);
 
         internal static bool FreshClear(string phrase, DateTime detected, DateTime now)
         {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -112,7 +112,10 @@ namespace CrewChiefV4.AiTeam
             bool same = v.Session == Field.FieldSession.Race ? s.SessionType == SessionType.Race :
                 v.Session == Field.FieldSession.Qualify ? s.SessionType == SessionType.Qualify || s.SessionType == SessionType.PrivateQualify :
                 v.Session == Field.FieldSession.Practice ? s.SessionType == SessionType.Practice || s.SessionType == SessionType.LonePractice : false;
-            return same && v.Player.CompletedLaps == s.CompletedLaps ? v.PlayerLapsLeft : -1;
+            if (!same || v.Player.CompletedLaps != s.CompletedLaps) return -1;
+            // 0.48 (LMU Paul Ricard 05.12.): „Das ist die letzte Runde!“ – es kam noch eine. Ob der Führende vor oder nach Ablauf der
+            // Uhr an die Linie kommt, entschieden 1,5 s. Knapp heißt unbekannt; nach Ablauf der Uhr entscheidet PlanTimedFinish.
+            return v.PlayerLapsLeftUncertain && v.PlayerLapsLeft <= 2 ? -1 : v.PlayerLapsLeft;
         }
 
         public static bool LapsAreEstimated(SessionData s)

@@ -179,7 +179,7 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     internal sealed class ChronicleRecorder
     {
-        internal const string OnTrack = "strecke", ByPit = "box", OwnPitStop = "eigener_stopp";
+        internal const string OnTrack = "strecke", ByPit = "box", OwnPitStop = "eigener_stopp", DriveThrough = "durchfahrt";
         /// <summary>Detail des Zieleintrags, wenn Robs Platz beim Überfahren seiner eigenen Ziellinie feststeht.</summary>
         internal const string AtOwnLine = "eigene_ziellinie";
         /// <summary>So lange muss Robs Klassenplatz stehen, bevor ein Wechsel als belegt gilt.</summary>
@@ -240,8 +240,10 @@ namespace CrewChiefV4.AiTeam
                 stableRank = s.ClassPosition; stableField = Field(gs); fieldUtc = now;
             }
 
+            // 0.48 (LMU Paul Ricard 05.12.): „2 Boxenstopps“ – einer davon war die Durchfahrtsstrafe. Die Durchfahrt wird markiert.
             if (inPit && !wasInPit && green && s.CompletedLaps > 0)
-                chronicle.Add(gs, now, ChronicleKind.OwnPit, source: "boxengasse", origin: DataOrigin.SimulatorReportedEvent);
+                chronicle.Add(gs, now, ChronicleKind.OwnPit, detail: gs.PenaltiesData.HasDriveThrough ? DriveThrough : null,
+                    source: "boxengasse", origin: DataOrigin.SimulatorReportedEvent);
             if (inPit) ownPitSinceStable = true;
             wasInPit = inPit;
 

@@ -123,7 +123,7 @@ namespace CrewChiefV4.AiTeam
             public SessionType Type;public Func<GameStateData,bool> Relevant;
             public Func<GameStateData,DateTime,bool> TimedRelevant;
             public Func<GameStateData,DateTime,PreparedRadioDetail> PreparedDetail;
-            public ObservedRaceCall Call;public DateTime CapturedUtc,RetryAfter;
+            public ObservedRaceCall Call;public DateTime CapturedUtc,RetryAfter;public bool Generic;
             public Action<DateTime> Delivered;
         }
         private readonly ConcurrentQueue<Native> native=new ConcurrentQueue<Native>();
@@ -269,11 +269,22 @@ namespace CrewChiefV4.AiTeam
         }
         public void Offer(string topic,string text,TeamMember member,int priority,GameStateData gs,DateTime now,
             Func<GameStateData,bool> relevant,string evidence,int lap=-1,Func<GameStateData,DateTime,bool> timed=null,Action<DateTime> onDelivered=null,
-            string opponentNameClip=null, string hazardIdentity=null, Func<GameStateData,DateTime,PreparedRadioDetail> preparedDetail=null)
+            string opponentNameClip=null, string hazardIdentity=null, Func<GameStateData,DateTime,PreparedRadioDetail> preparedDetail=null,
+            TimeSpan? hold=null)
         {
             if(gs==null || string.IsNullOrWhiteSpace(text) || relevant==null || !relevant(gs))return;
             DateTime last;
             if(delivered.TryGetValue(topic,out last) && now>=last && now-last<TimeSpan.FromSeconds(topic=="warning-tracklimit"?15:30))return;
+            // 0.48 (LMU Paul Ricard 05.12.): „Eine Strafe, die Art meldet das Spiel nicht“ und Sekunden später von der Rennleitung
+            // „Durchfahrtsstrafe“ – dieselbe Strafe zweimal. Die Strafe mit Art ersetzt die ohne Art; die ohne Art wartet kurz.
+            bool genericPenalty=topic=="warning-penalty" && GenericPenaltyJustNow(now);
+            if(genericPenalty && (pending.ContainsKey("warning-rc-pen-type") ||
+                delivered.TryGetValue("warning-rc-pen-type",out last) && now>=last && now-last<TimeSpan.FromSeconds(15)))
+            {LiveDiagnostics.Decision(topic,"suppressed","typed_penalty_from_race_control");return;}
+            Pending generic;
+            if(topic=="warning-rc-pen-type" && pending.TryGetValue("warning-penalty",out generic) && generic.Generic &&
+                (generic.Call==null || generic.Call.DeliveryStartedUtc==DateTime.MinValue))
+            {pending.Remove("warning-penalty");LiveDiagnostics.Decision("warning-penalty","suppressed","replaced_by_typed_race_control_penalty");}
             // RaceRoom Monza 17.11.: „Schon wieder über den Limits“ und 3 s später „Noch eine ungültige Runde“ – dasselbe Ereignis.
             string twin=topic=="warning-invalid-lap"?"warning-tracklimit":topic=="warning-tracklimit"?"warning-invalid-lap":
                 // iRacing 27.11.: Meatball kam zweimal (Spielmeldung und Sitzungsflagge) – dasselbe Ereignis.
@@ -300,9 +311,13 @@ namespace CrewChiefV4.AiTeam
             if(pending.Count>=16){LiveDiagnostics.Decision(topic,"suppressed","warning_capacity");return;}
             pending[topic]=new Pending {Topic=topic,Text=text,Member=member,Priority=priority,Session=gs.SessionData.SessionId,
                 Type=gs.SessionData.SessionType,Lap=lap,Relevant=relevant,TimedRelevant=timed,CapturedUtc=now,Evidence=evidence,
-                Delivered=onDelivered,OpponentNameClip=opponentNameClip,HazardIdentity=hazardIdentity,PreparedDetail=preparedDetail};
+                Delivered=onDelivered,OpponentNameClip=opponentNameClip,HazardIdentity=hazardIdentity,PreparedDetail=preparedDetail,
+                Generic=genericPenalty,RetryAfter=hold.HasValue?now+hold.Value:DateTime.MinValue};
             LiveDiagnostics.Decision(topic,"detected",evidence,text);
         }
+        /// <summary>Strafe ohne Art in den letzten 3 Sekunden erkannt.</summary>
+        internal static bool GenericPenaltyJustNow(DateTime now)=>
+            now>=IncidentWatch.LastGenericPenaltyUtc && now-IncidentWatch.LastGenericPenaltyUtc<TimeSpan.FromSeconds(3);
         internal static bool YellowTopic(string topic)=>topic=="warning-flag-0" || topic=="warning-flag-2" ||
             (topic??"").StartsWith("warning-rc-yellow-",StringComparison.Ordinal);
         internal static bool DoubleYellowTopic(string topic)=>topic=="warning-flag-3" ||
@@ -357,7 +372,9 @@ namespace CrewChiefV4.AiTeam
                     ChronicleRaceControl(kind,gs,now,"native:"+n.Source,who);
                     Offer(NativeRaceControl.Topic(kind),text,NativeRaceControl.Member(kind),NativeRaceControl.Priority(kind),gs,now,
                         live=>NativeRaceControl.StillCurrent(kind,live),"native:"+n.Source+";captured="+n.Utc.ToString("o"),
-                        opponentNameClip:who==null?null:RaceTrafficWatch.NameClipText(who));
+                        opponentNameClip:who==null?null:RaceTrafficWatch.NameClipText(who),
+                        // „Strafe noch offen“ wartet 3 s, damit eine gerade abgesessene Strafe erst erkannt werden kann.
+                        hold:kind=="pen-still"?TimeSpan.FromSeconds(3):(TimeSpan?)null);
                 }
                 else if(n.Kind=="temps")
                 {

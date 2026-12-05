@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.46"
+VERSION = "0.48"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -40,10 +40,10 @@ WHITE = Color(1, 1, 1)
 TEXT = {
     "de": {
         "file": "ANLEITUNG_RRCA_DE.pdf",
-        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 4. Dezember 2026",
-        "cover_footer": "RRCA Alpha {v} | 04.12.2026",
+        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 5. Dezember 2026",
+        "cover_footer": "RRCA Alpha {v} | 05.12.2026",
         "cover_title": "Bitte zuerst lesen",
-        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 4. Dezember 2026",
+        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 5. Dezember 2026",
         "cover": [
             ("Diese Anleitung",
              "Die folgenden 16 Seiten zeigen Schritt für Schritt Einrichtung und Bedienung. Seite 2 fasst zusammen, was seit Alpha 0.32 "
@@ -106,16 +106,16 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": "<b>Neu in Alpha {v}:</b> Sara schaut nur noch nach vorn: Gefahren bis 200 m voraus in allen Sims, langsame Autos nur "
-                   "bei echtem Tempoverlust an dieser Stelle, nie Boxengasse oder Boxenstopp. Kein Abstand doppelt, Bestzeiten "
-                   "gebündelt, Technikwarnungen nach höchstens 10 s. Alle Neuerungen Version für Version: README_DE.md.",
+        "new_box": ("<b>Neu in Alpha {v}:</b> Sara warnt dich, bevor der Führende oder ein anderer Wagen deiner Klasse zum Überrunden "
+                    "kommt, mit Name und Abstand. Keine falsche „letzte Runde“ im Zeitrennen, kein Schaden mehr, der nach der Reparatur "
+                    "bleibt, Strafen ohne Doppelungen. Alle Neuerungen: README_DE.md."),
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
-        "footer": "RRCA Alpha {v} | Free test version | 4 December 2026",
-        "cover_footer": "RRCA Alpha {v} | 4 Dec 2026",
+        "footer": "RRCA Alpha {v} | Free test version | 5 December 2026",
+        "cover_footer": "RRCA Alpha {v} | 5 Dec 2026",
         "cover_title": "Read this first",
-        "cover_sub": "Free test version Alpha {v} | 4 December 2026",
+        "cover_sub": "Free test version Alpha {v} | 5 December 2026",
         "cover": [
             ("About this guide",
              "The following 16 pages walk you through setup and use step by step. Page 2 sums up what has been added since Alpha "
@@ -177,16 +177,16 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": "<b>New in Alpha {v}:</b> Sara only looks ahead: hazards up to 200 m ahead in every sim, slow cars only when they "
-                   "really lose speed at that spot, never the pit lane or a pit stop. No gap twice, best laps bundled, technical "
-                   "warnings within 10 s. Every change, version by version: README.md.",
+        "new_box": ("<b>New in Alpha {v}:</b> Sara warns you before the leader or another car of your class comes through to lap you, "
+                    "with name and gap. No false “last lap” in timed races, no damage that stays after the repair, penalties without "
+                    "duplicates. Every change: README.md."),
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
-        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 4 de diciembre de 2026",
-        "cover_footer": "RRCA Alpha {v} | 04.12.2026",
+        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 5 de diciembre de 2026",
+        "cover_footer": "RRCA Alpha {v} | 05.12.2026",
         "cover_title": "Lee esto primero",
-        "cover_sub": "Versión de prueba gratuita Alpha {v} | 4 de diciembre de 2026",
+        "cover_sub": "Versión de prueba gratuita Alpha {v} | 5 de diciembre de 2026",
         "cover": [
             ("Sobre esta guía",
              "Las 16 páginas siguientes explican paso a paso la configuración y el uso. La página 2 resume lo que se ha añadido desde "
@@ -250,9 +250,9 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": "<b>Novedad en Alpha {v}:</b> Sara solo mira hacia delante: peligros hasta 200 m por delante en todos los "
-                   "simuladores, coches lentos solo si pierden velocidad de verdad en ese punto, nunca el pit lane ni una parada. "
-                   "Ninguna distancia dos veces, mejores vueltas agrupadas, avisos técnicos en 10 s. Todas las novedades: README_ES.md.",
+        "new_box": ("<b>Novedad en Alpha {v}:</b> Sara te avisa antes de que el líder u otro coche de tu clase llegue para doblarte, "
+                    "con nombre y distancia. Sin «última vuelta» falsa en carreras por tiempo, ningún daño que siga tras la reparación, "
+                    "sanciones sin duplicados. Todas las novedades: README_ES.md."),
     },
 }
 

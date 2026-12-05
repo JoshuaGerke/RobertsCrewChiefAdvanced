@@ -17,7 +17,7 @@ namespace CrewChiefV4.AiTeam
     {
         internal const double ReminderSeconds = 40, RepairFirstSeconds = 30, RepairSecondSeconds = 90;
         private int session = int.MinValue, lostCorner = -1, reminders, variant;
-        private bool lostWheel, severe, urgentSpoken, arrivalSpoken, repairFirst, repairSecond, retiredSpoken, wasInPit, wasDnf, wasCrewReady, pitDamaged, repairTimeSpoken, tyreReportSpoken;
+        private bool lostWheel, severe, urgentSpoken, arrivalSpoken, repairFirst, repairSecond, retiredSpoken, wasInPit, wasDnf, wasCrewReady, pitDamaged, repairTimeSpoken, tyreReportSpoken, penaltyVisit;
         private PitTyreReport.Reading tyresAtEntry;
         private DateTime lastUrgentUtc = DateTime.MinValue, stoppedSinceUtc = DateTime.MinValue, exitUtc = DateTime.MinValue, lastWearUtc = DateTime.MinValue;
         private float[] lastWear;
@@ -257,7 +257,10 @@ namespace CrewChiefV4.AiTeam
             // 2. Boxengasse: Zuspruch beim Hineinfahren, Standzeit-Kommentar, danach Wiedereinsetzen.
             if (inPit && !wasInPit)
             {
-                if (pitDamaged && !arrivalSpoken && race && !s.IsDNF) Offer(gs, now, "pit-arrival-support", Arrival(name, variant++), "pit_lane_entered_with_confirmed_serious_damage", TeamMember.Mik, 6, 10);
+                // 0.48 (LMU Paul Ricard 05.12.): Zur Durchfahrtsstrafe kam „Wir sind bereit, wir richten das“ – bei einer Strafe wird
+                // nichts repariert. Durchfahrt und Stop-and-Go bekommen keinen Reparatur-Zuspruch und keinen Standzeit-Kommentar.
+                penaltyVisit = gs.PenaltiesData.HasDriveThrough || gs.PenaltiesData.HasStopAndGo;
+                if (pitDamaged && !arrivalSpoken && race && !s.IsDNF && !penaltyVisit) Offer(gs, now, "pit-arrival-support", Arrival(name, variant++), "pit_lane_entered_with_confirmed_serious_damage", TeamMember.Mik, 6, 10);
                 tyresAtEntry = PitTyreReport.Applies() ? PitTyreReport.Read(gs) : null;
                 // IR3.4 (Rob 28.11.): Beim Einfahren im Rennen bestätigt Mik den eingestellten Service (iRacing).
                 string plan = race && call == null && PitTyreReport.Applies() && !gs.PenaltiesData.HasDriveThrough ? ServicePlan(gs.PitData.SimPitServiceFlags, gs.PitData.SimPitServiceFuel, variant++) : null;
@@ -285,9 +288,9 @@ namespace CrewChiefV4.AiTeam
                         if (tyres != null) Offer(gs, now, "pit-tyre-report", tyres, "iracing_tyre_values_measured_in_pit_stall", TeamMember.Mik, 4, 25, allowInPit: true);
                     }
                 }
-                if (race && pitDamaged && !s.IsDNF && !repairFirst && stood >= RepairFirstSeconds)
+                if (race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairFirst && stood >= RepairFirstSeconds)
                 { repairFirst = true; Offer(gs, now, "pit-repair-wait", RepairWait((int)stood, false, variant++), "measured_standstill_in_pit_with_damage", TeamMember.Ben, 4, 15); }
-                else if (race && pitDamaged && !s.IsDNF && !repairSecond && stood >= RepairSecondSeconds)
+                else if (race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairSecond && stood >= RepairSecondSeconds)
                 { repairSecond = true; Offer(gs, now, "pit-repair-wait", RepairWait((int)stood, true, variant++), "measured_standstill_in_pit_with_damage", TeamMember.Ben, 4, 15); }
             }
             else if (!inPit) stoppedSinceUtc = DateTime.MinValue;

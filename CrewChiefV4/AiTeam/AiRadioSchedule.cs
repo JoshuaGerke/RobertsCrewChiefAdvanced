@@ -724,7 +724,7 @@ namespace CrewChiefV4.AiTeam
             float waterLimit = cls != null ? cls.maxSafeWaterTemp : -1, oilLimit = cls != null ? cls.maxSafeOilTemp : -1;
             if (clean == null || !water && !oil || water && !(waterLimit > 0) || oil && !(oilLimit > 0)) return null;
             var issues = new List<string>();
-            if (clean == false) { string damage = IncidentWatch.DamageReport(gs.CarDamageData, true); if (!string.IsNullOrWhiteSpace(damage)) issues.Add(damage.TrimEnd('.')); }
+            if (clean == false) { string damage = IncidentWatch.DamageReport(gs.CarDamageData, true, includeAdvice: false); if (!string.IsNullOrWhiteSpace(damage)) issues.Add(damage.TrimEnd('.')); }
             if (water && e.EngineWaterTemp >= .9f * waterLimit)
                 issues.Add(e.EngineWaterTemp > waterLimit
                     ? RadioLanguage.T("Wasser " + Number(e.EngineWaterTemp) + " Grad, über der Grenze von " + Math.Round(waterLimit),
@@ -763,7 +763,7 @@ namespace CrewChiefV4.AiTeam
         public static string VehicleReport(GameStateData gs, bool brief = false)
         {
             var parts=new List<string>();var d=gs.CarDamageData;
-            string damage=IncidentWatch.DamageReport(d, brief);if(!string.IsNullOrWhiteSpace(damage))parts.Add(damage);
+            string damage=IncidentWatch.DamageReport(d, brief, includeAdvice: !brief);if(!string.IsNullOrWhiteSpace(damage))parts.Add(damage);
             var e=gs.EngineData;
             bool water = Good(e.EngineWaterTemp,1,200), oil = Good(e.EngineOilTemp,1,250);
             if (brief && water && oil)

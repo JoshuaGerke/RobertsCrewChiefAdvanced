@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam
@@ -85,41 +86,31 @@ namespace CrewChiefV4.AiTeam
             "última preparación. Respira hondo, ya casi empezamos."
         };
         private static string[] FormationPhrases => RadioLanguage.Pick(FormationPhrasesDe, FormationPhrasesEn, FormationPhrasesEs);
+        // 0.47 (Rob 04.12., RaceRoom Silverstone): „Ben redet beim Rennstart zu viel.“ Bei Grün nur noch ein kurzer Startruf ohne
+        // Namen und ohne Ratschlag; Begrüßung, Startplatz, Wetter, Distanz und Strategie kommen vorher.
         private static readonly string[] StartPhrasesDe = {
-            "grün. Sauber durch die ersten Kurven.",
-            "das Rennen läuft. Bleib konzentriert.",
-            "der Start ist frei. Lass dir Platz.",
-            "grün. Ruhig bleiben, Blick nach vorn.",
-            "jetzt geht's los. Bleib bei deinem Rhythmus.",
-            "los geht's! Kühlen Kopf behalten in der ersten Runde.",
-            "Rennen gestartet. Erst mal heil durch Kurve eins.",
-            "grünes Licht. Auf die anderen achten, kein Risiko in Runde eins.",
-            "wir sind unterwegs. Erste Runde mit Köpfchen.",
-            "Start ist durch. Position sichern, das Rennen wird nicht in Kurve eins entschieden."
+            "Grün, los!",
+            "Grün, grün, grün!",
+            "Los, los, los!",
+            "Grünes Licht, los!",
+            "Und ab, grün!",
+            "Grün! Ab dafür!"
         };
         private static readonly string[] StartPhrasesEn = {
-            "green. Clean through the first corners.",
-            "the race is on. Stay focused.",
-            "the start is clear. Give yourself room.",
-            "green. Stay calm, eyes forward.",
-            "here we go. Keep your rhythm.",
-            "here we go! Keep a cool head on lap one.",
-            "race is underway. Get through turn one in one piece first.",
-            "green light. Watch the others, no risks on lap one.",
-            "we're off. Smart first lap.",
-            "start is done. Hold your ground, the race isn't won in turn one."
+            "Green, go!",
+            "Green, green, green!",
+            "Go, go, go!",
+            "Green light, go!",
+            "And we're off, green!",
+            "Green! Let's go!"
         };
         private static readonly string[] StartPhrasesEs = {
-            "verde. Limpio en las primeras curvas.",
-            "empieza la carrera. Concentrado.",
-            "salida libre. Déjate espacio.",
-            "verde. Tranquilo, mirada al frente.",
-            "allá vamos. Mantén tu ritmo.",
-            "¡vamos allá! Cabeza fría en la primera vuelta.",
-            "carrera en marcha. Primero pasa la curva uno entero.",
-            "luz verde. Atento a los demás, sin riesgos en la primera vuelta.",
-            "estamos en marcha. Primera vuelta con cabeza.",
-            "salida hecha. Defiende tu sitio, la carrera no se gana en la curva uno."
+            "¡Verde, vamos!",
+            "¡Verde, verde, verde!",
+            "¡Vamos, vamos, vamos!",
+            "¡Luz verde, vamos!",
+            "¡Y salimos, verde!",
+            "¡Verde! ¡A por ellos!"
         };
         private static string[] StartPhrases => RadioLanguage.Pick(StartPhrasesDe, StartPhrasesEn, StartPhrasesEs);
 
@@ -140,10 +131,26 @@ namespace CrewChiefV4.AiTeam
             return clean.Length == 0 ? "Rob" : clean;
         }
         public static IEnumerable<string> PreparedPhrases(string driverName)
-        { return FormationPhrases.Concat(StartPhrases).Select(p => RadioName(driverName) + ", " + p); }
+        { return FormationPhrases.Select(p => RadioName(driverName) + ", " + p).Concat(StartPhrases); }
         public static bool IsPreparedPhrase(string text)
-        { return text != null && FormationPhrases.Concat(StartPhrases).Any(p => text.EndsWith(", " + p, StringComparison.Ordinal)); }
-        public void Reset() { last.Clear(); session = int.MinValue; formationCount = 0; nextFormation = DateTime.MinValue; }
+        { return text != null && (FormationPhrases.Any(p => text.EndsWith(", " + p, StringComparison.Ordinal)) || StartPhrases.Contains(text)); }
+        /// <summary>Alle kurzen Startrufe der eingestellten Sprache.</summary>
+        internal static IReadOnlyList<string> StartCalls => StartPhrases;
+        public void Reset() { last.Clear(); session = int.MinValue; formationCount = 0; nextFormation = DateTime.MinValue; Interlocked.Exchange(ref crewChiefGreenTicks, 0); }
+
+        /// <summary>
+        /// 0.47 (Projektregel): Grün erkennt Crew Chief zuverlässig. Seine eigene Ansage „green green green“ wird gefiltert; hier merkt sich
+        /// die Crew, dass Crew Chief Grün gemeldet hat, und spricht dazu ihren kurzen Startruf (auch beim manuellen Formationsstart,
+        /// den der Phasenwechsel allein nicht zeigt). Ein Startruf je Start – nie Crew Chief und Crew zusammen.
+        /// </summary>
+        internal void NoteCrewChiefGreen(DateTime now) => Interlocked.Exchange(ref crewChiefGreenTicks, now.Ticks);
+        private long crewChiefGreenTicks;
+        /// <summary>So lange nach Crew Chiefs Grün darf der Startruf noch kommen.</summary>
+        internal static readonly TimeSpan CrewChiefGreenWindow = TimeSpan.FromSeconds(3);
+        /// <summary>Ein Startruf, der später käme, hilft nicht mehr: Rob sieht die Ampel selbst.</summary>
+        internal static readonly TimeSpan StartCallLife = TimeSpan.FromSeconds(4);
+        /// <summary>Höchstens so viele Formationsansagen je Start (Rob 04.12.: „Ben redet beim Start zu viel“).</summary>
+        internal const int MaxFormationCalls = 1;
         private string FormationText(string name)
         {
             int index = random.Next(FormationPhrases.Length - (previousVariant >= 0 ? 1 : 0));
@@ -161,22 +168,30 @@ namespace CrewChiefV4.AiTeam
             if(InFormation(gs,now))
             {
                 float speed=gs.PositionAndMotionData.CarSpeed;
-                if(!float.IsNaN(speed) && !float.IsInfinity(speed) && speed>=0 && speed<80 && formationCount<3 && now>=nextFormation)
+                if(!float.IsNaN(speed) && !float.IsInfinity(speed) && speed>=0 && speed<80 && formationCount<MaxFormationCalls && now>=nextFormation)
                 {
                     Add(calls,"formation",FormationText(driverName),gs,now,TeamMember.Ben,3,null);
                     formationCount++; nextFormation=now.AddSeconds(45+random.Next(-7,9));
                 }
                 if(gs.SessionData.SessionPhase==SessionPhase.Formation) return calls;
             }
-            if(before==null || before.SessionData.SessionId!=gs.SessionData.SessionId || before.SessionData.SessionType!=SessionType.Race || gs.SessionData.SessionPhase!=SessionPhase.Green) return calls;
+            long ccTicks = Interlocked.Exchange(ref crewChiefGreenTicks, 0);
+            bool crewChiefGreen = ccTicks > 0 && now.Ticks >= ccTicks && now.Ticks - ccTicks <= CrewChiefGreenWindow.Ticks &&
+                gs.SessionData.SessionPhase==SessionPhase.Green && !gs.PitData.InPitlane;
+            if(before==null || before.SessionData.SessionId!=gs.SessionData.SessionId || before.SessionData.SessionType!=SessionType.Race || gs.SessionData.SessionPhase!=SessionPhase.Green)
+            {
+                // RaceRoom gestaffelter Start: Crew Chiefs Grün gilt der ersten Gruppe; die eigene wartet noch.
+                if (crewChiefGreen && !(RaceRoomStart(gs, now, out _, out int ownPhase) && ownPhase != 2)) StartCall(calls, gs, now, "crew_chief_green");
+                return calls;
+            }
             int mode, phase, previousMode, previousPhase;
             bool isR3e36 = RaceRoomStart(gs,now,out mode,out phase);
             bool hadR3e36 = RaceRoomStart(before,now,out previousMode,out previousPhase);
             bool globalStart = before.SessionData.SessionPhase==SessionPhase.Countdown || before.SessionData.SessionPhase==SessionPhase.Formation;
             bool ownGroupStart = isR3e36 && phase==2 && hadR3e36 && (previousPhase==0 || previousPhase==1);
-            if ((!isR3e36 || phase==2) && (globalStart || ownGroupStart))
+            if ((!isR3e36 || phase==2) && (globalStart || ownGroupStart || crewChiefGreen))
             {
-                var call=Add(calls,"race-start",RadioName(driverName)+", "+StartPhrases[random.Next(StartPhrases.Length)],gs,now,TeamMember.Ben,6,null);
+                var call=StartCall(calls,gs,now,globalStart || ownGroupStart ? null : "crew_chief_green");
                 if(call!=null && isR3e36) {
                     call.Evidence="raceroom_3_6_own_start_group_green";
                     call.TimedValidity=(state,at)=>{
@@ -209,13 +224,19 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Box für den Vordermann. Jetzt Tempo machen.","The car ahead is boxing. Push now.","Parada para el de delante. Ahora aprieta.")),gs,now,TeamMember.Ben,3,null);
             return calls;
         }
+        private ObservedRaceCall StartCall(List<ObservedRaceCall> calls, GameStateData gs, DateTime now, string evidence)
+        {
+            var call = Add(calls, "race-start", StartPhrases[random.Next(StartPhrases.Length)], gs, now, TeamMember.Ben, 6, null);
+            if (call != null && evidence != null) call.Evidence = evidence;
+            return call;
+        }
         private ObservedRaceCall Add(List<ObservedRaceCall> calls,string topic,string text,GameStateData gs,DateTime now,TeamMember member,int priority,Func<GameStateData,bool> valid)
         {
             DateTime previous;if(last.TryGetValue(topic,out previous) && now-previous<TimeSpan.FromSeconds(20))return null;
             last[topic]=now;
             // LMU Sebring 23.11.: „Rob, grün“ verfiel nach 6 s, die Formationsmeldung nach 12 s, beide hinter Saras Startmeldungen.
             var call=new ObservedRaceCall { Topic=topic,Text=text,Evidence="mapped_state_transition",Member=member,Priority=priority,
-                Position=-1,SessionId=gs.SessionData.SessionId,DetectedUtc=now,ExpiresUtc=now.AddSeconds(topic=="formation"?20:topic=="race-start"?12:6),AdditionalValidity=valid };
+                Position=-1,SessionId=gs.SessionData.SessionId,DetectedUtc=now,ExpiresUtc=topic=="race-start"?now+StartCallLife:now.AddSeconds(topic=="formation"?20:6),AdditionalValidity=valid };
             calls.Add(call);
             return call;
         }

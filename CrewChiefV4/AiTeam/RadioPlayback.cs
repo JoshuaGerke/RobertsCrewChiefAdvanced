@@ -36,7 +36,13 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Wurde die geschützte Ansage abgeschnitten, bevor Rob sie hören konnte, kommt sie einmal kurz wieder (20 s lang).</summary>
         internal static bool ShouldRepeat(string topic, PlaybackOutcome outcome, bool alreadyRepeated, DateTime detectedUtc, DateTime now) =>
             Protected(topic) && outcome.State == AudioState.Interrupted && !outcome.Heard && !alreadyRepeated &&
-            now >= detectedUtc && now - detectedUtc <= RepeatWindow;
+            now >= detectedUtc && now - detectedUtc <= Window(topic);
+
+        /// <summary>
+        /// 0.47 (RaceRoom Silverstone 04.12.): Saras „links“ schnitt „Rob, grün“ nach 0,28 s ab; „Grün, los geht's!“ kam 4 s nach dem
+        /// Start. Ein Startruf kommt nur innerhalb von <see cref="RaceSituationWatch.StartCallLife"/> nach Grün wieder, später nie.
+        /// </summary>
+        internal static TimeSpan Window(string topic) => topic == "race-start" ? RaceSituationWatch.StartCallLife : RepeatWindow;
 
         /// <summary>Kurzform zum Wiederholen. Null, wenn es keine gibt.</summary>
         internal static string ShortForm(string topic, int lapsRemaining)
@@ -47,7 +53,7 @@ namespace CrewChiefV4.AiTeam
                 string n = lapsRemaining.ToString(CultureInfo.InvariantCulture);
                 return RadioLanguage.T("Noch " + n + " Runden!", n + " laps to go!", "¡Quedan " + n + " vueltas!");
             }
-            if (topic == "race-start") return RadioLanguage.T("Grün, los geht's!", "Green, go go go!", "¡Verde, vamos!");
+            if (topic == "race-start") return RadioLanguage.T("Grün, los!", "Green, go!", "¡Verde, vamos!");
             return null;
         }
 
@@ -61,7 +67,7 @@ namespace CrewChiefV4.AiTeam
             {
                 Topic = call.Topic, Text = text, Member = call.Member, Priority = Math.Max(call.Priority, LastLapPriority),
                 Position = -1, SessionId = call.SessionId, SessionType = call.SessionType, LapsRemaining = call.LapsRemaining,
-                DetectedUtc = call.DetectedUtc, ExpiresUtc = call.DetectedUtc + RepeatWindow, RepeatOfInterrupted = true,
+                DetectedUtc = call.DetectedUtc, ExpiresUtc = call.DetectedUtc + Window(call.Topic), RepeatOfInterrupted = true,
                 Evidence = "repeat_after_interruption;played_s=" + outcome.PlayedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + ";" + call.Evidence
             };
         }

@@ -125,7 +125,7 @@ namespace UnitTest.AiTeamTests
                     Assert.Contains(call.Text, RaceSituationWatch.PreparedPhrases("Rob").ToList());
                     previous = call.Text; count++;
                 }
-            Assert.AreEqual(3, count);
+            Assert.AreEqual(RaceSituationWatch.MaxFormationCalls, count, "0.47: Rob 04.12. – Ben redet beim Start zu viel");
         }
 
         [TestCase(SessionType.Practice)] [TestCase(SessionType.Qualify)]
@@ -161,8 +161,8 @@ namespace UnitTest.AiTeamTests
             var before = State(SessionPhase.Formation); var after = State();
             var call = new RaceSituationWatch().Evaluate(before, after, T, "Rob").Single();
             Assert.AreEqual("race-start", call.Topic); Assert.IsTrue(call.IsValid(after, T.AddMilliseconds(100)));
-            Assert.IsTrue(call.IsValid(after, T.AddSeconds(7)), "LMU Sebring: Startmeldung lebt 12 s");
-            Assert.IsFalse(call.IsValid(after, T.AddSeconds(13)));
+            Assert.IsTrue(call.IsValid(after, T.AddSeconds(3.5)), "kurzer Startruf darf knapp hinter Saras Spotter kommen");
+            Assert.IsFalse(call.IsValid(after, T.AddSeconds(5)), "0.47: später als 4 s nach Grün kein Startruf mehr");
             after.SessionData.SessionPhase = SessionPhase.Formation; Assert.IsFalse(call.IsValid(after, T.AddSeconds(1)));
         }
 
