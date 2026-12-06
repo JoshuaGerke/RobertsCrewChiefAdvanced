@@ -10,6 +10,8 @@
 >
 > - **No more "stopped car" on the finish line.** Drivers who are in the garage, were towed or lost their connection no longer have a track position for the crew. At iRacing Road America (06.12.) two drivers who never started sat on the finish line for the crew, and Sara said "the stopped car is still there" every lap. This applies in all sims: garage spots (RaceRoom), the pit lane, the pit box and a parked safety car or pace car are never a hazard. Real incidents up to 200 m ahead are still called.
 > - **Right position in the qualifying debrief.** If the times were already cleared when the race session loaded, the crew said "P1" although you were eighth. Now it names the position from the sim, or only your time.
+> - **Drivers who did not start are named.** If a driver stays in the garage, Ben says shortly after the start who is missing and how many cars are really in the race.
+> - **Fuel in sprints without number lists.** If the tank lasts more than twice to the finish, the crew only says fuel is no issue, instead of "good for 78 laps" in a 15-minute race. Otherwise it gives the range in whole laps.
 >
 > Older changes from Alpha 0.32 to 0.48 are listed under [14. Version history](#14-version-history).
 >

@@ -10,6 +10,8 @@
 >
 > - **Ningún «coche parado» en la línea de meta.** Los pilotos que están en el garaje, fueron remolcados o perdieron la conexión ya no tienen posición en pista para el equipo. En iRacing Road America (06.12.) dos pilotos que nunca salieron estaban para el equipo sobre la línea de meta, y Sara decía en cada vuelta «el coche parado sigue ahí». Vale en todos los simuladores: los puestos del garaje (RaceRoom), el pit lane, el box y un safety car o pace car aparcado nunca son un peligro. Los incidentes reales hasta 200 m por delante se siguen anunciando.
 > - **Puesto correcto en el balance de la clasificación.** Si los tiempos ya estaban borrados al cargar la carrera, el equipo decía «puesto 1» aunque eras octavo. Ahora dice el puesto del simulador o solo tu tiempo.
+> - **Pilotos que no salieron, con nombre.** Si un piloto se queda en el garaje, Ben dice poco después de la salida quién falta y cuántos coches hay de verdad en carrera.
+> - **Combustible en sprints sin listas de cifras.** Si el depósito da para más del doble hasta meta, el equipo solo dice que el combustible no es problema, en vez de «da para 78 vueltas» en una carrera de 15 minutos. Si no, da la autonomía en vueltas enteras.
 >
 > Las novedades anteriores, de Alpha 0.32 a 0.48, están en [14. Historial de versiones](#14-historial-de-versiones).
 >

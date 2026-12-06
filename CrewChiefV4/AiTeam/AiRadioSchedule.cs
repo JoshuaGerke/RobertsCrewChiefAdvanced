@@ -692,6 +692,11 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Wählt Formulierung Nummer <paramref name="variant"/> (zyklisch) aus mehreren gleichwertigen.</summary>
         internal static string Of(int variant, params string[] options) => RadioVariants.At(variant, options);
 
+        /// <summary>0.49: Der Tank reicht mit gemessenem Verbrauch mehr als doppelt (plus zwei Runden) bis ins Ziel – Reichweite sagt dann nichts.</summary>
+        internal static bool PlentyOfFuel(float rangeLaps, FuelEstimate outlook) =>
+            outlook != null && !outlook.ProvisionalConsumption && outlook.LapsRemaining > 0 && outlook.LapsRemaining < 1000 &&
+            !float.IsNaN(rangeLaps) && rangeLaps >= 2 * outlook.LapsRemaining + 2;
+
         /// <summary>
         /// 0.43 A7 (AMS2 Jerez 30.11., 19:21:11): „Aktuell Platz 1 in der Zeitenliste“ mit 1:48,020, obwohl Mik vorher SrAdolfos
         /// 1:47,595 genannt hatte. SrAdolfo hatte die Session um 19:18:07 verlassen. Der Platz bleibt der der Sim, der Abgang wird gesagt.
@@ -949,9 +954,19 @@ namespace CrewChiefV4.AiTeam
                             " Medido en libres y clasificación: " + Number(estimate) + " litros por vuelta, da para unas " + ((int)Math.Floor(gs.FuelData.FuelLeft / estimate)) + " vueltas.");
                     return Good(estimate, .1, 100) && basis == FuelEstimate.Basis.Projected ? tank + " " + FuelEstimateLine(estimate, gs.FuelData.FuelLeft / estimate, variant) : tank;
                 }
-                string laps = Number(gs.FuelData.FuelLeft / perLap);
+                // 0.49 (Rob 06.12., iRacing Road America, 15-Minuten-Rennen): „Noch 77,8 Liter, das reicht für etwa 78,2 Runden“ bei elf
+                // Runden Renndistanz – im Sprint bringt die Reichweite nichts. Reicht der Tank mehr als doppelt bis ins Ziel, nur ein kurzer Satz.
+                // Reichweite sonst in ganzen Runden (gesprochen „78 Runden“, nicht „78,2“).
+                var outlook = FuelEstimate.From(ctx);
+                float range = gs.FuelData.FuelLeft / perLap;
+                if (PlentyOfFuel(range, outlook) && VirtualEnergyWatch.Current.Level < 0)
+                    return Of(variant, RadioLanguage.T("Sprit ist kein Thema, das reicht locker bis ins Ziel.", "Fuel is no issue, plenty to the finish.", "El combustible no es problema, llegamos de sobra."),
+                        RadioLanguage.T("Beim Sprit alles entspannt, reicht weit über das Rennende.", "Fuel is relaxed, well beyond the end of the race.", "Combustible tranquilo, sobra para el final."),
+                        RadioLanguage.T("Sprit reicht dicke bis ins Ziel, voll fahren.", "Plenty of fuel to the flag, push.", "Combustible de sobra hasta meta, a fondo."),
+                        RadioLanguage.T("Tank ist mehr als genug fürs Rennen, Sprit sparen ist kein Thema.", "More than enough fuel for the race, no saving needed.", "Hay combustible de sobra para la carrera, no hace falta ahorrar."));
+                string laps = ((int)Math.Floor(range)).ToString(RadioLanguage.Culture);
                 template=catalog.ReferenceFor("fuel-range",variant);
-                string verdict = FuelEstimate.From(ctx)?.Verdict();
+                string verdict = outlook?.Verdict();
                 // LMU mit Energie-Limit: Energie gehört in dieselbe Meldung, inklusive was zuerst knapp wird.
                 var energy = VirtualEnergyWatch.Current;
                 string energyLine = energy.Level >= 0 ? VirtualEnergyWatch.Report(energy.Level, energy.PerLap, gs.FuelData.FuelLeft / perLap, variant) : null;

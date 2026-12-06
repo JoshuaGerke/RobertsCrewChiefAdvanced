@@ -82,6 +82,7 @@ namespace CrewChiefV4.AiTeam
         private readonly TyreWearWatch tyreWear = new TyreWearWatch();
         private readonly BackmarkerWatch backmarkers = new BackmarkerWatch();
         private readonly LappingWatch lapping = new LappingWatch();
+        private readonly NonStarterWatch nonStarters = new NonStarterWatch();
         private readonly DriverJudgementWatch judgement = new DriverJudgementWatch();
         private readonly CrewMemory crewMemory = new CrewMemory();
         /// <summary>RRCA 2.0 (4.2): Ereignisgedächtnis mit Status je Ansage.</summary>
@@ -418,6 +419,7 @@ namespace CrewChiefV4.AiTeam
                 tyreWear.Reset();
                 backmarkers.Reset();
                 lapping.Reset();
+                nonStarters.Reset();
                 judgement.Reset();
                 crewMemory.Clear();
                 eventLog.Clear();
@@ -816,6 +818,7 @@ namespace CrewChiefV4.AiTeam
                 backmarkers.Observe(current, Tracks.Snapshot, RaceMind.Latest, settings.SendDriverNames, frontName, rearName, now);
                 lapping.Observe(current, Field.FieldService.Fresh(1), settings.SendDriverNames, now);
             }
+            nonStarters.Observe(current, settings.SendDriverNames, now);
             DataTruth.Current.Observe(current, now);
             VirtualEnergyWatch.Current.Observe(current, VirtualEnergyWatch.Read());
             if (lapCompleted && current.SessionData.CompletedLaps % 3 == 0)
@@ -921,6 +924,9 @@ namespace CrewChiefV4.AiTeam
             // 0.48 (Rob, Paul Ricard 05.12.): Überrundung durch den Führenden früh ansagen, vor der blauen Flagge – auch bei „Spotter aus“.
             if (raceCall == null) raceCall = lapping.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null,
                 settings.IsMemberEnabled(TeamMember.Sara),settings.IsMemberEnabled(TeamMember.Ben));
+            // 0.49 (Road America 06.12.): Nicht gestartete Fahrer mit Namen, einmal kurz nach dem Start, wenn Funk frei ist.
+            if (raceCall == null) raceCall = nonStarters.Take(current,now,queueBusy || Spotter().HasOverlap || currentRequest != null,
+                settings.IsMemberEnabled(TeamMember.Ben));
             // 0.43 (A3, Imola 30.11.): Die letzte Runde (und ihre Wiederholung nach einem Abbruch) kommt direkt nach den Gefahren,
             // nicht erst, wenn wartende Routine ihren Platz hatte.
             var repeat = Interlocked.Exchange(ref pendingRepeat, null);

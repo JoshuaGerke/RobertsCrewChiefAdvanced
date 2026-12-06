@@ -136,6 +136,48 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void Drivers_who_never_started_are_named_once_after_the_start_with_the_real_field_size()
+        {
+            RadioLanguage.Current = RadioLanguage.German;
+            var s = Race();
+            var kostas = Rival(s, "4", "Kostas Doulakis"); kostas.NotInWorld = true;
+            var adam = Rival(s, "13", "Adam Urbanski"); adam.NotInWorld = true;
+            var pedro = Rival(s, "7", "Pedro Almeida11"); pedro.WorldPosition = World(3300); pedro.DistanceRoundTrack = 3300;
+            // Beim Einreihen steht auch Pedro noch „nicht in der Welt“ – das ist kein Nichtstarter.
+            pedro.NotInWorld = true;
+            var watch = new NonStarterWatch();
+            s.SessionData.SessionPhase = SessionPhase.Gridwalk; watch.Observe(s, true, T);
+            pedro.NotInWorld = false; pedro.Speed = 40;
+            s.SessionData.SessionPhase = SessionPhase.Green;
+            watch.Observe(s, true, T.AddSeconds(1));
+            Assert.IsNull(watch.Take(s, T.AddSeconds(30), false, true), "erst nach 45 s");
+            watch.Observe(s, true, T.AddSeconds(30));
+            Assert.IsNull(watch.Take(s, T.AddSeconds(30), false, true));
+            s.Now = T.AddSeconds(47);
+            watch.Observe(s, true, T.AddSeconds(47));
+            var call = watch.Take(s, T.AddSeconds(47), false, true);
+            Assert.IsNotNull(call);
+            Assert.AreEqual("field-dns", call.Topic);
+            StringAssert.Contains("Kostas Doulakis", call.Text);
+            StringAssert.Contains("Adam Urbanski", call.Text);
+            StringAssert.DoesNotContain("Pedro", call.Text);
+            StringAssert.Contains("2 Autos", call.Text, "Rob plus Pedro fahren");
+            watch.Observe(s, true, T.AddSeconds(60));
+            Assert.IsNull(watch.Take(s, T.AddSeconds(61), false, true), "nur einmal");
+        }
+
+        [Test]
+        public void Sprint_fuel_report_skips_the_lap_range_when_the_tank_is_far_more_than_enough()
+        {
+            var plenty = new FuelEstimate { PerLap = 1f, LapsRemaining = 11 };
+            Assert.IsTrue(AiRadioSchedule.PlentyOfFuel(77.8f, plenty), "78 Runden Reichweite bei 11 Runden Rest");
+            Assert.IsFalse(AiRadioSchedule.PlentyOfFuel(20f, plenty), "knapp doppelt: Reichweite bleibt interessant");
+            Assert.IsFalse(AiRadioSchedule.PlentyOfFuel(77.8f, null), "ohne Renndistanz keine Aussage");
+            Assert.IsFalse(AiRadioSchedule.PlentyOfFuel(77.8f, new FuelEstimate { PerLap = 1f, LapsRemaining = 11, ProvisionalConsumption = true }),
+                "nur mit gemessenem Verbrauch");
+        }
+
+        [Test]
         public void Quali_debrief_never_claims_rank_one_when_the_timesheet_was_already_cleared()
         {
             // 11:26:43: „Deine Bestzeit: 1:28,699, das ist Rang 1“ – Rob war Achter. Beim Sessionwechsel waren alle Bestzeiten gelöscht.

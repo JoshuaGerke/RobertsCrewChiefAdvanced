@@ -127,7 +127,7 @@ namespace CrewChiefV4.AiTeam
                 // Rob: „Ich möchte den Namen und die schnellste Runde wissen.“ Ein kurzer Satz, er kommt auch in der Startphase.
                 topic == "field-fastest" || topic == "field-fastest-overall" ||
                 // Hockenheim 23.11.: „Federico Bertola hat aufgegeben“ entfiel in der Startphase. Ausfälle sagt Sara sofort.
-                topic == "field-retired" || topic == "field-left" || topic == "field-dq";
+                topic == "field-retired" || topic == "field-left" || topic == "field-dq" || topic == "field-dns";
         }
 
         /// <summary>Einmal je Spielzustand; true genau dann, wenn sich das Feld gerade beruhigt hat.</summary>

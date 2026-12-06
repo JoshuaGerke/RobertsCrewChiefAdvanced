@@ -10,6 +10,8 @@
 >
 > - **Kein „stehendes Auto“ mehr auf der Ziellinie.** Fahrer, die in der Garage stehen, abgeschleppt wurden oder die Verbindung verloren haben, haben für die Crew keine Streckenposition mehr. In iRacing Road America (06.12.) standen zwei nie gestartete Fahrer für die Crew auf der Ziellinie, und Sara meldete jede Runde „der stehende Wagen ist noch da“. Das gilt in allen Sims: Garagenplätze (RaceRoom), Boxengasse, Boxenplatz und ein parkendes Safety Car oder Pace Car sind nie eine Gefahr. Echte Unfälle bis 200 m vor dir meldet Sara weiter.
 > - **Richtiger Platz in der Quali-Bilanz.** Waren die Zeiten beim Wechsel ins Rennen schon gelöscht, sagte die Crew „Rang 1“, obwohl du Achter warst. Jetzt nennt sie den Platz aus der Sim oder nur deine Zeit.
+> - **Nicht gestartete Fahrer mit Namen.** Bleibt ein Fahrer in der Garage, sagt Ben kurz nach dem Start, wer fehlt und wie viele Autos wirklich im Rennen sind.
+> - **Sprit im Sprint ohne Zahlenkolonne.** Reicht der Tank mehr als doppelt bis ins Ziel, sagt die Crew nur noch, dass Sprit kein Thema ist, statt „reicht für 78 Runden“ in einem 15-Minuten-Rennen. Sonst nennt sie die Reichweite in ganzen Runden.
 >
 > Ältere Neuerungen von Alpha 0.32 bis 0.48 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
