@@ -114,9 +114,28 @@ namespace CrewChiefV4.AiTeam
         internal static DateTime LastServedUtc = DateTime.MinValue;
         /// <summary>Schwarze Flagge der Rennleitung zuletzt aufgenommen (gegen die doppelte allgemeine Strafansage).</summary>
         internal static DateTime LastBlackUtc = DateTime.MinValue;
+        /// <summary>Letzte Warnung „noch ein Vorfall, dann disqualifiziert“ (gegen die doppelte Limit-Ansage der Vorfallpunkte).</summary>
+        internal static DateTime LastKickWarnUtc = DateTime.MinValue;
+        internal static bool KickWarnedRecently(DateTime now, double seconds = 30) =>
+            now >= LastKickWarnUtc && now - LastKickWarnUtc < TimeSpan.FromSeconds(seconds);
+
+        /// <summary>Letzte Warnung vor der Disqualifikation: kurz, ohne Vorrede, mehrere Formulierungen.</summary>
+        internal static string[] KickWarning(bool contact, string name)
+        {
+            string what = contact ? RadioLanguage.T("Kontakt", "contact", "contacto") : RadioLanguage.T("Ausritt", "off", "salida de pista");
+            string whatEn = contact ? "contact" : "off-track";
+            return V("rc-pen-kick",
+                RadioLanguage.T("{n}, noch ein " + what + " und du bist disqualifiziert!", "{n}, one more " + whatEn + " and you're disqualified!", "{n}, ¡un " + what + " más y te descalifican!"),
+                RadioLanguage.T("Achtung {n}: Der nächste " + what + " heißt Disqualifikation. Jetzt nur noch heimbringen.", "Careful {n}: the next " + whatEn + " means disqualification. Just bring it home now.", "Cuidado {n}: el próximo " + what + " significa descalificación. Ahora solo llevarlo a casa."),
+                RadioLanguage.T("{n}, letzte Warnung der Rennleitung. Noch ein " + what + ", dann folgt die Disqualifikation.", "{n}, final warning from race control. One more " + whatEn + " and you're disqualified.", "{n}, último aviso de dirección de carrera. Un " + what + " más y te descalifican."),
+                RadioLanguage.T("Kein Risiko mehr, {n}! Noch ein " + what + " und wir sind disqualifiziert.", "No more risks, {n}! One more " + whatEn + " and we're disqualified.", "¡Ni un riesgo más, {n}! Un " + what + " más y nos descalifican."),
+                RadioLanguage.T("{n}, ab jetzt blitzsauber: noch ein " + what + " bedeutet Disqualifikation.", "{n}, spotless from here: one more " + whatEn + " means disqualification.", "{n}, impecable desde ya: un " + what + " más significa descalificación."))
+                .Select(t => Lead(t, name)).ToArray();
+        }
 
         internal static int Priority(string kind) => kind.StartsWith("giveback:", StringComparison.Ordinal) ? 9 :
             kind == "pen-black" || kind == "pen-meatball" || kind == "pen-dq" || kind == "pen-warn:wrongway" ? 9 :
+            kind.StartsWith("pen-warn:kick", StringComparison.Ordinal) ? 10 :
             kind.StartsWith("pen-warn", StringComparison.Ordinal) ? 7 : kind == "pen-still" ? 6 :
             kind.StartsWith("dyellow", StringComparison.Ordinal) || kind.StartsWith("yellow", StringComparison.Ordinal) ? 8 :
             kind == "pen-pitnow" || kind == "pen-laps:1" ? 8 : kind.StartsWith("pen-type", StringComparison.Ordinal) ? 7 : 5;
@@ -274,8 +293,10 @@ namespace CrewChiefV4.AiTeam
                         n == "lights" ? RadioLanguage.T(" Scheinwerfer einschalten!", " Turn your headlights on!", " ¡Enciende los faros!") :
                         n == "stint" ? RadioLanguage.T(" Du musst an die Box, sonst überschreitest du die erlaubten Runden.", " You need to pit or you'll exceed the allowed laps.", " Tienes que entrar a boxes o superarás las vueltas permitidas.") :
                         n == "contact" ? RadioLanguage.T(" Zu viele Kollisionen mit anderen Autos.", " Too many collisions with other cars.", " Demasiadas colisiones con otros coches.") :
-                        n == "kick-contact" ? RadioLanguage.T(" Noch eine Kollision und du wirst vom Server geworfen.", " One more collision and you'll be kicked from the server.", " Una colisión más y te echan del servidor.") :
-                        n == "kick-offtrack" ? RadioLanguage.T(" Noch ein Ausritt und du wirst vom Server geworfen.", " One more off-track and you'll be kicked from the server.", " Una salida de pista más y te echan del servidor.") : "";
+                        "";
+                    // Suzuka 06.12.: Die Kick-Warnung ist die letzte vor der Disqualifikation. Kein „Verwarnung, nächste kann eine
+                    // Strafe sein“ davor (falsch und zu lang), sondern sofort und klar: noch einer, dann disqualifiziert.
+                    if (n == "kick-contact" || n == "kick-offtrack") return KickWarning(n == "kick-contact", name);
                     return V("rc-pen-warn",
                         RadioLanguage.T("{n}, du hast eine Verwarnung von der Rennleitung bekommen.", "{n}, you've had a warning from race control.", "{n}, dirección de carrera te ha dado un aviso."),
                         RadioLanguage.T("Achtung {n}, Verwarnung der Rennleitung.", "Heads up {n}, warning from race control.", "Atención {n}, aviso de dirección de carrera."),

@@ -678,6 +678,7 @@ namespace CrewChiefV4.AiTeam
                     var block = new byte[count * VarHeaderSize];
                     view.ReadArray(headers, block, 0, block.Length);
                     vars = ParseVarHeaders(block, count); varsCount = count; varsOffset = headers;
+                    CarAids.Note(vars.Keys);
                 }
                 int best = -1, tick = 0;
                 for (int i = 0; i < bufs; i++)
@@ -705,6 +706,30 @@ namespace CrewChiefV4.AiTeam
     /// Hauptschleife. Liest alle 4 ms und wertet jedes neue Bild der Sim aus – bei AMS2 also gut hundert Bilder pro Sekunde.
     /// Läuft nur, solange der Dienst ihn anfordert (<see cref="Ensure"/>), und beendet sich 15 s nach der letzten Anforderung.
     /// </summary>
+    /// <summary>
+    /// Fahrhilfen des aktuellen Autos (0.50, Suzuka 06.12.: „Traktionskontrolle eine Stufe höher“ für den FIA F4, der keine TC hat).
+    /// iRacing zeigt Regler nur als dc*-Variablen, wenn das Auto sie hat. âˆ’1 unbekannt (andere Sims), 0 fehlt, 1 vorhanden.
+    /// </summary>
+    internal static class CarAids
+    {
+        private static int tractionControl = -1, brakeBias = -1;
+        internal static int TractionControl => Volatile.Read(ref tractionControl);
+        internal static int BrakeBias => Volatile.Read(ref brakeBias);
+        internal static void Note(IEnumerable<string> variables)
+        {
+            if (variables == null) { Reset(); return; }
+            bool tc = false, bb = false;
+            foreach (string v in variables)
+            {
+                if (v.StartsWith("dcTractionControl", StringComparison.Ordinal)) tc = true;
+                else if (v.StartsWith("dcBrakeBias", StringComparison.Ordinal)) bb = true;
+            }
+            Volatile.Write(ref tractionControl, tc ? 1 : 0);
+            Volatile.Write(ref brakeBias, bb ? 1 : 0);
+        }
+        internal static void Reset() { Volatile.Write(ref tractionControl, -1); Volatile.Write(ref brakeBias, -1); }
+    }
+
     internal static class DynamicsSampler
     {
         internal static readonly DrivingDynamicsAnalyzer Analyzer = new DrivingDynamicsAnalyzer();

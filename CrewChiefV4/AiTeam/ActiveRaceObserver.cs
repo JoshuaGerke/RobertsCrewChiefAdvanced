@@ -550,7 +550,7 @@ namespace CrewChiefV4.AiTeam
                     var chronicle = RaceChronicle.Current;
                     if (names && chronicle.Session == verdictSession && chronicle.Type == SessionType.Race)
                     {
-                        string who = RaceStory.StartNames(chronicle, verdictStory);
+                        string who = RaceStory.StartNames(chronicle, verdictStory, snapshot.ClassPosition > 0 ? verdictStart - snapshot.ClassPosition : int.MinValue);
                         if (who.Length > 0) startText += " " + who;
                     }
                     return startText;

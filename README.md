@@ -6,14 +6,17 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.49: No ghost cars at start/finish.**
+> **New in Alpha 0.50: A real race debrief, bringing it home at the incident limit, and telemetry reports.**
 >
-> - **No more "stopped car" on the finish line.** Drivers who are in the garage, were towed or lost their connection no longer have a track position for the crew. At iRacing Road America (06.12.) two drivers who never started sat on the finish line for the crew, and Sara said "the stopped car is still there" every lap. This applies in all sims: garage spots (RaceRoom), the pit lane, the pit box and a parked safety car or pace car are never a hazard. Real incidents up to 200 m ahead are still called.
-> - **Right position in the qualifying debrief.** If the times were already cleared when the race session loaded, the crew said "P1" although you were eighth. Now it names the position from the sim, or only your time.
-> - **Drivers who did not start are named.** If a driver stays in the garage, Ben says shortly after the start who is missing and how many cars are really in the race.
-> - **Fuel in sprints without number lists.** If the tank lasts more than twice to the finish, the crew only says fuel is no issue, instead of "good for 78 laps" in a 15-minute race. Otherwise it gives the range in whole laps.
+> - **A real race debrief at the end.** In iRacing, qualifying and the race share one session ID, so after the race at Suzuka (06.12.) the crew repeated the old qualifying debrief three times. RRCA now detects the finish itself and Ben sums up the race. The qualifying debrief names the right position even when the timesheet is already empty.
+> - **Bring it home instead of attacking.** From 80 % of the incident limit, or when the car ahead can no longer be caught by the flag, the crew says "bring it home" instead of "next target". The final warning before disqualification comes first, says "disqualified" instead of "kicked from the server" and is not called twice.
+> - **"Limiter on!" and "too close".** If the pit limiter is on out on track, Sara warns at once; if it was only a short slip, Mik tells you afterwards where it happened. If you follow closer than about 10 m in a race and a braking zone is coming, Sara says "leave a gap".
+> - **Damage with a sense of proportion.** A mandatory repair no longer means "not raceworthy, box". The finding comes once and no longer inside the weather report, and the time loss only counts clean laps. No "past without contact" praise after a contact, and one verdict per move.
+> - **Top speed per lap with the tow.** After one third and two thirds of the race the crew compares top speeds, with your value in free air and in the tow. On request it compares lap against lap.
+> - **Telemetry report after every iRacing session.** From the .ibt file RRCA writes a report to Documents\RRCA\Telemetrie-Auswertung: lap times, sectors, ideal lap, top speed with a tow flag, incidents with location and gap to the car ahead, limiter on track. iRacing must be recording telemetry.
+> - **Smaller fixes.** No traction control tips for cars without TC, no flag or pit calls after the chequered flag, no false temperature jump at the session change, start verdict on the net result only.
 >
-> Older changes from Alpha 0.32 to 0.48 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.49 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -253,7 +256,14 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.49 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.50 is at the top of this page.
+
+### Alpha 0.49: No ghost cars at start/finish
+
+- **No more "stopped car" on the finish line.** Drivers who are in the garage, were towed or lost their connection no longer have a track position for the crew. At iRacing Road America (06.12.) two drivers who never started sat on the finish line for the crew, and Sara said "the stopped car is still there" every lap. This applies in all sims: garage spots (RaceRoom), the pit lane, the pit box and a parked safety car or pace car are never a hazard. Real incidents up to 200 m ahead are still called.
+- **Right position in the qualifying debrief.** If the times were already cleared when the race session loaded, the crew said "P1" although you were eighth. Now it names the position from the sim, or only your time.
+- **Drivers who did not start are named.** If a driver stays in the garage, Ben says shortly after the start who is missing and how many cars are really in the race.
+- **Fuel in sprints without number lists.** If the tank lasts more than twice to the finish, the crew only says fuel is no issue, instead of "good for 78 laps" in a 15-minute race. Otherwise it gives the range in whole laps.
 
 ### Alpha 0.48: Lapping, penalties and damage called cleanly
 

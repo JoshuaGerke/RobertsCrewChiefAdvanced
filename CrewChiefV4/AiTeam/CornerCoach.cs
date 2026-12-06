@@ -126,6 +126,37 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>
+        /// 0.50 (Suzuka 06.12.): Nächster gelernter Bremspunkt vor Rob, der in <paramref name="minS"/>..<paramref name="maxS"/>
+        /// Sekunden erreicht ist, und nur, wenn dort deutlich verzögert wird (Scheiteltempo unter 80 % des jetzigen Tempos).
+        /// Ohne gültige gemessene Runde gibt es keinen Bremspunkt (nichts raten).
+        /// </summary>
+        internal bool BrakePointAhead(float distance, float speed, float minS, float maxS, out string name, out float metres)
+        {
+            name = null; metres = float.NaN;
+            if (!(speed > 15) || !(distance >= 0)) return false;
+            lock (sync)
+            {
+                if (!(trackLength > 0) || !(distance < trackLength)) return false;
+                var last = laps.LastOrDefault(lap => lap.Valid);
+                if (last == null) return false;
+                float best = float.MaxValue;
+                for (int index = 0; index < corners.Count; index++)
+                {
+                    if (!last.Corners.TryGetValue(index, out var pass) || !(pass.BrakePointBeforeEntryM >= 0) ||
+                        pass.BrakePointBeforeEntryM > WindowBeforeM || !(pass.MinSpeedKmh > 0) || pass.MinSpeedKmh > speed * 3.6f * .8f) continue;
+                    float brake = corners[index].Start - pass.BrakePointBeforeEntryM;
+                    float ahead = Wrap(brake - distance);
+                    if (ahead < 0) ahead += trackLength;
+                    if (ahead < speed * minS || ahead > speed * maxS || ahead >= best) continue;
+                    best = ahead; name = corners[index].Name;
+                }
+                if (best == float.MaxValue) return false;
+                metres = best;
+                return true;
+            }
+        }
+
+        /// <summary>
         /// Kurve zu einer Streckenposition für die Fahrdynamik (Rob 17.11.2026). <paramref name="mode"/> 1 = Anbremsen: die Kurve,
         /// auf die Rob zufährt (bis 150 m vor dem Eingang); 2 = Herausbeschleunigen: die Kurve, aus der er kommt (bis 120 m nach
         /// dem Ausgang); 0 = die Kurve, in der er gerade ist, sonst die nächste. null ohne Kurvendaten oder auf einer langen Geraden.

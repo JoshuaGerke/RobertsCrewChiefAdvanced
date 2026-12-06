@@ -172,7 +172,9 @@ namespace UnitTest.AiTeamTests
         [TestCase(6, 20, 0)]
         [TestCase(7, 20, 0)]
         [TestCase(9, 20, -1)]
-        [TestCase(14, 20, -1)]
+        [TestCase(12, 20, -1)]
+        [TestCase(13, 20, 1)]
+        [TestCase(14, 20, 1)]
         [TestCase(15, 20, 1)]
         [TestCase(19, 20, 1)]
         [TestCase(1, 20, -1)]
@@ -224,7 +226,7 @@ namespace UnitTest.AiTeamTests
             var last = watch.Take(gs, T.AddMinutes(20), false, true);
             Assert.IsNotNull(last);
             Assert.AreEqual("field-topspeed", last.Topic);
-            StringAssert.Contains("last_quarter", last.Evidence);
+            StringAssert.Contains("second_third", last.Evidence); // 0.50: nach zwei Dritteln statt im letzten Viertel
             StringAssert.Contains("241", last.Text);
         }
 

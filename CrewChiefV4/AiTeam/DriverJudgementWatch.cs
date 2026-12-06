@@ -111,7 +111,7 @@ namespace CrewChiefV4.AiTeam
             }
             else
                 push = v == 0 ? RadioLanguage.T("Jetzt den Platz festigen und deinen Rhythmus finden.", "Now settle into the position and find your rhythm.", "Ahora consolida la posición y busca tu ritmo.")
-                    : v == 1 ? RadioLanguage.T("Nicht nachlassen, weiter Druck machen.", "Don't ease off, keep the pressure on.", "No aflojes, sigue apretando.")
+                    : v == 1 ? RadioLanguage.T("Jetzt sauber weiterfahren, der Platz gehört dir.", "Now keep it clean, the place is yours.", "Ahora sigue limpio, el puesto es tuyo.")
                     : RadioLanguage.T("Erst mal Luft nach hinten schaffen.", "First build a little gap behind.", "Primero abre un poco de hueco detrás.");
             return praise + " " + push;
         }
@@ -335,7 +335,7 @@ namespace CrewChiefV4.AiTeam
         /// LMU 22.11.: Dubus überholt – keine Reaktion; Valgo überholt – Kommentar 28 s später. Das Manöver wurde 15 s auf „gehalten“
         /// geprüft und durfte nur kommen, wenn eine Minute lang keine andere Bewertung lief. Jetzt: 8 s halten, 20 s Abstand.
         /// </summary>
-        internal static readonly TimeSpan PassSettle = TimeSpan.FromSeconds(8), PassGap = TimeSpan.FromSeconds(20);
+        internal static readonly TimeSpan PassSettle = TimeSpan.FromSeconds(8), PassGap = TimeSpan.FromSeconds(20), PraisePassGap = TimeSpan.FromSeconds(45);
         private readonly Random random;
         private int session = int.MinValue, lastPosition = -1, lastConsistencyLap = -100, lastSlideLap = -100, lastDefenceLap = -100;
         private int overtakeCount, spokenCount;
@@ -510,10 +510,12 @@ namespace CrewChiefV4.AiTeam
                     "same_rival_retook_the_place_within_20s", 4, TimeSpan.FromSeconds(20));
                 return;
             }
-            if (overtake != null && race && now - lastAny >= PassGap && now - lastPraise >= PassGap && now - overtake.Utc >= PassSettle)
+            // 0.50 (Suzuka 06.12.): drei Bewertungen in 13 s. Zwischen zwei Lob-Sätzen fürs Überholen liegen jetzt mindestens 45 s;
+            // was dazwischen passiert, zählt als derselbe Angriff (der jüngste Platzgewinn wird bewertet).
+            if (overtake != null && race && now - lastAny >= PassGap && now - lastPraise >= PraisePassGap && now - overtake.Utc >= PassSettle)
             {
                 var o = overtake; overtake = null;
-                bool clean = s.ClassPosition > 0 && s.ClassPosition <= o.Position && (o.Incidents < 0 || Incidents(s) == o.Incidents) &&
+                bool clean = !o.Rough && s.ClassPosition > 0 && s.ClassPosition <= o.Position && (o.Incidents < 0 || Incidents(s) == o.Incidents) &&
                     (o.Damage < 0 || ImpactDamage(gs.CarDamageData) - o.Damage < 1f) && now - o.Utc < TimeSpan.FromSeconds(45);
                 bool hardFought = laps != null && o.PassedIdentity != null && laps.Reverse().Take(3)
                     .Any(l => l.FrontIdentity == o.PassedIdentity && l.GapAhead > 0 && l.GapAhead < 1.2f);
@@ -545,6 +547,8 @@ namespace CrewChiefV4.AiTeam
                 {
                     overtakeCount++;
                     float next = s.TimeDeltaFront > 0 ? s.TimeDeltaFront : -1;
+                    // 0.50 (Suzuka): Bei kritischem Vorfallstand oder unerreichbarem Vordermann kein „hol ihn dir“.
+                    if (next > 0 && RaceGoal.BringHome(s, next)) next = -1;
                     bool shaky = o.Cuts >= 0 && gs.PenaltiesData.CutTrackWarnings > o.Cuts || o.LapValid && !s.CurrentLapIsValid;
                     var grade = DriverJudgement.Grade(true, false, false, shaky, o.Stronger, hardFought, false);
                     string sentence = grade == DriverJudgement.PassGrade.Average ? DriverJudgement.ShakyPass(name, o.PassedName, Variant("overtake-shaky", 3, alt => DriverJudgement.ShakyPass(name, o.PassedName, alt))) :
@@ -775,6 +779,22 @@ namespace CrewChiefV4.AiTeam
             // Kontakt kurz vor dem Platzwechsel gehört zum Manöver: statt Mitgefühl später ein Satz zum Überholen.
             if (lastImpact != DateTime.MinValue && now >= lastImpact && now - lastImpact < TimeSpan.FromSeconds(5) && !IncidentWatch.IsSerious(gs.CarDamageData))
             { overtake.Rough = true; impactUtc = DateTime.MinValue; }
+            // 0.50 (iRacing Suzuka 06.12.): 4x-Kontakt um 19:25:00, Platz um 19:25:05, um 19:25:18 „sauber gemacht, ohne Berührung vorbei“.
+            // Neue Vorfallpunkte bis 15 s vor dem Platzwechsel gehören zum Manöver.
+            if (IncidentsRoseBefore(incidentHistory, Incidents(s), now, ContactLookback)) overtake.Rough = true;
+        }
+
+        /// <summary>Zeitraum vor einem Platzwechsel, in dem neue Vorfallpunkte zum Manöver zählen.</summary>
+        internal static readonly TimeSpan ContactLookback = TimeSpan.FromSeconds(15);
+
+        /// <summary>Sind die Vorfallpunkte in den letzten <paramref name="window"/> vor <paramref name="now"/> gestiegen?</summary>
+        internal static bool IncidentsRoseBefore(IEnumerable<KeyValuePair<DateTime, int>> history, int current, DateTime now, TimeSpan window)
+        {
+            if (current < 0 || history == null) return false;
+            int? before = null;
+            foreach (var p in history) if (p.Key <= now - window) before = p.Value;
+            if (before == null) before = history.Where(p => p.Key <= now).Select(p => (int?)p.Value).FirstOrDefault();
+            return before.HasValue && current > before.Value && history.Any(p => p.Key > now - window && p.Key <= now && p.Value > before.Value);
         }
 
         internal const float PassEvidenceMetres = 300;

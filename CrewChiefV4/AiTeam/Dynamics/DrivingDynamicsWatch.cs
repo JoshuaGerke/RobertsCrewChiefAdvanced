@@ -234,8 +234,12 @@ namespace CrewChiefV4.AiTeam
                 obs = ph == 1 ? RadioLanguage.T("wird das Heck beim Anbremsen leicht", "the rear goes light under braking", "la trasera se aligera en la frenada")
                     : ph == 2 ? RadioLanguage.T("kommt das Heck unter Gas", "the rear steps out on the throttle", "la trasera se suelta al acelerar")
                     : RadioLanguage.T("kommt das Heck im Scheitel", "the rear steps out mid-corner", "la trasera se suelta en el vértice");
-                advice = ph == 1 ? RadioLanguage.T("Wenn's bleibt: Bremsbalance einen Klick nach vorn.", "If it stays like that: brake bias one click forward.", "Si sigue así: reparto de frenada un clic hacia delante.")
-                    : ph == 2 ? RadioLanguage.T("Sanfter ans Gas – oder Traktionskontrolle eine Stufe höher.", "Smoother on the throttle, or traction control up a step.", "Gas más suave, o sube un punto el control de tracción.")
+                advice = ph == 1 ? (CarAids.BrakeBias == 0
+                        ? RadioLanguage.T("Wenn's bleibt: etwas früher und gerader anbremsen.", "If it stays like that: brake a touch earlier and straighter.", "Si sigue así: frena un poco antes y más recto.")
+                        : RadioLanguage.T("Wenn's bleibt: Bremsbalance einen Klick nach vorn.", "If it stays like that: brake bias one click forward.", "Si sigue así: reparto de frenada un clic hacia delante."))
+                    : ph == 2 ? (CarAids.TractionControl == 0
+                        ? RadioLanguage.T("Sanfter ans Gas, Lenkung erst öffnen, dann voll aufs Gas.", "Smoother on the throttle: open the steering first, then full power.", "Gas más suave: primero abre la dirección y luego a fondo.")
+                        : RadioLanguage.T("Sanfter ans Gas – oder Traktionskontrolle eine Stufe höher.", "Smoother on the throttle, or traction control up a step.", "Gas más suave, o sube un punto el control de tracción."))
                     : RadioLanguage.T("Ruhiger einlenken, nicht nachlenken.", "Calmer turn-in, don't add more steering.", "Gira con más calma, sin corregir de más.");
             }
             switch (((variant % 5) + 5) % 5)

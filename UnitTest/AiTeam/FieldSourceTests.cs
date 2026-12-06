@@ -271,6 +271,39 @@ DriverInfo:
         }
 
         [Test]
+        public void Iracing_race_finish_is_detected_from_laps_after_the_checkered_flag()
+        {
+            // 0.50 (Suzuka 06.12.): iRacing meldet keinen Zielstatus je Wagen – die Rennbilanz kam deshalb nie.
+            var info = IRacingFieldSource.ParseInfo(Yaml);
+            var map = new Dictionary<string, IRacingDynamicsSource.Slot>();
+            int at = 0;
+            foreach (var v in new[] { Tuple.Create("SessionNum", 2, 1), Tuple.Create("SessionState", 2, 1), Tuple.Create("SessionTimeRemain", 5, 1),
+                Tuple.Create("PlayerCarIdx", 2, 1), Tuple.Create("IsOnTrack", 1, 1), Tuple.Create("CarIdxLapDistPct", 4, 64), Tuple.Create("CarIdxLapCompleted", 2, 64),
+                Tuple.Create("CarIdxPosition", 2, 64), Tuple.Create("CarIdxTrackSurface", 2, 64), Tuple.Create("CarIdxClass", 2, 64) })
+            {
+                map[v.Item1] = new IRacingDynamicsSource.Slot { Type = v.Item2, Offset = at, Count = v.Item3 };
+                at += v.Item3 * (v.Item2 == 5 ? 8 : v.Item2 <= 1 ? 1 : 4);
+            }
+            var b = new byte[at];
+            I(b, map["SessionNum"].Offset, 2); I(b, map["SessionState"].Offset, 4); D(b, map["SessionTimeRemain"].Offset, 10); I(b, map["PlayerCarIdx"].Offset, 1); b[map["IsOnTrack"].Offset] = 1;
+            for (int i = 0; i < 64; i++) { F(b, map["CarIdxLapDistPct"].Offset + 4 * i, -1); I(b, map["CarIdxTrackSurface"].Offset + 4 * i, -1); }
+            Car(map, b, 1, .90f, 2); Car(map, b, 2, .02f, 1);
+            I(b, map["CarIdxLapCompleted"].Offset + 4 * 1, 7); I(b, map["CarIdxLapCompleted"].Offset + 4 * 2, 8);
+            var lastPct = Enumerable.Repeat(float.NaN, 64).ToArray(); var lastAt = new DateTime[64]; var speed = Enumerable.Repeat(float.NaN, 64).ToArray();
+            var finish = IRacingFieldSource.NewFinish();
+            var f = new FieldFrame();
+            Assert.IsTrue(IRacingFieldSource.Fill(map, b, info, f, T, lastPct, lastAt, speed, finish));
+            Assert.IsTrue(f.Cars.All(c => c.FinishStatus == 0), "vor der Flagge ist niemand im Ziel");
+            I(b, map["SessionState"].Offset, 5); // Max fährt als Führender über die Linie: Zielflagge
+            Assert.IsTrue(IRacingFieldSource.Fill(map, b, info, f, T.AddSeconds(1), lastPct, lastAt, speed, finish));
+            Assert.AreEqual(1, f.Cars.First(c => !c.IsPlayer).FinishStatus, "der Führende ist im Ziel");
+            Assert.AreEqual(0, f.Player.FinishStatus, "Rob fährt noch seine letzte Runde");
+            Car(map, b, 1, .01f, 2); I(b, map["CarIdxLapCompleted"].Offset + 4 * 1, 8);
+            Assert.IsTrue(IRacingFieldSource.Fill(map, b, info, f, T.AddSeconds(15), lastPct, lastAt, speed, finish));
+            Assert.AreEqual(1, f.Player.FinishStatus, "eine Runde nach der Flagge ist Rob im Ziel");
+        }
+
+        [Test]
         public void Menu_briefing_with_temperatures_and_whole_schedule()
         {
             var cars = new List<FieldCarView> { new FieldCarView { Name = "Rob", Place = 1, IsPlayer = true } };

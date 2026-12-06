@@ -204,7 +204,8 @@ namespace CrewChiefV4.AiTeam.Field
             new[] { "Chin up, we'll get it back next race.", "Tough one today, but we've got the data. Next time it clicks.", "Tick it off, learn from it, and attack again next race.", "You pushed through to the flag, that counts. More next time.", "Not our day, but you kept at it. The next race is ours.", "Not everything went right, but now we know what to work on.", "Breathe, be annoyed for a minute, then look ahead. We'll be back.", "The result doesn't tell the whole story. Next time it'll fit better." },
             new[] { "Ánimo, en la próxima carrera lo recuperamos.", "Hoy costó, pero tenemos los datos. La próxima saldrá.", "Olvídalo, aprende de ello y a atacar en la próxima carrera.", "Llegaste hasta la bandera, eso cuenta. La próxima habrá más.", "No fue nuestro día, pero no aflojaste. La próxima carrera es nuestra.", "No todo salió bien, pero ya sabemos en qué trabajar.", "Respira, enfádate un minuto y mira adelante. Volveremos.", "El resultado no lo cuenta todo. La próxima encajará mejor." });
 
-        internal static string Compose(FieldView v, string driverName, float fuelPerLap, int fuelLaps, int variant, float ownValidBest = float.NaN)
+        internal static string Compose(FieldView v, string driverName, float fuelPerLap, int fuelLaps, int variant, float ownValidBest = float.NaN,
+            SessionBestMemory remembered = null)
         {
             if (v?.Player == null || v.Session != FieldSession.Practice && v.Session != FieldSession.Qualify && v.Session != FieldSession.Warmup) return null;
             var p = v.Player;
@@ -230,7 +231,10 @@ namespace CrewChiefV4.AiTeam.Field
             if (ownValidBest > 10 && (!valid || ownValidBest < p.BestLap - FieldFacts.SameTimeS)) { valid = true; mine = ownValidBest; }
             // RaceRoom Laguna 27.11.: im Mehrklassenfeld Rang und Rückstand in der eigenen Klasse, gleiche Zeit (5 ms) ist kein Rückstand.
             bool multi = FieldFacts.Multiclass(v) && p.ClassId >= 0;
-            var timed = FieldFacts.Timesheet(v, true);
+            // 0.50 (iRacing Suzuka 06.12.): „Deine Bestzeit 2:04,582, das ist Rang 1“ – Rob war P9, Ben hatte selbst vorher Carter Kerr2 mit
+            // 2:02,988 gemeldet. Beim Bilanzzeitpunkt hatte iRacing die Bestzeiten schon gelöscht. Die Zeitenliste ergänzt jetzt, was die
+            // Crew in dieser Session gesehen hat; ein Rang 1 ist nur möglich, wenn keine gesehene Zeit schneller war.
+            var timed = remembered != null ? remembered.Timesheet(v, true) : FieldFacts.Timesheet(v, true);
             string inClass = multi ? RadioLanguage.T(" in deiner Klasse", " in your class", " en tu clase") : "";
             // Mantorp 22.11.: eine gestrichene „Runde“ von 28 s war ein Rundenstück und hieß dann „gültig Rang 1“. Eine gestrichene Zeit
             // zählt nur, wenn sie eine ganze Runde sein kann: nicht unter der Streckenlänge bei Höchstschnitt und nicht 10 % unter der Feldbestzeit.
@@ -244,7 +248,9 @@ namespace CrewChiefV4.AiTeam.Field
                 // hatte iRacing die Bestzeiten aller Wagen schon gelöscht, die Zeitenliste war leer. Ohne Zeiten der anderen kein Rang aus
                 // der Liste: dann der Platz der Sim, sonst nur die Zeit.
                 bool othersTimed = timed.Any(c => !c.IsPlayer) || v.Cars.Count(c => c != null && !c.IsPlayer) == 0;
-                if (!othersTimed) rank = valid && p.Place > 0 ? p.Place : 0;
+                if (!othersTimed) rank = valid && FieldFacts.RealPlace(p.Place) && p.Place > 1 ? p.Place : 0;
+                // Fehlen Zeiten in der Liste, zählt der Platz der Sim, wenn er schlechter ist (nie ein zu guter Rang).
+                else if (valid && FieldFacts.RealPlace(p.Place) && p.Place > rank && timed.Count < p.Place) rank = p.Place;
                 if (rank <= 0)
                     parts.Add(valid ? RadioLanguage.T("Deine Bestzeit: " + t + ".", "Your best: " + t + ".", "Tu mejor vuelta: " + t + ".")
                         : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen.", "Your fastest lap was " + t + ", deleted unfortunately.",
@@ -299,6 +305,62 @@ namespace CrewChiefV4.AiTeam.Field
                     new[] { "Aplica en la próxima sesión lo que hemos entrenado.", "Esto nos lo llevamos a la próxima sesión.", "Buena base. Ahora a convertirlo en tiempo.", "Así se hace, en la próxima sesión apretamos más.", "Tenemos los datos, ahora toca aplicarlos.", "Buen trabajo, lo seguimos puliendo en la próxima sesión.", "Vamos por buen camino. Ahora a encadenar vueltas buenas.", "Sesión útil. En la próxima buscamos las últimas décimas." });
             parts.Add(RadioVariants.At(vv + 1, close));
             return string.Join(" ", parts);
+        }
+    }
+
+    /// <summary>
+    /// 0.50 (iRacing Suzuka 06.12.): Bestzeiten, die die Crew in der laufenden Session gesehen hat, je Fahrer. iRacing löscht die
+    /// Zeiten beim Sessionwechsel, bevor die Bilanz kommt; ohne dieses Gedächtnis hieß P9 „Rang 1“.
+    /// </summary>
+    internal sealed class SessionBestMemory
+    {
+        private readonly object gate = new object();
+        private string key;
+        private readonly Dictionary<string, FieldCarView> best = new Dictionary<string, FieldCarView>(StringComparer.OrdinalIgnoreCase);
+
+        internal static string KeyOf(FieldView v) => v == null ? null : v.Sim + "|" + v.Track + "|" + v.Session + "|" + v.TimeDuration + "|" + v.SessionLaps;
+
+        /// <summary>Merkt die gemessenen Bestzeiten aus einem Lagebild; ein neuer Sessionschlüssel beginnt von vorn.</summary>
+        internal void Observe(FieldView v)
+        {
+            if (v?.Cars == null || v.Session == FieldSession.Unknown) return;
+            string k = KeyOf(v);
+            lock (gate)
+            {
+                if (k != key) { key = k; best.Clear(); }
+                foreach (var c in v.Cars)
+                {
+                    if (c == null || string.IsNullOrWhiteSpace(c.Name) || float.IsNaN(c.BestLap) || c.BestLap <= 0) continue;
+                    if (!FieldPicture.PlausibleLap(c.BestLap, v.TrackLength)) continue;
+                    if (best.TryGetValue(c.Name, out var had) && had.BestLap <= c.BestLap) continue;
+                    best[c.Name] = new FieldCarView { Name = c.Name, ClassId = c.ClassId, IsPlayer = c.IsPlayer, BestLap = c.BestLap, Slot = c.Slot };
+                }
+            }
+        }
+
+        internal int Count { get { lock (gate) return best.Count; } }
+
+        /// <summary>Zeitenliste aus dem Lagebild, ergänzt um die gesehenen Bestzeiten derselben Session (schnellere gewinnen).</summary>
+        internal List<FieldCarView> Timesheet(FieldView v, bool ownClassOnly)
+        {
+            var live = FieldFacts.Timesheet(v, ownClassOnly);
+            var p = v?.Player;
+            if (p == null) return live;
+            lock (gate)
+            {
+                if (KeyOf(v) != key || best.Count == 0) return live;
+                bool cls = ownClassOnly && p.ClassId >= 0 && (FieldFacts.Multiclass(v) || best.Values.Select(c => c.ClassId).Where(c => c >= 0).Distinct().Count() > 1);
+                var merged = new Dictionary<string, FieldCarView>(StringComparer.OrdinalIgnoreCase);
+                foreach (var c in live) if (!string.IsNullOrWhiteSpace(c.Name)) merged[c.Name] = c;
+                foreach (var c in best.Values)
+                {
+                    if (cls && c.ClassId != p.ClassId) continue;
+                    if (!merged.TryGetValue(c.Name, out var had) || had.BestLap > c.BestLap + FieldFacts.SameTimeS)
+                        merged[c.Name] = had == null ? c : new FieldCarView { Name = had.Name, ClassId = had.ClassId, IsPlayer = had.IsPlayer, BestLap = c.BestLap, Slot = had.Slot };
+                }
+                foreach (var c in live) if (string.IsNullOrWhiteSpace(c.Name)) merged["#" + c.Slot] = c;
+                return merged.Values.OrderBy(c => c.BestLap).ToList();
+            }
         }
     }
 }

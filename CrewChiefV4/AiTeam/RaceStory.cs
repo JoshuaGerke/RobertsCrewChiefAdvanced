@@ -138,13 +138,20 @@ namespace CrewChiefV4.AiTeam
         /// Namen zum Startfazit: an wem Rob in der ersten Runde auf der Strecke vorbeigegangen ist (bzw. wer an ihm), nach dem
         /// letzten Stand je Gegner – wer den Platz in derselben Runde zurückgeholt hat, zählt nicht. Leer ohne belegte Namen.
         /// </summary>
-        internal static string StartNames(RaceChronicle chronicle, int variant)
+        internal static string StartNames(RaceChronicle chronicle, int variant, int netGain = int.MinValue)
         {
             var lapOne = (chronicle ?? RaceChronicle.Current).All().Where(e => e.Lap == 0 && e.SubjectKey != null &&
                 (e.Kind == ChronicleKind.PositionGained || e.Kind == ChronicleKind.PositionLost) && e.Detail == ChronicleRecorder.OnTrack).ToList();
             var net = lapOne.GroupBy(e => e.SubjectKey).Select(g => g.Last()).Where(e => e.Subject != null).ToList();
             var passed = net.Where(e => e.Kind == ChronicleKind.PositionGained).Select(e => e.Subject).Take(3).ToList();
             var lostTo = net.Where(e => e.Kind == ChronicleKind.PositionLost).Select(e => e.Subject).Take(3).ToList();
+            // 0.50 (iRacing Suzuka 06.12.): „Starker Start … einen Platz besser, doch Plätze an Wheeler2 und Thijs verloren“. Namen nur in
+            // Richtung der Netto-Bilanz: gewonnen → an wem vorbei, verloren → wer vorbei, gleich → keine Namen.
+            if (netGain != int.MinValue)
+            {
+                if (netGain <= 0) passed.Clear();
+                if (netGain >= 0) lostTo.Clear();
+            }
             if (passed.Count > 0)
             {
                 string who = Join(passed);

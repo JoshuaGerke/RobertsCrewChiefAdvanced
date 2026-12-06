@@ -83,8 +83,11 @@ namespace CrewChiefV4.AiTeam
             int level = Level(count, max);
             if (level <= reportedLevel) return;  // jede Stufe einmal, nur beim Anstieg
             reportedLevel = level;
+            // Suzuka 06.12.: Bei 16/17 kamen Kick-Warnung der Rennleitung und „ganz knapp vor dem Limit“ 8 s nacheinander. Die
+            // Rennleitung sagt es genauer; ab Stufe 4 entfällt unsere Ansage, wenn sie gerade kam. Stufe 4/5 sonst mit Vorrang.
             Offer(gs, now, Text(level, count, max, variant++), "game_incident_counter_and_session_limit;level=" + level,
-                level >= 3 ? 7 : level == 2 ? 5 : 4, level >= 3 ? 20 : 30, live => live.SessionData.CurrentIncidentCount == count);
+                level >= 4 ? 9 : level == 3 ? 7 : level == 2 ? 5 : 4, level >= 3 ? 20 : 30,
+                live => live.SessionData.CurrentIncidentCount == count && (level < 4 || !NativeRaceControl.KickWarnedRecently(DateTime.UtcNow)));
         }
 
         /// <summary>

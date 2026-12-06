@@ -134,9 +134,23 @@ namespace UnitTest.AiTeamTests
         public void Significant_temperature_change_is_local_and_revalidated_before_speech()
         {
             var gs=State();var watch=new WeatherWatch();Live(gs,T);watch.Observe(gs,T);
-            Live(gs,T.AddSeconds(1),air:23);watch.Observe(gs,T.AddSeconds(1));var call=watch.Take(gs,T.AddSeconds(1),false);
+            // 0.50 (Suzuka): 30 s Ruhe nach dem Sessionwechsel, eine Änderung muss 20 s anliegen.
+            Live(gs,T.AddSeconds(31),air:23);watch.Observe(gs,T.AddSeconds(31));Assert.IsNull(watch.Take(gs,T.AddSeconds(31),false),"ein kurzer Sprung ist keine Änderung");
+            Live(gs,T.AddSeconds(52),air:23);watch.Observe(gs,T.AddSeconds(52));var call=watch.Take(gs,T.AddSeconds(52),false);
             Assert.IsNotNull(call);StringAssert.Contains("23",call.Text);
-            Live(gs,T.AddSeconds(2),air:20);Assert.IsFalse(call.IsValid(gs,T.AddSeconds(2)));
+            Live(gs,T.AddSeconds(53),air:20);Assert.IsFalse(call.IsValid(gs,T.AddSeconds(53)));
+        }
+
+        [Test]
+        public void Temperature_jump_at_the_session_change_is_not_reported()
+        {
+            // Suzuka 06.12.: Strecke 24,6 → 18,9 Grad binnen 6 s beim Wechsel Training → Quali, beides als Änderung gemeldet.
+            var gs=State();var watch=new WeatherWatch();Live(gs,T);watch.Observe(gs,T);
+            Live(gs,T.AddSeconds(4),air:26);watch.Observe(gs,T.AddSeconds(4));
+            Live(gs,T.AddSeconds(10),air:19);watch.Observe(gs,T.AddSeconds(10));
+            Live(gs,T.AddSeconds(40));watch.Observe(gs,T.AddSeconds(40));
+            Live(gs,T.AddSeconds(70));watch.Observe(gs,T.AddSeconds(70));
+            Assert.IsNull(watch.Take(gs,T.AddSeconds(70),false));
         }
 
         [Test]

@@ -260,7 +260,7 @@ namespace CrewChiefV4.AiTeam
                 // 0.48 (LMU Paul Ricard 05.12.): Zur Durchfahrtsstrafe kam „Wir sind bereit, wir richten das“ – bei einer Strafe wird
                 // nichts repariert. Durchfahrt und Stop-and-Go bekommen keinen Reparatur-Zuspruch und keinen Standzeit-Kommentar.
                 penaltyVisit = gs.PenaltiesData.HasDriveThrough || gs.PenaltiesData.HasStopAndGo;
-                if (pitDamaged && !arrivalSpoken && race && !s.IsDNF && !penaltyVisit) Offer(gs, now, "pit-arrival-support", Arrival(name, variant++), "pit_lane_entered_with_confirmed_serious_damage", TeamMember.Mik, 6, 10);
+                if (pitDamaged && !arrivalSpoken && race && !s.IsDNF && !penaltyVisit && !PitStopTimer.RaceOver(s)) Offer(gs, now, "pit-arrival-support", Arrival(name, variant++), "pit_lane_entered_with_confirmed_serious_damage", TeamMember.Mik, 6, 10);
                 tyresAtEntry = PitTyreReport.Applies() ? PitTyreReport.Read(gs) : null;
                 // IR3.4 (Rob 28.11.): Beim Einfahren im Rennen bestätigt Mik den eingestellten Service (iRacing).
                 string plan = race && call == null && PitTyreReport.Applies() && !gs.PenaltiesData.HasDriveThrough ? ServicePlan(gs.PitData.SimPitServiceFlags, gs.PitData.SimPitServiceFuel, variant++) : null;
@@ -496,6 +496,9 @@ namespace CrewChiefV4.AiTeam
                 " Reparación " + repair + " segundos, fuera unos " + outside + ". Solo compensa si vas a parar de todos modos.");
         }
 
+        private int lapStartIncidents = -1;
+        private bool limiterOnTrackThisLap;
+
         private void ObserveImpactLoss(GameStateData gs, DateTime now, bool inPit, bool race, bool green)
         {
             var s = gs.SessionData;
@@ -509,10 +512,17 @@ namespace CrewChiefV4.AiTeam
             }
             hadImpactDamage = damaged;
             if (!inPit && green && gs.PositionAndMotionData.CarSpeed > lapTop) lapTop = gs.PositionAndMotionData.CarSpeed;
+            int incidentsNow = s.CurrentIncidentCount >= 0 && s.CurrentIncidentCount < 10000 ? s.CurrentIncidentCount : -1;
+            if (gs.PitData.limiterStatus == PitData.LimiterStatus.ACTIVE && !inPit && !gs.PitData.InPitlane) limiterOnTrackThisLap = true;
             if (s.IsNewLap)
             {
                 float t = s.LapTimePrevious, top = lapTop; lapTop = 0;
-                bool clean = s.PreviousLapWasValid && t > 10 && t < 3600 && !inPit && !gs.PitData.OnInLap && !gs.PitData.OnOutLap && green;
+                // 0.50 (iRacing Suzuka 06.12.): Runde 6 mit 4x-Kontakt und 0,6 s Begrenzer galt als „sauber“; daraus wurden „0,8 s Verlust pro
+                // Runde“ (echt: 0,13 s). Sauber heißt jetzt auch: keine neuen Vorfallpunkte und kein Begrenzer auf der Strecke.
+                bool noIncidents = incidentsNow < 0 || lapStartIncidents < 0 || incidentsNow == lapStartIncidents;
+                bool clean = s.PreviousLapWasValid && t > 10 && t < 3600 && !inPit && !gs.PitData.OnInLap && !gs.PitData.OnOutLap && green &&
+                    noIncidents && !limiterOnTrackThisLap;
+                lapStartIncidents = incidentsNow; limiterOnTrackThisLap = false;
                 if (impactLap < 0) { if (clean) { cleanLaps.Add(t); cleanTops.Add(top); if (cleanLaps.Count > 4) { cleanLaps.RemoveAt(0); cleanTops.RemoveAt(0); } } }
                 else if (clean && s.CompletedLaps > impactLap + 1) { afterLaps.Add(t); afterTops.Add(top); }
             }
@@ -607,9 +617,11 @@ namespace CrewChiefV4.AiTeam
             int g = (int)Math.Round(d.ImpactPeakG);
             string where = d.ImpactKind == "wall" ? RadioLanguage.T(" in die Begrenzung", " into the barrier", " contra el muro")
                 : d.ImpactKind == "car" ? RadioLanguage.T(" mit einem anderen Auto", " with another car", " con otro coche") : "";
+            // 0.50 (iRacing Suzuka 06.12.): „Leichter Einschlag, rund 6 g“ mit Pflichtreparatur – 6 g ist ein deutlicher Treffer.
             string how = g >= 40 ? RadioLanguage.T("Sehr harter Einschlag", "Very heavy impact", "Impacto muy fuerte")
                 : g >= 15 ? RadioLanguage.T("Harter Einschlag", "Heavy impact", "Impacto fuerte")
-                : RadioLanguage.T("Leichter Einschlag", "Light impact", "Impacto leve");
+                : g >= 6 ? RadioLanguage.T("Deutlicher Treffer", "Solid hit", "Golpe claro")
+                : RadioLanguage.T("Leichter Kontakt", "Light contact", "Contacto leve");
             return how + where + RadioLanguage.T(", rund ", ", around ", ", unos ") + g + " g";
         }
 
@@ -620,13 +632,15 @@ namespace CrewChiefV4.AiTeam
             var parts = new System.Collections.Generic.List<string>();
             string impact = Impact(d);
             if (impact != null) parts.Add(impact + ".");
+            // 0.50 (iRacing Suzuka 06.12.): „So ist das Auto nicht rennfähig. Komm an die Box“ – danach fuhr Rob 2:03,742, 0,13 s über
+            // seiner Bestzeit. Die Pflichtreparatur sagt nur, was beim nächsten Stopp gemacht wird; ob das Auto langsamer ist, misst die
+            // Rundenzeit. Die Box empfiehlt die Meatball-Flagge (Rennleitung) oder der gemessene Zeitverlust, nicht dieser Befund.
             if (d.RepairRequired == true && d.RepairOptional == true)
-                parts.Add(RadioLanguage.T("Pflichtreparatur nötig, dazu optionale Reparaturen. So ist das Auto nicht rennfähig.",
-                    "Mandatory repair needed, plus optional repairs. The car can't race like this.",
-                    "Reparación obligatoria, además de reparaciones opcionales. Así el coche no puede competir."));
+                parts.Add(RadioLanguage.T("Pflichtreparatur offen, dazu optionale Reparaturen.",
+                    "Mandatory repair pending, plus optional repairs.",
+                    "Reparación obligatoria pendiente, además de reparaciones opcionales."));
             else if (d.RepairRequired == true)
-                parts.Add(RadioLanguage.T("Pflichtreparatur nötig. So ist das Auto nicht rennfähig.",
-                    "Mandatory repair needed. The car can't race like this.", "Reparación obligatoria. Así el coche no puede competir."));
+                parts.Add(RadioLanguage.T("Pflichtreparatur offen.", "Mandatory repair pending.", "Reparación obligatoria pendiente."));
             else if (d.RepairOptional == true)
                 parts.Add(RadioLanguage.T("Nur optionale Reparatur gemeldet: Das Auto fährt, kann aber Zeit verlieren.",
                     "Only optional repairs reported: the car runs, but it may lose time.",
@@ -640,7 +654,11 @@ namespace CrewChiefV4.AiTeam
                 parts.Add(d.FastRepairsLeft == 1 ? RadioLanguage.T("Ein Fast Repair ist noch frei.", "One fast repair left.", "Queda una reparación rápida.")
                     : RadioLanguage.T(d.FastRepairsLeft + " Fast Repairs sind noch frei.", d.FastRepairsLeft + " fast repairs left.", "Quedan " + d.FastRepairsLeft + " reparaciones rápidas."));
             if (!brief) parts.Add(RadioLanguage.T("Einzelne Bauteile meldet iRacing nicht.", "iRacing doesn't report individual parts.", "iRacing no informa de piezas concretas."));
-            if (serious && includeAdvice) parts.Add(RadioLanguage.T("Komm an die Box.", "Box.", "Entra a boxes."));
+            if (serious && includeAdvice) parts.Add(d.ImpactPeakG >= 40
+                ? RadioLanguage.T("Fühlt sich danach etwas komisch an, komm an die Box. Sonst bleib draußen, ich messe die nächsten Runden.",
+                    "If anything feels odd after that, box. Otherwise stay out, I'll measure the next laps.", "Si notas algo raro, entra a boxes. Si no, sigue fuera, mido las próximas vueltas.")
+                : RadioLanguage.T("Fährt sich das Auto normal, bleib draußen. Ich messe die nächsten Runden.",
+                    "If the car feels normal, stay out. I'll measure the next laps.", "Si el coche va normal, sigue fuera. Mido las próximas vueltas."));
             return string.Join(" ", parts);
         }
 

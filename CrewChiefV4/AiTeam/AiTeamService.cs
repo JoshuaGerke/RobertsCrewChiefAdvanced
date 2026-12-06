@@ -82,6 +82,9 @@ namespace CrewChiefV4.AiTeam
         private readonly TyreWearWatch tyreWear = new TyreWearWatch();
         private readonly BackmarkerWatch backmarkers = new BackmarkerWatch();
         private readonly LappingWatch lapping = new LappingWatch();
+        private readonly LimiterWatch limiterWatch = new LimiterWatch();
+        private DateTime nextIbtScan = DateTime.MinValue;
+        private readonly CloseFollowWatch closeFollow = new CloseFollowWatch();
         private readonly NonStarterWatch nonStarters = new NonStarterWatch();
         private readonly DriverJudgementWatch judgement = new DriverJudgementWatch();
         private readonly CrewMemory crewMemory = new CrewMemory();
@@ -381,6 +384,8 @@ namespace CrewChiefV4.AiTeam
             int session = current.SessionData.SessionId;
             bool newSession = session != Memory.SessionId || (previous != null && previous.SessionData.SessionType != current.SessionData.SessionType) ||
                 (current.SessionData.IsNewSession && previous != null && !previous.SessionData.IsNewSession);
+            // 0.50: Neue, von iRacing geschlossene .ibt-Dateien auswerten (Sessionwechsel und alle zwei Minuten, im Hintergrund).
+            if (Game.IRACING && (newSession || now >= nextIbtScan)) { nextIbtScan = now.AddMinutes(2); IbtReport.ScanInBackground(); }
             if (newSession)
             {
                 OnSessionCleared();
@@ -419,6 +424,7 @@ namespace CrewChiefV4.AiTeam
                 tyreWear.Reset();
                 backmarkers.Reset();
                 lapping.Reset();
+                limiterWatch.Reset(); closeFollow.Reset(); LapTopSpeedLog.Shared.Reset(); AiRadioSchedule.ResetDamageTold();
                 nonStarters.Reset();
                 judgement.Reset();
                 crewMemory.Clear();
@@ -796,12 +802,14 @@ namespace CrewChiefV4.AiTeam
             qualifyingResults.Observe(current,now,settings.RadioName,previous);
             weatherWatch.Observe(current,now);
             pitLaneWatch.Observe(current,now);
+            ObserveOnTrackSafety(current, now);
             pitStopTimer.DriverName = AiPersonas.CleanForRadio(settings.RadioName ?? "", 30, false);
             pitStopTimer.Observe(current,now);
             incidentPoints.Observe(current,now);
             raceSummary.Observe(current,raceMind,() => BuildContext(current),now);
             gapTrend.Observe(current,raceMind,() => BuildContext(current),now);
             storyline.Observe(current,raceMind,() => BuildContext(current),now);
+            LapTopSpeedLog.Shared.Observe(current);
             topSpeed.Observe(current,now,settings.SendDriverNames);
             timeLeft.Observe(current,now);
             if (timingEvents.Commentary == null)
@@ -2363,15 +2371,20 @@ namespace CrewChiefV4.AiTeam
                 if (v.Utc - menuLastCheck < TimeSpan.FromSeconds(1)) return;
                 menuLastCheck = v.Utc;
             }
+            sessionBests.Observe(v);
+            Volatile.Write(ref lastFieldView, v);
             MenuGreeting(v);
             Debrief(v);
         }
+        private readonly Field.SessionBestMemory sessionBests = new Field.SessionBestMemory();
+        private Field.FieldView lastFieldView;
 
         private string debriefKey, debriefDoneKey;
         private DateTime debriefSinceUtc = DateTime.MinValue;
         private int debriefVariant;
         private volatile string lastDebriefText;
         private int lastDebriefSession = -1;
+        private Field.FieldSession lastDebriefKind = Field.FieldSession.Unknown;
 
         /// <summary>
         /// 0.43 Watkins Glen 01.12.: „Wo bleibt denn die ausführliche komplette Zusammenfassung?“ ging ans Sprachmodell, das nach
@@ -2386,10 +2399,37 @@ namespace CrewChiefV4.AiTeam
 
         private string RepeatDebrief(string question, GameStateData gs)
         {
-            string text = lastDebriefText;
-            if (text == null || !AsksForDebrief(question)) return null;
-            int session = gs?.SessionData?.SessionId ?? -1;
-            return session == Volatile.Read(ref lastDebriefSession) ? text : null;
+            if (!AsksForDebrief(question)) return null;
+            string text; int session; Field.FieldSession kind;
+            lock (menuGate) { text = lastDebriefText; session = lastDebriefSession; kind = lastDebriefKind; }
+            if (DebriefMatches(text, session, kind, gs)) return text;
+            // 0.50 (iRacing Suzuka 06.12.): Nach dem Rennen kam auf „Zusammenfassung“ dreimal die Quali-Bilanz – iRacing führt Quali und
+            // Rennen unter derselben Session-Kennung. Gefragt nach dem Rennen, ohne fertige Rennbilanz: jetzt aus der Chronik bauen.
+            var v = Volatile.Read(ref lastFieldView);
+            if (gs?.SessionData?.SessionType == SessionType.Race && v != null && v.Session == Field.FieldSession.Race && v.Player != null &&
+                (v.Phase == Field.FieldPhase.Checkered || gs.SessionData.SessionPhase == SessionPhase.Finished || gs.SessionData.SessionPhase == SessionPhase.Checkered))
+            {
+                string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
+                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++);
+                if (race != null)
+                {
+                    lock (menuGate)
+                    {
+                        lastDebriefText = race; lastDebriefSession = gs.SessionData.SessionId; lastDebriefKind = Field.FieldSession.Race;
+                        debriefDoneKey = v.Sim + "|" + v.Track + "|" + v.Session + "|" + v.TimeDuration; // keine zweite, automatische Fassung
+                    }
+                    LiveDiagnostics.Decision("session-debrief", "detected", "driver_asked_race_debrief", race);
+                }
+                return race;
+            }
+            return null;
+        }
+
+        /// <summary>Die gespeicherte Bilanz gehört zur laufenden Session: gleiche Kennung UND gleiche Art (Training, Quali, Rennen).</summary>
+        internal static bool DebriefMatches(string text, int session, Field.FieldSession kind, GameStateData gs)
+        {
+            if (text == null || gs?.SessionData == null) return false;
+            return session == gs.SessionData.SessionId && kind != Field.FieldSession.Unknown && SameSession(kind, gs.SessionData.SessionType);
         }
 
         /// <summary>
@@ -2431,12 +2471,13 @@ namespace CrewChiefV4.AiTeam
                 else
                 {
                     float ownBest = CrewChief.currentGameState?.SessionData?.PlayerLapTimeSessionBest ?? -1;
-                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN);
+                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests);
                 }
                 if (text == null) return;
                 debriefDoneKey = key;
                 lastDebriefText = text;
                 lastDebriefSession = CrewChief.currentGameState?.SessionData?.SessionId ?? -1;
+                lastDebriefKind = v.Session;
             }
             LiveDiagnostics.Decision("session-debrief", "detected", v.Session == Field.FieldSession.Race ? "field_picture_race_finished" : "field_picture_session_over_player_parked", text);
             // Watkins Glen 01.12.: Die Bilanz wurde verworfen und kam nie wieder. Geht sie verloren, bevor sie läuft, versucht Ben
@@ -2669,6 +2710,7 @@ namespace CrewChiefV4.AiTeam
                 LiveDiagnostics.Decision("incident-damage", "suppressed", "same_damage_report_within_300s", report);
                 return;
             }
+            AiRadioSchedule.NoteDamageTold(IncidentWatch.DamageReport(current.CarDamageData, true, includeAdvice: false), DateTime.UtcNow);
             var valid = TimelyValidity(current, DateTime.UtcNow, 18, live =>
                 live.SessionData.SessionPhase == SessionPhase.Green &&
                 IncidentWatch.DamageReport(live.CarDamageData, brief, includeAdvice: !paired, wheelsAlreadySaid: wheelsSaid) == report);
@@ -2969,6 +3011,33 @@ namespace CrewChiefV4.AiTeam
                 live => YellowAheadWatch.StillThere(Field.FieldPicture.Shared.Current, hazardName, DateTime.UtcNow, hazard.LapDistance),
                 "field_picture_" + (hazard.Stopped ? "stopped" : "spun") + "_" + (int)hazard.GapM + "m_ahead",
                 opponentNameClip: spokenName == null ? null : RaceTrafficWatch.NameClipText(spokenName));
+        }
+
+        /// <summary>
+        /// 0.50 (Suzuka 06.12.): „Begrenzer an!“ auf der Strecke und „zu dicht“ vor Bremszonen. Beides dringend über den
+        /// Warnkanal (Sara, ohne Sara Mik bzw. Ben); die Erkennung liegt in <see cref="LimiterWatch"/> und <see cref="CloseFollowWatch"/>.
+        /// </summary>
+        private void ObserveOnTrackSafety(GameStateData current, DateTime now)
+        {
+            TeamMember urgent = settings.IsMemberEnabled(TeamMember.Sara) ? TeamMember.Sara : TeamMember.Mik;
+            var limiter = limiterWatch.Observe(current, now);
+            if (limiter == LimiterWatch.Result.Warn)
+                liveWarnings.Offer("warning-limiter-on-track", limiterWatch.WarnText(), urgent, 9, current, now,
+                    live => LimiterWatch.OnTrack(live), "pit_limiter_active_on_track", onDelivered: at => limiterWatch.Delivered = true);
+            else if (limiter == LimiterWatch.Result.Blip)
+            {
+                string corner = Corners.CornerNameAt(limiterWatch.LastBlipDistance);
+                int lap = current.SessionData.CompletedLaps;
+                liveWarnings.Offer("warning-limiter-blip", limiterWatch.BlipText(corner), settings.IsMemberEnabled(TeamMember.Mik) ? TeamMember.Mik : urgent, 5, current, now,
+                    live => !live.PitData.InPitlane && live.SessionData.CompletedLaps <= lap + 1,
+                    "pit_limiter_blip_on_track;seconds=" + limiterWatch.LastBlipSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+                if (current.SessionData.SessionType == SessionType.Race) Memory.AddObservation("Boxenbegrenzer " + limiterWatch.LastBlipSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s auf der Strecke aktiv (Runde " + limiterWatch.LastBlipLap + ", " + (corner ?? "Position " + (int)limiterWatch.LastBlipDistance + " m") + ").", now, "limiter");
+            }
+            string close = closeFollow.Observe(current, Corners, now, Spotter().HasOverlap);
+            if (close != null)
+                liveWarnings.Offer("warning-close-follow", close, settings.IsMemberEnabled(TeamMember.Sara) ? TeamMember.Sara : TeamMember.Ben, 8, current, now,
+                    live => { float g = CloseFollowWatch.GapAheadMetres(live); return !float.IsNaN(g) && g <= CloseFollowWatch.CloseMetres + 6; },
+                    "close_follow_before_braking_zone");
         }
 
         /// <summary>

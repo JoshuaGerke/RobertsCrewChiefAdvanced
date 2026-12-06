@@ -36,8 +36,8 @@ namespace CrewChiefV4.AiTeam
         internal const int FieldStartLap = 2;
         /// <summary>Ende des ersten Drittels (mit etwas Spielraum, falls die Runde knapp darüber endet).</summary>
         internal const double FirstWindowEnd = 0.40;
-        /// <summary>Beginn des letzten Viertels.</summary>
-        internal const double LastWindowStart = 0.75;
+        /// <summary>Zweiter Termin (0.50, Suzuka 06.12.: Rob wünscht die Ansage nach einem und nach zwei Dritteln).</summary>
+        internal const double LastWindowStart = 0.62;
 
         private int session = -1, lastLap = -1, rivalAheadLap = -99, rivalBehindLap = -99;
         private readonly bool[] fieldSlotDone = new bool[2];
@@ -147,13 +147,25 @@ namespace CrewChiefV4.AiTeam
             if (float.IsNaN(mine) || mine < 60) return;
             // LMU Algarve 24.11.: „Speedtrap: 269, Ike … 268“ – der Schnellste war ein ausgeschiedener Wagen ohne Namen. Gezählt
             // werden nur Autos, die noch fahren und (mit Namen) zugeordnet werden können.
+            // 0.50 (Suzuka 06.12.): In 15 Minuten iRacing kam kein einziger Topspeed-Termin. Autos ohne sprechbaren Namen zählen
+            // jetzt mit (nur der Wert), ausgeschiedene weiterhin nicht. Reicht das Feld nicht, kommt Robs eigener Rundenvergleich.
             var ranked = view.Cars.Where(c => c != null && c.ClassId == view.Player.ClassId && !float.IsNaN(c.TopSpeed) &&
-                    c.Motion != CarMotion.Retired && (c.IsPlayer || !names || SpeakableName(gs, c.Name, true) != null) &&
-                    c.TopSpeed * 3.6f >= 60 && c.TopSpeed * 3.6f - mine <= ImplausibleDeltaKmh)
+                    c.Motion != CarMotion.Retired && c.TopSpeed * 3.6f >= 60 && c.TopSpeed * 3.6f - mine <= ImplausibleDeltaKmh)
                 .OrderByDescending(c => c.TopSpeed).ToList();
-            if (ranked.Count < 2) return;
+            string own = LapTopSpeedLog.OwnSummary(LapTopSpeedLog.Shared.Laps(s.SessionId), fieldTries[slot] + slot);
             int rank = ranked.FindIndex(c => c.IsPlayer) + 1;
-            if (rank < 1) return;
+            if (ranked.Count < 2 || rank < 1)
+            {
+                if (own == null) return;
+                fieldSlotDone[slot] = true;
+                fieldCallSlot = slot; fieldTries[slot]++;
+                fieldCall = Build(gs, now, "field-topspeed", RadioLanguage.T("Topspeed-Check: ", "Top speed check: ", "Velocidad punta: ") + own, 4, null,
+                    "own_lap_top_speed;slot=" + (slot == 0 ? "first_third" : "second_third") + ";own_kmh=" + Kmh(mine));
+                fieldCall.ExpiresUtc = now.AddSeconds(slot == 0 ? 240 : 600);
+                fieldCall.Position = -1;
+                LiveDiagnostics.Decision(fieldCall.Topic, "detected", fieldCall.Evidence, fieldCall.Text, fieldCall.EventId);
+                return;
+            }
             var top = ranked.Take(3).Select(c => new TopSpeedEntry
             {
                 Name = c.IsPlayer ? null : SpeakableName(gs, c.Name, names),
@@ -164,8 +176,9 @@ namespace CrewChiefV4.AiTeam
             fieldCallSlot = slot; fieldTries[slot]++;
             float best = ranked[0].TopSpeed * 3.6f;
             string text = TopThreeText(top, Kmh(mine), rank, ranked.Count, Kmh(Math.Max(0, best - mine)));
+            if (own != null) text += " " + own;
             fieldCall = Build(gs, now, "field-topspeed", text, 4, null,
-                "field_top_speed_top3;slot=" + (slot == 0 ? "first_third" : "last_quarter") + ";top_kmh=" + Kmh(best) + ";own_kmh=" + Kmh(mine) + ";rank=" + rank);
+                "field_top_speed_top3;slot=" + (slot == 0 ? "first_third" : "second_third") + ";top_kmh=" + Kmh(best) + ";own_kmh=" + Kmh(mine) + ";rank=" + rank);
             // Bis zum Ende des Abschnitts gültig: das erste Drittel bis zur Rennmitte, das letzte Viertel bis zur Zielflagge.
             fieldCall.ExpiresUtc = now.AddSeconds(slot == 0 ? 240 : 600);
             // RaceRoom Road America 02.12.: Topspeed verfiel nach jedem Platzwechsel – die Feldliste hängt nicht am eigenen Platz.

@@ -6,14 +6,17 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.49: Keine Geisterautos an Start/Ziel.**
+> **Neu in Alpha 0.50: Echte Rennbilanz, Heimbringen am Vorfall-Limit und Telemetrie-Auswertung.**
 >
-> - **Kein „stehendes Auto“ mehr auf der Ziellinie.** Fahrer, die in der Garage stehen, abgeschleppt wurden oder die Verbindung verloren haben, haben für die Crew keine Streckenposition mehr. In iRacing Road America (06.12.) standen zwei nie gestartete Fahrer für die Crew auf der Ziellinie, und Sara meldete jede Runde „der stehende Wagen ist noch da“. Das gilt in allen Sims: Garagenplätze (RaceRoom), Boxengasse, Boxenplatz und ein parkendes Safety Car oder Pace Car sind nie eine Gefahr. Echte Unfälle bis 200 m vor dir meldet Sara weiter.
-> - **Richtiger Platz in der Quali-Bilanz.** Waren die Zeiten beim Wechsel ins Rennen schon gelöscht, sagte die Crew „Rang 1“, obwohl du Achter warst. Jetzt nennt sie den Platz aus der Sim oder nur deine Zeit.
-> - **Nicht gestartete Fahrer mit Namen.** Bleibt ein Fahrer in der Garage, sagt Ben kurz nach dem Start, wer fehlt und wie viele Autos wirklich im Rennen sind.
-> - **Sprit im Sprint ohne Zahlenkolonne.** Reicht der Tank mehr als doppelt bis ins Ziel, sagt die Crew nur noch, dass Sprit kein Thema ist, statt „reicht für 78 Runden“ in einem 15-Minuten-Rennen. Sonst nennt sie die Reichweite in ganzen Runden.
+> - **Echte Rennbilanz am Ende.** In iRacing teilen Quali und Rennen dieselbe Session-Kennung, deshalb kam nach dem Rennen in Suzuka (06.12.) dreimal die alte Quali-Bilanz. Jetzt erkennt RRCA die Zieldurchfahrt selbst, und Ben fasst das Rennen zusammen. Die Quali-Bilanz nennt den richtigen Rang, auch wenn die Zeitenliste schon leer ist.
+> - **Heimbringen statt Angriff.** Ab 80 % des Vorfall-Limits, oder wenn der Vordermann bis zur Flagge nicht mehr erreichbar ist, sagt die Crew „heimbringen“ statt „nächstes Ziel“. Die letzte Warnung vor der Disqualifikation kommt mit Vorrang, heißt „disqualifiziert“ statt „vom Server geworfen“ und wird nicht doppelt angesagt.
+> - **„Begrenzer an!“ und „zu dicht“.** Ist der Boxenbegrenzer auf der Strecke an, warnt Sara sofort; war es nur ein kurzer Fehlgriff, sagt Mik danach, wo es war. Folgst du im Rennen dichter als etwa 10 m und kommt eine Bremszone, sagt Sara „Luft lassen“.
+> - **Schaden mit Augenmaß.** Pflichtreparatur heißt nicht mehr „nicht rennfähig, komm an die Box“. Der Befund kommt einmal und nicht mehr im Wetterbericht, und der Zeitverlust zählt nur aus sauberen Runden. Nach einem Kontakt gibt es kein Lob „ohne Berührung“, und je Manöver nur eine Bewertung.
+> - **Topspeed je Runde mit Windschatten.** Nach einem und nach zwei Dritteln des Rennens kommt der Topspeed-Vergleich, mit deinem Wert in freier Fahrt und im Windschatten. Auf Nachfrage vergleicht die Crew Runde gegen Runde.
+> - **Telemetrie-Auswertung nach jeder iRacing-Session.** Aus der .ibt-Datei schreibt RRCA einen Bericht nach Dokumente\RRCA\Telemetrie-Auswertung: Rundenzeiten, Sektoren, Idealrunde, Topspeed mit Windschatten-Flag, Vorfälle mit Ort und Abstand zum Vordermann, Begrenzer auf der Strecke. Dafür muss iRacing die Telemetrie aufzeichnen.
+> - **Kleinere Korrekturen.** Keine Traktionskontroll-Tipps für Autos ohne TC, keine Flaggen- und Boxenmeldungen nach der Zielflagge, kein falscher Temperatursprung beim Sessionwechsel, Start-Urteil nur nach der Netto-Bilanz.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.48 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.49 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -253,7 +256,14 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.49 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.50 neu ist, steht ganz oben.
+
+### Alpha 0.49: Keine Geisterautos an Start/Ziel
+
+- **Kein „stehendes Auto“ mehr auf der Ziellinie.** Fahrer, die in der Garage stehen, abgeschleppt wurden oder die Verbindung verloren haben, haben für die Crew keine Streckenposition mehr. In iRacing Road America (06.12.) standen zwei nie gestartete Fahrer für die Crew auf der Ziellinie, und Sara meldete jede Runde „der stehende Wagen ist noch da“. Das gilt in allen Sims: Garagenplätze (RaceRoom), Boxengasse, Boxenplatz und ein parkendes Safety Car oder Pace Car sind nie eine Gefahr. Echte Unfälle bis 200 m vor dir meldet Sara weiter.
+- **Richtiger Platz in der Quali-Bilanz.** Waren die Zeiten beim Wechsel ins Rennen schon gelöscht, sagte die Crew „Rang 1“, obwohl du Achter warst. Jetzt nennt sie den Platz aus der Sim oder nur deine Zeit.
+- **Nicht gestartete Fahrer mit Namen.** Bleibt ein Fahrer in der Garage, sagt Ben kurz nach dem Start, wer fehlt und wie viele Autos wirklich im Rennen sind.
+- **Sprit im Sprint ohne Zahlenkolonne.** Reicht der Tank mehr als doppelt bis ins Ziel, sagt die Crew nur noch, dass Sprit kein Thema ist, statt „reicht für 78 Runden“ in einem 15-Minuten-Rennen. Sonst nennt sie die Reichweite in ganzen Runden.
 
 ### Alpha 0.48: Überrunden, Strafen und Schaden sauber angesagt
 

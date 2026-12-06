@@ -271,6 +271,7 @@
     <Compile Include="AiTeam\TickGuard.cs" />
     <Compile Include="AiTeam\Crew\TimeLeftWatch.cs" />
     <Compile Include="AiTeam\Crew\TopSpeedWatch.cs" />
+    <Compile Include="AiTeam\Crew\LapTopSpeedLog.cs" />
     <Compile Include="AiTeam\RaceMind.cs" />
     <Compile Include="AiTeam\RadioPlayback.cs" />
     <Compile Include="AiTeam\TyreGripWatch.cs" />
@@ -379,6 +380,10 @@
     <Compile Include="AiTeam\InterruptedRadio.cs" />
     <Compile Include="AiTeam\RaceStory.cs" />
     <Compile Include="AiTeam\EndgameBriefWatch.cs" />
+    <Compile Include="AiTeam\RaceGoal.cs" />
+    <Compile Include="AiTeam\LimiterWatch.cs" />
+    <Compile Include="AiTeam\CloseFollowWatch.cs" />
+    <Compile Include="AiTeam\IbtReport.cs" />
     <Compile Include="AiTeam\GermanRadioText.cs" />
     <Compile Include="AiTeam\RadioPhraseCatalog.cs" />
     <Compile Include="AiTeam\FuelWatch.cs" />

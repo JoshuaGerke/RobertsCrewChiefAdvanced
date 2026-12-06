@@ -294,6 +294,8 @@ namespace CrewChiefV4.AiTeam
         internal struct Input
         {
             public bool Valid, Race, OffTrack;
+            /// <summary>0.50: Zielflagge gefallen oder Session beendet – danach keine Flaggen- und Restart-Meldungen mehr.</summary>
+            public bool Over;
             public uint Flags;
             public int Incidents, Limit, FastRepairUsed, FastRepairAvailable;
         }
@@ -304,14 +306,16 @@ namespace CrewChiefV4.AiTeam
         public void Reset() { seen = false; last = default(Input); lastOffTrack = DateTime.MinValue; }
 
         internal const uint Disqualify = 0x00020000, Black = 0x00010000, Furled = 0x00080000, Repair = 0x00100000, Caution = 0x00004000,
-            CautionWaving = 0x00008000, GreenHeld = 0x00000400, TenToGo = 0x00000800, FiveToGo = 0x00001000, OneLapToGreen = 0x00000200, Red = 0x00000010;
+            CautionWaving = 0x00008000, CheckeredFlag = 0x00000001, GreenHeld = 0x00000400, TenToGo = 0x00000800, FiveToGo = 0x00001000, OneLapToGreen = 0x00000200, Red = 0x00000010;
 
         internal static Input Read(GameStateData gs)
         {
             var w = gs?.rawGameData as iRacing.iRacingSharedMemoryReader.iRacingStructWrapper;
             var t = w?.data?.Telemetry;
             if (t == null) return default(Input);
+            var phase = gs.SessionData.SessionPhase;
             return new Input { Valid = true, Race = gs.SessionData.SessionType == SessionType.Race, Flags = t.SessionFlags,
+                Over = (t.SessionFlags & CheckeredFlag) != 0 || phase == SessionPhase.Checkered || phase == SessionPhase.Finished,
                 OffTrack = t.PlayerTrackSurface == iRacing.TrackSurfaces.OffTrack, Incidents = t.PlayerCarMyIncidentCount,
                 Limit = w.data.SessionData != null && w.data.SessionData.IsLimitedIncidents ? w.data.SessionData.IncidentLimit : -1,
                 FastRepairUsed = t.FastRepairUsed, FastRepairAvailable = t.FastRepairAvailable };
@@ -344,13 +348,15 @@ namespace CrewChiefV4.AiTeam
             if (Rose(s, Furled)) into.Add(RaceControlFeed.E(RaceControlKind.Warning, "furled", src, now, "eingerollte_schwarze_flagge"));
             if (Rose(s, Black) && (s.Flags & Furled) == 0) into.Add(RaceControlFeed.E(RaceControlKind.Penalty, "black", src, now, "schwarze_flagge"));
             if (Rose(s, Repair)) into.Add(RaceControlFeed.E(RaceControlKind.MechanicalFlag, "meatball", src, now, "reparatur_pflicht"));
-            if (s.Race && (Rose(s, Caution) || Rose(s, CautionWaving)) && (last.Flags & (Caution | CautionWaving)) == 0)
+            // 0.50 (iRacing Suzuka 06.12.): „one-to-green“ eine Minute nach der Zielflagge. Nach der Flagge ist das Rennen für uns vorbei.
+            bool live = s.Race && !s.Over && !last.Over;
+            if (live && (Rose(s, Caution) || Rose(s, CautionWaving)) && (last.Flags & (Caution | CautionWaving)) == 0)
                 into.Add(RaceControlFeed.E(RaceControlKind.SafetyCar, "caution", src, now));
-            if (s.Race && Rose(s, OneLapToGreen)) into.Add(RaceControlFeed.E(RaceControlKind.SafetyCar, "one-to-green", src, now));
-            if (s.Race && Rose(s, GreenHeld)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "green-held", src, now));
-            if (s.Race && Rose(s, Red)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "red", src, now));
-            if (s.Race && Rose(s, TenToGo)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "ten-to-go", src, now));
-            if (s.Race && Rose(s, FiveToGo)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "five-to-go", src, now));
+            if (live && Rose(s, OneLapToGreen)) into.Add(RaceControlFeed.E(RaceControlKind.SafetyCar, "one-to-green", src, now));
+            if (live && Rose(s, GreenHeld)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "green-held", src, now));
+            if (live && Rose(s, Red)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "red", src, now));
+            if (live && Rose(s, TenToGo)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "ten-to-go", src, now));
+            if (live && Rose(s, FiveToGo)) into.Add(RaceControlFeed.E(RaceControlKind.Flag, "five-to-go", src, now));
             if (s.Incidents > last.Incidents && last.Incidents >= 0 && s.Incidents - last.Incidents <= 50)
             {
                 int delta = s.Incidents - last.Incidents;
