@@ -174,15 +174,18 @@ namespace CrewChiefV4.AiTeam
             if (view != null && view.Cars != null && view.Fresh(now, 2))
             {
                 float ownSpeed = gs != null ? gs.PositionAndMotionData.CarSpeed : view.Player != null ? view.Player.Speed : float.NaN;
-                return view.Cars.Any(c => c != null && !c.IsPlayer && !c.InPit && !float.IsNaN(c.GapM) && c.GapM > 0 &&
+                return view.Cars.Any(c => c != null && !c.IsPlayer && !c.InPit && !(c.InPitZone && c.Motion != CarMotion.Spun) &&
+                    !float.IsNaN(c.GapM) && c.GapM > 0 &&
                     ((c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun) && c.GapM <= IncidentAheadM || c.GapM <= SlowAheadM && SlowAhead(c, ownSpeed)));
             }
             if (gs == null || gs.OpponentData == null || gs.SessionData.TrackDefinition == null) return false;
             float length = gs.SessionData.TrackDefinition.trackLength, own = gs.PositionAndMotionData.DistanceRoundTrack;
             if (!(length > 100) || float.IsNaN(own)) return false;
-            foreach (var o in gs.OpponentData.Values)
+            var offTrack = TrackAwareness.ParkedOffTrack(gs.OpponentData.ToList());
+            foreach (var pair in gs.OpponentData)
             {
-                if (o == null || !o.IsActive || o.InPits || !(o.Speed >= 0) || o.Speed > CrawlingMps) continue;
+                var o = pair.Value;
+                if (o == null || !o.IsActive || o.InPits || offTrack.Contains(pair.Key) || !(o.Speed >= 0) || o.Speed > CrawlingMps) continue;
                 float gap = ((o.DistanceRoundTrack - own) % length + length) % length;
                 if (gap >= 5 && gap <= 300) return true;
             }

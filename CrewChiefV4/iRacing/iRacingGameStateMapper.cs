@@ -1093,6 +1093,7 @@ namespace CrewChiefV4.iRacing
                         int currentOpponentSector = isInWorld ? driver.Live.CurrentSector : 0;                            
                         currentOpponentData.IsActive = true;
                         currentOpponentData.trackSurface = (int)driver.Live.TrackSurface;
+                        currentOpponentData.NotInWorld = !isInWorld;
                         bool previousOpponentLapValid = driver.Live.PreviousLapWasValid;
                         currentOpponentData.isApporchingPits = false;
                         if (driver.Live.TrackSurface == TrackSurfaces.AproachingPits || previousTrackSurface == TrackSurfaces.OnTrack)
@@ -1635,6 +1636,7 @@ namespace CrewChiefV4.iRacing
             }
             opponentData.CompletedLaps = completedLaps;
             opponentData.InPits = onPitRoad || trackSurface == TrackSurfaces.InPitStall;
+            opponentData.NotInWorld = trackSurface == TrackSurfaces.NotInWorld;
             if (opponentData.JustEnteredPits)
             {
                 opponentData.setInLap();

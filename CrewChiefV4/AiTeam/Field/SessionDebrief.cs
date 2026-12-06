@@ -240,12 +240,21 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 string t = LocalAnswers.LapTime(mine);
                 int rank = FieldFacts.RankOf(timed, mine);
-                parts.Add(valid
+                // 0.49 (iRacing Road America 06.12.): „Deine Bestzeit 1:28,699, das ist Rang 1“ – Rob stand auf Platz 8. Beim Sessionwechsel
+                // hatte iRacing die Bestzeiten aller Wagen schon gelöscht, die Zeitenliste war leer. Ohne Zeiten der anderen kein Rang aus
+                // der Liste: dann der Platz der Sim, sonst nur die Zeit.
+                bool othersTimed = timed.Any(c => !c.IsPlayer) || v.Cars.Count(c => c != null && !c.IsPlayer) == 0;
+                if (!othersTimed) rank = valid && p.Place > 0 ? p.Place : 0;
+                if (rank <= 0)
+                    parts.Add(valid ? RadioLanguage.T("Deine Bestzeit: " + t + ".", "Your best: " + t + ".", "Tu mejor vuelta: " + t + ".")
+                        : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen.", "Your fastest lap was " + t + ", deleted unfortunately.",
+                            "Tu vuelta más rápida fue " + t + ", anulada por desgracia."));
+                else parts.Add(valid
                     ? RadioLanguage.T("Deine Bestzeit: " + t + ", das ist Rang " + rank + inClass + ".", "Your best: " + t + ", that's P" + rank + inClass + ".", "Tu mejor vuelta: " + t + ", puesto " + rank + inClass + ".")
                     : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen. Gültig wäre das Rang " + rank + inClass + " gewesen.",
                         "Your fastest lap was " + t + ", deleted unfortunately. Valid, that would have been P" + rank + inClass + ".",
                         "Tu vuelta más rápida fue " + t + ", anulada por desgracia. Válida habría sido el puesto " + rank + inClass + "."));
-                if (timed.Count > 0 && rank > 1)
+                if (othersTimed && timed.Count > 0 && rank > 1)
                 {
                     var gaps = new List<string>();
                     gaps.Add(RadioLanguage.T(Gap(mine - timed[0].BestLap) + " auf die Spitze", Gap(mine - timed[0].BestLap) + " to the top", Gap(mine - timed[0].BestLap) + " a la cabeza"));

@@ -6,16 +6,12 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.48: doblajes, sanciones y daños bien anunciados.**
+> **Novedades de Alpha 0.49: sin coches fantasma en la meta.**
 >
-> - **Aviso antes de que te doblen.** Cuando un coche de tu clase con una vuelta de ventaja llega por detrás, Sara lo dice unos segundos antes de la bandera azul, con nombre y distancia. Si es el líder, lo dice tal cual. También funciona con «spotter off», y la bandera azul de después no lo repite. Petición de Rob tras la carrera de LMU en Paul Ricard (05.12.).
-> - **Sin «última vuelta» falsa en carreras por tiempo.** Si el líder llega a la línea justo antes o después de que acabe el reloj, no está claro si queda otra vuelta. Entonces el equipo no anuncia la última vuelta. Tras la bandera a cuadros del líder, tu vuelta actual es la última. El ritmo para la proyección sale de vueltas limpias, no de vueltas de boxes.
-> - **Ningún daño que siga tras la reparación.** En LMU el equipo seguía diciendo «aerodinámica muy dañada» tras la parada porque el juego guarda el mayor impacto de la sesión. Sin abolladuras ni piezas sueltas, la carrocería cuenta ahora como intacta. El mismo daño se repite como mucho cada 5 minutos, y los informes rutinarios ya no añaden consejo de boxes.
-> - **Sanciones sin duplicados.** Si la sanción llega primero sin tipo y dirección de carrera la nombra segundos después, el equipo solo dice la que tiene tipo. «Sanción pendiente» ya no llega justo después de cumplirla. Un drive-through no recibe ánimos de reparación ni cuenta como parada en el balance.
-> - **Tono adecuado al ganar puestos.** Si subes porque el de delante entra a boxes, Ben no elogia un adelantamiento. «Puesto recuperado» solo llega mientras sigues manteniendo el puesto.
-> - **Nombres iguales en todas partes.** Los avisos del pelotón y el balance final limpian los nombres de los pilotos igual que el resto de la radio.
+> - **Ningún «coche parado» en la línea de meta.** Los pilotos que están en el garaje, fueron remolcados o perdieron la conexión ya no tienen posición en pista para el equipo. En iRacing Road America (06.12.) dos pilotos que nunca salieron estaban para el equipo sobre la línea de meta, y Sara decía en cada vuelta «el coche parado sigue ahí». Vale en todos los simuladores: los puestos del garaje (RaceRoom), el pit lane, el box y un safety car o pace car aparcado nunca son un peligro. Los incidentes reales hasta 200 m por delante se siguen anunciando.
+> - **Puesto correcto en el balance de la clasificación.** Si los tiempos ya estaban borrados al cargar la carrera, el equipo decía «puesto 1» aunque eras octavo. Ahora dice el puesto del simulador o solo tu tiempo.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.47, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.48, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -255,7 +251,16 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.48 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.49 está al principio de esta página.
+
+### Alpha 0.48: doblajes, sanciones y daños bien anunciados
+
+- **Aviso antes de que te doblen.** Cuando un coche de tu clase con una vuelta de ventaja llega por detrás, Sara lo dice unos segundos antes de la bandera azul, con nombre y distancia. Si es el líder, lo dice tal cual. También funciona con «spotter off», y la bandera azul de después no lo repite. Petición de Rob tras la carrera de LMU en Paul Ricard (05.12.).
+- **Sin «última vuelta» falsa en carreras por tiempo.** Si el líder llega a la línea justo antes o después de que acabe el reloj, no está claro si queda otra vuelta. Entonces el equipo no anuncia la última vuelta. Tras la bandera a cuadros del líder, tu vuelta actual es la última. El ritmo para la proyección sale de vueltas limpias, no de vueltas de boxes.
+- **Ningún daño que siga tras la reparación.** En LMU el equipo seguía diciendo «aerodinámica muy dañada» tras la parada porque el juego guarda el mayor impacto de la sesión. Sin abolladuras ni piezas sueltas, la carrocería cuenta ahora como intacta. El mismo daño se repite como mucho cada 5 minutos, y los informes rutinarios ya no añaden consejo de boxes.
+- **Sanciones sin duplicados.** Si la sanción llega primero sin tipo y dirección de carrera la nombra segundos después, el equipo solo dice la que tiene tipo. «Sanción pendiente» ya no llega justo después de cumplirla. Un drive-through no recibe ánimos de reparación ni cuenta como parada en el balance.
+- **Tono adecuado al ganar puestos.** Si subes porque el de delante entra a boxes, Ben no elogia un adelantamiento. «Puesto recuperado» solo llega mientras sigues manteniendo el puesto.
+- **Nombres iguales en todas partes.** Los avisos del pelotón y el balance final limpian los nombres de los pilotos igual que el resto de la radio.
 
 ### Alpha 0.47: Calma en la salida
 

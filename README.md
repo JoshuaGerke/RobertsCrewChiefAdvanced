@@ -6,16 +6,12 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.48: Lapping, penalties and damage called cleanly.**
+> **New in Alpha 0.49: No ghost cars at start/finish.**
 >
-> - **Early warning before you are lapped.** When a car of your class that is a lap ahead comes up from behind, Sara says so a few seconds before the blue flag, with name and gap. If it is the leader, she says exactly that. This also works with "spotter off", and the blue flag afterwards does not repeat it. Rob's wish after the LMU race at Paul Ricard (05.12.).
-> - **No false "last lap" in timed races.** If the leader reaches the line just before or after the clock runs out, it is open whether another lap follows. The crew then does not call the last lap. After the leader takes the flag, your current lap is the last. The pace for the projection comes from clean laps, not pit laps.
-> - **No damage that stays after the repair.** In LMU the crew kept saying "aero heavily damaged" after the pit stop because the game keeps the biggest impact of the session. With no dents and no detached parts the bodywork now counts as fine. The same damage comes at most every 5 minutes, and routine reports no longer add pit advice.
-> - **Penalties without duplicates.** If the penalty first arrives without its type and race control names it seconds later, the crew only says the one with the type. "Penalty still open" no longer comes right after serving it. A drive-through gets no repair pep talk and does not count as a pit stop in the debrief.
-> - **Right tone for position gains.** If you move up because the car ahead pits, Ben does not praise an overtake. "Took the place back" only comes while you still hold the place.
-> - **Names the same everywhere.** Field calls and the end-of-race debrief now clean driver names the same way as the rest of the radio.
+> - **No more "stopped car" on the finish line.** Drivers who are in the garage, were towed or lost their connection no longer have a track position for the crew. At iRacing Road America (06.12.) two drivers who never started sat on the finish line for the crew, and Sara said "the stopped car is still there" every lap. This applies in all sims: garage spots (RaceRoom), the pit lane, the pit box and a parked safety car or pace car are never a hazard. Real incidents up to 200 m ahead are still called.
+> - **Right position in the qualifying debrief.** If the times were already cleared when the race session loaded, the crew said "P1" although you were eighth. Now it names the position from the sim, or only your time.
 >
-> Older changes from Alpha 0.32 to 0.47 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.48 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -255,7 +251,16 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.48 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.49 is at the top of this page.
+
+### Alpha 0.48: Lapping, penalties and damage called cleanly
+
+- **Early warning before you are lapped.** When a car of your class that is a lap ahead comes up from behind, Sara says so a few seconds before the blue flag, with name and gap. If it is the leader, she says exactly that. This also works with "spotter off", and the blue flag afterwards does not repeat it. Rob's wish after the LMU race at Paul Ricard (05.12.).
+- **No false "last lap" in timed races.** If the leader reaches the line just before or after the clock runs out, it is open whether another lap follows. The crew then does not call the last lap. After the leader takes the flag, your current lap is the last. The pace for the projection comes from clean laps, not pit laps.
+- **No damage that stays after the repair.** In LMU the crew kept saying "aero heavily damaged" after the pit stop because the game keeps the biggest impact of the session. With no dents and no detached parts the bodywork now counts as fine. The same damage comes at most every 5 minutes, and routine reports no longer add pit advice.
+- **Penalties without duplicates.** If the penalty first arrives without its type and race control names it seconds later, the crew only says the one with the type. "Penalty still open" no longer comes right after serving it. A drive-through gets no repair pep talk and does not count as a pit stop in the debrief.
+- **Right tone for position gains.** If you move up because the car ahead pits, Ben does not praise an overtake. "Took the place back" only comes while you still hold the place.
+- **Names the same everywhere.** Field calls and the end-of-race debrief now clean driver names the same way as the rest of the radio.
 
 ### Alpha 0.47: Quiet at the start
 

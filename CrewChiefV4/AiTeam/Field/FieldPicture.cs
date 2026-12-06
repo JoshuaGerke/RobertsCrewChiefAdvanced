@@ -231,6 +231,8 @@ namespace CrewChiefV4.AiTeam.Field
                 foreach (var c in f.Cars)
                 {
                     if (c == null || c.Slot < 0) continue;
+                    // 0.49: Safety Car / Pace Car ist kein Gegner und nie eine Gefahr – auch nicht, wenn es auf seinem Platz parkt.
+                    if (!c.IsPlayer && TrackCarPosition.IsSafetyCarName(c.Name)) continue;
                     var v = Track(c, f, racing, learnPhase, freshFrame);
                     result.Add(v);
                     if (c.IsPlayer) player = v;

@@ -6,16 +6,12 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.48: Überrunden, Strafen und Schaden sauber angesagt.**
+> **Neu in Alpha 0.49: Keine Geisterautos an Start/Ziel.**
 >
-> - **Vorwarnung vor dem Überrunden.** Kommt ein Wagen deiner Klasse, der eine Runde vor dir liegt, von hinten heran, sagt Sara das einige Sekunden vor der blauen Flagge, mit Namen und Abstand. Ist es der Führende, sagt sie genau das. Das gilt auch bei „Spotter aus“, und die blaue Flagge danach wiederholt es nicht. Robs Wunsch nach dem LMU-Rennen in Paul Ricard (05.12.).
-> - **Keine falsche „letzte Runde“ im Zeitrennen.** Kommt der Führende nur knapp vor oder nach Ablauf der Uhr an die Linie, ist offen, ob noch eine Runde folgt. Dann sagt die Crew keine letzte Runde an. Nach der Zielflagge des Führenden ist deine laufende Runde die letzte. Das Tempo für die Hochrechnung kommt aus sauberen Runden, nicht aus Boxenrunden.
-> - **Kein Schaden mehr, der nach der Reparatur bleibt.** In LMU meldete die Crew nach dem Boxenstopp weiter „Aero stark beschädigt“, weil das Spiel den größten Einschlag der Session behält. Ohne Dellen und ohne abgerissene Teile gilt die Karosserie jetzt als heil. Derselbe Schaden kommt höchstens alle 5 Minuten, und Routineberichte hängen keinen Boxenrat mehr an.
-> - **Strafen ohne Doppelungen.** Kommt die Strafe erst ohne Art und Sekunden später mit Art von der Rennleitung, sagt die Crew nur die mit Art. „Strafe noch offen“ kommt nicht mehr direkt nach dem Absitzen. Bei einer Durchfahrt gibt es keinen Reparatur-Zuspruch, und in der Bilanz zählt sie nicht als Boxenstopp.
-> - **Richtiger Ton bei Platzgewinnen.** Rückst du vor, weil der Vordermann an die Box fährt, lobt Ben kein Überholmanöver. „Platz zurückgeholt“ kommt nur, solange du den Platz noch hältst.
-> - **Namen überall gleich.** Auch in Feldmeldungen und in der Bilanz am Ende werden Fahrernamen so bereinigt gesprochen wie im übrigen Funk.
+> - **Kein „stehendes Auto“ mehr auf der Ziellinie.** Fahrer, die in der Garage stehen, abgeschleppt wurden oder die Verbindung verloren haben, haben für die Crew keine Streckenposition mehr. In iRacing Road America (06.12.) standen zwei nie gestartete Fahrer für die Crew auf der Ziellinie, und Sara meldete jede Runde „der stehende Wagen ist noch da“. Das gilt in allen Sims: Garagenplätze (RaceRoom), Boxengasse, Boxenplatz und ein parkendes Safety Car oder Pace Car sind nie eine Gefahr. Echte Unfälle bis 200 m vor dir meldet Sara weiter.
+> - **Richtiger Platz in der Quali-Bilanz.** Waren die Zeiten beim Wechsel ins Rennen schon gelöscht, sagte die Crew „Rang 1“, obwohl du Achter warst. Jetzt nennt sie den Platz aus der Sim oder nur deine Zeit.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.47 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.48 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -255,7 +251,16 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.48 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.49 neu ist, steht ganz oben.
+
+### Alpha 0.48: Überrunden, Strafen und Schaden sauber angesagt
+
+- **Vorwarnung vor dem Überrunden.** Kommt ein Wagen deiner Klasse, der eine Runde vor dir liegt, von hinten heran, sagt Sara das einige Sekunden vor der blauen Flagge, mit Namen und Abstand. Ist es der Führende, sagt sie genau das. Das gilt auch bei „Spotter aus“, und die blaue Flagge danach wiederholt es nicht. Robs Wunsch nach dem LMU-Rennen in Paul Ricard (05.12.).
+- **Keine falsche „letzte Runde“ im Zeitrennen.** Kommt der Führende nur knapp vor oder nach Ablauf der Uhr an die Linie, ist offen, ob noch eine Runde folgt. Dann sagt die Crew keine letzte Runde an. Nach der Zielflagge des Führenden ist deine laufende Runde die letzte. Das Tempo für die Hochrechnung kommt aus sauberen Runden, nicht aus Boxenrunden.
+- **Kein Schaden mehr, der nach der Reparatur bleibt.** In LMU meldete die Crew nach dem Boxenstopp weiter „Aero stark beschädigt“, weil das Spiel den größten Einschlag der Session behält. Ohne Dellen und ohne abgerissene Teile gilt die Karosserie jetzt als heil. Derselbe Schaden kommt höchstens alle 5 Minuten, und Routineberichte hängen keinen Boxenrat mehr an.
+- **Strafen ohne Doppelungen.** Kommt die Strafe erst ohne Art und Sekunden später mit Art von der Rennleitung, sagt die Crew nur die mit Art. „Strafe noch offen“ kommt nicht mehr direkt nach dem Absitzen. Bei einer Durchfahrt gibt es keinen Reparatur-Zuspruch, und in der Bilanz zählt sie nicht als Boxenstopp.
+- **Richtiger Ton bei Platzgewinnen.** Rückst du vor, weil der Vordermann an die Box fährt, lobt Ben kein Überholmanöver. „Platz zurückgeholt“ kommt nur, solange du den Platz noch hältst.
+- **Namen überall gleich.** Auch in Feldmeldungen und in der Bilanz am Ende werden Fahrernamen so bereinigt gesprochen wie im übrigen Funk.
 
 ### Alpha 0.47: Ruhe beim Start
 
