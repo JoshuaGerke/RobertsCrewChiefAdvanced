@@ -50,7 +50,9 @@ namespace CrewChiefV4.AiTeam
 
         internal static bool Hazardous(FieldCarView c, DateTime now, float playerSpeed = 0)
         {
-            if (c == null || c.IsPlayer || c.InPit || c.Motion != CarMotion.Stopped && c.Motion != CarMotion.Spun) return false;
+            // 0.49: In der Boxenzone (Boxengasse, Boxenplatz) ist auch ein stehender Wagen keine Gefahr, in allen Sims.
+            if (c == null || c.IsPlayer || c.InPit || c.InPitZone && c.Motion != CarMotion.Spun ||
+                c.Motion != CarMotion.Stopped && c.Motion != CarMotion.Spun) return false;
             TimeSpan confirm = c.Motion == CarMotion.Stopped ? ConfirmStopped : Confirm;
             if (c.MotionSinceUtc == default(DateTime) || now < c.MotionSinceUtc || now - c.MotionSinceUtc < confirm) return false;
             float s = AheadSeconds(c, playerSpeed);
@@ -86,7 +88,7 @@ namespace CrewChiefV4.AiTeam
             var c = view?.ByName(name);
             // Ein Sprung der Streckenposition heißt Garage oder Zurücksetzen, nicht mehr dieselbe Gefahr.
             if (c != null && !float.IsNaN(lapDistance) && !float.IsNaN(c.LapDistance) && Math.Abs(c.LapDistance - lapDistance) > 30) return false;
-            return c != null && view.Fresh(now, 2) && !c.InPit &&
+            return c != null && view.Fresh(now, 2) && !c.InPit && !(c.InPitZone && c.Motion != CarMotion.Spun) &&
                 (c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun || c.Motion == CarMotion.Slow) &&
                 !float.IsNaN(c.GapM) && c.GapM > 30 && c.GapM <= FarM + 200;
         }

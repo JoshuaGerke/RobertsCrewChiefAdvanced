@@ -1854,6 +1854,11 @@ namespace CrewChiefV4.GameState
         }
 
         public int trackSurface = -1;
+        /// <summary>
+        /// RRCA 0.49 (iRacing Road America 06.12.): iRacing meldet den Wagen „nicht in der Welt“ (Garage, abgeschleppt, getrennt).
+        /// Er hat dann keine Streckenposition; Distanz und Tempo stehen auf 0, also genau auf der Ziellinie.
+        /// </summary>
+        public bool NotInWorld;
         // hack for assetto corsa only. Lap count may be delayed so we capture it at the end of sector1 and use this at lap end
         public int lapCountAtSector1End = -1;
 

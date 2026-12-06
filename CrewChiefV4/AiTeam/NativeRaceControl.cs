@@ -352,7 +352,10 @@ namespace CrewChiefV4.AiTeam
                 case "dyellow": return sector == 0 ? !gs.FlagData.isLocalYellow : flag == FlagEnum.UNKNOWN || flag == FlagEnum.DOUBLE_YELLOW || flag == FlagEnum.YELLOW;
                 case "green": return flag == FlagEnum.UNKNOWN || flag == FlagEnum.GREEN;
                 case "pen-laps": case "pen-pitnow": return !gs.PitData.InPitlane && gs.PenaltiesData.NumOutstandingPenalties != 0;
-                case "pen-still": return !gs.PitData.InPitlane;
+                // 0.48 (LMU Paul Ricard 05.12.): „Du hast noch eine offene Strafe“ kam an der Boxenausfahrt, 0,2 s bevor die
+                // abgesessene Durchfahrt erkannt war. Eben abgesessen heißt: nicht mehr offen.
+                case "pen-still":
+                    { var now = DateTime.UtcNow; return !gs.PitData.InPitlane && !(now >= LastServedUtc && now - LastServedUtc < TimeSpan.FromSeconds(30)); }
                 // Die Disqualifikation am Sessionende meldet die Rundenwache.
                 case "pen-dq": return gs.SessionData.SessionPhase != SessionPhase.Finished;
                 case "giveback": return gs.FlagData.numCarsPassedIllegally > 0;

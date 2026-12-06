@@ -244,9 +244,13 @@ namespace CrewChiefV4.AiTeam
             playerPassages.Observe(ownDistance, sampledUtc, length, spatialIntervals && !state.PitData.InPitlane &&
                 !state.PitData.IsInGarage && state.PositionAndMotionData.CarSpeed > 5);
             var cars=new List<TrackCarPosition>();var retained=new HashSet<string>();
-            foreach(var pair in state.OpponentData.Where(p=>p.Value!=null && p.Value.IsActive).Take(MaxCars))
+            var active=state.OpponentData.Where(p=>p.Value!=null && p.Value.IsActive).Take(MaxCars).ToList();
+            var parkedOffTrack=ParkedOffTrack(active);
+            foreach(var pair in active)
             {
                 var car=pair.Value; if(car==null || !car.IsActive)continue;
+                // 0.49: Wagen ohne Platz auf der Strecke (Garage, abgeschleppt, getrennt) haben keine Position und sind nie eine Gefahr.
+                if(parkedOffTrack.Contains(pair.Key))continue;
                 retained.Add(pair.Key);
                 var distance=ValidDistance(car.DistanceRoundTrack,length);
                 double? gap=distance.HasValue && ownDistance.HasValue ? (double?)Wrap(distance.Value-ownDistance.Value,length.Value) : null;
@@ -320,6 +324,38 @@ namespace CrewChiefV4.AiTeam
             foreach(string key in history.Keys.Where(k=>!retained.Contains(k)).ToArray())history.Remove(key);
             Volatile.Write(ref latest,new TrackPositionSnapshot(state,now,cars));
             return true;
+        }
+
+        /// <summary>
+        /// 0.49 (iRacing Road America 06.12., Rob: „Jedes Mal an Start/Ziel meldet Sara ein langsames Auto“): Zwei Wagen, die schon in der
+        /// Garage waren, meldete iRacing „nicht in der Welt“. Crew Chief setzte ihre Streckenposition auf 0 m und das Tempo auf 0 – für
+        /// die Crew standen sie jede Runde genau auf der Ziellinie (Kostas Doulakis, Adam Urbanski; 10 Warnungen im Rennen). Kein Platz
+        /// auf der Strecke haben, in allen Sims:
+        /// - der Wagen ist laut Sim nicht in der Welt (iRacing),
+        /// - Position genau 0 m bei Tempo 0 ohne Weltposition (Ersatzwert eines Adapters, kein echtes Auto steht auf 0,000 m),
+        /// - zwei oder mehr stehende Wagen auf demselben Fleck (RaceRoom stapelt Garagenwagen; auf der Strecke ist das unmöglich).
+        /// </summary>
+        internal static HashSet<string> ParkedOffTrack(IList<KeyValuePair<string,OpponentData>> cars)
+        {
+            var result=new HashSet<string>();
+            if(cars==null)return result;
+            var standing=new List<KeyValuePair<string,OpponentData>>();
+            foreach(var pair in cars)
+            {
+                var c=pair.Value; if(c==null)continue;
+                double? x,z;Horizontal(c.WorldPosition,out x,out z);
+                bool noWorld=!x.HasValue || x==0 && z==0;
+                if(c.NotInWorld || noWorld && c.DistanceRoundTrack==0 && c.Speed==0) { result.Add(pair.Key); continue; }
+                if(!c.InPits && c.Speed>=0 && c.Speed<.05f && !noWorld) standing.Add(pair);
+            }
+            for(int i=0;i<standing.Count;i++)
+                for(int j=i+1;j<standing.Count;j++)
+                {
+                    double? ax,az,bx,bz;Horizontal(standing[i].Value.WorldPosition,out ax,out az);Horizontal(standing[j].Value.WorldPosition,out bx,out bz);
+                    if(Math.Sqrt(Math.Pow(ax.Value-bx.Value,2)+Math.Pow(az.Value-bz.Value,2))<1.0)
+                    { result.Add(standing[i].Key); result.Add(standing[j].Key); }
+                }
+            return result;
         }
 
         private static bool Changed(double? before, double? after) => before.HasValue && after.HasValue &&

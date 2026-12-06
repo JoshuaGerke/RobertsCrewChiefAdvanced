@@ -113,6 +113,9 @@ namespace CrewChiefV4.AiTeam
         {
             if (string.IsNullOrEmpty(topic)) return true; // ohne Thema: Antworten an Rob und Crew-Chief-Kernmeldungen
             if (topic == "warning-invalid-lap") return false;
+            // 0.47 (RaceRoom Silverstone 04.12.): „Unfall hinter dir, Bernard Claassens steht.“ 21 s nach Grün. Im Startgetümmel zählt,
+            // was vorn passiert; ein Unfall hinter Rob wartet nicht und entfällt.
+            if (topic == "warning-incident-behind") return false;
             return topic.StartsWith("warning-", StringComparison.Ordinal) || topic.StartsWith("race-hazard", StringComparison.Ordinal) ||
                 topic.StartsWith("race-traffic", StringComparison.Ordinal) || topic.StartsWith("race-class", StringComparison.Ordinal) ||
                 topic.StartsWith("pit-", StringComparison.Ordinal) || topic.StartsWith("penalty", StringComparison.Ordinal) ||
@@ -124,7 +127,7 @@ namespace CrewChiefV4.AiTeam
                 // Rob: „Ich möchte den Namen und die schnellste Runde wissen.“ Ein kurzer Satz, er kommt auch in der Startphase.
                 topic == "field-fastest" || topic == "field-fastest-overall" ||
                 // Hockenheim 23.11.: „Federico Bertola hat aufgegeben“ entfiel in der Startphase. Ausfälle sagt Sara sofort.
-                topic == "field-retired" || topic == "field-left" || topic == "field-dq";
+                topic == "field-retired" || topic == "field-left" || topic == "field-dq" || topic == "field-dns";
         }
 
         /// <summary>Einmal je Spielzustand; true genau dann, wenn sich das Feld gerade beruhigt hat.</summary>

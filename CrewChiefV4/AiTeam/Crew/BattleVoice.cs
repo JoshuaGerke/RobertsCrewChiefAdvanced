@@ -60,11 +60,13 @@ namespace CrewChiefV4.AiTeam
         internal static List<string> Recent() { lock (gate) return recent.ToList(); }
 
         /// <summary>Worum es geht, in Worten für das Sprachmodell.</summary>
-        internal static string Occasion(string topic, string text, bool lossKnown = false)
+        internal static string Occasion(string topic, string text, bool lossKnown = false, bool inherited = false)
         {
             switch (topic)
             {
                 case "position":
+                    if (inherited && !lossKnown && !LooksLikeLoss(text))
+                        return "Der Fahrer ist einen Platz nach vorn gerückt, ohne bestätigtes Überholmanöver (zum Beispiel ist der Gegner an die Box gefahren oder ausgefallen). Kein Lob für ein Manöver, sachlich einordnen.";
                     return lossKnown || LooksLikeLoss(text) ? "Der Fahrer hat gerade einen Platz verloren." : "Der Fahrer hat gerade einen Platz gewonnen.";
                 case "position-loss": return "Der Fahrer hat mehrere Plätze verloren.";
                 case "judge-overtake": return "Der Fahrer hat sauber überholt.";
@@ -93,6 +95,19 @@ namespace CrewChiefV4.AiTeam
         /// Ton wurde „trocken-anerkennend“ und Ben sagte „Sauber, Rob: Purity war's.“ Ob Rob einen Platz verloren hat, steht im Beleg
         /// der Erkennung und nicht im Wortlaut der Vorlage.
         /// </summary>
+        /// <summary>
+        /// 0.48 (LMU Paul Ricard 05.12.): Rob rückte vor, weil der Vordermann an die Box fuhr – Ben sprach „voller Respekt für das
+        /// Manöver“. Ein Platz ohne bestätigtes Überholen (Ursache unbekannt oder Gegner an der Box) bekommt einen sachlichen Ton.
+        /// </summary>
+        internal static bool InheritedEvidence(string topic, string evidence)
+        {
+            if (topic != "position") return false;
+            string e = evidence ?? "";
+            return e.IndexOf("stable_rank_cause_unknown", StringComparison.Ordinal) >= 0 ||
+                e.IndexOf("entered_pit_before_rank_gain", StringComparison.Ordinal) >= 0 ||
+                e.IndexOf("stable_rank_with_track_limit_uncertainty", StringComparison.Ordinal) >= 0;
+        }
+
         internal static bool LossEvidence(string topic, string evidence) =>
             topic == "position-loss" || topic == "position" && (evidence ?? "").IndexOf("position_loss", StringComparison.Ordinal) >= 0;
 
@@ -105,12 +120,14 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Wechselnder Ton passend zur Szene und zur Stimmung (Rob: „immer unterschiedlich, mit Emotionen“).</summary>
-        internal static string Tone(string topic, string text, DriverMoodState mood, bool lossKnown = false)
+        internal static string Tone(string topic, string text, DriverMoodState mood, bool lossKnown = false, bool inherited = false)
         {
             string[] tones;
             bool loss = topic == "position" && (lossKnown || LooksLikeLoss(text)) || topic == "position-loss" || topic == "story-escaped";
             bool gain = topic == "position" && !loss || topic == "judge-overtake" || topic == "judge-retake" || topic == "story-kept-ahead";
-            if (gain)
+            if (gain && inherited && topic == "position")
+                tones = new[] { "sachlich zufrieden", "ruhig, den Platz mitnehmen", "nüchtern, Blick nach vorn", "konzentriert und knapp" };
+            else if (gain)
                 tones = new[] { "begeistert, hörbar mitgerissen", "stolz und anerkennend", "jubelnd, aber sofort wieder fokussiert",
                     "trocken-anerkennend mit einem Augenzwinkern", "erleichtert und euphorisch", "voller Respekt für das Manöver" };
             else if (loss)
@@ -145,11 +162,11 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Lage und Vorgeschichte für das Sprachmodell. Nur belegte Dinge, Namen nur, wenn erlaubt.</summary>
         internal static JObject Facts(string topic, string text, string tone, GameStateData gs, RaceSituation situation,
-            IEnumerable<ChronicleEntry> chronicle, IList<string> rivalNames, IList<string> recentLines, bool lossKnown = false)
+            IEnumerable<ChronicleEntry> chronicle, IList<string> rivalNames, IList<string> recentLines, bool lossKnown = false, bool inherited = false)
         {
             var o = new JObject
             {
-                ["anlass"] = Occasion(topic, text, lossKnown),
+                ["anlass"] = Occasion(topic, text, lossKnown, inherited),
                 ["kernaussage"] = text,
                 ["ton"] = tone,
                 ["zuletzt_gesagt"] = new JArray(recentLines ?? new List<string>()),

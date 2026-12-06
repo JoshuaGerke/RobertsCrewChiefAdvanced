@@ -13,6 +13,10 @@ namespace CrewChiefV4.AiTeam.Field
     {
         internal const int Variants = 8;
 
+        /// <summary>Ist Rob in dieser Session gefahren (Runde, Rundenzeit oder mehr als Schritttempo)? Ohne das gibt es keine Bilanz.</summary>
+        internal static bool PlayerDrove(FieldCarView p) =>
+            p != null && (p.CompletedLaps > 0 || p.LapsTimed > 0 || !float.IsNaN(p.FastestAnyLap) || p.TopSpeed > 15f);
+
         private static string Gap(float s) => RadioLanguage.Num(s, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
 
         /// <summary>
@@ -33,6 +37,8 @@ namespace CrewChiefV4.AiTeam.Field
             string name = string.IsNullOrWhiteSpace(driverName) ? "Rob" : driverName.Trim();
             var cls = v.Cars.Where(c => c.ClassId == p.ClassId).ToList();
             int Own(FieldCarView c) => c.PlaceClass > 0 ? c.PlaceClass : c.Place;
+            // 0.48 (LMU 05.12.): „Gewonnen hat Daniel Dias#3584“ – Online-Kennungen spricht kein Ingenieur mit.
+            string N(FieldCarView c) => RadioPhraseCatalog.SafeRivalName(c?.Name);
             // Platz an Robs eigener Ziellinie (Chronik) vor dem Live-Feld, das nach dem Ziel noch umsortiert (AMS2 Buenos Aires 04.12.).
             int linePlace = chronicle.Where(e => e.Kind == ChronicleKind.Finish && e.Detail == ChronicleRecorder.AtOwnLine && e.Position > 0)
                 .Select(e => e.Position).LastOrDefault();
@@ -45,7 +51,7 @@ namespace CrewChiefV4.AiTeam.Field
 
             var podium = cls.Where(c => Own(c) >= 1 && Own(c) <= 3).OrderBy(Own).ToList();
             var winner = podium.FirstOrDefault(c => Own(c) == 1);
-            if (winner != null && !string.IsNullOrWhiteSpace(winner.Name))
+            if (winner != null && !string.IsNullOrWhiteSpace(N(winner)))
             {
                 float GapToWinner(FieldCarView c)
                 {
@@ -60,14 +66,14 @@ namespace CrewChiefV4.AiTeam.Field
                 for (int i = 1; gapsTrusted && i < podiumGaps.Count; i++) if (!(podiumGaps[i] > podiumGaps[i - 1])) gapsTrusted = false;
                 string Behind(FieldCarView c)
                 {
-                    if (string.IsNullOrWhiteSpace(c.Name)) return null;
+                    if (string.IsNullOrWhiteSpace(N(c))) return null;
                     float g = gapsTrusted ? GapToWinner(c) : float.NaN;
-                    return !float.IsNaN(g) ? c.Name + RadioLanguage.T(" mit " , " at ", " a ") + Gap(g) : c.Name;
+                    return !float.IsNaN(g) ? N(c) + RadioLanguage.T(" mit " , " at ", " a ") + Gap(g) : N(c);
                 }
                 if (winner.IsPlayer)
                     parts.Add(RadioLanguage.T("Du hast gewonnen!", "You won it!", "¡Has ganado!"));
                 else
-                    parts.Add(RadioLanguage.T("Gewonnen hat " + winner.Name + ".", "The win went to " + winner.Name + ".", "Ganó " + winner.Name + "."));
+                    parts.Add(RadioLanguage.T("Gewonnen hat " + N(winner) + ".", "The win went to " + N(winner) + ".", "Ganó " + N(winner) + "."));
                 var rest = podium.Where(c => Own(c) > 1).Select(c => c.IsPlayer ? RadioLanguage.T("du", "you", "tú") + (Behind(c) is string b && b.Contains(" ") ? b.Substring(b.IndexOf(' ')) : "") : Behind(c))
                     .Where(x => x != null).ToList();
                 if (rest.Count > 0)
@@ -92,10 +98,16 @@ namespace CrewChiefV4.AiTeam.Field
                 parts.Add(own + ".");
             }
             // LMU Sebring 23.11. (Rob): „Deine Bilanz war ziemlich schwach“ – der Boxenstopp fehlte.
-            int stops = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit);
-            if (stops > 0)
-                parts.Add(stops == 1 ? RadioLanguage.T("Ein Boxenstopp.", "One pit stop.", "Una parada en boxes.")
-                    : RadioLanguage.T(stops + " Boxenstopps.", stops + " pit stops.", stops + " paradas en boxes."));
+            // 0.48 (LMU Paul Ricard 05.12.): „2 Boxenstopps“, einer war die Durchfahrtsstrafe. Durchfahrten zählen getrennt.
+            int stops = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit && e.Detail != ChronicleRecorder.DriveThrough);
+            int driveThroughs = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit && e.Detail == ChronicleRecorder.DriveThrough);
+            string stopText = stops == 0 ? null : stops == 1 ? RadioLanguage.T("Ein Boxenstopp", "One pit stop", "Una parada en boxes")
+                : RadioLanguage.T(stops + " Boxenstopps", stops + " pit stops", stops + " paradas en boxes");
+            string driveText = driveThroughs == 0 ? null : driveThroughs == 1 ? RadioLanguage.T("eine Durchfahrtsstrafe", "one drive-through", "un drive-through")
+                : RadioLanguage.T(driveThroughs + " Durchfahrtsstrafen", driveThroughs + " drive-throughs", driveThroughs + " drive-through");
+            if (stopText != null && driveText != null) parts.Add(stopText + RadioLanguage.T(", dazu ", ", plus ", ", más ") + driveText + ".");
+            else if (stopText != null) parts.Add(stopText + ".");
+            else if (driveText != null) parts.Add(char.ToUpper(driveText[0]) + driveText.Substring(1) + ".");
 
             var laps = cls.Where(c => !float.IsNaN(c.BestLap) && c.BestLap > 0).OrderBy(c => c.BestLap).ToList();
             if (laps.Count > 0)
@@ -105,8 +117,8 @@ namespace CrewChiefV4.AiTeam.Field
                     parts.Add(RadioLanguage.T("Die schnellste Rennrunde gehört dir: " + LocalAnswers.LapTime(top.BestLap) + ".", "Fastest race lap is yours: " + LocalAnswers.LapTime(top.BestLap) + ".", "La vuelta rápida es tuya: " + LocalAnswers.LapTime(top.BestLap) + "."));
                 else
                 {
-                    if (!string.IsNullOrWhiteSpace(top.Name))
-                        parts.Add(RadioLanguage.T("Schnellste Rennrunde: " + top.Name + ", " + LocalAnswers.LapTime(top.BestLap) + ".", "Fastest race lap: " + top.Name + ", " + LocalAnswers.LapTime(top.BestLap) + ".", "Vuelta rápida: " + top.Name + ", " + LocalAnswers.LapTime(top.BestLap) + "."));
+                    if (!string.IsNullOrWhiteSpace(N(top)))
+                        parts.Add(RadioLanguage.T("Schnellste Rennrunde: " + N(top) + ", " + LocalAnswers.LapTime(top.BestLap) + ".", "Fastest race lap: " + N(top) + ", " + LocalAnswers.LapTime(top.BestLap) + ".", "Vuelta rápida: " + N(top) + ", " + LocalAnswers.LapTime(top.BestLap) + "."));
                     if (!float.IsNaN(p.BestLap) && p.BestLap > 0)
                     {
                         int rank = laps.Count(c => !c.IsPlayer && c.BestLap < p.BestLap) + 1;
@@ -123,12 +135,12 @@ namespace CrewChiefV4.AiTeam.Field
                 var fast = speeds[0];
                 if (speedRank == 1)
                     parts.Add(RadioLanguage.T("Höchsttempo: " + kmh + " km/h, das schnellste Auto im Feld.", "Top speed: " + kmh + " km/h, fastest car in the field.", "Velocidad punta: " + kmh + " km/h, el más rápido del grupo."));
-                else if (!string.IsNullOrWhiteSpace(fast.Name))
+                else if (!string.IsNullOrWhiteSpace(N(fast)))
                 {
                     string theirs = RadioLanguage.Num(fast.TopSpeed * 3.6f, "0");
-                    parts.Add(RadioLanguage.T("Höchsttempo: du " + kmh + " km/h, Rang " + speedRank + ". Am schnellsten war " + fast.Name + " mit " + theirs + ".",
-                        "Top speed: you " + kmh + " km/h, P" + speedRank + ". Quickest was " + fast.Name + " at " + theirs + ".",
-                        "Velocidad punta: tú " + kmh + " km/h, puesto " + speedRank + ". El más rápido fue " + fast.Name + " con " + theirs + "."));
+                    parts.Add(RadioLanguage.T("Höchsttempo: du " + kmh + " km/h, Rang " + speedRank + ". Am schnellsten war " + N(fast) + " mit " + theirs + ".",
+                        "Top speed: you " + kmh + " km/h, P" + speedRank + ". Quickest was " + N(fast) + " at " + theirs + ".",
+                        "Velocidad punta: tú " + kmh + " km/h, puesto " + speedRank + ". El más rápido fue " + N(fast) + " con " + theirs + "."));
                 }
             }
             string story = Story(chronicle, vv);
@@ -228,12 +240,21 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 string t = LocalAnswers.LapTime(mine);
                 int rank = FieldFacts.RankOf(timed, mine);
-                parts.Add(valid
+                // 0.49 (iRacing Road America 06.12.): „Deine Bestzeit 1:28,699, das ist Rang 1“ – Rob stand auf Platz 8. Beim Sessionwechsel
+                // hatte iRacing die Bestzeiten aller Wagen schon gelöscht, die Zeitenliste war leer. Ohne Zeiten der anderen kein Rang aus
+                // der Liste: dann der Platz der Sim, sonst nur die Zeit.
+                bool othersTimed = timed.Any(c => !c.IsPlayer) || v.Cars.Count(c => c != null && !c.IsPlayer) == 0;
+                if (!othersTimed) rank = valid && p.Place > 0 ? p.Place : 0;
+                if (rank <= 0)
+                    parts.Add(valid ? RadioLanguage.T("Deine Bestzeit: " + t + ".", "Your best: " + t + ".", "Tu mejor vuelta: " + t + ".")
+                        : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen.", "Your fastest lap was " + t + ", deleted unfortunately.",
+                            "Tu vuelta más rápida fue " + t + ", anulada por desgracia."));
+                else parts.Add(valid
                     ? RadioLanguage.T("Deine Bestzeit: " + t + ", das ist Rang " + rank + inClass + ".", "Your best: " + t + ", that's P" + rank + inClass + ".", "Tu mejor vuelta: " + t + ", puesto " + rank + inClass + ".")
                     : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen. Gültig wäre das Rang " + rank + inClass + " gewesen.",
                         "Your fastest lap was " + t + ", deleted unfortunately. Valid, that would have been P" + rank + inClass + ".",
                         "Tu vuelta más rápida fue " + t + ", anulada por desgracia. Válida habría sido el puesto " + rank + inClass + "."));
-                if (timed.Count > 0 && rank > 1)
+                if (othersTimed && timed.Count > 0 && rank > 1)
                 {
                     var gaps = new List<string>();
                     gaps.Add(RadioLanguage.T(Gap(mine - timed[0].BestLap) + " auf die Spitze", Gap(mine - timed[0].BestLap) + " to the top", Gap(mine - timed[0].BestLap) + " a la cabeza"));

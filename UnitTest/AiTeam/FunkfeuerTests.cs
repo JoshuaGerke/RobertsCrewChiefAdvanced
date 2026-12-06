@@ -105,7 +105,7 @@ namespace UnitTest.AiTeamTests
             {
                 RadioLanguage.Current = lang;
                 var start = RaceSituationWatch.PreparedPhrases("Rob").ToList();
-                Assert.GreaterOrEqual(start.Distinct().Count(), 18, lang + ": Formation 8 + Start 10");
+                Assert.GreaterOrEqual(start.Distinct().Count(), 14, lang + ": Formation 8 + Start 6 (0.47: kurzer Startruf)");
                 foreach (RaceSummaryWatch.Mood mood in Enum.GetValues(typeof(RaceSummaryWatch.Mood)))
                     Assert.AreEqual(RadioVariants.Frequent, Enumerable.Range(0, 8).Select(i => RaceSummaryWatch.Closing(mood, i, "Rob")).Distinct().Count(), lang + " " + mood);
                 foreach (var type in new[] { SessionType.Practice, SessionType.Qualify, SessionType.Race })

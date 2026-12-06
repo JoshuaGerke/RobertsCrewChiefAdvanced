@@ -79,7 +79,13 @@ namespace CrewChiefV4.AiTeam.Field
         public IReadOnlyList<FieldDeparted> Departed = new FieldDeparted[0];
         /// <summary>Runden, die Rob noch fährt, inklusive der laufenden; -1 = unbekannt, 0 = fertig.</summary>
         public int PlayerLapsLeft = -1;
-        public bool PlayerOnLastLap => PlayerLapsLeft == 1;
+        /// <summary>
+        /// 0.48 (LMU Paul Ricard 05.12.): Zeitrennen, Rob vom Führenden überrundet. An der Linie stand „1“, 30 s später wieder „2“ –
+        /// der Führende kam nur 1,5 s vor Ablauf der Uhr an die Linie. Liegt die Entscheidung so knapp, ist die Restrundenzahl
+        /// unsicher und darf nicht als „letzte Runde“ angesagt werden.
+        /// </summary>
+        public bool PlayerLapsLeftUncertain;
+        public bool PlayerOnLastLap => PlayerLapsLeft == 1 && !PlayerLapsLeftUncertain;
         /// <summary>Anteil der Strecke, für den das Feldtempo schon gelernt ist (0–1).</summary>
         public float ProfileCoverage;
         /// <summary>Gemessene Rate neuer Bilder der Sim in Hz, NaN = noch nicht gemessen.</summary>
@@ -225,6 +231,8 @@ namespace CrewChiefV4.AiTeam.Field
                 foreach (var c in f.Cars)
                 {
                     if (c == null || c.Slot < 0) continue;
+                    // 0.49: Safety Car / Pace Car ist kein Gegner und nie eine Gefahr – auch nicht, wenn es auf seinem Platz parkt.
+                    if (!c.IsPlayer && TrackCarPosition.IsSafetyCarName(c.Name)) continue;
                     var v = Track(c, f, racing, learnPhase, freshFrame);
                     result.Add(v);
                     if (c.IsPlayer) player = v;
@@ -244,7 +252,8 @@ namespace CrewChiefV4.AiTeam.Field
                     AirTempC = f.AirTempC, TrackTempC = f.TrackTempC, Upcoming = f.Upcoming ?? new FieldUpcoming[0], MeasuredHz = measuredHz,
                     PlayerCarModel = f.PlayerCarModel, Departed = departed
                 };
-                built.PlayerLapsLeft = LapsLeft(built);
+                built.PlayerLapsLeft = LapsLeft(built, out bool lapsUncertain);
+                built.PlayerLapsLeftUncertain = lapsUncertain;
                 Volatile.Write(ref view, built);
                 return built;
             }
@@ -659,7 +668,13 @@ namespace CrewChiefV4.AiTeam.Field
             CarState s;
             if (cars.TryGetValue(c.Slot, out s) && s.Laps.Count > 0)
             {
-                var recent = s.Laps.Skip(Math.Max(0, s.Laps.Count - 3)).OrderBy(x => x).ToList();
+                // 0.48 (LMU 05.12.): Nach Reparaturstopp (196 s) und Durchfahrt galt der Median der letzten drei Runden als Tempo –
+                // „noch zwei Runden“ statt drei. Box-, Unfall- und Strafrunden (über 107 % der schnellsten) zählen nicht.
+                float fastest = s.Laps.Where(x => x > 0).DefaultIfEmpty(float.NaN).Min();
+                if (!float.IsNaN(c.BestLap) && c.BestLap > 0 && (float.IsNaN(fastest) || c.BestLap < fastest)) fastest = c.BestLap;
+                var clean = s.Laps.Where(x => x > 0 && (float.IsNaN(fastest) || x <= fastest * 1.07f)).ToList();
+                if (clean.Count == 0) return !float.IsNaN(fastest) ? fastest : s.Laps[s.Laps.Count - 1];
+                var recent = clean.Skip(Math.Max(0, clean.Count - 3)).OrderBy(x => x).ToList();
                 return recent[recent.Count / 2];
             }
             if (!float.IsNaN(c.BestLap) && c.BestLap > 0) return c.BestLap;
@@ -677,12 +692,18 @@ namespace CrewChiefV4.AiTeam.Field
         /// Restrunden für Rob inklusive der laufenden. Zeitsession: Fällt die Uhr auf null, ist die laufende Runde die letzte
         /// (im Rennen: die, in der Rob nach dem Führenden die Linie kreuzt). Rennen nach Runden: bis der Führende fertig ist.
         /// </summary>
-        private int LapsLeft(FieldView v)
+        /// <summary>Spielraum, in dem eine Linienankunft vor oder nach Ablauf der Uhr nicht sicher vorherzusagen ist (Sekunden).</summary>
+        internal const float FinishMarginS = 4f;
+
+        private int LapsLeft(FieldView v, out bool uncertain)
         {
+            uncertain = false;
             var p = v.Player;
             if (p == null || float.IsNaN(length)) return -1;
             if (p.Motion == CarMotion.Finished) return 0;
             bool race = v.Session == FieldSession.Race;
+            // 0.48 (LMU 05.12., 17:57:21): Nach der Zielflagge des Führenden stand „noch 2“ – die laufende Runde ist dann die letzte.
+            if (race && v.Phase == FieldPhase.Checkered) return 1;
             if (v.TimedSession && !float.IsNaN(v.TimeRemaining) && v.TimeRemaining <= 0)
             {
                 if (lapsAtTimeZero < 0) lapsAtTimeZero = p.CompletedLaps;
@@ -706,6 +727,9 @@ namespace CrewChiefV4.AiTeam.Field
                 {
                     int k = v.TimeRemaining <= tl ? 0 : (int)Math.Ceiling((v.TimeRemaining - tl) / lp);
                     finishAt = tl + k * lp;
+                    // Kommt der Führende nur knapp vor oder nach Ablauf der Uhr an die Linie, kann es eine Runde mehr oder weniger sein.
+                    if (v.TimeRemaining > 0 && Math.Abs(v.TimeRemaining - (tl + Math.Max(0, k - 1) * lp)) < FinishMarginS) uncertain = true;
+                    if (v.TimeRemaining > 0 && Math.Abs(finishAt - v.TimeRemaining) < FinishMarginS) uncertain = true;
                 }
                 else if (v.LapsSession && v.SessionLaps > 0)
                 {
@@ -717,12 +741,17 @@ namespace CrewChiefV4.AiTeam.Field
                 if (leader.IsPlayer) return (int)Math.Round((finishAt - tp) / pp) + 1;
                 // Rob kreuzt nach dem Führenden: erste Linie bei oder nach finishAt.
                 int j = finishAt <= tp ? 0 : (int)Math.Ceiling((finishAt - tp) / pp - 1e-6);
+                // Rob und der Führende kommen fast gleichzeitig an die Linie: wer zuerst, ist nicht sicher.
+                double nearest = tp + j * pp;
+                if (Math.Abs(nearest - finishAt) < FinishMarginS || j > 0 && Math.Abs(tp + (j - 1) * pp - finishAt) < FinishMarginS) uncertain = true;
                 return j + 1;
             }
             if (v.TimedSession && !float.IsNaN(v.TimeRemaining))
             {
                 if (v.TimeRemaining <= 0) return 1;
                 int j = v.TimeRemaining <= tp ? 0 : (int)Math.Ceiling((v.TimeRemaining - tp) / pp - 1e-6);
+                double line = tp + Math.Max(0, j - 1) * pp;
+                if (Math.Abs(line - v.TimeRemaining) < FinishMarginS || Math.Abs(tp + j * pp - v.TimeRemaining) < FinishMarginS) uncertain = true;
                 return j + 1;
             }
             if (v.LapsSession && v.SessionLaps > 0) return Math.Max(0, v.SessionLaps - p.CompletedLaps);

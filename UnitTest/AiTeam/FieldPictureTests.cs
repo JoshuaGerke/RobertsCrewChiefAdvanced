@@ -243,6 +243,25 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void TimedRace_LeaderCrossingJustBeforeClockRunsOut_IsUncertain_NoLastLapCall()
+        {
+            // 0.48 (LMU Paul Ricard 05.12.): Der Führende kam 1,5 s vor Ablauf der Uhr an die Linie – „letzte Runde“ war falsch.
+            var p = new FieldPicture(); var t = T0;
+            var cars = Field(d => 50f, 3);
+            var leader = cars[1]; leader.Place = 1; cars[0].Place = 3; cars[2].Place = 2;
+            foreach (var c in cars) c.Best = 20f;
+            Step(p, ref t, cars, 2);
+            // Führender 10 s vor der Linie, Uhr 11,5 s: knapp, ob danach noch eine Runde kommt.
+            cars[0].Dist = 100; leader.Dist = 500;
+            var v = p.Observe(Frame(t.AddMilliseconds(50), cars, timeLeft: 11.5f));
+            Assert.IsTrue(v.PlayerLapsLeftUncertain, "Linie 1,5 s vor Ablauf: unsicher");
+            Assert.IsFalse(v.PlayerOnLastLap, "unsicher heißt: keine Ansage „letzte Runde“");
+            // Klare Lage (Uhr 20 s, Führender kreuzt 10 s vorher und 10 s danach erneut): sicher.
+            v = p.Observe(Frame(t.AddMilliseconds(100), cars, timeLeft: 20f));
+            Assert.IsFalse(v.PlayerLapsLeftUncertain);
+        }
+
+        [Test]
         public void InvalidLapIsKeptAsFastestAnyLap_AndTopSpeedRecorded()
         {
             var p = new FieldPicture(); var t = T0;

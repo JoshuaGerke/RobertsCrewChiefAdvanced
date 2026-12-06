@@ -1392,6 +1392,13 @@ namespace CrewChiefV4.rFactor2
                 cgs.CarDamageData.DentSeverity = Array.ConvertAll(playerTelemetry.mDentSeverity, b => (int)b);
             cgs.CarDamageData.WheelDetached = new[] { wheelFrontLeft.mDetached == 1, wheelFrontRight.mDetached == 1, wheelRearLeft.mDetached == 1, wheelRearRight.mDetached == 1 };
             cgs.CarDamageData.WheelFlat = new[] { wheelFrontLeft.mFlat == 1, wheelFrontRight.mFlat == 1, wheelRearLeft.mFlat == 1, wheelRearRight.mFlat == 1 };
+            // RCCA 0.48 (LMU Paul Ricard 05.12.): Die Aero-Stufe oben kommt aus dem größten Einschlag der Session und fällt nach einer
+            // Reparatur nie zurück – die Crew meldete nach dem Boxenstopp weiter „schwerer Aero-Schaden“, obwohl alle Dellen 0 waren.
+            // Ohne eine einzige Delle, ohne abgerissene Teile und Räder ist die Karosserie heil: höchstens TRIVIAL.
+            if (cgs.CarDamageData.OverallAeroDamage > DamageLevel.TRIVIAL && cgs.CarDamageData.OverallAeroDamage != DamageLevel.UNKNOWN &&
+                cgs.CarDamageData.DentSeverity != null && cgs.CarDamageData.DentSeverity.Length == 8 && Array.TrueForAll(cgs.CarDamageData.DentSeverity, x => x == 0) &&
+                cgs.CarDamageData.PartsDetached != true && (cgs.CarDamageData.WheelDetached == null || !Array.Exists(cgs.CarDamageData.WheelDetached, x => x)))
+                cgs.CarDamageData.OverallAeroDamage = DamageLevel.TRIVIAL;
 
             // use detached wheel status for suspension damage
             cgs.CarDamageData.SuspensionDamageStatus = CornerData.getCornerData(this.suspensionDamageThresholds,

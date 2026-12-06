@@ -327,6 +327,8 @@
     <Compile Include="AiTeam\Field\R3EFieldSource.cs" />
     <Compile Include="AiTeam\RaceInsightWatch.cs" />
     <Compile Include="AiTeam\BackmarkerWatch.cs" />
+    <Compile Include="AiTeam\LappingWatch.cs" />
+    <Compile Include="AiTeam\NonStarterWatch.cs" />
     <Compile Include="AiTeam\Probe\PackedLayout.cs" />
     <Compile Include="AiTeam\Probe\ProbeStatistics.cs" />
     <Compile Include="AiTeam\Probe\ProbeAnalyzer.cs" />

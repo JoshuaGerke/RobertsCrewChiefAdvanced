@@ -347,8 +347,9 @@ namespace CrewChiefV4.AiTeam
                 overall ? "mapped_field_best_lap" : "mapped_class_best_lap", gs, selected.Value, best));
             return true;
         }
-        private static string Name(string text)
-        {return new string((text??"").Where(c=>char.IsLetterOrDigit(c)||c==' '||c=='-'||c=='\'').Take(60).ToArray()).Trim();}
+        // 0.48 (LMU Paul Ricard 05.12.): „Daniel Dias3584 setzt die Klassenbestzeit“, „Ricky Bobby2414 ist in der Boxengasse“ –
+        // die Online-Kennung (#3584) blieb als Ziffernfolge stehen. Derselbe Reiniger wie überall für Gegnernamen.
+        private static string Name(string text) => RadioPhraseCatalog.SafeRivalName(text);
         public void Observe(GameStateData gs,DateTime now,AiRaceMemory memory,bool names)
         {
             NativeFieldFact f;

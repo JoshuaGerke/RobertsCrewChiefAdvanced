@@ -114,7 +114,9 @@ namespace CrewChiefV4.AiTeam
                 }
                 if (m.TotalSeconds < 3 || m.TotalSeconds > 600 || stopped && (m.EntrySeconds < 0 || m.StationarySeconds < 0 || m.ExitSeconds < 0)) return;
                 Last = m;
-                call = Announce(gs, now, m);
+                // 0.47 (iRacing Zandvoort 04.12., Training): „Boxenstopp gemessen … Stand 400,9 … Gesamt 419,3“ – Rob stand fast sieben
+                // Minuten an der Box. Außerhalb des Rennens ist ein so langer Halt kein Boxenstopp, sondern Arbeit am Auto.
+                if (!LongNonRaceHalt(s.SessionType, m)) call = Announce(gs, now, m);
                 return;
             }
             if (!inLane) return;
@@ -149,6 +151,11 @@ namespace CrewChiefV4.AiTeam
                 }
             }
         }
+
+        /// <summary>Längster Halt, der außerhalb des Rennens noch als Boxenstopp angesagt wird.</summary>
+        internal static readonly float MaxNonRaceHaltSeconds = 120;
+        internal static bool LongNonRaceHalt(SessionType type, Measurement m) =>
+            type != SessionType.Race && m != null && m.Stopped && m.StationarySeconds > MaxNonRaceHaltSeconds;
 
         private static float FuelOf(GameStateData gs)
         {

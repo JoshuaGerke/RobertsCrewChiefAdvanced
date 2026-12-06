@@ -199,7 +199,7 @@ namespace CrewChiefV4.AiTeam.Field
                 "session", v.Session.ToString(), "phase", v.Phase.ToString(), "in_menus", v.InMenus, "in_garage", v.PlayerInGarage, "paused", v.Paused,
                 "timed", v.TimedSession, "time_left_s", v.TimeRemaining, "duration_s", v.TimeDuration, "session_laps", v.SessionLaps,
                 "race_minutes", v.RaceMinutes, "race_laps", v.RaceLaps, "num_cars", v.NumCars, "listed_cars", v.Cars.Count, "max_place", v.MaxPlace,
-                "player_place", p == null ? -1 : p.Place, "player_laps_left", v.PlayerLapsLeft, "give_back", v.PositionsToGiveBack,
+                "player_place", p == null ? -1 : p.Place, "player_laps_left", v.PlayerLapsLeft, "laps_left_uncertain", v.PlayerLapsLeftUncertain, "give_back", v.PositionsToGiveBack,
                 "layout_verified", v.LayoutVerified, "profile_coverage", v.ProfileCoverage,
                 "moving", v.Cars.Count(c => c.Motion == CarMotion.Slow || c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Spun)));
         }

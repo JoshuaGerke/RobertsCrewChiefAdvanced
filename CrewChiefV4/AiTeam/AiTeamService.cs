@@ -81,6 +81,8 @@ namespace CrewChiefV4.AiTeam
         private readonly EndgameBriefWatch endgameBrief = new EndgameBriefWatch();
         private readonly TyreWearWatch tyreWear = new TyreWearWatch();
         private readonly BackmarkerWatch backmarkers = new BackmarkerWatch();
+        private readonly LappingWatch lapping = new LappingWatch();
+        private readonly NonStarterWatch nonStarters = new NonStarterWatch();
         private readonly DriverJudgementWatch judgement = new DriverJudgementWatch();
         private readonly CrewMemory crewMemory = new CrewMemory();
         /// <summary>RRCA 2.0 (4.2): Ereignisgedächtnis mit Status je Ansage.</summary>
@@ -281,6 +283,8 @@ namespace CrewChiefV4.AiTeam
                     // Strafen) und die Feldereignisse für Ben gingen verloren. Abgreifen darf das Ereignis nie mehr abbrechen.
                     if(!allowed)
                     {
+                        // 0.47: Grün erkennt Crew Chief; die Crew sagt dazu nur ihren kurzen Startruf.
+                        if(CrewChiefGreen(m.messageName,m.messageFolders)) situationWatch.NoteCrewChiefGreen(DateTime.UtcNow);
                         try{liveWarnings.Capture(m,CrewChief.currentGameState,DateTime.UtcNow);}
                         catch(Exception e){CaptureFailed("live_warning",m,e);}
                         try{fieldEvents.Capture(m.NativeFieldEvent);}
@@ -317,6 +321,17 @@ namespace CrewChiefV4.AiTeam
                 pushToTalk.Stop();
             }
         }
+
+        /// <summary>Crew Chiefs eigene Grün-Ansage („lap_counter/green_green_green“).</summary>
+        internal static bool CrewChiefGreen(string messageName, IEnumerable<string> folders) =>
+            string.Equals(messageName, CrewChiefV4.Events.LapCounter.folderGreenGreenGreen, StringComparison.OrdinalIgnoreCase) ||
+            folders != null && folders.Any(f => string.Equals(f, CrewChiefV4.Events.LapCounter.folderGreenGreenGreen, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// 0.47: Spricht Crew Chief selbst (Originalstimme nicht ersetzt) und sagt er Grün an, sagt die Crew keinen zweiten Startruf.
+        /// </summary>
+        internal static bool CrewChiefSpeaksGreen(bool replaceCrewChiefVoice, bool greenLightMessagesEnabled) =>
+            !replaceCrewChiefVoice && greenLightMessagesEnabled;
 
         public void SetPersistentMemory(bool enabled)
         {
@@ -403,6 +418,8 @@ namespace CrewChiefV4.AiTeam
                 endgameBrief.Reset();
                 tyreWear.Reset();
                 backmarkers.Reset();
+                lapping.Reset();
+                nonStarters.Reset();
                 judgement.Reset();
                 crewMemory.Clear();
                 eventLog.Clear();
@@ -598,8 +615,11 @@ namespace CrewChiefV4.AiTeam
             if (penaltyCall != null && !excluded)
             {
                 DateTime penaltyAt = now;
+                // 0.48: Eine Strafe ohne Art wartet 2,5 s – kommt in der Zeit die Art von der Rennleitung, wird nur diese gesagt.
+                bool generic = LiveWarningDispatcher.GenericPenaltyJustNow(now);
                 liveWarnings.Offer("warning-penalty", penaltyCall, TeamMember.Ben, 9, current, now, live => true, "mapped_penalty_data",
-                    timed: (live, when) => when >= penaltyAt && when - penaltyAt < MandatoryPenaltyWindow);
+                    timed: (live, when) => when >= penaltyAt && when - penaltyAt < MandatoryPenaltyWindow,
+                    hold: generic ? TimeSpan.FromSeconds(2.5) : (TimeSpan?)null);
             }
             bool lateRace = current.SessionData.SessionType == SessionType.Race &&
                 (current.SessionData.SessionPhase == SessionPhase.Green || current.SessionData.SessionPhase == SessionPhase.Checkered) &&
@@ -764,6 +784,9 @@ namespace CrewChiefV4.AiTeam
             if (routineDue) radioSchedule.Observe(current, now, radioPrefs);
             foreach (var situation in situationWatch.Evaluate(previous,current,now,settings.RadioName))
             {
+                if (situation.Topic == "race-start" && CrewChiefSpeaksGreen(settings.ReplaceCrewChiefVoice,
+                    UserSettings.GetUserSettings().getBoolean("enable_green_light_messages")))
+                { LiveDiagnostics.Decision(situation.Topic, "suppressed", "crew_chief_says_green_itself", situation.Text); continue; }
                 LiveDiagnostics.Decision(situation.Topic, "detected", situation.Evidence, situation.Text, situation.EventId);
                 activeRace.Enqueue(situation);
             }
@@ -793,7 +816,9 @@ namespace CrewChiefV4.AiTeam
                 focusBrief.Observe(current, RaceMind.Latest, frontName, rearName, AiPersonas.CleanForRadio(settings.RadioName ?? "", 30, false), now);
                 endgameBrief.Observe(current, RaceMind.Latest, frontName, rearName, now);
                 backmarkers.Observe(current, Tracks.Snapshot, RaceMind.Latest, settings.SendDriverNames, frontName, rearName, now);
+                lapping.Observe(current, Field.FieldService.Fresh(1), settings.SendDriverNames, now);
             }
+            nonStarters.Observe(current, settings.SendDriverNames, now);
             DataTruth.Current.Observe(current, now);
             VirtualEnergyWatch.Current.Observe(current, VirtualEnergyWatch.Read());
             if (lapCompleted && current.SessionData.CompletedLaps % 3 == 0)
@@ -896,6 +921,12 @@ namespace CrewChiefV4.AiTeam
             if (raceCall == null) raceCall = pitDamage.Take(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy, settings.IsMemberEnabled);
             if (raceCall == null) raceCall = incidentPoints.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy,settings.IsMemberEnabled(TeamMember.Mik));
             if (raceCall == null) raceCall = raceTraffic.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy,settings.IsMemberEnabled(TeamMember.Ben));
+            // 0.48 (Rob, Paul Ricard 05.12.): Überrundung durch den Führenden früh ansagen, vor der blauen Flagge – auch bei „Spotter aus“.
+            if (raceCall == null) raceCall = lapping.Take(current,now,Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null,
+                settings.IsMemberEnabled(TeamMember.Sara),settings.IsMemberEnabled(TeamMember.Ben));
+            // 0.49 (Road America 06.12.): Nicht gestartete Fahrer mit Namen, einmal kurz nach dem Start, wenn Funk frei ist.
+            if (raceCall == null) raceCall = nonStarters.Take(current,now,queueBusy || Spotter().HasOverlap || currentRequest != null,
+                settings.IsMemberEnabled(TeamMember.Ben));
             // 0.43 (A3, Imola 30.11.): Die letzte Runde (und ihre Wiederholung nach einem Abbruch) kommt direkt nach den Gefahren,
             // nicht erst, wenn wartende Routine ihren Platz hatte.
             var repeat = Interlocked.Exchange(ref pendingRepeat, null);
@@ -1244,6 +1275,9 @@ namespace CrewChiefV4.AiTeam
             {
                 return;
             }
+            // 0.47 (RaceRoom Silverstone 04.12.): „Vorläufig gerechnet wird der Sprit eng“ 11 s nach Grün, hochgerechnet aus ein paar
+            // hundert Metern Startgetümmel. In der Startphase rechnet die Sprit-Warnung nicht; danach mit echten Metern.
+            if (raceRhythm.InStart(gs)) return;
             var estimate = FuelEstimate.From(BuildContext(gs));
             if (estimate == null) return;
             string warning = fuelWatch.Evaluate(s.CompletedLaps, gs.FuelData.FuelLeft, estimate.PerLap, estimate.LapsRemaining,
@@ -2373,6 +2407,9 @@ namespace CrewChiefV4.AiTeam
                 // RaceRoom Road America 02.12.: In der Box zeigt das Lagebild InPit statt Finished – die Bilanz blieb aus.
                 bool finished = race ? RaceFinishLatched(v, key, ref raceFinishedKey) : v.Player != null && v.Player.Motion == Field.CarMotion.Finished;
                 bool over = race ? finished : v.Phase == Field.FieldPhase.Checkered || v.TimedSession && !float.IsNaN(v.TimeRemaining) && v.TimeRemaining <= 0 || finished;
+                // 0.47 (iRacing Zandvoort 04.12.): Beim Einsteigen meldete iRacing die Restzeit 0; Ben sagte dreimal „das Training ist durch,
+                // eine gezeitete Runde hatten wir nicht“, bevor Rob überhaupt gefahren war. Bilanz nur, wenn Rob in der Session gefahren ist.
+                if (!race && !Field.SessionDebrief.PlayerDrove(v.Player)) over = false;
                 bool parked = v.Player != null && (v.Player.InPit && v.Player.Speed < 3 || v.PlayerInGarage || v.InMenus);
                 // RaceRoom Hockenheim 23.11.: Nach dem Rennen fehlte die Bilanz. Im Rennen kommt sie in der Box oder spätestens
                 // 25 s nach der Ziellinie in der Auslaufrunde, wenn die Zielansage durch ist.
@@ -2600,9 +2637,11 @@ namespace CrewChiefV4.AiTeam
         }
 
         private string lastDamageReport; private DateTime lastDamageReportUtc = DateTime.MinValue;
-        internal const double DamageRepeatSeconds = 120;
+        // 0.48 (LMU Paul Ricard 05.12.): „Aero stark beschädigt“ kam mehrfach, jedes Mal mit anderem Boxenrat – der Vergleich lief über
+        // den ganzen Text, und der Rat wechselt die Formulierung. Verglichen wird jetzt der Befund ohne Rat, unverändert alle fünf Minuten.
+        internal const double DamageRepeatSeconds = 300;
 
-        /// <summary>Gleicher Schadensbefund wird nicht wiederholt, solange er sich nicht ändert (höchstens alle zwei Minuten).</summary>
+        /// <summary>Gleicher Schadensbefund (ohne Boxenrat) wird nicht wiederholt, solange er sich nicht ändert (höchstens alle fünf Minuten).</summary>
         internal bool DamageReportIsNew(string report, DateTime now)
         {
             if (report == lastDamageReport && now >= lastDamageReportUtc && (now - lastDamageReportUtc).TotalSeconds < DamageRepeatSeconds) return false;
@@ -2624,9 +2663,10 @@ namespace CrewChiefV4.AiTeam
             string report = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: !paired, wheelsAlreadySaid: wheelsSaid);
             if (string.IsNullOrWhiteSpace(report)) return;
             // LMU 18.11.: „Aero stark beschädigt …“ achtmal wortgleich. Unveränderter Befund höchstens alle zwei Minuten.
-            if (!DamageReportIsNew(report, DateTime.UtcNow))
+            string core = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: false, wheelsAlreadySaid: wheelsSaid) ?? report;
+            if (!DamageReportIsNew(core, DateTime.UtcNow))
             {
-                LiveDiagnostics.Decision("incident-damage", "suppressed", "same_damage_report_within_120s", report);
+                LiveDiagnostics.Decision("incident-damage", "suppressed", "same_damage_report_within_300s", report);
                 return;
             }
             var valid = TimelyValidity(current, DateTime.UtcNow, 18, live =>
@@ -3369,8 +3409,9 @@ namespace CrewChiefV4.AiTeam
             var rivals = BattleVoice.NamesIn(text, field);
             var situation = RaceMind.Latest;
             bool loss = BattleVoice.LossEvidence(call.Topic, call.Evidence);
-            string tone = BattleVoice.Tone(call.Topic, text, situation?.Mood ?? DriverMoodState.Neutral, loss);
-            var facts = BattleVoice.Facts(call.Topic, text, tone, gs, situation, RaceChronicle.Current.All(), rivals, BattleVoice.Recent(), loss);
+            bool inherited = BattleVoice.InheritedEvidence(call.Topic, call.Evidence);
+            string tone = BattleVoice.Tone(call.Topic, text, situation?.Mood ?? DriverMoodState.Neutral, loss, inherited);
+            var facts = BattleVoice.Facts(call.Topic, text, tone, gs, situation, RaceChronicle.Current.All(), rivals, BattleVoice.Recent(), loss, inherited);
             string driver = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
             Interlocked.Increment(ref callsThisSession);
             var result = await BattleVoice.ColorAsync(async (messages, ct) =>
@@ -3661,7 +3702,8 @@ namespace CrewChiefV4.AiTeam
                 bool mayInterrupt = CrewSpeechPolicy.MayInterruptCrew(member);
                 // LMU Algarve 24.11.: Sara hat Vorrang – ab Stufe 5 löst sie laufenden Funk von Ben und Mik mit niedrigerer Stufe ab.
                 audioPlayer.playMessageImmediately(message, interruptForAiHazard: mayInterrupt && localOnly && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
-                    interruptForAiResult: mayInterrupt && localOnly && (observedTopic == "own-lap" || observedTopic == "qualifying-last" || observedTopic == "position" && localPriority == 5),
+                    interruptForAiResult: localOnly && (mayInterrupt && (observedTopic == "own-lap" || observedTopic == "qualifying-last" || observedTopic == "position" && localPriority == 5) ||
+                        CrewSpeechPolicy.StartCutsPreStartTalk(observedTopic)),
                     aiTopic: observedTopic);
             }
             else
