@@ -115,6 +115,9 @@ namespace CrewChiefV4.AiTeam.Field
                 ["beste_gueltige_runde_s"] = N(p.BestLap), ["schnellste_runde_auch_gestrichen_s"] = N(p.FastestAnyLap),
                 ["letzte_runde_s"] = N(p.LastLap), ["letzte_runde_gueltig"] = float.IsNaN(p.LastLap) ? (JToken)JValue.CreateNull() : p.LastLapValid,
                 ["hoechsttempo_kmh"] = N(p.TopSpeed * 3.6f, 1), ["hoechsttempo_bei_m"] = N(p.TopSpeedAtM, 0),
+                // 0.50 (Suzuka): Sitzungshöchstwert war Windschatten; je Runde mit Flag, damit Runde gegen Runde verglichen werden kann.
+                ["hoechsttempo_je_runde"] = LapTopSpeedLog.Shared.Facts(LapTopSpeedLog.Shared.Session),
+                ["hoechsttempo_hinweis"] = "hoechsttempo_kmh ist der Sitzungshöchstwert. Für Vergleiche Runde gegen Runde hoechsttempo_je_runde nutzen; windschatten=true heißt Auto höchstens 30 m vor Rob.",
                 ["zurueckzugebende_plaetze"] = v.PositionsToGiveBack >= 0 ? (JToken)v.PositionsToGiveBack : JValue.CreateNull()
             };
             o["vor_rob"] = new JArray(v.Ahead(4).Select(c => Row(c, names, v.Utc)));

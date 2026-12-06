@@ -24,6 +24,11 @@ namespace CrewChiefV4.AiTeam.Field
         private SessionInfo info;
         private readonly float[] lastPct = new float[MaxCars], speed = new float[MaxCars];
         private readonly DateTime[] lastAt = new DateTime[MaxCars];
+        /// <summary>0.50: Runden je Wagen beim Fallen der Zielflagge (Index MaxCars = gesetzt, MaxCars+1 = Runden des Führenden).</summary>
+        private readonly int[] finish = NewFinish();
+
+        /// <summary>Leerer Zielstand für <see cref="Fill"/>.</summary>
+        internal static int[] NewFinish() { var a = new int[MaxCars + 2]; for (int i = 0; i < a.Length; i++) a[i] = int.MinValue; return a; }
 
         public string Name => "iRacing";
         public bool IsOpen => view != null;
@@ -174,7 +179,7 @@ namespace CrewChiefV4.AiTeam.Field
                 view.ReadArray(offset, buffer, 0, len);
                 if (view.ReadInt32(at) != tick) return false;
                 lastTick = tick;
-                return Fill(vars, buffer, info, f, utc, lastPct, lastAt, speed);
+                return Fill(vars, buffer, info, f, utc, lastPct, lastAt, speed, finish);
             }
             catch (Exception) { Close(); return false; }
         }
@@ -184,7 +189,7 @@ namespace CrewChiefV4.AiTeam.Field
         private static readonly DateTime SourceEpoch = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         internal static bool Fill(Dictionary<string, IRacingDynamicsSource.Slot> map, byte[] b, SessionInfo info, FieldFrame f, DateTime utc,
-            float[] lastPct, DateTime[] lastAt, float[] speed)
+            float[] lastPct, DateTime[] lastAt, float[] speed, int[] finish = null)
         {
             if (info == null || map == null || !map.ContainsKey("CarIdxLapDistPct")) return false;
             f.Utc = utc; f.Sim = "iRacing"; f.LayoutVerified = true;
@@ -225,6 +230,25 @@ namespace CrewChiefV4.AiTeam.Field
             f.InMenus = !onTrack; f.PlayerInGarage = garage; f.Paused = false; f.InReplay = Val(map, b, "IsReplayPlaying") > 0;
             f.PositionsToGiveBack = -1;
             int player = (int)Val(map, b, "PlayerCarIdx"); if (player < 0) player = info.PlayerIdx;
+            // 0.50 (iRacing Suzuka 06.12.): iRacing meldet keinen Zielstatus je Wagen – die Rennbilanz kam deshalb nie. Beim Fallen der
+            // Zielflagge (SessionState 5) merken wir die Runden aller Wagen; im Ziel ist, wer danach eine Runde mehr hat, und der Führende,
+            // dessen Zieldurchfahrt die Flagge auslöste.
+            bool checkered = f.Session == FieldSession.Race && state >= 5;
+            if (finish != null && finish.Length >= MaxCars + 2)
+            {
+                if (!checkered) { for (int i = 0; i < finish.Length; i++) finish[i] = int.MinValue; }
+                else if (finish[MaxCars] == int.MinValue)
+                {
+                    int lead = int.MinValue;
+                    for (int i = 0; i < MaxCars; i++)
+                    {
+                        double laps = At(map, b, "CarIdxLapCompleted", i), pos = At(map, b, "CarIdxLapDistPct", i);
+                        finish[i] = double.IsNaN(laps) || double.IsNaN(pos) || pos < 0 ? int.MinValue : (int)laps;
+                        if (finish[i] > lead && info.Names.ContainsKey(i)) lead = finish[i];
+                    }
+                    finish[MaxCars] = 1; finish[MaxCars + 1] = lead;
+                }
+            }
             var list = new List<FieldCarFrame>();
             for (int i = 0; i < MaxCars; i++)
             {
@@ -262,7 +286,13 @@ namespace CrewChiefV4.AiTeam.Field
                 c.Speed = surface < 0 ? float.NaN : speed[i];
                 c.CurrentLapValid = true; c.LapTimeCurrent = float.NaN;
                 c.BestS1 = c.BestS12 = c.SplitBest1 = c.SplitBest2 = c.SplitBest3 = float.NaN;
-                c.FinishStatus = 0; c.PenaltyType = c.PenaltyReason = -1; c.SlowDown = c.DriveThrough = c.StopAndGo = c.TimeDeduction = -1;
+                c.FinishStatus = 0;
+                if (checkered && finish != null && finish.Length >= MaxCars + 2 && finish[MaxCars] != int.MinValue)
+                {
+                    if (finish[i] == int.MinValue) finish[i] = c.CompletedLaps; // erst nach der Flagge sichtbar geworden
+                    else if (c.CompletedLaps > finish[i] || finish[i] == finish[MaxCars + 1] && finish[i] > 0) c.FinishStatus = 1;
+                }
+                c.PenaltyType = c.PenaltyReason = -1; c.SlowDown = c.DriveThrough = c.StopAndGo = c.TimeDeduction = -1;
                 list.Add(c);
             }
             // 0.45: Ohne Klassenplatz der Sim zählt der Platz innerhalb der bekannten Klasse. Unbekannte Klasse im

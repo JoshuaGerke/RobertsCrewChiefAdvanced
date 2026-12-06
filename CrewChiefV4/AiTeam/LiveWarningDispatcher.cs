@@ -362,6 +362,7 @@ namespace CrewChiefV4.AiTeam
                         if(text!=null && now>=PitLaneWatch.LastSpeedWarningUtc && now-PitLaneWatch.LastSpeedWarningUtc<TimeSpan.FromSeconds(30))
                             text+=RadioLanguage.T(" Vermutlich wegen zu hohem Tempo in der Boxengasse."," Probably for speeding in the pit lane."," Probablemente por exceso de velocidad en boxes.");
                     }
+                    if(kind.StartsWith("pen-warn:kick",StringComparison.Ordinal))NativeRaceControl.LastKickWarnUtc=now;
                     // Ein neuer Gelb-/Grün-Stand löst den alten ab.
                     string sector=kind.Contains(":")?kind.Substring(kind.IndexOf(':')+1):"";
                     if(kind.StartsWith("green",StringComparison.Ordinal)){pending.Remove("warning-rc-yellow-"+sector);pending.Remove("warning-rc-dyellow-"+sector);}

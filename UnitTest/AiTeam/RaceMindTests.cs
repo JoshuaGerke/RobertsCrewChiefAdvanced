@@ -43,7 +43,7 @@ namespace UnitTest.AiTeamTests
             Assert.IsNotNull(tight); Assert.AreEqual(7, tight.Priority); StringAssert.Contains("3", tight.Text); tight.MarkPlaybackStarted(T.AddSeconds(3));
             gs.SessionData.CurrentIncidentCount = 29; watch.Observe(gs, T.AddSeconds(4));
             var last = watch.Take(gs, T.AddSeconds(4), false, true);
-            Assert.IsNotNull(last); Assert.AreEqual(7, last.Priority); StringAssert.Contains("Punkt", last.Text);
+            Assert.IsNotNull(last); Assert.AreEqual(9, last.Priority, "0.50: ein Punkt vor dem Limit hat Vorrang"); StringAssert.Contains("Punkt", last.Text);
         }
 
         [Test]

@@ -27,8 +27,12 @@ namespace UnitTest.AiTeamTests
             var watch = new WeatherWatch();
             gs.Now = T; gs.Conditions.UpdateLiveSample(T, 0, 1, 21, 26, 0, 0, 0, 0, 0, false, ConditionsMonitor.TrackStatus.UNKNOWN, ConditionsMonitor.TrackWetness.Dry);
             watch.Observe(gs, T);
-            var later = T.AddSeconds(5);
-            gs.Now = later; gs.Conditions.UpdateLiveSample(later, 0, 1, 21, 30, 0, 0, 0, 0, 0, false, ConditionsMonitor.TrackStatus.UNKNOWN, ConditionsMonitor.TrackWetness.Dry);
+            // 0.50: erst 30 s nach Sessionbeginn bewerten, die Änderung muss 20 s anliegen.
+            var change = T.AddSeconds(35);
+            gs.Now = change; gs.Conditions.UpdateLiveSample(change, 0, 1, 21, 30, 0, 0, 0, 0, 0, false, ConditionsMonitor.TrackStatus.UNKNOWN, ConditionsMonitor.TrackWetness.Dry);
+            watch.Observe(gs, change);
+            var later = T.AddSeconds(56);
+            gs.Now = later; gs.Conditions.UpdateLiveSample(later, 0, 1, 21, 30.1f, 0, 0, 0, 0, 0, false, ConditionsMonitor.TrackStatus.UNKNOWN, ConditionsMonitor.TrackWetness.Dry);
             watch.Observe(gs, later);
             var call = watch.Take(gs, later, false);
             Assert.IsNotNull(call);

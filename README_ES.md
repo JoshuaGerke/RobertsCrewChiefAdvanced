@@ -6,14 +6,17 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.49: sin coches fantasma en la meta.**
+> **Novedades de Alpha 0.50 – iRacing Focus: balance real de carrera, llevarlo a casa en el límite de incidentes e informe de telemetría.**
 >
-> - **Ningún «coche parado» en la línea de meta.** Los pilotos que están en el garaje, fueron remolcados o perdieron la conexión ya no tienen posición en pista para el equipo. En iRacing Road America (06.12.) dos pilotos que nunca salieron estaban para el equipo sobre la línea de meta, y Sara decía en cada vuelta «el coche parado sigue ahí». Vale en todos los simuladores: los puestos del garaje (RaceRoom), el pit lane, el box y un safety car o pace car aparcado nunca son un peligro. Los incidentes reales hasta 200 m por delante se siguen anunciando.
-> - **Puesto correcto en el balance de la clasificación.** Si los tiempos ya estaban borrados al cargar la carrera, el equipo decía «puesto 1» aunque eras octavo. Ahora dice el puesto del simulador o solo tu tiempo.
-> - **Pilotos que no salieron, con nombre.** Si un piloto se queda en el garaje, Ben dice poco después de la salida quién falta y cuántos coches hay de verdad en carrera.
-> - **Combustible en sprints sin listas de cifras.** Si el depósito da para más del doble hasta meta, el equipo solo dice que el combustible no es problema, en vez de «da para 78 vueltas» en una carrera de 15 minutos. Si no, da la autonomía en vueltas enteras.
+> - **Balance real de la carrera al final.** En iRacing la clasificación y la carrera comparten el mismo identificador de sesión; por eso, tras la carrera de Suzuka (06.12.), el equipo repitió tres veces el balance de la clasificación. Ahora RRCA detecta la llegada a meta y Ben resume la carrera. El balance de la clasificación da el puesto correcto aunque la tabla de tiempos ya esté vacía.
+> - **Llevarlo a casa en vez de atacar.** Desde el 80 % del límite de incidentes, o si el de delante ya no se alcanza antes de la bandera, el equipo dice «a casa» en vez de «siguiente objetivo». El último aviso antes de la descalificación va primero, dice «descalificado» en vez de «te echan del servidor» y no se repite.
+> - **«¡Limitador puesto!» y «demasiado cerca».** Si el limitador de boxes está puesto en pista, Sara avisa al momento; si solo fue un toque, Mik te dice después dónde fue. Si en carrera sigues a menos de unos 10 m y llega una frenada, Sara dice «deja aire».
+> - **Daños con criterio.** Una reparación obligatoria ya no significa «no está para correr, a boxes». El diagnóstico se da una vez y ya no dentro del parte del tiempo, y la pérdida de tiempo solo cuenta vueltas limpias. Tras un contacto no hay elogio «sin contacto», y solo una valoración por maniobra.
+> - **Velocidad punta por vuelta con rebufo.** Al tercio y a los dos tercios de la carrera llega la comparación de velocidad punta, con tu valor sin rebufo y con rebufo. Si lo pides, compara vuelta a vuelta.
+> - **Informe de telemetría tras cada sesión de iRacing.** Con el archivo .ibt, RRCA escribe un informe en Documentos\RRCA\Telemetrie-Auswertung: tiempos por vuelta, sectores, vuelta ideal, velocidad punta con indicador de rebufo, incidentes con lugar y distancia al de delante, limitador en pista. iRacing tiene que grabar la telemetría.
+> - **Correcciones menores.** Sin consejos de control de tracción para coches sin TC, sin avisos de banderas ni de boxes tras la bandera a cuadros, sin falso salto de temperatura al cambiar de sesión, veredicto de salida solo con el balance neto.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.48, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.49, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -253,7 +256,14 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.49 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.50 está al principio de esta página.
+
+### Alpha 0.49: sin coches fantasma en la meta
+
+- **Ningún «coche parado» en la línea de meta.** Los pilotos que están en el garaje, fueron remolcados o perdieron la conexión ya no tienen posición en pista para el equipo. En iRacing Road America (06.12.) dos pilotos que nunca salieron estaban para el equipo sobre la línea de meta, y Sara decía en cada vuelta «el coche parado sigue ahí». Vale en todos los simuladores: los puestos del garaje (RaceRoom), el pit lane, el box y un safety car o pace car aparcado nunca son un peligro. Los incidentes reales hasta 200 m por delante se siguen anunciando.
+- **Puesto correcto en el balance de la clasificación.** Si los tiempos ya estaban borrados al cargar la carrera, el equipo decía «puesto 1» aunque eras octavo. Ahora dice el puesto del simulador o solo tu tiempo.
+- **Pilotos que no salieron, con nombre.** Si un piloto se queda en el garaje, Ben dice poco después de la salida quién falta y cuántos coches hay de verdad en carrera.
+- **Combustible en sprints sin listas de cifras.** Si el depósito da para más del doble hasta meta, el equipo solo dice que el combustible no es problema, en vez de «da para 78 vueltas» en una carrera de 15 minutos. Si no, da la autonomía en vueltas enteras.
 
 ### Alpha 0.48: doblajes, sanciones y daños bien anunciados
 

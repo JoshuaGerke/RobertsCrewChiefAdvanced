@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.49"
+VERSION = "0.50"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -106,9 +106,10 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": ("<b>Neu in Alpha {v}:</b> Keine Geisterautos mehr an Start/Ziel: Autos in der Garage, in der Boxengasse, "
-                    "auf dem Boxenplatz und ein parkendes Safety Car meldet Sara in keiner Sim als Gefahr. Nicht gestartete Fahrer "
-                    "nennt die Crew mit Namen, die Quali-Bilanz den richtigen Platz. Alle Neuerungen: README_DE.md."),
+        "new_box": ("<b>Neu in Alpha {v}:</b> Die Rennbilanz am Ende fasst wirklich das Rennen zusammen, nicht mehr die Quali. "
+                    "Neu: „Begrenzer an!“ auf der Strecke, „zu dicht“ vor Bremszonen und eine automatische Auswertung der "
+                    "iRacing-Telemetrie nach jeder Session. Bei knappen Vorfallpunkten heißt es „nach Hause bringen“. "
+                    "Alle Neuerungen: README_DE.md."),
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
@@ -177,9 +178,10 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": ("<b>New in Alpha {v}:</b> No more ghost cars at start/finish: cars in the garage, the pit lane, the pit box "
-                    "and a parked safety car are never a hazard for Sara, in any sim. Drivers who did not start are named, and the "
-                    "qualifying debrief gives the right position. Every change: README.md."),
+        "new_box": ("<b>New in Alpha {v}:</b> The race debrief at the end really sums up the race, no longer qualifying. "
+                    "New: “Limiter on!” on track, “too close” before braking zones and an automatic analysis of the iRacing "
+                    "telemetry after every session. Close to the incident limit, the crew tells you to bring it home. "
+                    "Every change: README.md."),
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
@@ -250,9 +252,10 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": ("<b>Novedad en Alpha {v}:</b> Se acabaron los coches fantasma en la meta: los coches en el garaje, el pit "
-                    "lane, el box y un safety car aparcado nunca son un peligro para Sara, en ningún simulador. El equipo nombra a "
-                    "los pilotos que no salieron y el balance de clasificación da el puesto correcto. Todas las novedades: README_ES.md."),
+        "new_box": ("<b>Novedad en Alpha {v}:</b> El balance final resume de verdad la carrera, ya no la clasificación. "
+                    "Nuevo: «¡Limitador puesto!» en pista, «demasiado cerca» antes de las frenadas y un análisis automático de "
+                    "la telemetría de iRacing tras cada sesión. Cerca del límite de incidentes, el equipo te pide llevarlo a casa. "
+                    "Todas las novedades: README_ES.md."),
     },
 }
 

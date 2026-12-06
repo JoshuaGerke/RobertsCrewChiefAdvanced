@@ -184,6 +184,9 @@ namespace UnitTest.AiTeamTests
             Duel(gs, T.AddSeconds(40), ChronicleKind.PositionLost, key: "k8", name: "Zurueck", lap: 0);
             Duel(gs, T.AddSeconds(200), ChronicleKind.PositionGained, key: "k9", name: "Spaeter", lap: 2);
             Assert.AreEqual("An Bananekk und Michiman vorbei.", RaceStory.StartNames(RaceChronicle.Current, 0));
+            // 0.50 (Suzuka 06.12.): „Starker Start … doch Plätze verloren“ – nur die Netto-Bilanz zählt.
+            StringAssert.DoesNotContain("Bananekk", RaceStory.StartNames(RaceChronicle.Current, 0, -1), "netto verloren: keine Vorbeifahrten loben");
+            Assert.AreEqual("An Bananekk und Michiman vorbei.", RaceStory.StartNames(RaceChronicle.Current, 0, 2));
             foreach (var lang in new[] { RadioLanguage.German, RadioLanguage.English, RadioLanguage.Spanish })
             {
                 RadioLanguage.Current = lang;

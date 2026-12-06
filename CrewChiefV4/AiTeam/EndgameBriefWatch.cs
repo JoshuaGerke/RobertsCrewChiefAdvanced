@@ -39,7 +39,9 @@ namespace CrewChiefV4.AiTeam
             if (x == null || x.SessionId != s.SessionId || !x.Fresh(now)) return;
             done = true;
             string rearStory = rearName != null ? RaceStory.Approaching(s.OpponentKeyBehind, now, variant) : "";
-            string text = Compose(x, left, s.ClassPosition, frontName, rearName, rearStory, variant++);
+            // 0.50 (Suzuka 06.12.): Ab 80 % des Vorfalllimits kein Angriff mehr – vorn nur der Abstand, dazu „heimbringen“.
+            string homeLine = RaceGoal.IncidentsCritical(s) ? RaceGoal.IncidentHomeLine(s, variant) : null;
+            string text = Compose(x, left, s.ClassPosition, frontName, rearName, rearStory, variant++, homeLine);
             if (text == null) { LiveDiagnostics.Decision("endgame-brief", "suppressed", "no_measured_gap_or_trend"); return; }
             int position = s.ClassPosition;
             call = new ObservedRaceCall
@@ -72,10 +74,10 @@ namespace CrewChiefV4.AiTeam
         /// Satz aus gemessenen Werten: Einleitung, Lage vorn, Lage hinten. Null, wenn weder vorn noch hinten ein Abstand gemessen ist.
         /// Zum Aufholen bleiben <paramref name="lapsLeft"/> − 1 volle Runden (die laufende zählt nicht ganz).
         /// </summary>
-        internal static string Compose(RaceSituation x, int lapsLeft, int position, string frontName, string rearName, string rearStory, int variant)
+        internal static string Compose(RaceSituation x, int lapsLeft, int position, string frontName, string rearName, string rearStory, int variant, string homeLine = null)
         {
             int avail = Math.Max(1, lapsLeft - 1);
-            string front = position > 1 && x.GapAhead > 0 ? Front(x, avail, frontName, variant) : null;
+            string front = position > 1 && x.GapAhead > 0 ? (homeLine != null ? FrontNeutral(x, frontName, variant) : Front(x, avail, frontName, variant)) : null;
             string rear = x.GapBehind > 0 ? Rear(x, avail, rearName, variant) : null;
             if (front == null && rear == null) return null;
             string intro = Pick(variant,
@@ -90,7 +92,19 @@ namespace CrewChiefV4.AiTeam
             if (position == 1) intro += " " + RadioLanguage.T("Du führst.", "You're leading.", "Vas líder.");
             string text = intro + (front == null ? "" : " " + front) + (rear == null ? "" : " " + rear);
             if (rear != null && !string.IsNullOrEmpty(rearStory)) text += " " + rearStory;
+            if (homeLine != null) text += " " + homeLine;
             return text;
+        }
+
+        /// <summary>Nur der Abstand nach vorn, ohne Angriffsaufruf (Heimbring-Modus).</summary>
+        private static string FrontNeutral(RaceSituation x, string name, int variant)
+        {
+            string who = string.IsNullOrWhiteSpace(name) ? RadioLanguage.T("der Vordermann", "the car ahead", "el de delante") : name;
+            string gap = GermanRadioText.Interval(x.GapAhead);
+            return Pick(variant,
+                RadioLanguage.T("Vorn " + who + ", " + gap + ".", "Ahead " + who + ", " + gap + ".", "Delante " + who + ", a " + gap + "."),
+                RadioLanguage.T(Cap(who) + " liegt " + gap + " vorn.", Cap(who) + " is " + gap + " ahead.", Cap(who) + " va a " + gap + "."),
+                RadioLanguage.T("Nach vorn " + gap + " auf " + who + ".", gap + " to " + who + ".", gap + " hasta " + who + "."));
         }
 
         private static string Front(RaceSituation x, int avail, string name, int variant)

@@ -21,10 +21,15 @@ namespace CrewChiefV4.AiTeam
         private float chance10=-1,chance30=-1,forecastTemp10=float.NaN,forecastTemp30=float.NaN;
         private DateTime lastSample=DateTime.MinValue;
         private DateTime lastWeatherRadio=DateTime.MinValue;
+        // 0.50 (Suzuka 06.12.): Beim Wechsel Training → Quali sprang die Streckentemperatur 24,6 → 18,9 Grad binnen 6 s und wurde
+        // zweimal als Änderung gemeldet. Nach einem Sessionwechsel 30 s nur beobachten; eine Änderung muss 20 s anliegen.
+        internal static readonly TimeSpan SettleAfterSessionChange=TimeSpan.FromSeconds(30), TemperatureHold=TimeSpan.FromSeconds(20);
+        private DateTime settleUntil=DateTime.MinValue;
+        private readonly Dictionary<string,DateTime> deviationSince=new Dictionary<string,DateTime>();
         public int PendingCount { get { return pending.Count; } }
         public void Reset()
         {
-            pending.Clear();session=int.MinValue;type=SessionType.Unavailable;raining=null;wetness=null;
+            pending.Clear();deviationSince.Clear();settleUntil=DateTime.MinValue;session=int.MinValue;type=SessionType.Unavailable;raining=null;wetness=null;
             air=track=wind=null;forecast10=forecast30=-1;chance10=chance30=-1;lastSample=lastWeatherRadio=DateTime.MinValue;forecastTemp10=forecastTemp30=float.NaN;
         }
 
@@ -83,7 +88,7 @@ namespace CrewChiefV4.AiTeam
         {
             if(gs==null || gs.SessionData.SessionType==SessionType.Unavailable)return;
             var s=gs.SessionData;
-            if(session!=s.SessionId || type!=s.SessionType || s.IsNewSession) { Reset();session=s.SessionId;type=s.SessionType; }
+            if(session!=s.SessionId || type!=s.SessionType || s.IsNewSession) { Reset();session=s.SessionId;type=s.SessionType;settleUntil=now+SettleAfterSessionChange; }
             ConsumeDelivered();
             var c=gs.Conditions.LatestConditions;
             if(c!=null && Fresh(now,c.Time) && c.Time!=lastSample)
@@ -123,14 +128,21 @@ namespace CrewChiefV4.AiTeam
         private void Temperature(GameStateData gs,DateTime now,float value,float low,float high,float threshold,string topic,string name,ref float? baseline)
         {
             if(!Good(value,low,high))return;
-            if(!baseline.HasValue){baseline=value;return;}
-            if(Math.Abs(value-baseline.Value)<threshold)return;
+            if(!baseline.HasValue || now<settleUntil){baseline=value;deviationSince.Remove(topic);return;}
+            if(Math.Abs(value-baseline.Value)<threshold){deviationSince.Remove(topic);return;}
+            if(!TemperatureSettled(deviationSince,topic,now))return;
             string n=Number(value);
             // LMU 21.11.: aus „Strecke“ + „temperatur“ wurde „Strecketemperatur“. Der Name kommt jetzt vollständig.
             Add(gs,now,topic,RadioLanguage.T(name+" verändert: jetzt "+n+" Grad.",(topic=="air"?"Air":"Track")+" temperature has changed: now "+n+" degrees.",
                 "La temperatura "+(topic=="air"?"del aire":"de la pista")+" ha cambiado: ahora "+n+" grados."),2,"measured_temperature_change",
                 live=>live.Conditions.LatestConditions!=null && Math.Abs((topic=="air"?live.Conditions.LatestConditions.AmbientTemperature:live.Conditions.LatestConditions.TrackTemperature)-value)<=.5f,
                 ()=> { if(topic=="air")air=value;else track=value; });
+        }
+        /// <summary>Liegt die Abweichung schon <see cref="TemperatureHold"/> an? Erst dann ist es eine echte Änderung, kein Sprung.</summary>
+        internal static bool TemperatureSettled(Dictionary<string,DateTime> since,string topic,DateTime now)
+        {
+            if(!since.TryGetValue(topic,out var start) || now<start){since[topic]=now;return false;}
+            return now-start>=TemperatureHold;
         }
         private void Forecast(GameStateData gs,DateTime now,int minutes,int level,float chance,float temperature,ref int baseline,ref float priorChance,ref float priorTemperature)
         {

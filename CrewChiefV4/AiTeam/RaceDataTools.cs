@@ -1187,7 +1187,7 @@ namespace CrewChiefV4.AiTeam
                     ["einschlag_art"] = d.ImpactKind, ["fast_repairs_frei"] = d.FastRepairsLeft >= 0 ? (JToken)d.FastRepairsLeft : null,
                     ["technik_flagge"] = ctx.GameState.PenaltiesData.HasMeatballFlag,
                     ["befund"] = RepairPicture.Report(d, false, false, out _),
-                    ["hinweis"] = "iRacing meldet keine Bauteilschäden. Pflicht = Auto ist so nicht rennfähig und muss in die Box; optional = fährt, verliert aber Zeit. Einschlag_g ist die gemessene Spitzenbeschleunigung. Sekunden nur während der Reparatur in der Box."
+                    ["hinweis"] = "iRacing meldet keine Bauteilschäden. Pflicht = wird beim nächsten Stopp repariert, das Auto fährt meist weiter; in die Box nur bei Meatball-Flagge oder gemessenem Zeitverlust; optional = fährt, verliert eventuell Zeit. Einschlag_g ist die gemessene Spitzenbeschleunigung. Sekunden nur während der Reparatur in der Box."
                 };
             }
             var body = Body(d);

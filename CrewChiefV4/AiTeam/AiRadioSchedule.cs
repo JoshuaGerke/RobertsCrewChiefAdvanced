@@ -425,6 +425,8 @@ namespace CrewChiefV4.AiTeam
                     facts.Remember(outstanding.Topic, outstandingFacts, outstanding.DeliveryStartedUtc);
                     if (outstanding.Topic == "fuel") lastFuelMeasurement = outstandingFuelMeasurement;
                     if (outstanding.Topic == "weather" && outstandingWeather != null) lastWeather = outstandingWeather;
+                    if (outstanding.Topic == "vehicle" && ctx.GameState != null && NumericDamageWatch.NothingNotable(ctx.GameState.CarDamageData) == false)
+                        NoteDamageTold(IncidentWatch.DamageReport(ctx.GameState.CarDamageData, true, includeAdvice: false), outstanding.DeliveryStartedUtc);
                     if (IsTechnical(outstanding.Topic) && TechnicalSpacingSeconds > 0)
                     {
                         lastTechnicalUtc = outstanding.DeliveryStartedUtc; lastTechnicalTopic = outstanding.Topic;
@@ -689,6 +691,20 @@ namespace CrewChiefV4.AiTeam
 
         private int NextTurn(string topic) { topicTurns.TryGetValue(topic, out int n); topicTurns[topic] = n + 1; return n; }
 
+        private static readonly object damageGate = new object();
+        private static string damageTold; private static DateTime damageToldUtc = DateTime.MinValue;
+        /// <summary>Schadensbefund (kurz, ohne Rat), der gerade gemeldet wurde.</summary>
+        internal static void NoteDamageTold(string brief, DateTime now) { lock (damageGate) { damageTold = brief; damageToldUtc = now; } }
+        internal static bool DamageRecentlyTold(string brief, DateTime now)
+        {
+            lock (damageGate) return brief != null && brief == damageTold && now >= damageToldUtc && now - damageToldUtc < TimeSpan.FromMinutes(10);
+        }
+        internal static void ResetDamageTold() { lock (damageGate) { damageTold = null; damageToldUtc = DateTime.MinValue; } }
+
+        /// <summary>Wetter und Fahrzeugzustand haben nichts miteinander zu tun – sie werden nicht in einem Satz gebündelt.</summary>
+        internal static bool BundleCompatible(string primary, string extra) =>
+            !(primary == "weather" && extra == "vehicle" || primary == "vehicle" && extra == "weather");
+
         /// <summary>Wählt Formulierung Nummer <paramref name="variant"/> (zyklisch) aus mehreren gleichwertigen.</summary>
         internal static string Of(int variant, params string[] options) => RadioVariants.At(variant, options);
 
@@ -729,7 +745,15 @@ namespace CrewChiefV4.AiTeam
             float waterLimit = cls != null ? cls.maxSafeWaterTemp : -1, oilLimit = cls != null ? cls.maxSafeOilTemp : -1;
             if (clean == null || !water && !oil || water && !(waterLimit > 0) || oil && !(oilLimit > 0)) return null;
             var issues = new List<string>();
-            if (clean == false) { string damage = IncidentWatch.DamageReport(gs.CarDamageData, true, includeAdvice: false); if (!string.IsNullOrWhiteSpace(damage)) issues.Add(damage.TrimEnd('.')); }
+            bool damageQuiet = false;
+            if (clean == false)
+            {
+                string damage = IncidentWatch.DamageReport(gs.CarDamageData, true, includeAdvice: false);
+                // 0.50 (iRacing Suzuka 06.12.): Derselbe Schadensbefund stand alle paar Sekunden wieder an, auch im Wetterbericht. Was Mik
+                // gerade gemeldet hat, wiederholt der Technikcheck erst, wenn es sich ändert (spätestens nach zehn Minuten).
+                if (!string.IsNullOrWhiteSpace(damage) && !DamageRecentlyTold(damage, DateTime.UtcNow)) issues.Add(damage.TrimEnd('.'));
+                else if (!string.IsNullOrWhiteSpace(damage)) damageQuiet = true;
+            }
             if (water && e.EngineWaterTemp >= .9f * waterLimit)
                 issues.Add(e.EngineWaterTemp > waterLimit
                     ? RadioLanguage.T("Wasser " + Number(e.EngineWaterTemp) + " Grad, über der Grenze von " + Math.Round(waterLimit),
@@ -753,6 +777,7 @@ namespace CrewChiefV4.AiTeam
                 issues.Add(RadioLanguage.T("Bremsen sehr heiß, bis " + Math.Round(brakes.Max()) + " Grad", "brakes very hot, up to " + Math.Round(brakes.Max()) + " degrees",
                     "frenos muy calientes, hasta " + Math.Round(brakes.Max()) + " grados"));
             if (issues.Count > 0) return Capitalize(string.Join(". ", issues.Select(Capitalize))) + ".";
+            if (damageQuiet) return ""; // nichts Neues: kein Bericht (und kein „alles in Ordnung“ bei offenem Schaden)
             string what = brakesKnown ? RadioLanguage.T("Motor und Bremsen", "engine and brakes", "motor y frenos") : RadioLanguage.T("Motor", "engine", "motor");
             switch (((variant % 5) + 5) % 5)
             {
@@ -817,7 +842,7 @@ namespace CrewChiefV4.AiTeam
             var gs = ctx.GameState;
             if (gs == null || gs.SessionData.SessionType != SessionType.Race || string.IsNullOrEmpty(text)) return text;
             var member = MemberFor(primary);
-            var candidates = due.Where(p => p.Key != primary && prefs[p.Key] > 0 && MemberFor(p.Key) == member &&
+            var candidates = due.Where(p => p.Key != primary && prefs[p.Key] > 0 && MemberFor(p.Key) == member && BundleCompatible(primary, p.Key) &&
                     p.Value <= now.AddSeconds(BundleAheadSeconds) && (memberEnabled == null || memberEnabled(member)) &&
                     // Normal bündelt unveränderte Technik und Wetter ohnehin; dort keine Technik zusätzlich mitsagen.
                     !(filterUnchanged && !prefs.Automatic && IsTechnical(p.Key)))
@@ -911,6 +936,8 @@ namespace CrewChiefV4.AiTeam
                 string name = ctx.SendDriverNames && op.CanUseName ? RadioPhraseCatalog.SafeRivalName(op.DriverRawName) : "";
                 string duration = (measurement.IsEstimated ? RadioLanguage.T("ungefähr ", "about ", "unos ") : "") + Number(gap) + RadioLanguage.T(" Sekunden", " seconds", " segundos");
                 bool separate = RaceRadioLanguage.SeparateClass(gs.SessionData);
+                // 0.50 (Suzuka 06.12.): Schlussrunde, 16 von 17 Vorfallpunkten – kein „nächstes Ziel“ mehr, sondern heimbringen.
+                if (ahead && RaceGoal.BringHome(gs.SessionData, gap)) return RaceGoal.AheadHome(gs.SessionData, name, duration, variant / 2);
                 if (!string.IsNullOrWhiteSpace(name)) template = RadioPhraseCatalog.Current.ReferenceFor(
                     ahead ? "gap-front-measured" : "gap-rear-measured", variant / 2);
                 return RaceRadioLanguage.MeasuredGap(ahead, name, duration, separate, variant / 2);
@@ -1080,7 +1107,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T((pos ? de + p + " mit deiner " : "Deine Bestzeit: ") + best + ".", (pos ? "P" + p + tail + " with your " : "Your best: ") + best + ".", (pos ? "P" + p + tail + " con tu " : "Tu mejor: ") + best + "."),
                     RadioLanguage.T("Kurz zur Zeitenliste: " + best + " ist deine Beste" + (pos ? ", " + de + p : "") + ".", "Quick timesheet note: " + best + " is your best" + (pos ? ", P" + p + tail : "") + ".", "Apunte de tiempos: " + best + " es tu mejor" + (pos ? ", P" + p + tail : "") + ".")));
             }
-            if (topic == "vehicle") return VehicleCheck(gs, variant) ?? VehicleReport(gs, brief: true);
+            if (topic == "vehicle") { string check = VehicleCheck(gs, variant); return check == "" ? null : check ?? VehicleReport(gs, brief: true); }
             if (topic == "progress") {
                 var s=gs.SessionData;
                 if(s.SessionHasFixedTime && Good(s.SessionTimeRemaining,60,200000)) {

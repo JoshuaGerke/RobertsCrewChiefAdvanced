@@ -25,7 +25,7 @@ namespace UnitTest.AiTeamTests
             var d = IRacingDamage(true, false, 71.4f, "wall");
             string report = IncidentWatch.DamageReport(d);
             StringAssert.Contains("Sehr harter Einschlag in die Begrenzung, rund 71 g", report);
-            StringAssert.Contains("Pflichtreparatur nötig", report);
+            StringAssert.Contains("Pflichtreparatur offen", report); // 0.50: kein Pauschalurteil „nicht rennfähig“
             StringAssert.Contains("Box", report);
             StringAssert.DoesNotContain("Schadenswerte", report);
             Assert.IsTrue(IncidentWatch.IsSerious(d));
@@ -37,7 +37,7 @@ namespace UnitTest.AiTeamTests
         {
             var d = IRacingDamage(false, true, 8f, "car");
             string report = IncidentWatch.DamageReport(d, true);
-            StringAssert.Contains("Leichter Einschlag mit einem anderen Auto", report);
+            StringAssert.Contains("Deutlicher Treffer mit einem anderen Auto", report); // 0.50: 8 g ist kein leichter Einschlag
             StringAssert.Contains("Nur optionale Reparatur", report);
             Assert.IsFalse(IncidentWatch.IsSerious(d));
             Assert.AreEqual(false, NumericDamageWatch.NothingNotable(d));
