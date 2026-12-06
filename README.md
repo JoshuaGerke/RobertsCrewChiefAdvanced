@@ -6,7 +6,7 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.50: A real race debrief, bringing it home at the incident limit, and telemetry reports.**
+> **New in Alpha 0.50 – iRacing Focus: A real race debrief, bringing it home at the incident limit, and telemetry reports.**
 >
 > - **A real race debrief at the end.** In iRacing, qualifying and the race share one session ID, so after the race at Suzuka (06.12.) the crew repeated the old qualifying debrief three times. RRCA now detects the finish itself and Ben sums up the race. The qualifying debrief names the right position even when the timesheet is already empty.
 > - **Bring it home instead of attacking.** From 80 % of the incident limit, or when the car ahead can no longer be caught by the flag, the crew says "bring it home" instead of "next target". The final warning before disqualification comes first, says "disqualified" instead of "kicked from the server" and is not called twice.

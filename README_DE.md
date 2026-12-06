@@ -6,7 +6,7 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.50: Echte Rennbilanz, Heimbringen am Vorfall-Limit und Telemetrie-Auswertung.**
+> **Neu in Alpha 0.50 – iRacing Focus: Echte Rennbilanz, Heimbringen am Vorfall-Limit und Telemetrie-Auswertung.**
 >
 > - **Echte Rennbilanz am Ende.** In iRacing teilen Quali und Rennen dieselbe Session-Kennung, deshalb kam nach dem Rennen in Suzuka (06.12.) dreimal die alte Quali-Bilanz. Jetzt erkennt RRCA die Zieldurchfahrt selbst, und Ben fasst das Rennen zusammen. Die Quali-Bilanz nennt den richtigen Rang, auch wenn die Zeitenliste schon leer ist.
 > - **Heimbringen statt Angriff.** Ab 80 % des Vorfall-Limits, oder wenn der Vordermann bis zur Flagge nicht mehr erreichbar ist, sagt die Crew „heimbringen“ statt „nächstes Ziel“. Die letzte Warnung vor der Disqualifikation kommt mit Vorrang, heißt „disqualifiziert“ statt „vom Server geworfen“ und wird nicht doppelt angesagt.

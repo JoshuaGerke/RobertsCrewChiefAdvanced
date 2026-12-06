@@ -6,7 +6,7 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.50: balance real de carrera, llevarlo a casa en el límite de incidentes e informe de telemetría.**
+> **Novedades de Alpha 0.50 – iRacing Focus: balance real de carrera, llevarlo a casa en el límite de incidentes e informe de telemetría.**
 >
 > - **Balance real de la carrera al final.** En iRacing la clasificación y la carrera comparten el mismo identificador de sesión; por eso, tras la carrera de Suzuka (06.12.), el equipo repitió tres veces el balance de la clasificación. Ahora RRCA detecta la llegada a meta y Ben resume la carrera. El balance de la clasificación da el puesto correcto aunque la tabla de tiempos ya esté vacía.
 > - **Llevarlo a casa en vez de atacar.** Desde el 80 % del límite de incidentes, o si el de delante ya no se alcanza antes de la bandera, el equipo dice «a casa» en vez de «siguiente objetivo». El último aviso antes de la descalificación va primero, dice «descalificado» en vez de «te echan del servidor» y no se repite.
