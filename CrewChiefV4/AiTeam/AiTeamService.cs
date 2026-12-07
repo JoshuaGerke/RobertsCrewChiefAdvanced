@@ -424,7 +424,7 @@ namespace CrewChiefV4.AiTeam
                 tyreWear.Reset();
                 backmarkers.Reset();
                 lapping.Reset();
-                limiterWatch.Reset(); closeFollow.Reset(); LapTopSpeedLog.Shared.Reset(); AiRadioSchedule.ResetDamageTold();
+                limiterWatch.Reset(); closeFollow.Reset(); LapTopSpeedLog.Shared.Reset(); AiRadioSchedule.ResetDamageTold(); RaceGoal.ResetPlan();
                 nonStarters.Reset();
                 judgement.Reset();
                 crewMemory.Clear();
@@ -1375,6 +1375,7 @@ namespace CrewChiefV4.AiTeam
             DriverRadioGate.Released(DateTime.UtcNow);
             TimeSpan duration;
             byte[] wav = recorder.Stop(out duration);
+            if (wav != null) DriverRadioGate.QuestionOpened(DateTime.UtcNow);
             if (audioPlayer != null)
             {
                 audioPlayer.playListeningEndBeep();
@@ -1449,7 +1450,7 @@ namespace CrewChiefV4.AiTeam
             }
             await AskAsync(text, releasedUtc).ConfigureAwait(false);
             }
-            finally { utterances.Resolved(sequence, false); }
+            finally { utterances.Resolved(sequence, false); DriverRadioGate.QuestionHandled(DateTime.UtcNow); }
 
                 }
                 catch (Exception diagnosticError) { diagnosticSpan.Fail(diagnosticError); throw; }
@@ -2410,7 +2411,7 @@ namespace CrewChiefV4.AiTeam
                 (v.Phase == Field.FieldPhase.Checkered || gs.SessionData.SessionPhase == SessionPhase.Finished || gs.SessionData.SessionPhase == SessionPhase.Checkered))
             {
                 string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
-                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer());
+                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer(), sessionBests);
                 if (race != null)
                 {
                     lock (menuGate)
@@ -2466,7 +2467,7 @@ namespace CrewChiefV4.AiTeam
                 string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
                 if (race)
                 {
-                    text = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer());
+                    text = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer(), sessionBests);
                 }
                 else
                 {
@@ -2966,6 +2967,7 @@ namespace CrewChiefV4.AiTeam
         private bool AllowsRadioNow(bool shortTactical, bool battleStraight = false, bool overdue = false)
         {
             if (DriverRadioGate.Holding(DateTime.UtcNow)) return false; // der Fahrer spricht gerade
+            if (DriverRadioGate.QuestionPending(DateTime.UtcNow)) return false; // 0.51 A5: die Antwort auf Robs Frage geht vor
             if (!overdue && !workload.AllowsReport(DateTime.UtcNow, shortTactical || battleStraight)) return false;
             var live = CrewChief.currentGameState;
             return shortTactical || live == null || live.PitData.InPitlane || !TelemetryFresh() ||
@@ -3749,6 +3751,7 @@ namespace CrewChiefV4.AiTeam
                 },
                 () => {
                     if (driverAnswer && Interlocked.Exchange(ref answerOpen, 1) == 0) DriverRadioGate.AnswerStarted(DateTime.UtcNow);
+                    if (driverAnswer) DriverRadioGate.AnswerOnAir();
                     if (generation == Volatile.Read(ref sessionGeneration)) {
                     Volatile.Write(ref radioEntry, Memory.AddRadio(member, text, DateTime.UtcNow));
                 DriverMemory.RememberRadio(member,text,Memory.SessionId);

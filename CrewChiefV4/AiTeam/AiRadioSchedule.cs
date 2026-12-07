@@ -937,7 +937,8 @@ namespace CrewChiefV4.AiTeam
                 string duration = (measurement.IsEstimated ? RadioLanguage.T("ungefähr ", "about ", "unos ") : "") + Number(gap) + RadioLanguage.T(" Sekunden", " seconds", " segundos");
                 bool separate = RaceRadioLanguage.SeparateClass(gs.SessionData);
                 // 0.50 (Suzuka 06.12.): Schlussrunde, 16 von 17 Vorfallpunkten – kein „nächstes Ziel“ mehr, sondern heimbringen.
-                if (ahead && RaceGoal.BringHome(gs.SessionData, gap)) return RaceGoal.AheadHome(gs.SessionData, name, duration, variant / 2);
+                if (ahead && RaceGoal.BringHome(gs.SessionData, gap))
+                    return RaceGoal.PlanAlreadyTold(gs.SessionData, name, gap) ? null : RaceGoal.AheadHome(gs.SessionData, name, duration, variant / 2);
                 if (!string.IsNullOrWhiteSpace(name)) template = RadioPhraseCatalog.Current.ReferenceFor(
                     ahead ? "gap-front-measured" : "gap-rear-measured", variant / 2);
                 return RaceRadioLanguage.MeasuredGap(ahead, name, duration, separate, variant / 2);

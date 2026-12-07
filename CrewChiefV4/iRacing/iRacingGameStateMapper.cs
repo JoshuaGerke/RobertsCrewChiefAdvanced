@@ -15,6 +15,17 @@ namespace CrewChiefV4.iRacing
     {
         public static String playerName = null;
 
+        // Arbeitsmappe 0.51, A2 (iRacing Suzuka 07.12., Lone Qualify): Runde 1 hatte Vorfälle, ihr Rundenwechsel kam nie als IsNewLap
+        // (die Session-Ergebnisse sprangen von 0 auf 2 Runden). Die Ungültigkeit blieb deshalb stehen, und die 2:02,513 aus Runde 2 galt
+        // als gestrichen. Jetzt beginnt jede Runde an der Linie laut Telemetrie (CarIdxLapCompleted des Spielers) gültig; die Gültigkeit
+        // der eben beendeten Runde wird dort festgehalten, bis das IsNewLap der Ergebnisse sie abholt.
+        private int lineLaps = int.MinValue;
+        private bool lineValidPending, lineValid = true;
+
+        /// <summary>Hat der Spieler laut Telemetrie die Linie überfahren (Rundenzähler um 1 oder 2 gestiegen)?</summary>
+        internal static bool TelemetryLineCrossed(int previousLaps, int currentLaps) =>
+            previousLaps >= 0 && currentLaps > previousLaps && currentLaps - previousLaps <= 2;
+
         // these are very car and tyre compound specific, and the data is not available, so we have very conservative thresholds
         static public List<CornerData.EnumWithThresholds> tyreWearThresholds = new List<CornerData.EnumWithThresholds>();
         static iRacingGameStateMapper() {
@@ -856,18 +867,26 @@ namespace CrewChiefV4.iRacing
 
             currentGameState.SessionData.IsNewSector = (currentGameState.SessionData.SectorNumber != currentSector && currentSector != 1 || currentGameState.SessionData.IsNewLap) && !(currentGameState.PitData.JumpedToPits || playerCar.Live.TrackSurface == TrackSurfaces.NotInWorld);
 
+            int telemetryLaps = shared.Telemetry.CarIdxLapCompleted != null && shared.Telemetry.PlayerCarIdx >= 0 &&
+                shared.Telemetry.PlayerCarIdx < shared.Telemetry.CarIdxLapCompleted.Length ? shared.Telemetry.CarIdxLapCompleted[shared.Telemetry.PlayerCarIdx] : -1;
+            bool lineCrossed = previousGameState != null && TelemetryLineCrossed(lineLaps, telemetryLaps) && !currentGameState.PitData.JumpedToPits;
+            if (previousGameState == null || telemetryLaps < lineLaps) lineValidPending = false;
+            lineLaps = telemetryLaps;
             if (previousGameState != null)
             {
-                currentGameState.SessionData.CurrentLapIsValid = (previousGameState.SessionData.CurrentLapIsValid && !currentGameState.PitData.JumpedToPits) || currentGameState.SessionData.IsNewLap;
+                if (lineCrossed && !currentGameState.SessionData.IsNewLap) { lineValid = previousGameState.SessionData.CurrentLapIsValid; lineValidPending = true; }
+                currentGameState.SessionData.CurrentLapIsValid = (previousGameState.SessionData.CurrentLapIsValid && !currentGameState.PitData.JumpedToPits) || currentGameState.SessionData.IsNewLap || lineCrossed;
             }
 
             currentGameState.SessionData.SectorNumber = currentSector;
 
             if (currentGameState.SessionData.IsNewSector || currentGameState.SessionData.IsNewLap)
             {
-                Boolean lapValid = previousGameState != null && playerCar.Live.PreviousLapWasValid && previousGameState.SessionData.CurrentLapIsValid && !currentGameState.PitData.JumpedToPits;
+                bool finishedLapValid = currentGameState.SessionData.IsNewLap && lineValidPending ? lineValid : previousGameState != null && previousGameState.SessionData.CurrentLapIsValid;
+                Boolean lapValid = previousGameState != null && playerCar.Live.PreviousLapWasValid && finishedLapValid && !currentGameState.PitData.JumpedToPits;
                 if (currentSector == 1 && currentGameState.SessionData.IsNewLap)
                 {
+                    lineValidPending = false;
                     currentGameState.SessionData.playerCompleteLapWithProvidedLapTime(currentGameState.SessionData.OverallPosition, currentGameState.SessionData.SessionRunningTime,
                         playerCar.Live.LapTimePrevious, lapValid, currentGameState.PitData.InPitlane || playerCar.Live.TrackSurface == TrackSurfaces.AproachingPits, false, shared.Telemetry.TrackTempCrew, shared.Telemetry.AirTemp,
                         currentGameState.SessionData.SessionHasFixedTime, currentGameState.SessionData.SessionTimeRemaining, 3, currentGameState.TimingData, null, null);

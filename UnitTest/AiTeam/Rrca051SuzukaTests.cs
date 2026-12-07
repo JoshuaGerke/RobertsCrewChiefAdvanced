@@ -235,6 +235,99 @@ DriverInfo:
             StringAssert.Contains("233", call.Text, "Robs Wert vom Tacho");
         }
 
+        // ---------- A2: Quali-Runden und Gültigkeit ----------
+
+        [Test]
+        public void Lap_change_is_seen_from_telemetry_even_when_the_results_skip_a_lap()
+        {
+            // Quali-IBT: CarIdxLapCompleted 0 → 1 (282,95 s) und 1 → 2 (405,47 s); die Session-Ergebnisse sprangen von 0 auf 2.
+            Assert.IsTrue(CrewChiefV4.iRacing.iRacingGameStateMapper.TelemetryLineCrossed(0, 1));
+            Assert.IsTrue(CrewChiefV4.iRacing.iRacingGameStateMapper.TelemetryLineCrossed(1, 2));
+            Assert.IsFalse(CrewChiefV4.iRacing.iRacingGameStateMapper.TelemetryLineCrossed(2, 2), "keine Linie");
+            Assert.IsFalse(CrewChiefV4.iRacing.iRacingGameStateMapper.TelemetryLineCrossed(-1, 0), "Boxenausfahrt: -1 → 0 ist keine gezeitete Runde");
+            Assert.IsFalse(CrewChiefV4.iRacing.iRacingGameStateMapper.TelemetryLineCrossed(5, 0), "neue Session");
+            Assert.IsFalse(CrewChiefV4.iRacing.iRacingGameStateMapper.TelemetryLineCrossed(int.MinValue, 1), "erster Wert");
+        }
+
+        [Test]
+        public void No_further_lap_is_announced_once_the_session_lap_limit_is_driven()
+        {
+            // 21:10:48 „Rob, eine Runde noch“ – Lone Qualify, SessionLaps 2, beide gefahren.
+            Assert.IsTrue(SessionLapObserver.LapLimitReached(false, 2, 2));
+            Assert.IsFalse(SessionLapObserver.LapLimitReached(false, 2, 1), "nach der ersten Runde ist noch eine erlaubt");
+            // Gegenprobe: Zeitqualifying ohne Rundenvorgabe – die letzte Runde bei abgelaufener Uhr bleibt erkennbar.
+            Assert.IsFalse(SessionLapObserver.LapLimitReached(true, 2, 5));
+            Assert.IsFalse(SessionLapObserver.LapLimitReached(false, 0, 5));
+            Assert.IsFalse(SessionLapObserver.LapLimitReached(false, -1, 5));
+        }
+
+        // ---------- A4: Bestzeiten über das ganze Rennen ----------
+
+        private static FieldView LapView(params FieldCarView[] others)
+        {
+            var me = new FieldCarView { Name = "Rob", IsPlayer = true, ClassId = 1, PlaceClass = 4, Place = 4, BestLap = 122.665f, CompletedLaps = 8 };
+            var cars = new List<FieldCarView> { me };
+            cars.AddRange(others);
+            return new FieldView { Utc = T, Sim = "iRacing", Track = "Suzuka", TrackLength = 5753.6f, Session = FieldSession.Race, Phase = FieldPhase.Checkered,
+                TimeDuration = 900, Cars = cars, Player = me, RaceMinutes = new[] { 15, -1, -1 }, RaceLaps = new[] { -1, -1, -1 } };
+        }
+
+        [Test]
+        public void Race_debrief_keeps_the_fastest_lap_of_a_car_that_left_the_live_field()
+        {
+            // Live 21:24:36 „Dariel Rodriguez 2:01,779“, Bilanz „Andres Llopis, 2:02,279“ und „Deine beste: 2:02,665, Rang 2“.
+            var memory = new SessionBestMemory();
+            memory.Observe(LapView(new FieldCarView { Name = "Dariel Rodriguez", ClassId = 1, Place = 1, PlaceClass = 1, BestLap = 121.779f, Slot = 5 },
+                new FieldCarView { Name = "Peter Hembrow", ClassId = 1, Place = 3, PlaceClass = 3, BestLap = 121.983f, Slot = 6 },
+                new FieldCarView { Name = "Andres Llopis", ClassId = 1, Place = 6, PlaceClass = 6, BestLap = 122.279f, Slot = 7 }));
+            var end = LapView(new FieldCarView { Name = "Andres Llopis", ClassId = 1, Place = 6, PlaceClass = 6, BestLap = 122.279f, Slot = 7 });
+            string text = SessionDebrief.ComposeRace(end, "Rob", new List<ChronicleEntry>(), 0, float.NaN, memory);
+            StringAssert.Contains("Schnellste Rennrunde: Dariel Rodriguez, 2:01,779.", text);
+            StringAssert.Contains("Deine beste: 2:02,665, Rang 4.", text);
+            StringAssert.DoesNotContain("Rang 2", text);
+            // Gegenprobe: ohne Gedächtnis bleibt die alte Liste (nur sichtbare Autos).
+            string plain = SessionDebrief.ComposeRace(end, "Rob", new List<ChronicleEntry>(), 0);
+            StringAssert.Contains("Andres Llopis, 2:02,279", plain);
+        }
+
+        // ---------- A5: Schlussphase und Fahrerfrage ----------
+
+        [Test]
+        public void Bring_home_plan_is_said_once_and_again_only_when_it_changes()
+        {
+            RaceGoal.ResetPlan();
+            var s = new SessionData { SessionId = 51, SessionType = SessionType.Race, ClassPosition = 4 };
+            Assert.IsFalse(RaceGoal.PlanAlreadyTold(s, "Peter Hembrow", 6.7f), "21:28:49 erstmals");
+            Assert.IsTrue(RaceGoal.PlanAlreadyTold(s, "Peter Hembrow", 6.7f), "21:29:46 gleich");
+            Assert.IsTrue(RaceGoal.PlanAlreadyTold(s, "Peter Hembrow", 6.9f), "21:30:30 gleich");
+            Assert.IsFalse(RaceGoal.PlanAlreadyTold(s, "Peter Hembrow", 8.0f), "Abstand deutlich anders");
+            Assert.IsFalse(RaceGoal.PlanAlreadyTold(s, "Evan Quetsch", 8.0f), "anderer Vordermann");
+            s.ClassPosition = 3;
+            Assert.IsFalse(RaceGoal.PlanAlreadyTold(s, "Evan Quetsch", 8.0f), "anderer Platz");
+            RaceGoal.ResetPlan();
+        }
+
+        [Test]
+        public void Routine_waits_while_a_driver_question_is_open_and_the_answer_goes_first()
+        {
+            DriverRadioGate.Reset();
+            var t0 = T;
+            Assert.IsFalse(DriverRadioGate.QuestionPending(t0));
+            DriverRadioGate.QuestionOpened(t0);
+            Assert.IsTrue(DriverRadioGate.QuestionPending(t0.AddSeconds(1.2)), "21:30:30,8: keine Routine 1,2 s nach der Frage");
+            DriverRadioGate.QuestionHandled(t0.AddSeconds(3.3));
+            Assert.IsTrue(DriverRadioGate.QuestionPending(t0.AddSeconds(4)), "Antwort fertig, aber noch nicht auf Sendung");
+            DriverRadioGate.AnswerOnAir();
+            Assert.IsFalse(DriverRadioGate.QuestionPending(t0.AddSeconds(4)), "Antwort läuft: danach darf die Crew wieder");
+            // Gegenproben: ohne Antwort gibt die Sperre nach der Nachfrist bzw. nach höchstens 20 s frei.
+            DriverRadioGate.QuestionOpened(t0);
+            DriverRadioGate.QuestionHandled(t0.AddSeconds(2));
+            Assert.IsFalse(DriverRadioGate.QuestionPending(t0.AddSeconds(8.5)));
+            DriverRadioGate.QuestionOpened(t0);
+            Assert.IsFalse(DriverRadioGate.QuestionPending(t0.AddSeconds(21)));
+            DriverRadioGate.Reset();
+        }
+
         // ---------- A3: Fahrernamen ----------
 
         [Test]

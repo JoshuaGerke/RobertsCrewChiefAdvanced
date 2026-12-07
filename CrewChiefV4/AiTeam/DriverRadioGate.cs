@@ -55,6 +55,7 @@ namespace CrewChiefV4.AiTeam
             Interlocked.Exchange(ref releasedTicks, 0);
             Interlocked.Exchange(ref heldTicksDone, 0);
             lock (answerGate) { answers = 0; answerTicksDone = 0; answerSinceTicks = 0; }
+            AnswerOnAir();
         }
 
         /// <summary>Eine Antwort an Rob wird vorbereitet (Frage erkannt bis Antwort eingereiht).</summary>
@@ -112,6 +113,42 @@ namespace CrewChiefV4.AiTeam
             if (Volatile.Read(ref talking) == 1)
                 return pressed > 0 && nowUtc.Ticks - pressed < MaxHold.Ticks;
             return released > 0 && nowUtc.Ticks >= released && nowUtc.Ticks - released < AfterRelease.Ticks;
+        }
+
+        /// <summary>
+        /// Arbeitsmappe 0.51, A5 (iRacing Suzuka 07.12.): „Kann ich mich absetzen?“ um 21:30:29,5 erfasst, die Antwort war nach 3,3 s
+        /// fertig – 1,2 s nach der Frage begann aber die Routineansage zu Hembrow und Sordini (fast derselbe Inhalt), die Antwort
+        /// wartete 9,8 s dahinter. Vom Loslassen der Funktaste bis die Antwort auf Sendung geht, starten keine Routineansagen der Crew;
+        /// höchstens <see cref="MaxQuestionWait"/>, nach erledigter Frage noch <see cref="AnswerGrace"/> für den Start der Antwort.
+        /// </summary>
+        internal static readonly TimeSpan MaxQuestionWait = TimeSpan.FromSeconds(20), AnswerGrace = TimeSpan.FromSeconds(6);
+        private static long questionOpenedTicks, questionCloseByTicks;
+
+        internal static void QuestionOpened(DateTime nowUtc)
+        {
+            Interlocked.Exchange(ref questionCloseByTicks, 0);
+            Interlocked.Exchange(ref questionOpenedTicks, nowUtc.Ticks);
+        }
+
+        /// <summary>Die Frage ist verarbeitet (Antwort eingereiht oder keine Antwort nötig).</summary>
+        internal static void QuestionHandled(DateTime nowUtc)
+        {
+            if (Interlocked.Read(ref questionOpenedTicks) > 0)
+                Interlocked.CompareExchange(ref questionCloseByTicks, nowUtc.Ticks + AnswerGrace.Ticks, 0);
+        }
+
+        /// <summary>Die Antwort an Rob geht auf Sendung: Routineansagen dürfen danach wieder.</summary>
+        internal static void AnswerOnAir()
+        {
+            Interlocked.Exchange(ref questionOpenedTicks, 0);
+            Interlocked.Exchange(ref questionCloseByTicks, 0);
+        }
+
+        /// <summary>Wartet eine Frage von Rob auf ihre Antwort?</summary>
+        internal static bool QuestionPending(DateTime nowUtc)
+        {
+            long opened = Interlocked.Read(ref questionOpenedTicks), closeBy = Interlocked.Read(ref questionCloseByTicks);
+            return opened > 0 && nowUtc.Ticks >= opened && nowUtc.Ticks - opened < MaxQuestionWait.Ticks && (closeBy == 0 || nowUtc.Ticks < closeBy);
         }
 
         /// <summary>Darf diese Meldung jetzt starten? Seitenwarnungen des Spotters immer, alles andere nicht während der Funkstille.</summary>

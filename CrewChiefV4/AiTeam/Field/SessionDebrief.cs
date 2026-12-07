@@ -27,7 +27,7 @@ namespace CrewChiefV4.AiTeam.Field
         /// </summary>
         /// <param name="speedometerKmh">Arbeitsmappe 0.51, A1: Robs Sitzungshöchstwert nach Tacho (NaN = unbekannt).</param>
         internal static string ComposeRace(FieldView v, string driverName, IReadOnlyList<ChronicleEntry> chronicle, int variant,
-            float speedometerKmh = float.NaN)
+            float speedometerKmh = float.NaN, SessionBestMemory remembered = null)
         {
             chronicle = chronicle ?? new List<ChronicleEntry>();
             int startPlace = chronicle.Where(e => e.Kind == ChronicleKind.Grid && e.Position > 0).Select(e => e.Position).FirstOrDefault();
@@ -111,7 +111,11 @@ namespace CrewChiefV4.AiTeam.Field
             else if (stopText != null) parts.Add(stopText + ".");
             else if (driveText != null) parts.Add(char.ToUpper(driveText[0]) + driveText.Substring(1) + ".");
 
-            var laps = cls.Where(c => !float.IsNaN(c.BestLap) && c.BestLap > 0).OrderBy(c => c.BestLap).ToList();
+            // Arbeitsmappe 0.51, A4 (iRacing Suzuka 07.12.): Live „Dariel Rodriguez 2:01,779“, in der Bilanz „Schnellste Rennrunde: Andres
+            // Llopis, 2:02,279“ und „Deine beste: 2:02,665, Rang 2“ – gezählt wurde nur das zuletzt sichtbare Feld. Jetzt zählen alle
+            // Bestzeiten, die die Crew in diesem Rennen gesehen hat; ein verschwundener Wagen nimmt seine Zeit nicht mit.
+            var laps = (remembered != null ? remembered.Timesheet(v, true) : cls.Where(c => !float.IsNaN(c.BestLap) && c.BestLap > 0).OrderBy(c => c.BestLap).ToList())
+                .Where(c => !float.IsNaN(c.BestLap) && c.BestLap > 0).ToList();
             if (laps.Count > 0)
             {
                 var top = laps[0];
