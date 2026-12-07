@@ -25,7 +25,9 @@ namespace CrewChiefV4.AiTeam.Field
         /// Runde und gemessen), eigener Platz gegen den Startplatz, Überholmanöver auf der Strecke, schnellste Rennrunde mit Namen,
         /// die eigene Bestzeit mit Rang und das Höchsttempo gegen das schnellste Auto im Feld.
         /// </summary>
-        internal static string ComposeRace(FieldView v, string driverName, IReadOnlyList<ChronicleEntry> chronicle, int variant)
+        /// <param name="speedometerKmh">Arbeitsmappe 0.51, A1: Robs Sitzungshöchstwert nach Tacho (NaN = unbekannt).</param>
+        internal static string ComposeRace(FieldView v, string driverName, IReadOnlyList<ChronicleEntry> chronicle, int variant,
+            float speedometerKmh = float.NaN)
         {
             chronicle = chronicle ?? new List<ChronicleEntry>();
             int startPlace = chronicle.Where(e => e.Kind == ChronicleKind.Grid && e.Position > 0).Select(e => e.Position).FirstOrDefault();
@@ -127,17 +129,25 @@ namespace CrewChiefV4.AiTeam.Field
                 }
             }
 
-            var speeds = cls.Where(c => !float.IsNaN(c.TopSpeed) && c.TopSpeed > 10).OrderByDescending(c => c.TopSpeed).ToList();
-            int speedRank = speeds.FindIndex(c => c.IsPlayer) + 1;
-            if (speedRank > 0 && speeds.Count >= 3)
+            // Arbeitsmappe 0.51, A1 (Suzuka 07.12.: „Höchsttempo: du 277 km/h, Rang 5“, Tacho 235,8): Robs Wert vom Tacho, Gegner nur
+            // aus einem Lagebild, das bei Rob selbst stimmt. Sonst nennt die Bilanz nur Robs Höchsttempo ohne Rang.
+            var board = TopSpeedBoard.Build(v, speedometerKmh, c => c.ClassId == p.ClassId && c.TopSpeed > 10);
+            var speeds = board.Ranked;
+            int speedRank = board.Rank;
+            if (!board.FieldTrusted && board.MineFromSpeedometer && board.Mine > 36)
             {
-                string kmh = RadioLanguage.Num(p.TopSpeed * 3.6f, "0");
-                var fast = speeds[0];
+                string kmh = RadioLanguage.Num(board.Mine, "0");
+                parts.Add(RadioLanguage.T("Dein Höchsttempo: " + kmh + " km/h.", "Your top speed: " + kmh + " km/h.", "Tu velocidad punta: " + kmh + " km/h."));
+            }
+            else if (speedRank > 0 && speeds.Count >= 3)
+            {
+                string kmh = RadioLanguage.Num(board.Mine, "0");
+                var fast = speeds[0].Car;
                 if (speedRank == 1)
                     parts.Add(RadioLanguage.T("Höchsttempo: " + kmh + " km/h, das schnellste Auto im Feld.", "Top speed: " + kmh + " km/h, fastest car in the field.", "Velocidad punta: " + kmh + " km/h, el más rápido del grupo."));
                 else if (!string.IsNullOrWhiteSpace(N(fast)))
                 {
-                    string theirs = RadioLanguage.Num(fast.TopSpeed * 3.6f, "0");
+                    string theirs = RadioLanguage.Num(speeds[0].Kmh, "0");
                     parts.Add(RadioLanguage.T("Höchsttempo: du " + kmh + " km/h, Rang " + speedRank + ". Am schnellsten war " + N(fast) + " mit " + theirs + ".",
                         "Top speed: you " + kmh + " km/h, P" + speedRank + ". Quickest was " + N(fast) + " at " + theirs + ".",
                         "Velocidad punta: tú " + kmh + " km/h, puesto " + speedRank + ". El más rápido fue " + N(fast) + " con " + theirs + "."));
@@ -205,7 +215,7 @@ namespace CrewChiefV4.AiTeam.Field
             new[] { "Ánimo, en la próxima carrera lo recuperamos.", "Hoy costó, pero tenemos los datos. La próxima saldrá.", "Olvídalo, aprende de ello y a atacar en la próxima carrera.", "Llegaste hasta la bandera, eso cuenta. La próxima habrá más.", "No fue nuestro día, pero no aflojaste. La próxima carrera es nuestra.", "No todo salió bien, pero ya sabemos en qué trabajar.", "Respira, enfádate un minuto y mira adelante. Volveremos.", "El resultado no lo cuenta todo. La próxima encajará mejor." });
 
         internal static string Compose(FieldView v, string driverName, float fuelPerLap, int fuelLaps, int variant, float ownValidBest = float.NaN,
-            SessionBestMemory remembered = null)
+            SessionBestMemory remembered = null, float speedometerKmh = float.NaN)
         {
             if (v?.Player == null || v.Session != FieldSession.Practice && v.Session != FieldSession.Qualify && v.Session != FieldSession.Warmup) return null;
             var p = v.Player;
@@ -272,12 +282,14 @@ namespace CrewChiefV4.AiTeam.Field
             else parts.Add(RadioLanguage.T("Eine gezeitete Runde hatten wir nicht.", "We didn't get a timed lap.", "No tuvimos vuelta cronometrada."));
 
             // Topspeed im Mehrklassenfeld nur gegen die eigene Klasse (Laguna 27.11.: „nur Rang 10“ gegen schnellere Klassen).
-            var fastest = v.Cars.Where(c => !float.IsNaN(c.TopSpeed) && (!multi || c.ClassId == p.ClassId)).OrderByDescending(c => c.TopSpeed).ToList();
-            int speedRank = fastest.FindIndex(c => c.IsPlayer) + 1;
+            // Arbeitsmappe 0.51, A1: Robs Wert vom Tacho; ein Rang nur, wenn das Lagebild bei Rob selbst stimmt.
+            var board = TopSpeedBoard.Build(v, speedometerKmh, c => !multi || c.ClassId == p.ClassId);
+            var fastest = board.Ranked;
+            int speedRank = board.FieldTrusted ? board.Rank : 0;
             // iRacing MX-5 28.11.: ohne gezeitete Runde („nur Rang 6, früher ans Gas“) stammt der Topspeed aus Out-Laps – kein Urteil.
             if (speedRank > 0 && fastest.Count >= 5 && !float.IsNaN(mine))
             {
-                string kmh = RadioLanguage.Num(p.TopSpeed * 3.6f, "0");
+                string kmh = RadioLanguage.Num(board.Mine, "0");
                 if (speedRank <= 3)
                     parts.Add(RadioLanguage.T("Auf der Geraden bist du stark: " + kmh + " km/h, Rang " + speedRank + " im Feld. Die Zeit liegt also in den Kurven und beim Anbremsen.",
                         "You're strong on the straights: " + kmh + " km/h, P" + speedRank + " in the field. So the time is in the corners and the braking.",

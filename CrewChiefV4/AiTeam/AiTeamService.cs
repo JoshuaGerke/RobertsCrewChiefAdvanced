@@ -2410,7 +2410,7 @@ namespace CrewChiefV4.AiTeam
                 (v.Phase == Field.FieldPhase.Checkered || gs.SessionData.SessionPhase == SessionPhase.Finished || gs.SessionData.SessionPhase == SessionPhase.Checkered))
             {
                 string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
-                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++);
+                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer());
                 if (race != null)
                 {
                     lock (menuGate)
@@ -2466,12 +2466,12 @@ namespace CrewChiefV4.AiTeam
                 string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
                 if (race)
                 {
-                    text = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++);
+                    text = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer());
                 }
                 else
                 {
                     float ownBest = CrewChief.currentGameState?.SessionData?.PlayerLapTimeSessionBest ?? -1;
-                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests);
+                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests, TopSpeedBoard.Speedometer());
                 }
                 if (text == null) return;
                 debriefDoneKey = key;

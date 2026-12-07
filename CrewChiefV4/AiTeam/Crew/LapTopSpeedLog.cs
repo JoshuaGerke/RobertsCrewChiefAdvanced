@@ -95,6 +95,22 @@ namespace CrewChiefV4.AiTeam
 
         internal int Session { get { lock (gate) return session; } }
 
+        /// <summary>
+        /// Arbeitsmappe 0.51, A1: Robs Sitzungshöchstwert nach Tacho (alle Runden einschließlich der laufenden), in km/h; NaN ohne
+        /// Messung oder für eine andere Sitzung. Live-Vergleich, Sprachmodell und Bilanz nehmen für Rob diesen einen Wert.
+        /// </summary>
+        internal float SessionTopKmh(int sessionId)
+        {
+            lock (gate)
+            {
+                if (sessionId != session) return float.NaN;
+                float top = float.NaN;
+                foreach (var l in laps) if (l.Kmh > 30 && (float.IsNaN(top) || l.Kmh > top)) top = l.Kmh;
+                if (running != null && running.Kmh > 30 && (float.IsNaN(top) || running.Kmh > top)) top = running.Kmh;
+                return top;
+            }
+        }
+
         /// <summary>Für das Sprachmodell: je Runde Höchsttempo, Ort und Windschatten.</summary>
         internal JArray Facts(int sessionId)
         {

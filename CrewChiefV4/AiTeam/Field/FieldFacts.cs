@@ -105,6 +105,8 @@ namespace CrewChiefV4.AiTeam.Field
                 ["feldtempo_gelernt_anteil"] = Math.Round(v.ProfileCoverage, 2)
             };
             if (p == null) { o["rob"] = JValue.CreateNull(); return o; }
+            // Arbeitsmappe 0.51, A1: Robs Höchsttempo vom Tacho; Feldtempi nur, wenn das Lagebild bei Rob selbst stimmt.
+            var speedBoard = TopSpeedBoard.Build(v, TopSpeedBoard.Speedometer());
             o["rob"] = new JObject
             {
                 ["platz"] = p.Place, ["klassenplatz"] = p.PlaceClass, ["runden"] = p.CompletedLaps, ["in_box"] = p.InPit,
@@ -114,7 +116,7 @@ namespace CrewChiefV4.AiTeam.Field
                 ["restrunden_unsicher_plus_minus_1"] = v.PlayerLapsLeftUncertain,
                 ["beste_gueltige_runde_s"] = N(p.BestLap), ["schnellste_runde_auch_gestrichen_s"] = N(p.FastestAnyLap),
                 ["letzte_runde_s"] = N(p.LastLap), ["letzte_runde_gueltig"] = float.IsNaN(p.LastLap) ? (JToken)JValue.CreateNull() : p.LastLapValid,
-                ["hoechsttempo_kmh"] = N(p.TopSpeed * 3.6f, 1), ["hoechsttempo_bei_m"] = N(p.TopSpeedAtM, 0),
+                ["hoechsttempo_kmh"] = N(speedBoard.Mine, 1), ["hoechsttempo_bei_m"] = speedBoard.MineFromSpeedometer ? JValue.CreateNull() : N(p.TopSpeedAtM, 0),
                 // 0.50 (Suzuka): Sitzungshöchstwert war Windschatten; je Runde mit Flag, damit Runde gegen Runde verglichen werden kann.
                 ["hoechsttempo_je_runde"] = LapTopSpeedLog.Shared.Facts(LapTopSpeedLog.Shared.Session),
                 ["hoechsttempo_hinweis"] = "hoechsttempo_kmh ist der Sitzungshöchstwert. Für Vergleiche Runde gegen Runde hoechsttempo_je_runde nutzen; windschatten=true heißt Auto höchstens 30 m vor Rob.",
@@ -163,13 +165,16 @@ namespace CrewChiefV4.AiTeam.Field
                     ["waere_rang_gesamt"] = multi ? (JToken)RankOf(timed, mine) : JValue.CreateNull(), ["rueckstand_s"] = gaps
                 };
             }
-            var fastest = v.Cars.Where(c => !float.IsNaN(c.TopSpeed)).OrderByDescending(c => c.TopSpeed).ToList();
-            o["hoechstgeschwindigkeiten"] = new JArray(fastest.Take(8).Select((c, i) => new JObject
+            var fastest = speedBoard.Ranked;
+            o["hoechstgeschwindigkeiten"] = new JArray(fastest.Take(8).Select((e, i) => new JObject
             {
-                ["rang"] = i + 1, ["fahrer"] = Label(c, names), ["kmh"] = N(c.TopSpeed * 3.6f, 1), ["bei_m"] = N(c.TopSpeedAtM, 0)
+                ["rang"] = i + 1, ["fahrer"] = Label(e.Car, names), ["kmh"] = N(e.Kmh, 1),
+                ["bei_m"] = e.Car.IsPlayer && speedBoard.MineFromSpeedometer ? JValue.CreateNull() : N(e.Car.TopSpeedAtM, 0)
             }));
-            int robSpeedRank = fastest.FindIndex(c => c.IsPlayer);
-            o["robs_hoechsttempo_rang"] = robSpeedRank >= 0 ? (JToken)(robSpeedRank + 1) : JValue.CreateNull();
+            int robSpeedRank = fastest.FindIndex(e => e.Car.IsPlayer);
+            o["robs_hoechsttempo_rang"] = robSpeedRank >= 0 && speedBoard.FieldTrusted ? (JToken)(robSpeedRank + 1) : JValue.CreateNull();
+            if (!speedBoard.FieldTrusted)
+                o["hoechstgeschwindigkeiten_hinweis"] = "Feldtempi unsicher: das Lagebild passt bei Rob nicht zum Tacho. Keine Gegnerwerte nennen, nur Robs Wert.";
             o["beste_sektoren"] = new JObject
             {
                 ["s1"] = Best(v, c => c.BestS1, names), ["s2"] = Best(v, c => c.BestS2, names), ["s3"] = Best(v, c => c.BestS3, names),

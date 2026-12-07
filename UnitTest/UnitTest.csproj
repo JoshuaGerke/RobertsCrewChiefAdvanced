@@ -139,6 +139,7 @@
     <Compile Include="AiTeam\Rrca048PaulRicardTests.cs" />
     <Compile Include="AiTeam\Rrca049RoadAmericaTests.cs" />
     <Compile Include="AiTeam\Rrca050SuzukaTests.cs" />
+    <Compile Include="AiTeam\Rrca051SuzukaTests.cs" />
     <Compile Include="AiTeam\RadioBalanceTests.cs" />
     <Compile Include="AiTeam\SlowCarReplayTests.cs" />
     <Compile Include="AiTeam\Rrca046Tests.cs" />

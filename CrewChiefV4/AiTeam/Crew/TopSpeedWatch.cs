@@ -88,18 +88,21 @@ namespace CrewChiefV4.AiTeam
             lastLap = s.CompletedLaps;
             FieldView view;
             try { view = FieldService.Fresh(2); } catch (Exception) { view = null; }
-            Evaluate(gs, view, names, now);
+            Evaluate(gs, view, names, now, TopSpeedBoard.Speedometer());
         }
 
-        internal void Evaluate(GameStateData gs, FieldView view, bool names, DateTime now)
+        /// <param name="speedometerKmh">Robs Sitzungshöchstwert nach Tacho (NaN = unbekannt, dann zählt das Lagebild).</param>
+        internal void Evaluate(GameStateData gs, FieldView view, bool names, DateTime now, float speedometerKmh = float.NaN)
         {
             var s = gs.SessionData;
-            EvaluateField(gs, view, names, now);
+            EvaluateField(gs, view, names, now, speedometerKmh);
             if (call != null && (call.DeliveryStartedUtc != DateTime.MinValue || now > call.ExpiresUtc || call.DeliveryFailed)) call = null;
             if (call != null || s.SessionType != SessionType.Race || s.SessionPhase != SessionPhase.Green || gs.PitData.InPitlane ||
                 s.CompletedLaps < StartLap || view == null || view.Player == null || view.Cars == null) return;
-            float mine = view.Player.TopSpeed * 3.6f;
-            if (float.IsNaN(mine) || mine < 60) return;
+            // Arbeitsmappe 0.51, A1: Robs Wert vom Tacho; Gegnerwerte nur, wenn das Lagebild bei Rob zum Tacho passt.
+            var board = TopSpeedBoard.Build(view, speedometerKmh);
+            float mine = board.Mine;
+            if (float.IsNaN(mine) || mine < 60 || !board.FieldTrusted) return;
             int lap = s.CompletedLaps;
 
             ObservedRaceCall best = null; float bestDelta = 0;
@@ -133,7 +136,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Feste Termine: Robs Höchsttempo gegen die drei Schnellsten seiner Klasse.</summary>
-        private void EvaluateField(GameStateData gs, FieldView view, bool names, DateTime now)
+        private void EvaluateField(GameStateData gs, FieldView view, bool names, DateTime now, float speedometerKmh)
         {
             var s = gs.SessionData;
             if (fieldCall != null && fieldCall.DeliveryStartedUtc != DateTime.MinValue) { fieldCall = null; retrySlot = -1; }
@@ -143,17 +146,18 @@ namespace CrewChiefV4.AiTeam
             int slot = FieldSlot(s);
             if (slot < 0 && retrySlot == 0 && s.CompletedLaps >= FieldStartLap && Progress(s) >= 0 && Progress(s) < LastWindowStart) slot = 0;
             if (slot < 0 || fieldSlotDone[slot]) return;
-            float mine = view.Player.TopSpeed * 3.6f;
+            // Arbeitsmappe 0.51, A1 (Suzuka 07.12.: „Speedtrap: 279, 279 und 277. Für dich 254, Platz 20“, Tacho 230): Robs Wert
+            // kommt vom Tacho, die Gegner nur, wenn das Lagebild bei Rob selbst stimmt. Sonst bleibt es bei Robs eigenem Vergleich.
+            var board = TopSpeedBoard.Build(view, speedometerKmh, c => c.ClassId == view.Player.ClassId && c.Motion != CarMotion.Retired);
+            float mine = board.Mine;
             if (float.IsNaN(mine) || mine < 60) return;
             // LMU Algarve 24.11.: „Speedtrap: 269, Ike … 268“ – der Schnellste war ein ausgeschiedener Wagen ohne Namen. Gezählt
             // werden nur Autos, die noch fahren und (mit Namen) zugeordnet werden können.
             // 0.50 (Suzuka 06.12.): In 15 Minuten iRacing kam kein einziger Topspeed-Termin. Autos ohne sprechbaren Namen zählen
             // jetzt mit (nur der Wert), ausgeschiedene weiterhin nicht. Reicht das Feld nicht, kommt Robs eigener Rundenvergleich.
-            var ranked = view.Cars.Where(c => c != null && c.ClassId == view.Player.ClassId && !float.IsNaN(c.TopSpeed) &&
-                    c.Motion != CarMotion.Retired && c.TopSpeed * 3.6f >= 60 && c.TopSpeed * 3.6f - mine <= ImplausibleDeltaKmh)
-                .OrderByDescending(c => c.TopSpeed).ToList();
+            var ranked = board.Ranked.Where(e => e.Kmh >= 60 && e.Kmh - mine <= ImplausibleDeltaKmh).ToList();
             string own = LapTopSpeedLog.OwnSummary(LapTopSpeedLog.Shared.Laps(s.SessionId), fieldTries[slot] + slot);
-            int rank = ranked.FindIndex(c => c.IsPlayer) + 1;
+            int rank = ranked.FindIndex(e => e.Car.IsPlayer) + 1;
             if (ranked.Count < 2 || rank < 1)
             {
                 if (own == null) return;
@@ -166,15 +170,15 @@ namespace CrewChiefV4.AiTeam
                 LiveDiagnostics.Decision(fieldCall.Topic, "detected", fieldCall.Evidence, fieldCall.Text, fieldCall.EventId);
                 return;
             }
-            var top = ranked.Take(3).Select(c => new TopSpeedEntry
+            var top = ranked.Take(3).Select(e => new TopSpeedEntry
             {
-                Name = c.IsPlayer ? null : SpeakableName(gs, c.Name, names),
-                IsPlayer = c.IsPlayer,
-                Kmh = Kmh(c.TopSpeed * 3.6f)
+                Name = e.Car.IsPlayer ? null : SpeakableName(gs, e.Car.Name, names),
+                IsPlayer = e.Car.IsPlayer,
+                Kmh = Kmh(e.Kmh)
             }).ToList();
             fieldSlotDone[slot] = true;
             fieldCallSlot = slot; fieldTries[slot]++;
-            float best = ranked[0].TopSpeed * 3.6f;
+            float best = ranked[0].Kmh;
             string text = TopThreeText(top, Kmh(mine), rank, ranked.Count, Kmh(Math.Max(0, best - mine)));
             if (own != null) text += " " + own;
             fieldCall = Build(gs, now, "field-topspeed", text, 4, null,
