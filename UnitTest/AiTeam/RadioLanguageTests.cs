@@ -19,6 +19,22 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void Auto_ignores_the_invariant_thread_culture_crew_chief_sets()
+        {
+            // 0.51-Test, Montreal 08.12.: CC setzt UICulture auf Invariant, "auto" wurde dadurch Englisch.
+            var ui = System.Threading.Thread.CurrentThread.CurrentUICulture;
+            try
+            {
+                System.Threading.Thread.CurrentThread.CurrentUICulture = System.Globalization.CultureInfo.InvariantCulture;
+                string expected = RadioLanguage.WindowsLanguage().StartsWith("de") ? "de" : RadioLanguage.WindowsLanguage().StartsWith("es") ? "es" : "en";
+                Assert.AreNotEqual("iv", RadioLanguage.WindowsLanguage());
+                Assert.AreEqual(expected, RadioLanguage.Resolve("auto"));
+                Assert.AreEqual(expected, RadioLanguage.Resolve(""));
+            }
+            finally { System.Threading.Thread.CurrentThread.CurrentUICulture = ui; }
+        }
+
+        [Test]
         public void Text_and_numbers_follow_the_language()
         {
             RadioLanguage.Current = RadioLanguage.English;

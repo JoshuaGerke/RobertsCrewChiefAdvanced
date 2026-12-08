@@ -28,8 +28,28 @@ namespace CrewChiefV4.AiTeam
         {
             string value = (setting ?? "").Trim().ToLowerInvariant();
             if (value == German || value == English || value == Spanish) return value;
-            return Normalize(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+            return Normalize(WindowsLanguage());
         }
+
+        /// <summary>Anzeigesprache von Windows. Crew Chief setzt die Thread-UICulture beim Start auf
+        /// InvariantCulture ("iv"), deshalb taugt CurrentUICulture dafür nicht (0.51: "auto" wurde Englisch).</summary>
+        public static string WindowsLanguage()
+        {
+            try
+            {
+                int lcid = GetUserDefaultUILanguage();
+                if (lcid > 0) { string name = new CultureInfo(lcid).TwoLetterISOLanguageName; if (IsReal(name)) return name; }
+            }
+            catch (Exception) { }
+            foreach (var c in new[] { CultureInfo.InstalledUICulture, CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture })
+                if (c != null && IsReal(c.TwoLetterISOLanguageName)) return c.TwoLetterISOLanguageName;
+            return German;
+        }
+
+        private static bool IsReal(string twoLetter) => !string.IsNullOrEmpty(twoLetter) && twoLetter != "iv";
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern ushort GetUserDefaultUILanguage();
 
         private static string Normalize(string value)
         {
