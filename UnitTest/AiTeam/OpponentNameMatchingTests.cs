@@ -58,5 +58,37 @@ namespace UnitTest.AiTeamTests
             var blocked = RaceFieldTools.Read("get_opponent", ctx, "{\"name\":\"K. Testanov\"}");
             StringAssert.DoesNotContain("Konrad Testanov", blocked.ToString());
         }
+
+        [Test]
+        public void First_name_matches_when_unique_and_remains_ambiguous_when_shared()
+        {
+            var kimi = Car("Kimi Raikkonen", "7");
+            var kai = Car("Kai Testanov", "14");
+            var konrad = Car("Konrad Testanov", "12");
+            var cars = new[] { kimi, kai, konrad };
+            CollectionAssert.AreEqual(new[] { kimi }, OpponentNameMatching.Find("Kimi", cars));
+            CollectionAssert.AreEqual(new[] { kimi }, OpponentNameMatching.InQuestion("Where am I slower than Kimi?", cars));
+
+            var shared = new[] { Car("Kimi Raikkonen", "7"), Car("Kimi Antonelli", "12") };
+            Assert.AreEqual(2, OpponentNameMatching.Find("Kimi", shared).Count);
+            Assert.AreEqual(2, OpponentNameMatching.InQuestion("Where is Kimi?", shared).Count);
+
+            var gs = new GameStateData(DateTime.UtcNow.Ticks);
+            gs.OpponentData["kimi"] = kimi;
+            Assert.IsTrue(AiTeamService.NeedsTools("Where am I slower than Kimi?", gs));
+        }
+
+        [TestCase("How is my tire wear?")]
+        [TestCase("What are the tire pressures?")]
+        [TestCase("Check brake temps")]
+        [TestCase("What was my top speed?")]
+        [TestCase("How many track limit warnings do I have?")]
+        [TestCase("What happened behind me?")]
+        [TestCase("Wie ist der Reifenverschleiß?")]
+        [TestCase("Was ist passiert?")]
+        public void NeedsTools_catches_tyre_detail_top_speed_track_limit_and_event_questions(string question)
+        {
+            Assert.IsTrue(AiTeamService.NeedsTools(question, null), question);
+        }
     }
 }
