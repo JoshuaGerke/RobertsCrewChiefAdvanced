@@ -867,8 +867,10 @@ namespace CrewChiefV4.iRacing
 
             currentGameState.SessionData.IsNewSector = (currentGameState.SessionData.SectorNumber != currentSector && currentSector != 1 || currentGameState.SessionData.IsNewLap) && !(currentGameState.PitData.JumpedToPits || playerCar.Live.TrackSurface == TrackSurfaces.NotInWorld);
 
-            int telemetryLaps = shared.Telemetry.CarIdxLapCompleted != null && shared.Telemetry.PlayerCarIdx >= 0 &&
-                shared.Telemetry.PlayerCarIdx < shared.Telemetry.CarIdxLapCompleted.Length ? shared.Telemetry.CarIdxLapCompleted[shared.Telemetry.PlayerCarIdx] : -1;
+            // 0.52 (iRacing Le Mans Bugatti 09.12., Lone Qualify): Der A2-Fix griff nicht – die saubere 1:31,666 galt wieder als gestrichen.
+            // Laut Quali-IBT zählt die Spielervariable Lap an jeder Linie hoch (1 → 2 → 3 bei 137,6 / 230,3 / 321,9 s), die Ergebnisse
+            // sprangen erst mit der Flagge. Die Linie des Spielers kommt deshalb aus Lap (Runden begonnen, minus 1 = beendet).
+            int telemetryLaps = shared.Telemetry.Lap > 0 ? shared.Telemetry.Lap - 1 : -1;
             bool lineCrossed = previousGameState != null && TelemetryLineCrossed(lineLaps, telemetryLaps) && !currentGameState.PitData.JumpedToPits;
             if (previousGameState == null || telemetryLaps < lineLaps) lineValidPending = false;
             lineLaps = telemetryLaps;

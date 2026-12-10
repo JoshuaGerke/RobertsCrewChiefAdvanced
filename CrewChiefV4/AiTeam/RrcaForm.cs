@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -284,7 +284,8 @@ namespace CrewChiefV4.AiTeam
                     SaveProperty("enable_ai_team_radio_effect", (bool)m["on"]);
                     break;
                 case "setRecorder":
-                    if ((bool)m["on"]) Notice(LiveDiagnostics.Start()); else { LiveDiagnostics.Stop(); Notice("Diagnose gestoppt."); }
+                    LiveDiagnostics.Remember((bool)m["on"]);
+                    if ((bool)m["on"]) Notice(LiveDiagnostics.Start()); else { LiveDiagnostics.Stop(); Notice("Diagnose gestoppt. Bleibt aus, bis du sie wieder einschaltest."); }
                     break;
                 case "setProbe":
                     if ((bool)m["on"]) Notice(Probe.TelemetryProbe.Start()); else { Probe.TelemetryProbe.Stop(); Notice("Telemetrie-Messung gestoppt; Bericht wird geschrieben."); }

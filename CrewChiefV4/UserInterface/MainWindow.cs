@@ -302,6 +302,8 @@ namespace CrewChiefV4
 
         private void FormMain_Load(object sender, EventArgs e)
         {
+            // RRCA 0.52: Live-Diagnose standardmäßig an (Funkbilanz und Belege für jedes Rennen).
+            try { string diag = AiTeam.LiveDiagnostics.AutoStart(); if (diag != null) Console.WriteLine("RRCA: " + diag); } catch (Exception) { }
             if (AiTeam.AiTeamService.Instance.Settings.Enabled)
             {
                 // RRCA ist das Gesicht der App, das Crew-Chief-Fenster bleibt über "Crew-Chief-Fenster" erreichbar

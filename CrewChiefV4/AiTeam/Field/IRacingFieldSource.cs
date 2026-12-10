@@ -30,7 +30,9 @@ namespace CrewChiefV4.AiTeam.Field
         private readonly int[] finish = NewFinish();
 
         /// <summary>Leerer Zielstand für <see cref="Fill"/>.</summary>
-        internal static int[] NewFinish() { var a = new int[MaxCars + 2]; for (int i = 0; i < a.Length; i++) a[i] = int.MinValue; return a; }
+        internal static int[] NewFinish() { var a = new int[FinishSlots]; for (int i = 0; i < a.Length; i++) a[i] = int.MinValue; return a; }
+        /// <summary>Je Wagen die Runden bei der Flagge, dann: gemerkt, Runden des Führenden, Platz-1-Wagen, hatte er die Linie schon.</summary>
+        private const int FinishSlots = MaxCars + 4;
 
         public string Name => "iRacing";
         public bool IsOpen => view != null;
@@ -242,20 +244,24 @@ namespace CrewChiefV4.AiTeam.Field
             // 0.50 (iRacing Suzuka 06.12.): iRacing meldet keinen Zielstatus je Wagen – die Rennbilanz kam deshalb nie. Beim Fallen der
             // Zielflagge (SessionState 5) merken wir die Runden aller Wagen; im Ziel ist, wer danach eine Runde mehr hat, und der Führende,
             // dessen Zieldurchfahrt die Flagge auslöste.
+            // 0.52 (iRacing Le Mans Bugatti 09.12.): Die Rennbilanz kam 40 s vor Robs Zieldurchfahrt. Beim Fallen der Flagge hatte der
+            // Rundenzähler des Führenden noch nicht umgeschaltet; „gleiche Runden wie der Führende“ machte Rob sofort zum Zielankömmling.
+            // Jetzt ist nur im Ziel, wer nach der Flagge eine Runde mehr hat, und der Führende (Platz 1), wenn er die Linie schon hinter sich hat.
             bool checkered = f.Session == FieldSession.Race && state >= 5;
-            if (finish != null && finish.Length >= MaxCars + 2)
+            if (finish != null && finish.Length >= FinishSlots)
             {
                 if (!checkered) { for (int i = 0; i < finish.Length; i++) finish[i] = int.MinValue; }
                 else if (finish[MaxCars] == int.MinValue)
                 {
-                    int lead = int.MinValue;
+                    int lead = int.MinValue, leaderSlot = -1; bool leaderCrossed = false;
                     for (int i = 0; i < MaxCars; i++)
                     {
                         double laps = At(map, b, "CarIdxLapCompleted", i), pos = At(map, b, "CarIdxLapDistPct", i);
                         finish[i] = double.IsNaN(laps) || double.IsNaN(pos) || pos < 0 ? int.MinValue : (int)laps;
                         if (finish[i] > lead && info.Names.ContainsKey(i)) lead = finish[i];
+                        if (finish[i] != int.MinValue && info.Names.ContainsKey(i) && (int)At(map, b, "CarIdxPosition", i) == 1) { leaderSlot = i; leaderCrossed = pos < .5; }
                     }
-                    finish[MaxCars] = 1; finish[MaxCars + 1] = lead;
+                    finish[MaxCars] = 1; finish[MaxCars + 1] = lead; finish[MaxCars + 2] = leaderSlot; finish[MaxCars + 3] = leaderCrossed ? 1 : 0;
                 }
             }
             var list = new List<FieldCarFrame>();
@@ -296,10 +302,10 @@ namespace CrewChiefV4.AiTeam.Field
                 c.CurrentLapValid = true; c.LapTimeCurrent = float.NaN;
                 c.BestS1 = c.BestS12 = c.SplitBest1 = c.SplitBest2 = c.SplitBest3 = float.NaN;
                 c.FinishStatus = 0;
-                if (checkered && finish != null && finish.Length >= MaxCars + 2 && finish[MaxCars] != int.MinValue)
+                if (checkered && finish != null && finish.Length >= FinishSlots && finish[MaxCars] != int.MinValue)
                 {
                     if (finish[i] == int.MinValue) finish[i] = c.CompletedLaps; // erst nach der Flagge sichtbar geworden
-                    else if (c.CompletedLaps > finish[i] || finish[i] == finish[MaxCars + 1] && finish[i] > 0) c.FinishStatus = 1;
+                    else if (c.CompletedLaps > finish[i] || i == finish[MaxCars + 2] && finish[MaxCars + 3] == 1 && finish[i] > 0) c.FinishStatus = 1;
                 }
                 c.PenaltyType = c.PenaltyReason = -1; c.SlowDown = c.DriveThrough = c.StopAndGo = c.TimeDeduction = -1;
                 list.Add(c);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -219,7 +219,7 @@ namespace CrewChiefV4.AiTeam.Field
             new[] { "Ánimo, en la próxima carrera lo recuperamos.", "Hoy costó, pero tenemos los datos. La próxima saldrá.", "Olvídalo, aprende de ello y a atacar en la próxima carrera.", "Llegaste hasta la bandera, eso cuenta. La próxima habrá más.", "No fue nuestro día, pero no aflojaste. La próxima carrera es nuestra.", "No todo salió bien, pero ya sabemos en qué trabajar.", "Respira, enfádate un minuto y mira adelante. Volveremos.", "El resultado no lo cuenta todo. La próxima encajará mejor." });
 
         internal static string Compose(FieldView v, string driverName, float fuelPerLap, int fuelLaps, int variant, float ownValidBest = float.NaN,
-            SessionBestMemory remembered = null, float speedometerKmh = float.NaN)
+            SessionBestMemory remembered = null, float speedometerKmh = float.NaN, float ownAnyBest = float.NaN)
         {
             if (v?.Player == null || v.Session != FieldSession.Practice && v.Session != FieldSession.Qualify && v.Session != FieldSession.Warmup) return null;
             var p = v.Player;
@@ -243,6 +243,11 @@ namespace CrewChiefV4.AiTeam.Field
             // iRacing MX-5 28.11.: „Deine schnellste Runde war 2:09,619, leider gestrichen“ – gültig war eine 2:08,518. Das Lagebild hatte
             // die Bestzeit noch nicht; die gemessene gültige Bestzeit der Session gilt vor dem Lagebild.
             if (ownValidBest > 10 && (!valid || ownValidBest < p.BestLap - FieldFacts.SameTimeS)) { valid = true; mine = ownValidBest; }
+            // 0.52 (iRacing Le Mans Bugatti 09.12., Lone Qualify): „Eine gezeitete Runde hatten wir nicht“ – die Crew hatte Robs 1:31,666
+            // selbst gemessen, das Lagebild aber keine Bestzeit des Spielers. Eine selbst gemessene Runde ist nie „keine Runde“.
+            // Ob iRacing sie gewertet hat, wissen wir dann nicht: Zeit ja, „gestrichen“ oder ein Rang nein.
+            bool measuredOnly = false;
+            if (float.IsNaN(mine) && ownAnyBest > 10) { mine = ownAnyBest; measuredOnly = true; }
             // RaceRoom Laguna 27.11.: im Mehrklassenfeld Rang und Rückstand in der eigenen Klasse, gleiche Zeit (5 ms) ist kein Rückstand.
             bool multi = FieldFacts.Multiclass(v) && p.ClassId >= 0;
             // 0.50 (iRacing Suzuka 06.12.): „Deine Bestzeit 2:04,582, das ist Rang 1“ – Rob war P9, Ben hatte selbst vorher Carter Kerr2 mit
@@ -265,7 +270,12 @@ namespace CrewChiefV4.AiTeam.Field
                 if (!othersTimed) rank = valid && FieldFacts.RealPlace(p.Place) && p.Place > 1 ? p.Place : 0;
                 // Fehlen Zeiten in der Liste, zählt der Platz der Sim, wenn er schlechter ist (nie ein zu guter Rang).
                 else if (valid && FieldFacts.RealPlace(p.Place) && p.Place > rank && timed.Count < p.Place) rank = p.Place;
-                if (rank <= 0)
+                if (measuredOnly)
+                {
+                    rank = 0;
+                    parts.Add(RadioLanguage.T("Deine schnellste gemessene Runde: " + t + ".", "Your fastest measured lap: " + t + ".", "Tu vuelta más rápida medida: " + t + "."));
+                }
+                else if (rank <= 0)
                     parts.Add(valid ? RadioLanguage.T("Deine Bestzeit: " + t + ".", "Your best: " + t + ".", "Tu mejor vuelta: " + t + ".")
                         : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen.", "Your fastest lap was " + t + ", deleted unfortunately.",
                             "Tu vuelta más rápida fue " + t + ", anulada por desgracia."));

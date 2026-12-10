@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -98,7 +98,7 @@ namespace CrewChiefV4.AiTeam
 
             layout.Controls.Add(Heading("Status und Diagnose"));
             var capture = new CheckBox { Text = "Lokalen Live-Diagnoserecorder einschalten", AutoSize = true, Checked = LiveDiagnostics.Enabled };
-            capture.CheckedChanged += (s, e) => { if (capture.Checked) Append(LiveDiagnostics.Start()); else { LiveDiagnostics.Stop(); Append("Diagnose gestoppt; letzte Einträge werden geschrieben."); } };
+            capture.CheckedChanged += (s, e) => { LiveDiagnostics.Remember(capture.Checked); if (capture.Checked) Append(LiveDiagnostics.Start()); else { LiveDiagnostics.Stop(); Append("Diagnose gestoppt; letzte Einträge werden geschrieben."); } };
             layout.Controls.Add(capture);
             layout.Controls.Add(Hint("Aufzeichnung nur lokal, maximal 128 MiB je Aufnahme und 512 MiB insgesamt. Keine Mikrofondateien oder Zugangsschlüssel. Pfad: " + LiveDiagnostics.DefaultFolder));
             layout.Controls.Add(MakeButton("Aufnahmestatus", () => Append(LiveDiagnostics.Status)));

@@ -287,6 +287,25 @@ namespace CrewChiefV4.AiTeam
         /// <summary>iRacing 27.11.: Die Aufnahme hielt nach 128 MB an und lief nie weiter, weil Sample nur bei Enabled kam.</summary>
         public static bool WaitingToContinue { get { var r = Volatile.Read(ref recorder); return r != null && !r.Accepting && r.Status == "size_limit"; } }
         public static string Status { get { var r = Volatile.Read(ref recorder) ?? last; return r == null ? "aus" : r.Status + "; " + (r.BytesWritten / 1048576d).ToString("0.0",CultureInfo.InvariantCulture) + " MiB; verworfen=" + r.Dropped; } }
+        /// <summary>
+        /// iRacing 08./09.12.: Knockhill, Montreal und Le Mans liefen ohne Aufnahme, weil der Schalter nach jedem Neustart aus war –
+        /// keine Funkbilanz, keine Belege. Die Aufnahme ist jetzt standardmäßig an und merkt sich Robs Wahl (Datei „aus.flag“).
+        /// </summary>
+        internal const string OffFlagName = "aus.flag";
+        private static string OffFlag => Path.Combine(DefaultFolder, OffFlagName);
+        public static bool AutoStartWanted { get { try { return !File.Exists(OffFlag); } catch { return true; } } }
+        public static void Remember(bool on)
+        {
+            try
+            {
+                if (on) { if (File.Exists(OffFlag)) File.Delete(OffFlag); }
+                else { Directory.CreateDirectory(DefaultFolder); File.WriteAllText(OffFlag, "Live-Diagnose von Hand ausgeschaltet " + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + Environment.NewLine); }
+            }
+            catch (Exception) { }
+        }
+        /// <summary>Beim Programmstart: Aufnahme an, wenn Rob sie nicht ausgeschaltet hat. Gibt den Status oder null zurück.</summary>
+        public static string AutoStart() => AutoStartWanted && !Enabled ? Start() : null;
+
         public static string Start(string folder = null, DiagnosticLimits limits = null)
         {
             if (Enabled) return "Diagnose läuft bereits: " + DefaultFolder;

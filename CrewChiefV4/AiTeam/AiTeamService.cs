@@ -2321,6 +2321,11 @@ namespace CrewChiefV4.AiTeam
                 if (!trackWelcomeDone) { trackWelcomeDone = true; LiveDiagnostics.Decision("greeting", "suppressed", "greeted_in_menu"); }
                 return null;
             }
+            if (GreetingJustGiven(SessionKind(current.SessionData.SessionType), now))
+            {
+                if (!trackWelcomeDone) { trackWelcomeDone = true; LiveDiagnostics.Decision("greeting", "suppressed", "other_greeting_just_reserved"); }
+                return null;
+            }
             // RaceRoom Mantorp 21.11.: Crew Chief meldete erst „Hotlap“, nach 2½ Minuten „Qualifying“ – dieselbe Session laut Spiel.
             // Ben begrüßte zweimal. Ist die Session im Lagebild dieselbe, bleibt es bei einer Begrüßung.
             var spoken = spokenGreeting; // erst beim Abspielstart gesetzt (NoteGreetingSpoken)
@@ -2337,7 +2342,12 @@ namespace CrewChiefV4.AiTeam
             }
             // Fährt Rob los, bevor die Begrüßung im Stand lief, gleich die kurze Begrüßung auf der Strecke (nicht erst nach 45 s).
             // RaceRoom Road America 02.12. (Hotlap): fliegender Start – auch ohne vorbereitete Standbegrüßung sofort.
-            if (now > sessionSeenUtc.AddSeconds(45) || FlyingStart(current, pendingGreeting, now)) return TakeTrackWelcome(current, now, speaker);
+            if (now > sessionSeenUtc.AddSeconds(45) || FlyingStart(current, pendingGreeting, now))
+            {
+                var welcome = TakeTrackWelcome(current, now, speaker);
+                if (welcome != null) NoteGreetingReserved(SessionKind(current.SessionData.SessionType), now);
+                return welcome;
+            }
             // Reserve once, acknowledge only at the audio backend, retry at most once within the safe window.
             // RaceRoom 20.11. (Hotlap): Die Begrüßung wurde einmal wegen Fahrerbelastung verworfen und kam danach nie mehr –
             // Rob: „Es kam keine Begrüßung.“ Ein verworfener Versuch wird im Fenster bis zu dreimal neu angesetzt.
@@ -2350,8 +2360,42 @@ namespace CrewChiefV4.AiTeam
                 pendingGreeting = greetingDirector.CreateCall(BuildContext(current), sessionSeenUtc.AddSeconds(45), settings.RadioName, speaker);
                 greetingRetryAfter = now.AddSeconds(3);
             }
-            return pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
-                pendingGreeting.IsValid(current, now) && pendingGreeting.TryReserve(now) ? pendingGreeting : null;
+            bool reserved = pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
+                pendingGreeting.IsValid(current, now) && pendingGreeting.TryReserve(now);
+            if (reserved) NoteGreetingReserved(SessionKind(current.SessionData.SessionType), now);
+            return reserved ? pendingGreeting : null;
+        }
+
+        // 0.52 (iRacing Le Mans Bugatti 09.12., Quali): zwei Begrüßungen in 12 s („Funkcheck, Rob …“ und „Rob, Ben. Funk steht …“).
+        // Menü- und Sessionbegrüßung prüften einander erst ab dem Abspielstart; beide waren da schon unterwegs. Jetzt zählt schon die
+        // Reservierung: binnen 20 s gar keine zweite Begrüßung, für dieselbe Sessionart binnen 3 Minuten keine.
+        private readonly object greetingGate = new object();
+        private DateTime greetingReservedUtc = DateTime.MinValue;
+        private string greetingReservedKind;
+
+        internal static string SessionKind(SessionType type) =>
+            type == SessionType.Race ? "race" : type == SessionType.Qualify || type == SessionType.PrivateQualify || type == SessionType.HotLap ? "qualify" :
+            type == SessionType.Practice || type == SessionType.LonePractice ? "practice" : "other";
+
+        internal static string SessionKind(Field.FieldSession session) =>
+            session == Field.FieldSession.Race ? "race" : session == Field.FieldSession.Qualify ? "qualify" :
+            session == Field.FieldSession.Practice || session == Field.FieldSession.Warmup ? "practice" : "other";
+
+        internal static bool GreetingWindowBlocks(DateTime reservedUtc, string reservedKind, string kind, DateTime now) =>
+            reservedUtc != DateTime.MinValue && now >= reservedUtc &&
+            (now - reservedUtc < TimeSpan.FromSeconds(20) || kind == reservedKind && now - reservedUtc < TimeSpan.FromMinutes(3));
+
+        private bool greetingReservedByMenu;
+
+        /// <summary>Hat der jeweils andere Begrüßungsweg eben reserviert? (Eigene Wiederholungen nach Verwerfen bleiben erlaubt.)</summary>
+        private bool GreetingJustGiven(string kind, DateTime now, bool byMenu = false)
+        {
+            lock (greetingGate) return greetingReservedByMenu != byMenu && GreetingWindowBlocks(greetingReservedUtc, greetingReservedKind, kind, now);
+        }
+
+        private void NoteGreetingReserved(string kind, DateTime now, bool byMenu = false)
+        {
+            lock (greetingGate) { greetingReservedUtc = now; greetingReservedKind = kind; greetingReservedByMenu = byMenu; }
         }
 
         // ---------- Begrüßung im Boxenmenü (Rob 21.11.: „frisch in der Pitbox … die KI begrüßt mich nicht“) ----------
@@ -2472,7 +2516,9 @@ namespace CrewChiefV4.AiTeam
                 else
                 {
                     float ownBest = CrewChief.currentGameState?.SessionData?.PlayerLapTimeSessionBest ?? -1;
-                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests, TopSpeedBoard.Speedometer());
+                    float anyBest = Memory.GetLaps(200).Where(l => l.LapTime > 10 && !l.InPitLap).Select(l => l.LapTime).DefaultIfEmpty(float.NaN).Min();
+                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests, TopSpeedBoard.Speedometer(),
+                        anyBest > 10 ? anyBest : float.NaN);
                 }
                 if (text == null) return;
                 debriefDoneKey = key;
@@ -2516,6 +2562,12 @@ namespace CrewChiefV4.AiTeam
                     LiveDiagnostics.Decision("greeting-menu", "suppressed", skip);
                     return;
                 }
+                if (GreetingJustGiven(SessionKind(v.Session), now, byMenu: true))
+                {
+                    menuGreetedKey = key;
+                    LiveDiagnostics.Decision("greeting-menu", "suppressed", "session_greeting_just_reserved");
+                    return;
+                }
                 var mw = MainWindow.instance;
                 if (audioPlayer == null || mw == null || mw.crewChief == null || !mw.crewChief.running) return;
                 if (proactiveRunning || currentRequest != null || radioRenderGate.Busy || DriverRadioGate.Holding(DateTime.UtcNow)) return;
@@ -2525,12 +2577,14 @@ namespace CrewChiefV4.AiTeam
                 if (greet == null) return;
                 menuAttempts++;
                 menuGreetedKey = key; // gegen Doppelstart; bei Verwerfen wieder frei
+                NoteGreetingReserved(SessionKind(v.Session), now, byMenu: true);
             }
             var session = v.Session; string attemptKey = key;
             LiveDiagnostics.Decision("greeting-menu", "detected", "native_menu_track_session_field", greet);
             Task.Run(() => SpeakAsync(speaker, greet, true, CancellationToken.None, _ => true, true, 3,
                 playbackStarted: () => { lock (menuGate) { menuGreetedUtc = DateTime.UtcNow; menuGreetedSession = session; } },
-                discarded: () => { lock (menuGate) { if (menuGreetedKey == attemptKey && menuGreetedUtc < menuSeenUtc) menuGreetedKey = null; } },
+                discarded: () => { lock (menuGate) { if (menuGreetedKey == attemptKey && menuGreetedUtc < menuSeenUtc) menuGreetedKey = null; }
+                    lock (greetingGate) if (greetingReservedByMenu) greetingReservedUtc = DateTime.MinValue; },
                 observedTopic: "greeting-menu"));
         }
 
@@ -3470,6 +3524,9 @@ namespace CrewChiefV4.AiTeam
                 return text;
             }
             DateTime now = DateTime.UtcNow;
+            // 0.52 (Le Mans 09.12.): Aus „Aktuell Platz 11.“ machte das Sprachmodell „du bist wieder vorgerückt“ – Rob war schon Elfter.
+            // Ein reiner Platzstand ohne Gewinn gegenüber der letzten Meldung bleibt der feste Satz.
+            if ((call.Evidence ?? "").IndexOf("rank_status_not_better_than_announced", StringComparison.Ordinal) >= 0) return Keep("status_only");
             if (!HasApiKey || client == null) return Keep("no_api_key");
             if (now < battleVoicePausedUntil) return Keep("model_paused_after_failures");
             if (settings.MaxCallsPerSession > 0 && callsThisSession >= settings.MaxCallsPerSession * 0.7) return Keep("budget_reserve_for_driver");
@@ -3580,7 +3637,7 @@ namespace CrewChiefV4.AiTeam
             {
                 var ended = playbackEnded; string spokenText = text, spokenTopic = observedTopic;
                 var started = playbackStarted;
-                playbackStarted = () => { SentenceStarted(spokenText, DateTime.UtcNow); started?.Invoke(); };
+                playbackStarted = () => { SentenceStarted(spokenText, DateTime.UtcNow); interruptedRadio.Spoke(member, spokenText, DateTime.UtcNow); TimeLeftWatch.NoteSpoken(spokenText, DateTime.UtcNow); started?.Invoke(); };
                 playbackEnded = interrupted => {
                     if (interrupted && !DriverRadioGate.Holding(DateTime.UtcNow)) interruptedRadio.Note(member, spokenText, spokenTopic, DateTime.UtcNow, SessionPhaseKey(CrewChief.currentGameState)); // nicht, wenn Rob selbst dazwischenfunkt
                     ended?.Invoke(interrupted);
