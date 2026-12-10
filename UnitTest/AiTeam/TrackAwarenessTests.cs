@@ -78,13 +78,14 @@ namespace UnitTest.AiTeamTests
             tracks.Observe(state, T);
             var context = Context(state, tracks, T);
             const string question = "Fährt aktuell jemand vor mir?";
-            Assert.AreEqual("serrano7 fährt vor dir.", LocalAnswers.TrackNeighbour(question, context, out var identity));
+            // 0.52: iRacing-Kennziffer hinter dem Namen („Matos3“) spricht die Crew nicht mit.
+            Assert.AreEqual("serrano fährt vor dir.", LocalAnswers.TrackNeighbour(question, context, out var identity));
             Assert.IsNotNull(identity);
             context.SendDriverNames = false;
-            StringAssert.DoesNotContain("serrano7", LocalAnswers.TrackNeighbour(question, context));
+            StringAssert.DoesNotContain("serrano", LocalAnswers.TrackNeighbour(question, context));
             context.SendDriverNames = true;
             rival.r3eSlotId = 23;
-            StringAssert.DoesNotContain("serrano7", LocalAnswers.TrackNeighbour(question, context, out identity));
+            StringAssert.DoesNotContain("serrano", LocalAnswers.TrackNeighbour(question, context, out identity));
             Assert.IsNull(identity);
         }
 

@@ -106,7 +106,10 @@ namespace CrewChiefV4.AiTeam
             before != null && now != null && current != null && previous != null &&
             current.SessionData.SessionId == previous.SessionData.SessionId && current.SessionData.SessionType == previous.SessionData.SessionType &&
             before.NumOutstandingPenalties > 0 && now.NumOutstandingPenalties >= 0 && now.NumOutstandingPenalties < before.NumOutstandingPenalties &&
-            (current.SessionData.SessionPhase == SessionPhase.Green || current.SessionData.SessionPhase == SessionPhase.FullCourseYellow);
+            (current.SessionData.SessionPhase == SessionPhase.Green || current.SessionData.SessionPhase == SessionPhase.FullCourseYellow) &&
+            // 0.52 (iRacing Le Mans 09.12.): Beim Wechsel Training → Quali sprang die Phase „Beendet → Grün“, die Strafe verschwand mit der
+            // alten Session, und Ben sagte „Strafe abgesessen“. Abgesessen wird nur auf der Strecke, nicht durch einen Sessionwechsel.
+            (previous.SessionData.SessionPhase == SessionPhase.Green || previous.SessionData.SessionPhase == SessionPhase.FullCourseYellow);
 
         internal static string ServedText(int stillOpen)
         {
@@ -311,7 +314,7 @@ namespace CrewChiefV4.AiTeam
             // 3. Neue Strafe
             var p = current.PenaltiesData;
             var pp = previous.PenaltiesData;
-            string penalty = null;
+            string penalty = null, slowDownHint = "";
             bool slowDownRising = p.HasSlowDown && !pp.HasSlowDown;
             if (slowDownRising) slowDownSinceUtc = nowUtc;
             bool slowDownDue = p.HasSlowDown && !slowDownAnnounced && slowDownSinceUtc != DateTime.MinValue && nowUtc - slowDownSinceUtc >= SlowDownConfirm;
@@ -319,8 +322,13 @@ namespace CrewChiefV4.AiTeam
             if (p.HasDriveThrough && !pp.HasDriveThrough) penalty = RadioLanguage.T("eine Durchfahrtsstrafe", "a drive-through penalty", "un drive-through");
             else if (p.HasStopAndGo && !pp.HasStopAndGo) penalty = RadioLanguage.T("eine Stop-and-Go-Strafe", "a stop-and-go penalty", "un stop and go");
             else if (p.HasTimeDeduction && !pp.HasTimeDeduction) penalty = RadioLanguage.T("eine Zeitstrafe", "a time penalty", "una penalización de tiempo");
-            else if (slowDownDue) { slowDownAnnounced = true; penalty = RadioLanguage.T("eine Slow-down-Strafe; reduziere das Tempo entsprechend der Spielanzeige",
-                "a slow-down penalty; reduce your speed as the game display shows", "una penalización de slow-down; reduce la velocidad según indique el juego"); }
+            // 0.52 (iRacing Montreal 08.12.): „Wir haben eine Slow-down-Strafe; reduziere das Tempo entsprechend der Spielanzeige bekommen.“
+            // Die Anweisung steckte im Strafnamen und landete mitten im Satz. Name und Anweisung sind jetzt getrennt.
+            else if (slowDownDue) { slowDownAnnounced = true; penalty = RadioLanguage.T("eine Slow-down-Strafe", "a slow-down penalty", "una penalización de slow-down");
+                slowDownHint = RadioVariants.Pick("incident-penalty-slowdown",
+                    RadioLanguage.T(" Tempo raus, bis das Spiel sie freigibt.", " Lift until the game clears it.", " Levanta hasta que el juego la quite."),
+                    RadioLanguage.T(" Langsam machen, die Anzeige sagt, wann es reicht.", " Slow down, the display tells you when it's done.", " Baja el ritmo, la pantalla te dice cuándo basta."),
+                    RadioLanguage.T(" Kurz vom Gas, bis sie weg ist.", " Ease off until it's gone.", " Afloja hasta que desaparezca.")); }
             // LMU 18.11. (Quali): Stop-and-go wurde nicht erkannt. LMU meldet Strafen als Spielmeldung, die Crew Chief in
             // Strafart und Grund übersetzt; die Anzahl offener Strafen bleibt dabei teils unverändert.
             else if (p.PenaltyType != pp.PenaltyType && p.PenaltyType != PenatiesData.DetailedPenaltyType.NONE) penalty = DetailedPenalty(p.PenaltyType, p.PenaltyCause);
@@ -357,12 +365,15 @@ namespace CrewChiefV4.AiTeam
                     p.PenaltyType == PenatiesData.DetailedPenaltyType.NONE
                     ? RadioLanguage.T(" Die Art meldet das Spiel nicht, schau kurz aufs Display.", " The game doesn't say which kind, check your display.", " El juego no dice de qué tipo, mira la pantalla.") : "";
                 // Strafen sind Pflicht (Masterprompt Kap. 10): nicht nach 6 s verwerfen, sondern über die Warnungen, bis gesagt.
-                penaltyCall = got + serveText + unknownType;
+                penaltyCall = got + slowDownHint + serveText + unknownType;
                 result.Add(Say(TeamMember.Ben, penaltyCall));
             }
             else if (PenaltyServed(pp, p, current, previous) && !(nowUtc >= NativeRaceControl.LastServedUtc && nowUtc - NativeRaceControl.LastServedUtc < TimeSpan.FromSeconds(30)) &&
                 // Kurze Verwarnung ohne Ansage ist auch nichts „Abgesessenes“.
-                !(pp.HasSlowDown && !p.HasSlowDown && !slowDownAnnounced))
+                !(pp.HasSlowDown && !p.HasSlowDown && !slowDownAnnounced) &&
+                // 0.52 (iRacing Montreal 08.12., Training): sechsmal „Slow-down“ und gleich danach „Strafe erledigt“. Außerhalb des Rennens
+                // ist eine abgefahrene Slow-down keine Meldung wert; im Rennen bleibt die Bestätigung.
+                !(pp.HasSlowDown && !p.HasSlowDown && current.SessionData.SessionType != SessionType.Race))
             {
                 NativeRaceControl.LastServedUtc = nowUtc;
                 // Rob 20.11.: „Ihr müsst auch erkennen, wenn ich sie abgesessen habe.“

@@ -15,6 +15,8 @@ namespace CrewChiefV4.AiTeam.Field
     /// </summary>
     internal sealed class IRacingFieldSource : IFieldSource
     {
+        /// <summary>Arbeitsmappe 0.51, A1: Takt der Sim (Kopf-Offset 8, iRacing 60 Hz).</summary>
+        internal const int TickRateOffset = 8, DefaultTickRate = 60;
         internal const int SessionInfoUpdateOffset = 12, SessionInfoLenOffset = 16, SessionInfoOffsetOffset = 20, MaxCars = 64;
         private MemoryMappedFile file;
         private MemoryMappedViewAccessor view;
@@ -28,7 +30,9 @@ namespace CrewChiefV4.AiTeam.Field
         private readonly int[] finish = NewFinish();
 
         /// <summary>Leerer Zielstand für <see cref="Fill"/>.</summary>
-        internal static int[] NewFinish() { var a = new int[MaxCars + 2]; for (int i = 0; i < a.Length; i++) a[i] = int.MinValue; return a; }
+        internal static int[] NewFinish() { var a = new int[FinishSlots]; for (int i = 0; i < a.Length; i++) a[i] = int.MinValue; return a; }
+        /// <summary>Je Wagen die Runden bei der Flagge, dann: gemerkt, Runden des Führenden, Platz-1-Wagen, hatte er die Linie schon.</summary>
+        private const int FinishSlots = MaxCars + 4;
 
         public string Name => "iRacing";
         public bool IsOpen => view != null;
@@ -163,7 +167,7 @@ namespace CrewChiefV4.AiTeam.Field
                     {
                         var raw = new byte[ilen]; view.ReadArray(ioff, raw, 0, ilen);
                         int n = Array.IndexOf(raw, (byte)0); if (n < 0) n = ilen;
-                        info = ParseInfo(Encoding.GetEncoding(1252).GetString(raw, 0, n)); infoUpdate = update;
+                        info = ParseInfo(global::iRSDKSharp.SessionText.Decode(raw, 0, n)); infoUpdate = update;
                     }
                 }
                 int best = -1, tick = 0;
@@ -179,7 +183,8 @@ namespace CrewChiefV4.AiTeam.Field
                 view.ReadArray(offset, buffer, 0, len);
                 if (view.ReadInt32(at) != tick) return false;
                 lastTick = tick;
-                return Fill(vars, buffer, info, f, utc, lastPct, lastAt, speed, finish);
+                int rate = view.ReadInt32(TickRateOffset);
+                return Fill(vars, buffer, info, f, utc, lastPct, lastAt, speed, finish, rate > 0 && rate <= 1000 ? rate : DefaultTickRate);
             }
             catch (Exception) { Close(); return false; }
         }
@@ -189,7 +194,7 @@ namespace CrewChiefV4.AiTeam.Field
         private static readonly DateTime SourceEpoch = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         internal static bool Fill(Dictionary<string, IRacingDynamicsSource.Slot> map, byte[] b, SessionInfo info, FieldFrame f, DateTime utc,
-            float[] lastPct, DateTime[] lastAt, float[] speed, int[] finish = null)
+            float[] lastPct, DateTime[] lastAt, float[] speed, int[] finish = null, int tickRate = DefaultTickRate)
         {
             if (info == null || map == null || !map.ContainsKey("CarIdxLapDistPct")) return false;
             f.Utc = utc; f.Sim = "iRacing"; f.LayoutVerified = true;
@@ -203,6 +208,12 @@ namespace CrewChiefV4.AiTeam.Field
             bool sourceClock = !double.IsNaN(simClock) && simClock >= 0 && simClock < 1e7;
             f.SimTime = sourceClock ? simClock : double.NaN;
             DateTime clock = sourceClock ? SourceEpoch.AddSeconds(simClock) : utc;
+            // Arbeitsmappe 0.51, A1 (iRacing Suzuka 07.12.): Gegner fuhren laut Lagebild 269–279 km/h, Rob 245–254 – sein Tacho zeigte
+            // höchstens 235,8. SessionTime springt in der Renn-IBT 57-mal um ein Bild (0 bzw. 33 ms statt 16,7 ms); geteilt durch einen
+            // zu kurzen Abstand ergibt das Tempospitzen bis 320 km/h, und der Höchstwert hält jede Spitze fest. Der Bildzähler
+            // SessionTick läuft gleichmäßig; mit ihm als Uhr liegt Robs Lagebild-Wert bei 235,5 km/h (Tacho 235,8).
+            double simTick = Val(map, b, "SessionTick");
+            if (!double.IsNaN(simTick) && simTick >= 0 && tickRate > 0) clock = SourceEpoch.AddSeconds(simTick / tickRate);
             int state = (int)Val(map, b, "SessionState"); // 0 ungültig, 1 ins Auto, 2 Warm-up, 3 Paraderunden, 4 Rennen, 5 Zielflagge, 6 Auslaufen
             f.Phase = state == 4 ? FieldPhase.Green : state >= 5 ? FieldPhase.Checkered : state == 3 ? FieldPhase.Formation : state == 1 || state == 2 ? FieldPhase.Garage : FieldPhase.Unknown;
             if (f.Session != FieldSession.Race && state == 1) f.Phase = FieldPhase.Green; // Training/Quali laufen ab „ins Auto“
@@ -233,20 +244,24 @@ namespace CrewChiefV4.AiTeam.Field
             // 0.50 (iRacing Suzuka 06.12.): iRacing meldet keinen Zielstatus je Wagen – die Rennbilanz kam deshalb nie. Beim Fallen der
             // Zielflagge (SessionState 5) merken wir die Runden aller Wagen; im Ziel ist, wer danach eine Runde mehr hat, und der Führende,
             // dessen Zieldurchfahrt die Flagge auslöste.
+            // 0.52 (iRacing Le Mans Bugatti 09.12.): Die Rennbilanz kam 40 s vor Robs Zieldurchfahrt. Beim Fallen der Flagge hatte der
+            // Rundenzähler des Führenden noch nicht umgeschaltet; „gleiche Runden wie der Führende“ machte Rob sofort zum Zielankömmling.
+            // Jetzt ist nur im Ziel, wer nach der Flagge eine Runde mehr hat, und der Führende (Platz 1), wenn er die Linie schon hinter sich hat.
             bool checkered = f.Session == FieldSession.Race && state >= 5;
-            if (finish != null && finish.Length >= MaxCars + 2)
+            if (finish != null && finish.Length >= FinishSlots)
             {
                 if (!checkered) { for (int i = 0; i < finish.Length; i++) finish[i] = int.MinValue; }
                 else if (finish[MaxCars] == int.MinValue)
                 {
-                    int lead = int.MinValue;
+                    int lead = int.MinValue, leaderSlot = -1; bool leaderCrossed = false;
                     for (int i = 0; i < MaxCars; i++)
                     {
                         double laps = At(map, b, "CarIdxLapCompleted", i), pos = At(map, b, "CarIdxLapDistPct", i);
                         finish[i] = double.IsNaN(laps) || double.IsNaN(pos) || pos < 0 ? int.MinValue : (int)laps;
                         if (finish[i] > lead && info.Names.ContainsKey(i)) lead = finish[i];
+                        if (finish[i] != int.MinValue && info.Names.ContainsKey(i) && (int)At(map, b, "CarIdxPosition", i) == 1) { leaderSlot = i; leaderCrossed = pos < .5; }
                     }
-                    finish[MaxCars] = 1; finish[MaxCars + 1] = lead;
+                    finish[MaxCars] = 1; finish[MaxCars + 1] = lead; finish[MaxCars + 2] = leaderSlot; finish[MaxCars + 3] = leaderCrossed ? 1 : 0;
                 }
             }
             var list = new List<FieldCarFrame>();
@@ -287,10 +302,10 @@ namespace CrewChiefV4.AiTeam.Field
                 c.CurrentLapValid = true; c.LapTimeCurrent = float.NaN;
                 c.BestS1 = c.BestS12 = c.SplitBest1 = c.SplitBest2 = c.SplitBest3 = float.NaN;
                 c.FinishStatus = 0;
-                if (checkered && finish != null && finish.Length >= MaxCars + 2 && finish[MaxCars] != int.MinValue)
+                if (checkered && finish != null && finish.Length >= FinishSlots && finish[MaxCars] != int.MinValue)
                 {
                     if (finish[i] == int.MinValue) finish[i] = c.CompletedLaps; // erst nach der Flagge sichtbar geworden
-                    else if (c.CompletedLaps > finish[i] || finish[i] == finish[MaxCars + 1] && finish[i] > 0) c.FinishStatus = 1;
+                    else if (c.CompletedLaps > finish[i] || i == finish[MaxCars + 2] && finish[MaxCars + 3] == 1 && finish[i] > 0) c.FinishStatus = 1;
                 }
                 c.PenaltyType = c.PenaltyReason = -1; c.SlowDown = c.DriveThrough = c.StopAndGo = c.TimeDeduction = -1;
                 list.Add(c);

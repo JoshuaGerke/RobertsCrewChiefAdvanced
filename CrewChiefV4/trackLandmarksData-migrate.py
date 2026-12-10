@@ -35,4 +35,4 @@ with open("trackLandmarksData.json") as dbin:
                del landmark["landmarkName"]
             landmark["landmarkNames"] = names
 
-    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2)
+    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2, ensure_ascii=False)

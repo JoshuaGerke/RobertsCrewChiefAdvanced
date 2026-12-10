@@ -8,9 +8,7 @@ using System.Collections.Generic;
 using CrewChiefV4.RF2;
 using CrewChiefV4.UserInterface.Models;
 using UnitTest.Utils;
-using NUnit.Framework;
 using Assert = NUnit.Framework.Assert;
-using TestContext = Microsoft.VisualStudio.TestTools.UnitTesting.TestContext;
 
 // NONE of these actually run, TestPitManager does allow stepping through the
 // Pit Menu event handler
@@ -33,6 +31,7 @@ namespace UnitTestPitMenuEventHandler
             row.choices = new List<string>();
             testPitMenuContents.Add(row);
             PitManagerEventHandlers_RF2.Pmal.SetMenuDict(testPitMenuContents);
+            UnitTest.UnitTest.CrewChiefInitialise();
         }
         [Test]
         /// RUNS OK AS LONG AS RF2 IS NOT LOADED
@@ -489,6 +488,7 @@ namespace UnitTestPitMenuEventHandler
         [TestCase("65/25", 65)]
         [TestCase("+65/25", 65)]
         [TestCase("+ 5/25", 5)]
+        [TestCase("+99", 99)]
         // LMU
         [TestCase("10.0gal/5 laps", 38)]
         [TestCase("9.7gal/15 laps", 37)]
@@ -496,6 +496,7 @@ namespace UnitTestPitMenuEventHandler
         [TestCase(" 5L/0 laps", 5)]
         public void Test_Parse(string text, int expectedFuelLevel)
         {
+            UnitTest.UnitTest.CrewChiefInitialise();
             var result = DataFiles.MakeFolders();
             CrewChief.Debug.UseDebugFilePaths = true;
             int fuelLevel;

@@ -315,7 +315,7 @@ namespace iRSDKSharp
         {
             binaryReader.BaseStream.Seek(Header.sessionInfoOffset,SeekOrigin.Begin);
             byte[] data = binaryReader.ReadBytes(Header.sessionInfoLen);
-            return System.Text.Encoding.Default.GetString(data).TrimEnd(new char[] { '\0' });
+            return SessionText.Decode(data);
         }
         public void ClearData()
         {

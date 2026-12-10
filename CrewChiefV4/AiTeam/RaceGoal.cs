@@ -41,6 +41,31 @@ namespace CrewChiefV4.AiTeam
             return left >= 1 && left <= 3 && !Reachable(gapAhead, left, measuredRate);
         }
 
+        /// <summary>Arbeitsmappe 0.51, A5: Abstandsänderung, ab der der Heimbring-Plan neu gesagt wird (Sekunden).</summary>
+        internal const float PlanGapChange = 1.0f;
+        private static readonly object planGate = new object();
+        private static string planKey;
+        private static float planGap = float.NaN;
+
+        /// <summary>
+        /// Arbeitsmappe 0.51, A5 (iRacing Suzuka 07.12.): „Peter Hembrow ist ungefähr 6,7 Sekunden vorn. Kein Harakiri mehr, Platz 4 ins
+        /// Ziel bringen“ kam dreimal (21:28:49, 21:29:46, 21:30:30). Der Plan wird intern gehalten und nur neu gesagt, wenn sich
+        /// Vordermann, Platz, Vorfalllage oder der Abstand um mindestens <see cref="PlanGapChange"/> s ändert. True = schon gesagt.
+        /// </summary>
+        internal static bool PlanAlreadyTold(SessionData s, string name, float gap)
+        {
+            if (s == null) return false;
+            string key = s.SessionId + "|" + (name ?? "") + "|" + s.ClassPosition + "|" + IncidentsCritical(s);
+            lock (planGate)
+            {
+                if (key == planKey && !float.IsNaN(planGap) && !float.IsNaN(gap) && Math.Abs(gap - planGap) < PlanGapChange) return true;
+                planKey = key; planGap = gap;
+                return false;
+            }
+        }
+
+        internal static void ResetPlan() { lock (planGate) { planKey = null; planGap = float.NaN; } }
+
         /// <summary>Satz nach vorn im Heimbring-Modus (statt „nächstes Ziel“). name darf leer sein.</summary>
         internal static string AheadHome(SessionData s, string name, string interval, int variant)
         {

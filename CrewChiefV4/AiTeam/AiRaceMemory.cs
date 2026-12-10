@@ -247,6 +247,11 @@ namespace CrewChiefV4.AiTeam
                     fuelAtLapStart = fuelAvailable && !inPit ? fuel : -1;
                     fuelStartLap = current.SessionData.CompletedLaps;
                 }
+                // Arbeitsmappe 0.51, A2: Die Sim meldet die neue Runde wieder gültig, bevor ihr Rundenwechsel ankommt (iRacing: Linie laut
+                // Telemetrie, Ergebnisse folgen später oder nie). Die Ungültigkeit der alten Runde gilt nicht für die neue; die Gültigkeit
+                // der beendeten Runde liefert die Sim beim Rundenwechsel selbst (PreviousLapWasValid).
+                if (previous != null && !newSession && !current.SessionData.IsNewLap && !previous.SessionData.CurrentLapIsValid &&
+                    current.SessionData.CurrentLapIsValid && current.SessionData.CompletedLaps == previous.SessionData.CompletedLaps) invalidDuringLap = false;
                 if (!current.SessionData.CurrentLapIsValid) invalidDuringLap = true;
             }
             return lapCompleted;

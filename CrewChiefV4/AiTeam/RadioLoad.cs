@@ -204,7 +204,12 @@ namespace CrewChiefV4.AiTeam
         /// RaceRoom Monza 22.11.: Auch die eingestellten Abstandsberichte zum Vorder- und Hintermann („ahead“/„behind“) gehören dazu –
         /// 18 Berichte erkannt, 3 gespielt, Rob: „Das muss häufiger kommen, wenn ich im Zweikampf bin.“
         internal static bool OwnFight(string topic) =>
-            topic == "start-verdict" || topic == "native-gap-front" || topic == "native-gap-behind" || topic == "ahead" || topic == "behind";
+            topic == "start-verdict" || topic == "native-gap-front" || topic == "native-gap-behind" || topic == "ahead" || topic == "behind" ||
+            // 0.53 (Latenz 02.–07.12.): Der Druck von hinten wartete 35-mal auf „zu hohe Anspannung“ – die Anspannung WAR der
+            // Zweikampf. Paul Ricard 05.12.: „Mickey Rinaldi ist bis auf 1,7 s ran“ kam 17,7 s später. Die Warnung nach hinten geht
+            // an der Anspannung vorbei (Rob: Verteidigen hat Vorrang). Sektorvergleich, Einordnungen und Geschichten bleiben beim
+            // Fenster „eine Kampf-Einordnung pro Runde“ (Road America 02.12.), sonst redet die Crew im Dauerduell zu viel.
+            topic == "rear-pressure" || topic == "race-rear-pressure";
 
         /// <summary>
         /// RaceRoom Hockenheim 23.11.: „Neue persönliche Bestzeit 1:45,073“ wartete 11-mal, der Verbrauch der ersten Runde 15-mal

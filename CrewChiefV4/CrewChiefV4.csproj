@@ -265,8 +265,10 @@
     <Compile Include="AiTeam\GapTrendWatch.cs" />
     <Compile Include="AiTeam\Crew\PhraseMemory.cs" />
     <Compile Include="AiTeam\Crew\BattleVoice.cs" />
+    <Compile Include="AiTeam\Crew\FreshFacts.cs" />
     <Compile Include="AiTeam\Crew\RaceStorylineWatch.cs" />
     <Compile Include="AiTeam\Crew\SpotterMode.cs" />
+    <Compile Include="AiTeam\Crew\TopSpeedBoard.cs" />
     <Compile Include="AiTeam\Crew\SpotterStartCheck.cs" />
     <Compile Include="AiTeam\TickGuard.cs" />
     <Compile Include="AiTeam\Crew\TimeLeftWatch.cs" />
@@ -299,6 +301,7 @@
     <Compile Include="AiTeam\DriverMood.cs" />
     <Compile Include="AiTeam\DiagnosticReplay.cs" />
     <Compile Include="AiTeam\RadioBalance.cs" />
+    <Compile Include="AiTeam\CrewUsage.cs" />
     <Compile Include="AiTeam\RadioLoad.cs" />
     <Compile Include="AiTeam\BattleSectorWatch.cs" />
     <Compile Include="AiTeam\MulticlassTraffic.cs" />
@@ -765,6 +768,7 @@
     <Compile Include="iRacing\iRSDKSharp\CVarHeader.cs" />
     <Compile Include="iRacing\iRSDKSharp\iRacingDiskSDK.cs" />
     <Compile Include="iRacing\iRSDKSharp\iRacingSDK.cs" />
+    <Compile Include="iRacing\iRSDKSharp\SessionText.cs" />
     <Compile Include="iRacing\iRSDKSharp\YamlParser.cs" />
     <Compile Include="iRacing\SessionInfo.cs" />
     <Compile Include="iRacing\iRacingSharedMemoryReader.cs" />

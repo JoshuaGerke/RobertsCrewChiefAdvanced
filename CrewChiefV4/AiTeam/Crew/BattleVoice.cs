@@ -26,6 +26,17 @@ namespace CrewChiefV4.AiTeam
     {
         /// <summary>Längste Wartezeit auf den neuen Satz; danach spricht die Crew den festen Satz.</summary>
         internal static readonly TimeSpan Deadline = TimeSpan.FromSeconds(2.5);
+        /// <summary>
+        /// 0.53 (Latenz 02.–07.12.): Das Umformulieren kostete bei Platzwechseln im Mittel 1,7 s (bis 2,4 s), weil das Modell erst
+        /// nachdachte. Für den Moment selbst (Platz gewonnen/verloren, Druck von hinten) höchstens 1,5 s, ohne Nachdenken; sonst
+        /// kommt der feste Satz aus 10–16 Fassungen.
+        /// </summary>
+        internal static readonly TimeSpan InstantDeadline = TimeSpan.FromSeconds(1.5);
+        internal static TimeSpan DeadlineFor(string topic) =>
+            topic == "position" || topic == "position-loss" || topic == "rear-pressure" || topic == "race-rear-pressure" ||
+            (topic ?? "").StartsWith("judge-", StringComparison.Ordinal) ? InstantDeadline : Deadline;
+        /// <summary>Ein kurzer Funksatz braucht kein Nachdenken des Modells.</summary>
+        internal const string ReasoningEffort = "none";
         internal const int MaxWords = 26, MaxChars = 190, RecentLines = 10;
         internal const double RepeatSimilarity = .6;
 

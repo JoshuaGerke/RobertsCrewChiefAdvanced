@@ -569,7 +569,11 @@ namespace CrewChiefV4.AiTeam
                 };
                 storyVariant++;
             }
-            if (!green || gs.PitData.InPitlane || s.ClassPosition <= 0 || previousInPits)
+            // 0.52 (iRacing Le Mans Bugatti 09.12.): Nach der Zielflagge des Führenden ordnet iRacing die Plätze nach Zieleinlauf neu;
+            // Ben meldete in Robs letzter Runde „Platz zehn“ und „Platz acht“, im Ziel war es Platz 11. Bis Rob selbst im Ziel ist,
+            // gibt es keine Platzmeldungen mehr; den Endstand nennt die Zielansage.
+            bool flagReorder = s.SessionType == SessionType.Race && s.LeaderHasFinishedRace;
+            if (!green || flagReorder || gs.PitData.InPitlane || s.ClassPosition <= 0 || previousInPits)
             {
                 stablePosition = s.ClassPosition; candidatePosition = 0;
                 lossFrom = 0; lossCall = null;
@@ -623,9 +627,15 @@ namespace CrewChiefV4.AiTeam
                 {
                     int gain = stablePosition - candidatePosition;
                     pending.RemoveAll(c => c.Topic == "position" || c.Topic == "summary");
-                    if (gain > 0)
+                    // 0.52 (Le Mans 09.12.): „Den Platz nehmen wir mit, Position sechs“ – Rob war schon als Sechster gemeldet; und
+                    // „wieder vorgerückt, jetzt Platz 11“ nach „jetzt Platz 11“. Zurück auf den zuletzt gemeldeten Platz ist keine Nachricht.
+                    if (gain > 0 && lastAnnouncedPosition > 0 && candidatePosition == lastAnnouncedPosition && !candidatePass)
                     {
-                        string text;
+                        LiveDiagnostics.Decision("position", "suppressed", "back_to_last_announced_place");
+                    }
+                    else if (gain > 0)
+                    {
+                        string text; bool statusOnly = false;
                         bool firstPass = passVariants.Heard == 0;
                         string passGroup = firstPass ? "pass-first" : "pass-repeat";
                         var passCursor = firstPass ? firstPassVariants : passVariants;
@@ -651,7 +661,10 @@ namespace CrewChiefV4.AiTeam
                         }
                         // Rob 16.11.: „vorgerückt“ nur, wenn es gegenüber der zuletzt gemeldeten Position wirklich nach vorn geht.
                         else if (lastAnnouncedPosition > 0 && candidatePosition >= lastAnnouncedPosition)
+                        {
                             text = PositionNow(s, candidatePosition, positionVariant++);
+                            statusOnly = true;
+                        }
                         // Mit Tracklimit-Zweifel bleibt die Meldung neutral: kein Lob, keine Wertung.
                         else if (conductUncertain)
                             text = RaceRadioLanguage.SeparateClass(s) ? RadioLanguage.T("Wir sind vorgerückt. Jetzt ", "We've moved up. Now ", "Hemos subido. Ahora ") +
@@ -667,7 +680,8 @@ namespace CrewChiefV4.AiTeam
                         // aktuellen Platz gebunden (ändert er sich, ist sie ungültig) und darf deshalb länger auf ihre Lücke warten.
                         Add("position", text, gs, now, PositionCallSeconds, candidatePass && !candidatePit ? 5 : 3,
                             pitGain != null ? "same_class_front_rival_entered_pit_before_rank_gain" :
-                            candidatePass && !candidatePit ? "stable_rank_and_same_active_rival_crossing" : conductUncertain ? "stable_rank_with_track_limit_uncertainty" : "stable_rank_cause_unknown");
+                            candidatePass && !candidatePit ? "stable_rank_and_same_active_rival_crossing" : conductUncertain ? "stable_rank_with_track_limit_uncertainty" :
+                            statusOnly ? "rank_status_not_better_than_announced" : "stable_rank_cause_unknown");
                         if (pitGain != null)
                         {
                             pending.Last().PitGain = pitGain;
@@ -957,6 +971,25 @@ namespace CrewChiefV4.AiTeam
                 c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(gs, now) && c.CanReserve(now));
             if (next == null || !next.TryReserve(now)) return null;
             LiveDiagnostics.Decision(next.Topic, "selected", "last_lap_before_routine;" + next.Evidence, next.Text, next.EventId);
+            return next;
+        }
+
+        /// <summary>
+        /// 0.53 (Latenzmessung aller Rennen 02.–07.12.): Platzwechsel und Druck von hinten warteten im Mittel 5,7 s, oft 20–30 s,
+        /// weil Restzeit, Einordnungen und Feldbestzeiten vorher an der Reihe waren (AMS2 02.12.: „Jesus Castro ist vorbei“
+        /// 26 s hinter „Noch 10 Minuten“ und „Da vorne wartet die Führung“). Robs Zweikampf vorn und hinten kommt jetzt direkt
+        /// nach Sicherheit und letzter Runde; Seite an Seite und bei dringendem Funk wartet er weiter.
+        /// </summary>
+        internal static bool FightFirst(string topic) => RadioLoad.OwnPositionChange(topic) || topic == "rear-pressure";
+
+        public ObservedRaceCall TakeFight(GameStateData gs, DateTime now, bool overlapOrUrgent)
+        {
+            if (overlapOrUrgent || gs == null || gs.SessionData.SessionType != SessionType.Race) return null;
+            if (now - lastCall < TimeSpan.FromSeconds(1.5)) return null;
+            var next = pending.Where(c => FightFirst(c.Topic) && c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(gs, now) && c.CanReserve(now))
+                .OrderByDescending(c => c.Priority).ThenBy(c => c.DetectedUtc).FirstOrDefault();
+            if (next == null || !next.TryReserve(now)) return null;
+            LiveDiagnostics.Decision(next.Topic, "selected", "fight_before_routine;" + next.Evidence, next.Text, next.EventId);
             return next;
         }
 

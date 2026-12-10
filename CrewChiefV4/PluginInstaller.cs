@@ -652,16 +652,16 @@ namespace CrewChiefV4
             if (!iRacing.iRacingSharedMemoryReader.ReadAllCarsEnabled())
             {
                 var choice = MessageBox.Show(
-                    $"iRacing 'irsdkLogAllCars' is not set correctly for Crew Chief.\n\n" +
+                    $"iRacing 'irsdkLogAllCar' is not set correctly for Crew Chief.\n\n" +
                     $"If you click 'OK' Crew Chief will automatically update your iRacing " + 
                     $"{DataFiles.iRacingAppIni} file (the iRacing sim must not be active for this to work).\n\n" +
-                    "This warning will continue until 'irsdkLogAllCars' is changed, because Crew Chief " +
+                    "This warning will continue until 'irsdkLogAllCar' is changed, because Crew Chief " +
                     "will not work properly in really strange ways that you won't be able to explain.",
                     "Crew Chief needs a change to iRacing",
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
                 if (choice == DialogResult.OK)
                 {
-                    Utilities.WriteIniValue("Misc", "irsdkLogAllCars", "1                \t; Log all cars to setup, or just the original 64 for backwards compatibility (edited by Crew Chief)", DataFiles.iRacingAppIni);
+                    Utilities.WriteIniValue("Misc", "irsdkLogAllCar", "1                \t; Log all cars to setup, or just the original 64 for backwards compatibility (edited by Crew Chief)", DataFiles.iRacingAppIni);
                     Log.Commentary($"'{DataFiles.iRacingAppIni}' updated");
                 }
             }

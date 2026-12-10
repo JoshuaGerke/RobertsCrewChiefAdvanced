@@ -19,6 +19,17 @@ namespace CrewChiefV4.AiTeam
 
         internal void Reset() { session = int.MinValue; nextMark = 0; call = null; }
 
+        /// <summary>Gemeinsame Sperre für Restzeit-Erwähnungen (Marke, Routinebericht, Status).</summary>
+        internal const int MentionSpacingSeconds = 170;
+        private static DateTime lastMentionUtc = DateTime.MinValue;
+        internal static bool MentionAllowed(DateTime now) => lastMentionUtc == DateTime.MinValue || now < lastMentionUtc || (now - lastMentionUtc).TotalSeconds >= MentionSpacingSeconds;
+        internal static void NoteMention(DateTime now) { lastMentionUtc = now; }
+        private static readonly System.Text.RegularExpressions.Regex ClockWords = new System.Text.RegularExpressions.Regex(
+            @"\b(\d+|zwei|two|dos)\s+(Minuten?|minutes?|minutos?)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        /// <summary>Beim Abspielen jeder Crew-Ansage: nennt sie Restminuten, beginnt die Sperre neu (Zusammenstellen allein zählt nicht).</summary>
+        internal static void NoteSpoken(string text, DateTime now) { if (!string.IsNullOrEmpty(text) && ClockWords.IsMatch(text)) NoteMention(now); }
+        internal static void ResetMentions() { lastMentionUtc = DateTime.MinValue; }
+
         internal void Observe(GameStateData gs, DateTime now)
         {
             if (gs == null) return;

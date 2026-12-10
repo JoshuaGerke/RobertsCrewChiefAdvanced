@@ -153,6 +153,7 @@ namespace CrewChiefV4.AiTeam
             var sw = Stopwatch.StartNew();
             JObject response = await PostJsonWithParameterFallbackAsync("/chat/completions", body, ct).ConfigureAwait(false);
             Stats.AddChat(sw.ElapsedMilliseconds, response["usage"] as JObject);
+            CrewUsage.AddChat(response["usage"] as JObject);
             // Only counts/status, never headers, credentials or hidden reasoning text.
             LiveDiagnostics.Emit("api.completion", LiveDiagnostics.Data("model", model,
                 "finish_reason", (string)response.SelectToken("choices[0].finish_reason"),

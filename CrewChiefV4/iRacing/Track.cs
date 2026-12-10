@@ -34,6 +34,7 @@ namespace CrewChiefV4.iRacing
         public string TrackTypeString { get; set; }
         public TrackTypes TrackType { get; set; }
         public float TrackPitSpeedLimit { get; set; }
+        public float TrackPaceSpeed { get; set; }
         public int FormationLapCount { get; set; }
         public float TrackNorthOffset { get; set; }
         public static double ConvertToRadians(double angle)
@@ -52,6 +53,7 @@ namespace CrewChiefV4.iRacing
             track.Category = YamlParser.Parse(sessionString, "WeekendInfo:Category:");
             track.TrackTypeString = YamlParser.Parse(sessionString, "WeekendInfo:TrackType:");
             track.TrackPitSpeedLimit = Parser.ParseTrackPitSpeedLimit(YamlParser.Parse(sessionString, "WeekendInfo:TrackPitSpeedLimit:")) / 3.6f;
+            track.TrackPaceSpeed = Parser.ParseTrackPitSpeedLimit(YamlParser.Parse(sessionString, "WeekendInfo:TrackPaceSpeed:")) / 3.6f;
             if (track.TrackTypeString.Equals("road course"))
             {
                 track.TrackType = TrackTypes.RoadCourse;

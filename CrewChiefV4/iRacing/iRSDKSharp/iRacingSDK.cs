@@ -395,7 +395,7 @@ namespace iRSDKSharp
                 {
                     byte[] info = CopySessionInfo(FileMapView, Header, update);
                     if (info == null) continue;
-                    yaml = Encoding.Default.GetString(info).TrimEnd('\0');
+                    yaml = SessionText.Decode(info);
                     if (string.IsNullOrWhiteSpace(yaml)) continue;
                 }
 
@@ -511,7 +511,7 @@ namespace iRSDKSharp
             {
                 byte[] data = new byte[Header.SessionInfoLength];
                 FileMapView.ReadArray<byte>(Header.SessionInfoOffset, data, 0, Header.SessionInfoLength);
-                return System.Text.Encoding.Default.GetString(data).TrimEnd(new char[] { '\0' });
+                return SessionText.Decode(data);
             }
             return null;
         }

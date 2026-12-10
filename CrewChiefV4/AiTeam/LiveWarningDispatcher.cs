@@ -363,6 +363,9 @@ namespace CrewChiefV4.AiTeam
                             text+=RadioLanguage.T(" Vermutlich wegen zu hohem Tempo in der Boxengasse."," Probably for speeding in the pit lane."," Probablemente por exceso de velocidad en boxes.");
                     }
                     if(kind.StartsWith("pen-warn:kick",StringComparison.Ordinal))NativeRaceControl.LastKickWarnUtc=now;
+                    // 0.52 (iRacing Le Mans 09.12., Training): „Strafe nicht vergessen, noch drei Runden“ und 2 s später „eine Strafe, die Art
+                    // meldet das Spiel nicht“ – dieselbe Strafe zweimal. Die Rundenfrist der Sim ist die Strafmeldung.
+                    if(kind=="pen-laps:3" || kind=="pen-laps:2")NativeRaceControl.LastBlackUtc=now;
                     // Ein neuer Gelb-/Grün-Stand löst den alten ab.
                     string sector=kind.Contains(":")?kind.Substring(kind.IndexOf(':')+1):"";
                     if(kind.StartsWith("green",StringComparison.Ordinal)){pending.Remove("warning-rc-yellow-"+sector);pending.Remove("warning-rc-dyellow-"+sector);}

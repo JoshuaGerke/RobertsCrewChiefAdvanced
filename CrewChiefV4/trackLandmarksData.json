@@ -23587,7 +23587,7 @@
     {
       "genericTrackName": "Charlotte Roval/(layout)/2018/duplicateA",
       "irTrackName": "charlotte 2018 2019 roval",
-      "approximateTrackLength": 3599,
+      "approximateTrackLength": 3600,
       "trackLandmarks": [
         {
           "landmarkNames": [
@@ -28320,7 +28320,7 @@
     {
       "genericTrackName": "Charlotte Roval/(layout)/2018/duplicateB",
       "irTrackName": "charlotte 2018 roval",
-      "approximateTrackLength": 3584,
+      "approximateTrackLength": 3580,
       "trackLandmarks": [
         {
           "landmarkNames": [
@@ -30096,7 +30096,7 @@
     {
       "genericTrackName": "Mid-Ohio/Full/(year)/(decade)",
       "irTrackName": "midohio full",
-      "approximateTrackLength": 3556,
+      "approximateTrackLength": 3560,
       "trackLandmarks": [
         {
           "landmarkNames": [
@@ -31347,7 +31347,7 @@
     {
       "genericTrackName": "Sonoma Cup/(layout)/(year)/(decade)",
       "irTrackName": "sonoma cup",
-      "approximateTrackLength": 3158
+      "approximateTrackLength": 3160
     },
     {
       "genericTrackName": "Sonoma/Long/(year)/(decade)",
@@ -32179,7 +32179,7 @@
     {
       "genericTrackName": "Charlotte Quadoval/(layout)/(year)/(decade)",
       "irTrackName": "charlotte quadoval",
-      "approximateTrackLength": 2345,
+      "approximateTrackLength": 2340,
       "trackLandmarks": [
         {
           "landmarkNames": [
@@ -33278,7 +33278,7 @@
     {
       "genericTrackName": "Charlotte Rallycrosslong/(layout)/2018/10",
       "irTrackName": "charlotte 2018 2019 rallycrosslong",
-      "approximateTrackLength": 1339
+      "approximateTrackLength": 1340
     },
     {
       "genericTrackName": "Charlotte Legendsrclong/(layout)/2018/10",
@@ -33534,7 +33534,7 @@
     {
       "genericTrackName": "Gateway/Oval/(year)/duplicateB",
       "irTrackName": "gateway oval",
-      "approximateTrackLength": 2007,
+      "approximateTrackLength": 2010,
       "trackLandmarks": [
         {
           "landmarkNames": [
@@ -37382,7 +37382,7 @@
     {
       "genericTrackName": "Barber Shorta/(layout)/(year)/(decade)",
       "irTrackName": "barber shorta",
-      "approximateTrackLength": 2328
+      "approximateTrackLength": 2330
     },
     {
       "genericTrackName": "Cota/East/(year)/(decade)",
@@ -42443,6 +42443,60 @@
       "genericTrackName": "Mid-Ohio/Short/2026/20",
       "irTrackName": "midohio 2026 short",
       "approximateTrackLength": 2657
+    },
+    {
+      "irTrackName": "lemans bugatti",
+      "approximateTrackLength": 4119
+    },
+    {
+      "irTrackName": "paulricard east",
+      "approximateTrackLength": 3774
+    },
+    {
+      "irTrackName": "paulricard eastfullchicane",
+      "approximateTrackLength": 3799
+    },
+    {
+      "irTrackName": "paulricard eastnochicane",
+      "approximateTrackLength": 3732
+    },
+    {
+      "irTrackName": "paulricard gp",
+      "approximateTrackLength": 5741
+    },
+    {
+      "irTrackName": "paulricard gpnochicane",
+      "approximateTrackLength": 5700
+    },
+    {
+      "irTrackName": "paulricard gpshort",
+      "approximateTrackLength": 5171
+    },
+    {
+      "irTrackName": "paulricard highspeed",
+      "approximateTrackLength": 5665
+    },
+    {
+      "irTrackName": "paulricard moto",
+      "approximateTrackLength": 5606
+    },
+    {
+      "irTrackName": "paulricard west",
+      "approximateTrackLength": 1766
+    },
+    {
+      "irTrackName": "paulricard westshort",
+      "approximateTrackLength": 1244
+    },
+    {
+      "irTrackName": "phoenix 2012 ovalopen",
+      "approximateTrackLength": 1630,
+      "isOval": true
+    },
+    {
+      "irTrackName": "winchester",
+      "approximateTrackLength": 808,
+      "isOval": true
     }
   ]
 }

@@ -226,7 +226,8 @@ namespace CrewChiefV4.AiTeam
             string clean = new string((RepairEncoding(text) ?? "").Where(c =>
                 char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '\'').Take(60).ToArray()).Trim();
             // LMU 18.11.: „Antonino Sammito4797“ – Online-Kennungen hinter dem Namen spricht kein Ingenieur mit.
-            string withoutTag = Regex.Replace(clean, @"(?<=\p{L}{2})\d{3,}$", "");
+            // 0.52 (iRacing Le Mans 09.12.): „Francisco Matos3“ – iRacing hängt bei Namensgleichheit eine einzelne Ziffer an.
+            string withoutTag = Regex.Replace(clean, @"(?<=\p{L}{2})\d+$", "");
             return withoutTag.Length >= 2 ? withoutTag.Trim() : clean;
         }
 

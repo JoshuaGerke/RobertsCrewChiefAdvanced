@@ -6,17 +6,16 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.50 – iRacing Focus: Echte Rennbilanz, Heimbringen am Vorfall-Limit und Telemetrie-Auswertung.**
+> **Neu in Alpha 0.53 – Echtzeit am Funk: Zweikampf zuerst, keine alten Abstände, schneller formuliert.**
 >
-> - **Echte Rennbilanz am Ende.** In iRacing teilen Quali und Rennen dieselbe Session-Kennung, deshalb kam nach dem Rennen in Suzuka (06.12.) dreimal die alte Quali-Bilanz. Jetzt erkennt RRCA die Zieldurchfahrt selbst, und Ben fasst das Rennen zusammen. Die Quali-Bilanz nennt den richtigen Rang, auch wenn die Zeitenliste schon leer ist.
-> - **Heimbringen statt Angriff.** Ab 80 % des Vorfall-Limits, oder wenn der Vordermann bis zur Flagge nicht mehr erreichbar ist, sagt die Crew „heimbringen“ statt „nächstes Ziel“. Die letzte Warnung vor der Disqualifikation kommt mit Vorrang, heißt „disqualifiziert“ statt „vom Server geworfen“ und wird nicht doppelt angesagt.
-> - **„Begrenzer an!“ und „zu dicht“.** Ist der Boxenbegrenzer auf der Strecke an, warnt Sara sofort; war es nur ein kurzer Fehlgriff, sagt Mik danach, wo es war. Folgst du im Rennen dichter als etwa 10 m und kommt eine Bremszone, sagt Sara „Luft lassen“.
-> - **Schaden mit Augenmaß.** Pflichtreparatur heißt nicht mehr „nicht rennfähig, komm an die Box“. Der Befund kommt einmal und nicht mehr im Wetterbericht, und der Zeitverlust zählt nur aus sauberen Runden. Nach einem Kontakt gibt es kein Lob „ohne Berührung“, und je Manöver nur eine Bewertung.
-> - **Topspeed je Runde mit Windschatten.** Nach einem und nach zwei Dritteln des Rennens kommt der Topspeed-Vergleich, mit deinem Wert in freier Fahrt und im Windschatten. Auf Nachfrage vergleicht die Crew Runde gegen Runde.
-> - **Telemetrie-Auswertung nach jeder iRacing-Session.** Aus der .ibt-Datei schreibt RRCA einen Bericht nach Dokumente\RRCA\Telemetrie-Auswertung: Rundenzeiten, Sektoren, Idealrunde, Topspeed mit Windschatten-Flag, Vorfälle mit Ort und Abstand zum Vordermann, Begrenzer auf der Strecke. Dafür muss iRacing die Telemetrie aufzeichnen.
-> - **Kleinere Korrekturen.** Keine Traktionskontroll-Tipps für Autos ohne TC, keine Flaggen- und Boxenmeldungen nach der Zielflagge, kein falscher Temperatursprung beim Sessionwechsel, Start-Urteil nur nach der Netto-Bilanz.
+> - **Zweikampf zuerst.** Platz gewonnen, Platz verloren und Druck von hinten kommen jetzt direkt nach Gefahren und letzter Runde, noch vor Restzeit, Feldnachrichten und Einordnungen. In den Rennen vom 02. bis 07.12. warteten solche Meldungen im Mittel 5,7 s, manchmal über 20 s (AMS2: „Jesus Castro ist vorbei“ kam 26 s zu spät).
+> - **Verteidigen ohne Warten.** Die Warnung, dass jemand von hinten näher kommt, wartet nicht mehr, bis die „Anspannung“ sinkt, denn die Anspannung ist ja der Zweikampf. Seite an Seite schweigt die Crew weiter. Sektorvergleiche und Einordnungen bleiben bei einer pro Runde, damit es im Dauerduell nicht zu viel wird.
+> - **Nie mehr alte Abstände.** Ein Abstandsbericht, der länger als 8 s wartet, wird vor dem Sprechen mit frischen Werten neu gebaut. Andere Abstandsmeldungen, die älter als 12 s sind, entfallen. In LMU Paul Ricard kam „1,3 Sekunden nach hinten“ noch 53 s nach der Messung.
+> - **Schneller formuliert.** Für Platzwechsel und Druck von hinten hat die KI-Formulierung höchstens 1,5 s und denkt nicht mehr lange nach. Reicht das nicht, kommt sofort ein fester Satz aus vielen Fassungen.
+> - **Größerer Satz-Speicher.** Feste Sätze ohne Zahlen bis etwa 110 Zeichen, zum Beispiel Tracklimit-Warnungen, werden gespeichert und kosten nur beim ersten Mal ElevenLabs-Credits. Der Speicher fasst 6000 Sätze. Die Warnung unter 10 % Restguthaben bleibt.
+> - **„Wie spät ist es?“** Die Crew kennt jetzt die Uhrzeit an deinem PC.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.49 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.52 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -231,7 +230,8 @@ Diese alten Befehle nutzen die Spracherkennung von Windows. Installiere in Windo
 | Schlüssel | `%APPDATA%\RobertsCrewChiefAdvanced\api_key.bin` und `elevenlabs_key.bin` |
 | Vorbereitete Stimmen-Clips | `%APPDATA%\RobertsCrewChiefAdvanced\stimmen-cache` |
 | Fahrergedächtnis, wenn eingeschaltet | `Dokumente\RRCA\Fahrergedaechtnis` |
-| Diagnoserecorder, wenn eingeschaltet | `Dokumente\CrewChief20\RCCA-LiveDiagnostics` |
+| Diagnoserecorder (standardmäßig an, abschaltbar) | `Dokumente\CrewChief20\RCCA-LiveDiagnostics` |
+| Kostenübersicht (ElevenLabs, OpenRouter) | `Dokumente\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv` |
 
 Der Diagnoserecorder ist auf 128 MB pro Aufnahme und 512 MB insgesamt begrenzt. Er speichert nie Schlüssel oder Mikrofonaufnahmen, kann aber Namen und Funktexte enthalten. Prüf ihn deshalb, bevor du ihn weitergibst.
 
@@ -256,7 +256,30 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.50 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.53 neu ist, steht ganz oben.
+
+### Alpha 0.52: iRacing rennfertig – Bilanz im Ziel, saubere Strafansagen und Kostenübersicht
+
+- **Bilanz im Ziel, nicht eine Runde zu früh.** In iRacing Le Mans (09.12.) fasste Ben das Rennen schon in deiner letzten Runde zusammen, weil iRacing die Runde des Führenden an der Flagge verspätet zählt. Jetzt gilt ein Auto erst als im Ziel, wenn es die Linie wirklich überquert hat, und Platzansagen enden, sobald der Führende abgewunken ist.
+- **Deine Quali-Runde zählt.** In der Lone Qualify hieß die saubere 1:31,666 „keine gezeitete Runde“. RRCA liest die Linienüberquerung jetzt aus deiner eigenen Telemetrie, die Bilanz nennt deine Zeit, und nach der letzten erlaubten Runde kommt kein „eine Runde noch“.
+- **Topspeed vom Tacho.** Topspeed-Ansagen und Bilanzen nehmen deinen echten Tachowert (Suzuka ~236 km/h statt 270er-Werte). Fahrernamen mit Akzenten stimmen, und die iRacing-Ziffer hinter doppelten Namen („Matos3“) fällt weg.
+- **Strafen in einem klaren Satz.** Die Slow-down-Strafe kommt mit kurzer Anweisung statt als verdrehter Satz. Kein „Strafe abgesessen“ im Training oder beim Sessionwechsel.
+- **Eine Begrüßung, weniger Uhrzeit.** Nur noch eine Begrüßung je Session. Die Restzeit kommt höchstens etwa alle drei Minuten, egal in welcher Ansage.
+- **Deine Frage zuerst.** Solange du auf eine Antwort wartest, halten sich ruhige Meldungen zurück. Fragen nach der schnellsten Zeit beantwortet die Crew aus der Live-Zeitenliste. Eine abgebrochene Meldung wird nicht nachgereicht, wenn derselbe Funker schon weiter ist.
+- **Kostenübersicht.** RRCA zählt ElevenLabs-Zeichen und Credits sowie OpenRouter-Tokens und Kosten je Session. Unter Team & Stimmen siehst du Heute, Monat und die Zeichen, die dein ElevenLabs-Abo bis zum nächsten Abrechnungstag noch hat, mit Warnung unter 10 %. Jede Session steht in `Dokumente\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv`. Kurze feste Sätze ohne Zahlen („Grün, Grün, Grün!“, „Box, Box“) werden gespeichert und kosten nur einmal Credits.
+- **Crew Chief 4.19.6 für iRacing Saison 2027 S1.** Neue Strecken und der neue Lamborghini GT3, die umbenannte Telemetrie-Einstellung (`irsdkLogAllCar`) und das offizielle Pace-Car-Tempo. Der Crew-Chief-Updater bietet nicht mehr an, RRCA zu ersetzen.
+- **Diagnose standardmäßig an.** Der lokale Diagnoserecorder startet mit RRCA, damit jedes Rennen eine Funkbilanz hat. Schaltest du ihn in RRCA aus, bleibt er aus. Telemetrie-Auswertungen entstehen auch nach dem Rennen und sagen „unbekannt“, wenn iRacing die anderen Autos nicht aufgezeichnet hat.
+- **Funksprache „automatisch“ folgt Windows.** Die Crew spricht wieder deine Windows-Sprache (Deutsch, Englisch oder Spanisch).
+
+### Alpha 0.50: iRacing Focus – echte Rennbilanz, Heimbringen am Vorfall-Limit und Telemetrie-Auswertung
+
+- **Echte Rennbilanz am Ende.** In iRacing teilen Quali und Rennen dieselbe Session-Kennung, deshalb kam nach dem Rennen in Suzuka (06.12.) dreimal die alte Quali-Bilanz. Jetzt erkennt RRCA die Zieldurchfahrt selbst, und Ben fasst das Rennen zusammen. Die Quali-Bilanz nennt den richtigen Rang, auch wenn die Zeitenliste schon leer ist.
+- **Heimbringen statt Angriff.** Ab 80 % des Vorfall-Limits, oder wenn der Vordermann bis zur Flagge nicht mehr erreichbar ist, sagt die Crew „heimbringen“ statt „nächstes Ziel“. Die letzte Warnung vor der Disqualifikation kommt mit Vorrang, heißt „disqualifiziert“ statt „vom Server geworfen“ und wird nicht doppelt angesagt.
+- **„Begrenzer an!“ und „zu dicht“.** Ist der Boxenbegrenzer auf der Strecke an, warnt Sara sofort; war es nur ein kurzer Fehlgriff, sagt Mik danach, wo es war. Folgst du im Rennen dichter als etwa 10 m und kommt eine Bremszone, sagt Sara „Luft lassen“.
+- **Schaden mit Augenmaß.** Pflichtreparatur heißt nicht mehr „nicht rennfähig, komm an die Box“. Der Befund kommt einmal und nicht mehr im Wetterbericht, und der Zeitverlust zählt nur aus sauberen Runden. Nach einem Kontakt gibt es kein Lob „ohne Berührung“, und je Manöver nur eine Bewertung.
+- **Topspeed je Runde mit Windschatten.** Nach einem und nach zwei Dritteln des Rennens kommt der Topspeed-Vergleich, mit deinem Wert in freier Fahrt und im Windschatten. Auf Nachfrage vergleicht die Crew Runde gegen Runde.
+- **Telemetrie-Auswertung nach jeder iRacing-Session.** Aus der .ibt-Datei schreibt RRCA einen Bericht nach Dokumente\RRCA\Telemetrie-Auswertung: Rundenzeiten, Sektoren, Idealrunde, Topspeed mit Windschatten-Flag, Vorfälle mit Ort und Abstand zum Vordermann, Begrenzer auf der Strecke. Dafür muss iRacing die Telemetrie aufzeichnen.
+- **Kleinere Korrekturen.** Keine Traktionskontroll-Tipps für Autos ohne TC, keine Flaggen- und Boxenmeldungen nach der Zielflagge, kein falscher Temperatursprung beim Sessionwechsel, Start-Urteil nur nach der Netto-Bilanz.
 
 ### Alpha 0.49: Keine Geisterautos an Start/Ziel
 

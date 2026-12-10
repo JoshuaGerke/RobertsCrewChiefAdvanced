@@ -139,6 +139,9 @@ namespace CrewChiefV4.AiTeam
         private AiTeamSettings settings = AiTeamSettings.Load();
         private OpenAiCompatibleClient client;
         private ElevenLabsClient elevenLabs;
+        /// <summary>0.52: ElevenLabs-Abfrage für die Verbrauchskachel (null ohne Schlüssel).</summary>
+        internal Task<string> ElevenLabsJson(string path, CancellationToken ct) =>
+            elevenLabs != null && elevenLabs.HasKey ? elevenLabs.GetJsonAsync(path, ct) : Task.FromResult<string>(null);
         private AudioPlayer audioPlayer;
         private DiagnosticRecorder crewLog;
         private int crewLogGeneration;
@@ -424,7 +427,7 @@ namespace CrewChiefV4.AiTeam
                 tyreWear.Reset();
                 backmarkers.Reset();
                 lapping.Reset();
-                limiterWatch.Reset(); closeFollow.Reset(); LapTopSpeedLog.Shared.Reset(); AiRadioSchedule.ResetDamageTold();
+                limiterWatch.Reset(); closeFollow.Reset(); LapTopSpeedLog.Shared.Reset(); AiRadioSchedule.ResetDamageTold(); RaceGoal.ResetPlan();
                 nonStarters.Reset();
                 judgement.Reset();
                 crewMemory.Clear();
@@ -466,6 +469,9 @@ namespace CrewChiefV4.AiTeam
                     current.carName,current.SessionData.SessionType.ToString(),current.SessionData.SessionId);
                 DriverMemory.BeginMeasuredSession(RaceFactContext.FromGameState(CrewChief.gameDefinition==null?null:CrewChief.gameDefinition.friendlyName,current,now),
                     current.SessionData.SessionType.ToString(),current.SessionData.SessionId);
+                CrewUsage.Observe(CrewChief.gameDefinition==null?null:CrewChief.gameDefinition.friendlyName,
+                    current.SessionData.TrackDefinition==null?null:current.SessionData.TrackDefinition.name,
+                    current.SessionData.SessionType.ToString(),current.SessionData.SessionId,now);
             }
             // Leichtgewichtige lokale Auswertung; max. 20 Hz, keine Cloud-Anfrage.
             bool sampleDue = radioDirector.Observe(now, current);
@@ -944,6 +950,8 @@ namespace CrewChiefV4.AiTeam
                 activeRace.Enqueue(repeat);
             }
             if (raceCall == null) raceCall = activeRace.TakeLastLap(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy);
+            // 0.53: Robs Zweikampf (Platz gewonnen/verloren, Druck von hinten) vor Feldnachrichten, Restzeit, Einordnungen und Routine.
+            if (raceCall == null) raceCall = activeRace.TakeFight(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null);
             // Rob 23.11.: „Das Wichtigste ist alles, was um mich herum geschieht … Sara muss mir sofort sagen, wenn jemand ausscheidet,
             // an die Box fährt oder rauskommt.“ Feldnachrichten (Ausfall, Box, schnellste Runde) kommen direkt nach den Gefahren,
             // vor Technik, Lob und Einordnungen.
@@ -1375,6 +1383,7 @@ namespace CrewChiefV4.AiTeam
             DriverRadioGate.Released(DateTime.UtcNow);
             TimeSpan duration;
             byte[] wav = recorder.Stop(out duration);
+            if (wav != null) DriverRadioGate.QuestionOpened(DateTime.UtcNow);
             if (audioPlayer != null)
             {
                 audioPlayer.playListeningEndBeep();
@@ -1449,7 +1458,7 @@ namespace CrewChiefV4.AiTeam
             }
             await AskAsync(text, releasedUtc).ConfigureAwait(false);
             }
-            finally { utterances.Resolved(sequence, false); }
+            finally { utterances.Resolved(sequence, false); DriverRadioGate.QuestionHandled(DateTime.UtcNow); }
 
                 }
                 catch (Exception diagnosticError) { diagnosticSpan.Fail(diagnosticError); throw; }
@@ -2150,7 +2159,11 @@ namespace CrewChiefV4.AiTeam
                 // iRacing MX-5 28.11.: „Ich sehe nur Mazda MX-5, wo sind die anderen?“ ohne Werkzeug – Ben erfand ein reines MX-5-Feld.
                 "klasse", "andere", "welche autos", "class", "other cars", "clase",
                 "spun", "spin", "crash", "accident", "incident", "stopped", "sector",
-                "trompo", "accidente", "incidente", "parado", "sectores" };
+                "trompo", "accidente", "incidente", "parado", "sectores",
+                // 0.52 (iRacing Montreal 08.12.): „Wer hat denn aktuell die schnellste Zeit gefahren?“ ohne Werkzeug – Ben nannte eine
+                // 2:51 (Boxenrunde) statt der Feldbestzeit 1:45,860. Fragen nach Zeitenliste und Bestzeiten anderer brauchen das Lagebild.
+                "schnellste", "bestzeit", "zeitenliste", "wer hat", "fastest", "best time", "best lap", "timesheet", "who has", "who's",
+                "más rápid", "mas rapid", "mejor tiempo", "mejor vuelta", "tabla de tiempos", "quien" };
             return markers.Any(m => q.Contains(m)) || gs != null && RaceFieldTools.NamedInQuestion(question, gs).Count > 0;
         }
 
@@ -2320,6 +2333,11 @@ namespace CrewChiefV4.AiTeam
                 if (!trackWelcomeDone) { trackWelcomeDone = true; LiveDiagnostics.Decision("greeting", "suppressed", "greeted_in_menu"); }
                 return null;
             }
+            if (GreetingJustGiven(SessionKind(current.SessionData.SessionType), now))
+            {
+                if (!trackWelcomeDone) { trackWelcomeDone = true; LiveDiagnostics.Decision("greeting", "suppressed", "other_greeting_just_reserved"); }
+                return null;
+            }
             // RaceRoom Mantorp 21.11.: Crew Chief meldete erst „Hotlap“, nach 2½ Minuten „Qualifying“ – dieselbe Session laut Spiel.
             // Ben begrüßte zweimal. Ist die Session im Lagebild dieselbe, bleibt es bei einer Begrüßung.
             var spoken = spokenGreeting; // erst beim Abspielstart gesetzt (NoteGreetingSpoken)
@@ -2336,7 +2354,12 @@ namespace CrewChiefV4.AiTeam
             }
             // Fährt Rob los, bevor die Begrüßung im Stand lief, gleich die kurze Begrüßung auf der Strecke (nicht erst nach 45 s).
             // RaceRoom Road America 02.12. (Hotlap): fliegender Start – auch ohne vorbereitete Standbegrüßung sofort.
-            if (now > sessionSeenUtc.AddSeconds(45) || FlyingStart(current, pendingGreeting, now)) return TakeTrackWelcome(current, now, speaker);
+            if (now > sessionSeenUtc.AddSeconds(45) || FlyingStart(current, pendingGreeting, now))
+            {
+                var welcome = TakeTrackWelcome(current, now, speaker);
+                if (welcome != null) NoteGreetingReserved(SessionKind(current.SessionData.SessionType), now);
+                return welcome;
+            }
             // Reserve once, acknowledge only at the audio backend, retry at most once within the safe window.
             // RaceRoom 20.11. (Hotlap): Die Begrüßung wurde einmal wegen Fahrerbelastung verworfen und kam danach nie mehr –
             // Rob: „Es kam keine Begrüßung.“ Ein verworfener Versuch wird im Fenster bis zu dreimal neu angesetzt.
@@ -2349,8 +2372,42 @@ namespace CrewChiefV4.AiTeam
                 pendingGreeting = greetingDirector.CreateCall(BuildContext(current), sessionSeenUtc.AddSeconds(45), settings.RadioName, speaker);
                 greetingRetryAfter = now.AddSeconds(3);
             }
-            return pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
-                pendingGreeting.IsValid(current, now) && pendingGreeting.TryReserve(now) ? pendingGreeting : null;
+            bool reserved = pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
+                pendingGreeting.IsValid(current, now) && pendingGreeting.TryReserve(now);
+            if (reserved) NoteGreetingReserved(SessionKind(current.SessionData.SessionType), now);
+            return reserved ? pendingGreeting : null;
+        }
+
+        // 0.52 (iRacing Le Mans Bugatti 09.12., Quali): zwei Begrüßungen in 12 s („Funkcheck, Rob …“ und „Rob, Ben. Funk steht …“).
+        // Menü- und Sessionbegrüßung prüften einander erst ab dem Abspielstart; beide waren da schon unterwegs. Jetzt zählt schon die
+        // Reservierung: binnen 20 s gar keine zweite Begrüßung, für dieselbe Sessionart binnen 3 Minuten keine.
+        private readonly object greetingGate = new object();
+        private DateTime greetingReservedUtc = DateTime.MinValue;
+        private string greetingReservedKind;
+
+        internal static string SessionKind(SessionType type) =>
+            type == SessionType.Race ? "race" : type == SessionType.Qualify || type == SessionType.PrivateQualify || type == SessionType.HotLap ? "qualify" :
+            type == SessionType.Practice || type == SessionType.LonePractice ? "practice" : "other";
+
+        internal static string SessionKind(Field.FieldSession session) =>
+            session == Field.FieldSession.Race ? "race" : session == Field.FieldSession.Qualify ? "qualify" :
+            session == Field.FieldSession.Practice || session == Field.FieldSession.Warmup ? "practice" : "other";
+
+        internal static bool GreetingWindowBlocks(DateTime reservedUtc, string reservedKind, string kind, DateTime now) =>
+            reservedUtc != DateTime.MinValue && now >= reservedUtc &&
+            (now - reservedUtc < TimeSpan.FromSeconds(20) || kind == reservedKind && now - reservedUtc < TimeSpan.FromMinutes(3));
+
+        private bool greetingReservedByMenu;
+
+        /// <summary>Hat der jeweils andere Begrüßungsweg eben reserviert? (Eigene Wiederholungen nach Verwerfen bleiben erlaubt.)</summary>
+        private bool GreetingJustGiven(string kind, DateTime now, bool byMenu = false)
+        {
+            lock (greetingGate) return greetingReservedByMenu != byMenu && GreetingWindowBlocks(greetingReservedUtc, greetingReservedKind, kind, now);
+        }
+
+        private void NoteGreetingReserved(string kind, DateTime now, bool byMenu = false)
+        {
+            lock (greetingGate) { greetingReservedUtc = now; greetingReservedKind = kind; greetingReservedByMenu = byMenu; }
         }
 
         // ---------- Begrüßung im Boxenmenü (Rob 21.11.: „frisch in der Pitbox … die KI begrüßt mich nicht“) ----------
@@ -2410,7 +2467,7 @@ namespace CrewChiefV4.AiTeam
                 (v.Phase == Field.FieldPhase.Checkered || gs.SessionData.SessionPhase == SessionPhase.Finished || gs.SessionData.SessionPhase == SessionPhase.Checkered))
             {
                 string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
-                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++);
+                string race = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer(), sessionBests);
                 if (race != null)
                 {
                     lock (menuGate)
@@ -2466,12 +2523,14 @@ namespace CrewChiefV4.AiTeam
                 string radioName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
                 if (race)
                 {
-                    text = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++);
+                    text = Field.SessionDebrief.ComposeRace(v, radioName, RaceChronicle.Current.All(), debriefVariant++, TopSpeedBoard.Speedometer(), sessionBests);
                 }
                 else
                 {
                     float ownBest = CrewChief.currentGameState?.SessionData?.PlayerLapTimeSessionBest ?? -1;
-                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests);
+                    float anyBest = Memory.GetLaps(200).Where(l => l.LapTime > 10 && !l.InPitLap).Select(l => l.LapTime).DefaultIfEmpty(float.NaN).Min();
+                    text = Field.SessionDebrief.Compose(v, radioName, fuel, fuelLaps, debriefVariant++, ownBest > 10 ? ownBest : float.NaN, sessionBests, TopSpeedBoard.Speedometer(),
+                        anyBest > 10 ? anyBest : float.NaN);
                 }
                 if (text == null) return;
                 debriefDoneKey = key;
@@ -2515,6 +2574,12 @@ namespace CrewChiefV4.AiTeam
                     LiveDiagnostics.Decision("greeting-menu", "suppressed", skip);
                     return;
                 }
+                if (GreetingJustGiven(SessionKind(v.Session), now, byMenu: true))
+                {
+                    menuGreetedKey = key;
+                    LiveDiagnostics.Decision("greeting-menu", "suppressed", "session_greeting_just_reserved");
+                    return;
+                }
                 var mw = MainWindow.instance;
                 if (audioPlayer == null || mw == null || mw.crewChief == null || !mw.crewChief.running) return;
                 if (proactiveRunning || currentRequest != null || radioRenderGate.Busy || DriverRadioGate.Holding(DateTime.UtcNow)) return;
@@ -2524,12 +2589,14 @@ namespace CrewChiefV4.AiTeam
                 if (greet == null) return;
                 menuAttempts++;
                 menuGreetedKey = key; // gegen Doppelstart; bei Verwerfen wieder frei
+                NoteGreetingReserved(SessionKind(v.Session), now, byMenu: true);
             }
             var session = v.Session; string attemptKey = key;
             LiveDiagnostics.Decision("greeting-menu", "detected", "native_menu_track_session_field", greet);
             Task.Run(() => SpeakAsync(speaker, greet, true, CancellationToken.None, _ => true, true, 3,
                 playbackStarted: () => { lock (menuGate) { menuGreetedUtc = DateTime.UtcNow; menuGreetedSession = session; } },
-                discarded: () => { lock (menuGate) { if (menuGreetedKey == attemptKey && menuGreetedUtc < menuSeenUtc) menuGreetedKey = null; } },
+                discarded: () => { lock (menuGate) { if (menuGreetedKey == attemptKey && menuGreetedUtc < menuSeenUtc) menuGreetedKey = null; }
+                    lock (greetingGate) if (greetingReservedByMenu) greetingReservedUtc = DateTime.MinValue; },
                 observedTopic: "greeting-menu"));
         }
 
@@ -2966,6 +3033,7 @@ namespace CrewChiefV4.AiTeam
         private bool AllowsRadioNow(bool shortTactical, bool battleStraight = false, bool overdue = false)
         {
             if (DriverRadioGate.Holding(DateTime.UtcNow)) return false; // der Fahrer spricht gerade
+            if (DriverRadioGate.QuestionPending(DateTime.UtcNow)) return false; // 0.51 A5: die Antwort auf Robs Frage geht vor
             if (!overdue && !workload.AllowsReport(DateTime.UtcNow, shortTactical || battleStraight)) return false;
             var live = CrewChief.currentGameState;
             return shortTactical || live == null || live.PitData.InPitlane || !TelemetryFresh() ||
@@ -3239,9 +3307,24 @@ namespace CrewChiefV4.AiTeam
                         call.Topic == "stint-consistency" || call.Topic == "reader-pace-front" || call.Topic == "reader-pace-rear";
                     var context = call.ConfirmedPass || call.PitGain != null || call.CanRefresh || backgroundStatistics ?
                         BuildContext(initialState) : null;
+                    if (context != null && FreshFacts.NeedsRefresh(call, DateTime.UtcNow))
+                    {
+                        FreshFacts.MakeRefreshable(call);
+                        LiveDiagnostics.Decision(call.Topic, "refreshed", "gap_report_older_than_8s", call.Text, call.EventId);
+                    }
                     if (!call.RefreshBeforeSpeak(context)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "tactical_facts_no_longer_current"); return; }
                     float spokenGap = call.SpokenGapS;
                     string text = call.ComposeForDelivery(context, out var detailIsCurrent, pitAlreadyClaimed);
+                    // 0.53: Abstände nie mit alten Zahlen (siehe FreshFacts).
+                    string freshness = FreshFacts.Verdict(call, text, DateTime.UtcNow);
+                    if (freshness != null)
+                    {
+                        var at = DateTime.UtcNow;
+                        call.MarkConsumed(at);
+                        LiveDiagnostics.Decision(call.Topic, "suppressed", freshness, call.Text, call.EventId);
+                        eventLog.Note(call, EventStatus.Dropped, at, freshness);
+                        return;
+                    }
                     // 0.46 (Buenos Aires 04.12.): Der eingestellte Abstandsbericht wiederholt keinen Abstand, den die Crew gerade gesagt hat.
                     if (RaceMind.RoutineReport(call) && !call.RaceStatus)
                     {
@@ -3468,6 +3551,9 @@ namespace CrewChiefV4.AiTeam
                 return text;
             }
             DateTime now = DateTime.UtcNow;
+            // 0.52 (Le Mans 09.12.): Aus „Aktuell Platz 11.“ machte das Sprachmodell „du bist wieder vorgerückt“ – Rob war schon Elfter.
+            // Ein reiner Platzstand ohne Gewinn gegenüber der letzten Meldung bleibt der feste Satz.
+            if ((call.Evidence ?? "").IndexOf("rank_status_not_better_than_announced", StringComparison.Ordinal) >= 0) return Keep("status_only");
             if (!HasApiKey || client == null) return Keep("no_api_key");
             if (now < battleVoicePausedUntil) return Keep("model_paused_after_failures");
             if (settings.MaxCallsPerSession > 0 && callsThisSession >= settings.MaxCallsPerSession * 0.7) return Keep("budget_reserve_for_driver");
@@ -3486,9 +3572,9 @@ namespace CrewChiefV4.AiTeam
             var result = await BattleVoice.ColorAsync(async (messages, ct) =>
             {
                 JObject response = await client.ChatAsync(settings.FastModel, messages, null,
-                    OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, false), 120, true, ct).ConfigureAwait(false);
+                    BattleVoice.ReasoningEffort, 120, true, ct).ConfigureAwait(false);
                 return (string)response.SelectToken("choices[0].message.content");
-            }, BattleVoice.Prompt(driver, call.Member), facts, text, rivals, field, BattleVoice.Deadline, loss).ConfigureAwait(false);
+            }, BattleVoice.Prompt(driver, call.Member), facts, text, rivals, field, BattleVoice.DeadlineFor(call.Topic), loss).ConfigureAwait(false);
             if (result.Item1 == null)
             {
                 if (result.Item2 == "deadline" || (result.Item2 ?? "").StartsWith("model_error", StringComparison.Ordinal))
@@ -3578,7 +3664,7 @@ namespace CrewChiefV4.AiTeam
             {
                 var ended = playbackEnded; string spokenText = text, spokenTopic = observedTopic;
                 var started = playbackStarted;
-                playbackStarted = () => { SentenceStarted(spokenText, DateTime.UtcNow); started?.Invoke(); };
+                playbackStarted = () => { SentenceStarted(spokenText, DateTime.UtcNow); interruptedRadio.Spoke(member, spokenText, DateTime.UtcNow); TimeLeftWatch.NoteSpoken(spokenText, DateTime.UtcNow); started?.Invoke(); };
                 playbackEnded = interrupted => {
                     if (interrupted && !DriverRadioGate.Holding(DateTime.UtcNow)) interruptedRadio.Note(member, spokenText, spokenTopic, DateTime.UtcNow, SessionPhaseKey(CrewChief.currentGameState)); // nicht, wenn Rob selbst dazwischenfunkt
                     ended?.Invoke(interrupted);
@@ -3719,6 +3805,7 @@ namespace CrewChiefV4.AiTeam
             // Hockenheim 23.11. (21:47:30): „Zeit ist um, jetzt kommt die letzte Runde!“ stand hinter Bens 10 s langer Antwort und
             // verfiel. Solange eine Antwort an Rob läuft, zählt die Zeit nicht gegen die Lebensdauer der anderen Meldungen.
             bool driverAnswer = isReply && !localOnly;
+            bool quietRank = !driverAnswer && member != TeamMember.Sara && hazard == Hazards.Hazard.None && (!isReply || localOnly && localPriority <= 4);
             int answerOpen = 0;
             if (driverAnswer)
             {
@@ -3742,13 +3829,17 @@ namespace CrewChiefV4.AiTeam
                         generation != Volatile.Read(ref sessionGeneration) ? "session_changed" :
                         stillValid != null && !stillValid(text) ? "event_or_facts_changed" :
                         needsCalm && !AllowsRadioNow(shortTactical, battleStraight, overdue) ? "driver_workload_changed" :
+                        // 0.52 (iRacing Montreal 08.12., 22:07:30): Miks Verbrauchsnotiz war vor Robs Wetterfrage fertig, wartete die Funktaste
+                        // ab und lief 0,6 s nach der erkannten Frage – die Antwort kam 5 s später. Ruhige Meldungen warten auf die Antwort.
+                        quietRank && DriverRadioGate.QuestionPending(DateTime.UtcNow) ? "driver_question_pending" :
                         !isReply && (Spotter().HasOverlap || !overdue && radioDirector.TrafficQuiet(DateTime.UtcNow)) ? "traffic_priority" : null;
-                    if (reason == "driver_workload_changed") workloadHeld?.Invoke();
+                    if (reason == "driver_workload_changed" || reason == "driver_question_pending") workloadHeld?.Invoke();
                     if (reason != null) LiveDiagnostics.Decision("audio", "suppressed", reason, eventId:eventId);
                     return reason == null;
                 },
                 () => {
                     if (driverAnswer && Interlocked.Exchange(ref answerOpen, 1) == 0) DriverRadioGate.AnswerStarted(DateTime.UtcNow);
+                    if (driverAnswer) DriverRadioGate.AnswerOnAir();
                     if (generation == Volatile.Read(ref sessionGeneration)) {
                     Volatile.Write(ref radioEntry, Memory.AddRadio(member, text, DateTime.UtcNow));
                 DriverMemory.RememberRadio(member,text,Memory.SessionId);
@@ -3854,11 +3945,13 @@ namespace CrewChiefV4.AiTeam
                 if (phraseCache.TryGetValue(cacheKey, out cached))
                 {
                     LiveDiagnostics.Decision("tts","cache_hit","memory");
+                    if (settings.TtsProvider == AiTtsProvider.ELEVENLABS) CrewUsage.AddTts(settings.ElevenLabsModel, named, true);
                     return cached;
                 }
             }
-            // kurze Standardsätze liegen dauerhaft auf der Platte, damit sie nur einmal Credits kosten
-            bool cacheable = preparePhrase || CrewSpeechPolicy.IsPreparedPhrase(member, text);
+            // kurze Standardsätze liegen dauerhaft auf der Platte, damit sie nur einmal Credits kosten.
+            // 0.52: auch alle anderen kurzen festen Sätze ohne Zahlen („Grün, Grün, Grün!“, „Box, Box.“).
+            bool cacheable = preparePhrase || CrewSpeechPolicy.IsPreparedPhrase(member, text) || TtsPhraseCache.Cacheable(named);
             string diskFile = cacheable ? PhraseCacheFile(member, named) : null;
             if (diskFile != null && File.Exists(diskFile))
             {
@@ -3870,6 +3963,8 @@ namespace CrewChiefV4.AiTeam
                         phraseCache[cacheKey] = stored;
                     }
                     LiveDiagnostics.Decision("tts","cache_hit","disk");
+                    if (settings.TtsProvider == AiTtsProvider.ELEVENLABS) CrewUsage.AddTts(settings.ElevenLabsModel, named, true);
+                    try { File.SetLastAccessTimeUtc(diskFile, DateTime.UtcNow); } catch (Exception) { }
                     return stored;
                 }
                 catch (Exception) { }
@@ -3914,6 +4009,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(diskFile));
                         File.WriteAllBytes(diskFile, pcm);
+                        if (Interlocked.Increment(ref phraseCacheWrites) % 50 == 0) TtsPhraseCache.Trim(Path.GetDirectoryName(diskFile));
                     }
                     catch (Exception) { }
                 }
@@ -3926,6 +4022,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         private bool ElevenLabsPaused { get { return DateTime.UtcNow < elevenLabsPausedUntilUtc; } }
+        private int phraseCacheWrites;
 
         /// <summary>Dateiname im Stimmen-Cache: hängt an Quelle, Stimme, Modell, Funkfilter und Text.</summary>
         private string PhraseCacheFile(TeamMember member, string text)

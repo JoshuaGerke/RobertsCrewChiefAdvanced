@@ -937,7 +937,8 @@ namespace CrewChiefV4.AiTeam
                 string duration = (measurement.IsEstimated ? RadioLanguage.T("ungefähr ", "about ", "unos ") : "") + Number(gap) + RadioLanguage.T(" Sekunden", " seconds", " segundos");
                 bool separate = RaceRadioLanguage.SeparateClass(gs.SessionData);
                 // 0.50 (Suzuka 06.12.): Schlussrunde, 16 von 17 Vorfallpunkten – kein „nächstes Ziel“ mehr, sondern heimbringen.
-                if (ahead && RaceGoal.BringHome(gs.SessionData, gap)) return RaceGoal.AheadHome(gs.SessionData, name, duration, variant / 2);
+                if (ahead && RaceGoal.BringHome(gs.SessionData, gap))
+                    return RaceGoal.PlanAlreadyTold(gs.SessionData, name, gap) ? null : RaceGoal.AheadHome(gs.SessionData, name, duration, variant / 2);
                 if (!string.IsNullOrWhiteSpace(name)) template = RadioPhraseCatalog.Current.ReferenceFor(
                     ahead ? "gap-front-measured" : "gap-rear-measured", variant / 2);
                 return RaceRadioLanguage.MeasuredGap(ahead, name, duration, separate, variant / 2);
@@ -1049,7 +1050,7 @@ namespace CrewChiefV4.AiTeam
                         rank += RadioLanguage.T(", gesamt Platz " + session.OverallPosition, ", P" + session.OverallPosition + " overall", ", P" + session.OverallPosition + " en la general");
                     int start = RaceStartLatch.Position(session);
                     int change = start > 0 ? start - session.ClassPosition : 0;
-                    if (change == 0) return rank + ". " + Compose("progress", ctx);
+                    if (change == 0) { string progress = Compose("progress", ctx); return string.IsNullOrEmpty(progress) ? rank + "." : rank + ". " + progress; }
                     int count = Math.Abs(change);
                     bool gained = change > 0;
                     return Of(variant,
@@ -1112,6 +1113,10 @@ namespace CrewChiefV4.AiTeam
                 var s=gs.SessionData;
                 if(s.SessionHasFixedTime && Good(s.SessionTimeRemaining,60,200000)) {
                     // LMU 18.11.: „noch 29 Minuten“ bei 28:10 auf der Anzeige. Abrunden wie die Uhr im Spiel.
+                    // iRacing Le Mans 09.12.: „noch 15/14/13/13/12 Minuten“ binnen drei Minuten aus Status, Bericht und Marke.
+                    // Die Restzeit fällt höchstens etwa alle drei Minuten, egal aus welchem Weg.
+                    DateTime clock = ctx.NowUtc != default(DateTime) ? ctx.NowUtc : DateTime.UtcNow;
+                    if (!TimeLeftWatch.MentionAllowed(clock)) return null; // gezählt wird beim Abspielen (TimeLeftWatch.NoteSpoken)
                     double minutes=Math.Floor(s.SessionTimeRemaining/60);
                     string m=minutes+(minutes==1?" Minute":" Minuten"), me=minutes+(minutes==1?" minute":" minutes"), ms=minutes+(minutes==1?" minuto":" minutos");
                     // Funkfeuer 30.11.: „Noch etwa # Minuten auf der Uhr.“ fiel in den Logs 40-mal wörtlich gleich. Acht Fassungen, zufällig.

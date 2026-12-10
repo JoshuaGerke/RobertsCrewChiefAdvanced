@@ -22,7 +22,20 @@ namespace CrewChiefV4.AiTeam
         internal const int HeaderSize = 112, DiskHeaderSize = 32, VarHeaderSize = 144;
         internal const float DraftMetres = 30f;
         /// <summary>Nur Dateien der letzten Tage, höchstens so viele je Durchlauf (alte Bestände nicht auf einmal).</summary>
-        internal static readonly TimeSpan MaxAge = TimeSpan.FromDays(2);
+        internal static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);
+        private static long nextScanTicks;
+
+        /// <summary>
+        /// 0.52 (A7): Die Renn-IBT von Le Mans (09.12.) bekam keinen Bericht: iRacing schließt sie erst beim Verlassen der Session,
+        /// danach lief kein Tick mehr. Jetzt auch beim Programmstart und alle zwei Minuten aus der Oberfläche, ohne laufendes Spiel.
+        /// </summary>
+        internal static void ScanIfDue(DateTime nowUtc)
+        {
+            long next = Interlocked.Read(ref nextScanTicks);
+            if (nowUtc.Ticks < next) return;
+            Interlocked.Exchange(ref nextScanTicks, nowUtc.AddMinutes(2).Ticks);
+            ScanInBackground();
+        }
         internal const int MaxPerScan = 3;
         private static int scanning;
 
@@ -109,6 +122,9 @@ namespace CrewChiefV4.AiTeam
         {
             public string Track, Car;
             public float TrackLengthM;
+            /// <summary>0.52 (A7): Hat die IBT Positionen der anderen Autos? iRacing schreibt CarIdx-Felder nur in manche Dateien;
+            /// ohne sie sind Windschatten und Abstand „unbekannt“, nicht „nein“.</summary>
+            public bool HasField;
             public double[] SectorStarts = new double[0];
             public readonly List<SessionData> Sessions = new List<SessionData>();
         }
@@ -157,6 +173,7 @@ namespace CrewChiefV4.AiTeam
                 SectorStarts = Regex.Matches(yaml, @"SectorStartPct:\s*([0-9.]+)").Cast<Match>()
                     .Select(m => double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).Where(p => p > 0 && p < 1).OrderBy(p => p).ToArray()
             };
+            a.HasField = map.ContainsKey("CarIdxLapDistPct");
             var types = SessionTypes(yaml);
             if (records <= 0) records = int.MaxValue;
             var sample = new byte[bufLen];
@@ -363,7 +380,10 @@ namespace CrewChiefV4.AiTeam
             sb.AppendLine("# Telemetrie-Auswertung: " + (a.Track ?? "Strecke") + (a.Car != null ? " · " + a.Car : ""));
             sb.AppendLine();
             sb.AppendLine("Quelle: `" + fileName + "` (iRacing, 60 Hz). Automatisch von RRCA erstellt, nur Messwerte.");
-            if (!float.IsNaN(a.TrackLengthM)) sb.AppendLine("Streckenlänge: " + N(a.TrackLengthM, "0") + " m. Windschatten = Auto höchstens " + N(DraftMetres, "0") + " m vor dir im Moment des Höchsttempos.");
+            if (!float.IsNaN(a.TrackLengthM)) sb.AppendLine("Streckenlänge: " + N(a.TrackLengthM, "0") + " m." + (a.HasField ? " Windschatten = Auto höchstens " + N(DraftMetres, "0") + " m vor dir im Moment des Höchsttempos." : ""));
+            // iRacing Le Mans 09.12.: Die IBT enthielt keine CarIdx-Felder, der Bericht sagte trotzdem „Windschatten: nein“ und
+            // „Höchsttempo in freier Fahrt“. Ohne Positionen der anderen ist das unbekannt.
+            if (!a.HasField) sb.AppendLine("Diese Datei enthält keine Positionen der anderen Autos: Windschatten und Abstand zum Vordermann sind unbekannt.");
             foreach (var se in a.Sessions)
             {
                 var laps = se.Laps.Where(l => l.Complete).ToList();
@@ -387,7 +407,8 @@ namespace CrewChiefV4.AiTeam
                 }
                 var free = clean.Where(l => !l.TopDraft && l.TopKmh > 0).ToList();
                 var draft = clean.Where(l => l.TopDraft).ToList();
-                if (free.Count > 0) sb.AppendLine("- Höchsttempo in freier Fahrt: " + N(free.Min(l => l.TopKmh), "0.0") + "–" + N(free.Max(l => l.TopKmh), "0.0") + " km/h");
+                if (!a.HasField) { free = clean.Where(l => l.TopKmh > 0).ToList(); draft.Clear(); }
+                if (free.Count > 0) sb.AppendLine((a.HasField ? "- Höchsttempo in freier Fahrt: " : "- Höchsttempo (Windschatten unbekannt): ") + N(free.Min(l => l.TopKmh), "0.0") + "–" + N(free.Max(l => l.TopKmh), "0.0") + " km/h");
                 if (draft.Count > 0) sb.AppendLine("- Höchsttempo mit Windschatten: bis " + N(draft.Max(l => l.TopKmh), "0.0") + " km/h");
                 if (se.StartIncidents >= 0 && se.EndIncidents >= se.StartIncidents) sb.AppendLine("- Vorfallpunkte in dieser Session: " + (se.EndIncidents - se.StartIncidents) + " (Stand am Ende " + se.EndIncidents + ")");
                 float limiter = laps.Sum(l => l.LimiterS);
@@ -403,7 +424,7 @@ namespace CrewChiefV4.AiTeam
                 {
                     sb.Append("| " + l.Number + " | " + T(l.LapTime) + " | ");
                     for (int i = 0; i < sectors && sectors > 1; i++) sb.Append(N(l.SectorTimes.Length > i ? l.SectorTimes[i] : double.NaN, "0.000") + " | ");
-                    sb.AppendLine(N(l.TopKmh, "0.0") + " | " + N(l.TopAtM, "0") + " | " + (l.TopDraft ? "ja (" + N(l.TopGapAheadM, "0") + " m)" : "nein") + " | " +
+                    sb.AppendLine(N(l.TopKmh, "0.0") + " | " + N(l.TopAtM, "0") + " | " + (!a.HasField ? "unbekannt" : l.TopDraft ? "ja (" + N(l.TopGapAheadM, "0") + " m)" : "nein") + " | " +
                         (l.Pit ? "ja" : "") + " | " + (l.LimiterS > 0.1f ? N(l.LimiterS, "0.0") + " s bei " + N(l.LimiterAtM, "0") + " m" : "") + " |");
                 }
                 if (se.Incidents.Count > 0)
@@ -414,7 +435,7 @@ namespace CrewChiefV4.AiTeam
                     sb.AppendLine("| Runde | Punkte | bei m | kleinster Abstand zum Vordermann in den 3 s davor |");
                     sb.AppendLine("|---|---|---|---|");
                     foreach (var i in se.Incidents)
-                        sb.AppendLine("| " + i.Lap + " | " + i.Points + "x | " + N(i.AtM, "0") + " | " + (float.IsNaN(i.GapAheadM) ? "–" : N(i.GapAheadM, "0") + " m") + " |");
+                        sb.AppendLine("| " + i.Lap + " | " + i.Points + "x | " + N(i.AtM, "0") + " | " + (!a.HasField ? "unbekannt" : float.IsNaN(i.GapAheadM) ? "–" : N(i.GapAheadM, "0") + " m") + " |");
                     int close = se.Incidents.Count(i => i.Points >= 2 && !float.IsNaN(i.GapAheadM) && i.GapAheadM < 12);
                     if (close > 0)
                         sb.AppendLine().AppendLine("Hinweis: " + close + " Kontakt" + (close == 1 ? "" : "e") + " nach dichter Fahrt (unter 12 m) hinter einem anderen Auto. In Bremszonen eine halbe Wagenlänge Luft lassen.");

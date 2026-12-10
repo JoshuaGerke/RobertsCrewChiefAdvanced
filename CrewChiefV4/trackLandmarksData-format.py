@@ -33,4 +33,4 @@ with open("trackLandmarksData.json") as dbin:
         if track["trackLandmarks"] == []:
             del track["trackLandmarks"]
 
-    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2)
+    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2, ensure_ascii=False)

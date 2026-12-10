@@ -24,4 +24,4 @@ with open("trackLandmarksData.json") as dbin:
             if not [n for n in names if n.startswith("turn")]:
                 names.append(name)
 
-    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2)
+    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2, ensure_ascii=False)

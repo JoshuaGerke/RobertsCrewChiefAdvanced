@@ -92,6 +92,21 @@ namespace CrewChiefV4.AiTeam
 
         internal void Clear() { lock (gate) { text = null; utc = DateTime.MinValue; } }
 
+        /// <summary>
+        /// iRacing Knockhill 08.12.: „Das hat gerumst. Ich prüf das Auto.“ wurde vom Spotter abgebrochen, Mik gab danach den
+        /// Befund („Nur optionale Reparatur“) – und 10 s später kam „Noch mal von eben: Das hat gerumst. Ich prüf das Auto.“
+        /// Spricht derselbe Funker nach dem Abbruch eine neue Meldung, ist das Unterbrochene überholt und entfällt.
+        /// </summary>
+        internal void Spoke(TeamMember who, string spoken, DateTime now)
+        {
+            lock (gate)
+            {
+                if (text == null || who != member || spoken == text || spoken == lastResumed || now < utc) return;
+                LiveDiagnostics.Decision("resume", "suppressed", "superseded_by_newer_call", text);
+                text = null;
+            }
+        }
+
         internal static string LeadIn(int v)
         {
             string[] lines = RadioLanguage.Pick(

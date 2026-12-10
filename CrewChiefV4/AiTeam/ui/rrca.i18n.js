@@ -24,6 +24,7 @@
   Object.assign(words, {
     'Disqualifikation': ['Disqualification','Descalificación'],
     'Datenquelle': ['Telemetry source','Fuente de telemetría'],
+    'Verbrauch': ['Usage','Consumo'],
     'Routinefunk frei': ['Routine radio clear','Radio de rutina libre'],
     'Routinefunk wartet': ['Routine radio waiting','Radio de rutina en espera'],
     'Kurven-Sperre': ['Corner hold','Pausa en curva'],

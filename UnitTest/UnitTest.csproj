@@ -139,6 +139,7 @@
     <Compile Include="AiTeam\Rrca048PaulRicardTests.cs" />
     <Compile Include="AiTeam\Rrca049RoadAmericaTests.cs" />
     <Compile Include="AiTeam\Rrca050SuzukaTests.cs" />
+    <Compile Include="AiTeam\Rrca051SuzukaTests.cs" />
     <Compile Include="AiTeam\RadioBalanceTests.cs" />
     <Compile Include="AiTeam\SlowCarReplayTests.cs" />
     <Compile Include="AiTeam\Rrca046Tests.cs" />
@@ -146,6 +147,8 @@
     <Compile Include="AiTeam\Rrca043FuelTests.cs" />
     <Compile Include="AiTeam\FieldBriefingTests.cs" />
     <Compile Include="AiTeam\FieldSourceTests.cs" />
+    <Compile Include="AiTeam\Rrca052LeMansTests.cs" />
+    <Compile Include="AiTeam\Rrca053RealtimeTests.cs" />
     <Compile Include="AiTeam\LmuRaceFindingsTests.cs" />
     <Compile Include="AiTeam\FuelProjectionTests.cs" />
     <Compile Include="AiTeam\PitAndFieldFindingsTests.cs" />

@@ -333,6 +333,9 @@ namespace CrewChiefV4.RF2
             // Regex for "62/6 laps"
             Regex regexWithoutUnit = new Regex(@"(\d+)/(.*)");
 
+            // Regex for "+99"  (rF2 litres >99)
+            Regex regex99 = new Regex(@"\+(\d+)");
+
             Match match;
 
             // Try matching "62.0gal/6 laps" (LMU)
@@ -351,6 +354,11 @@ namespace CrewChiefV4.RF2
             {
                 // Try matching "62/6 laps" (rF2 litres)
                 match = regexWithoutUnit.Match(fuelMenu);
+            }
+            if (!match.Success)
+            {
+                // Try matching "+99" (rF2 litres >99)
+                match = regex99.Match(fuelMenu);
             }
 
             if (match.Success && match.Groups.Count >= 2)

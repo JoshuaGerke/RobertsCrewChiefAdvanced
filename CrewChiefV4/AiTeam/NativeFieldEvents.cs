@@ -103,7 +103,7 @@ namespace CrewChiefV4.AiTeam
         }
         public void Capture(NativeFieldFact fact)
         {if(fact==null)return;incoming.Enqueue(fact);NativeFieldFact unused;while(incoming.Count>32)incoming.TryDequeue(out unused);}
-        public void Reset(){NativeFieldFact f;while(incoming.TryDequeue(out f)){}pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();seen.Clear();departing.Clear();ResetLapEvidence();lastRadio=DateTime.MinValue;spokenPit=null;spokenPitUtc=DateTime.MinValue;}
+        public void Reset(){NativeFieldFact f;while(incoming.TryDequeue(out f)){}pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();seen.Clear();departing.Clear();ResetLapEvidence();lastRadio=DateTime.MinValue;spokenPit=null;spokenPitUtc=DateTime.MinValue;}
 
         // AC 20.11.: „Server verlassen ohne Namen.“ Crew Chief meldet Abgänge in AC gar nicht (keine Ausfallliste im Adapter);
         // ein Gegner, der im laufenden Rennen aus den Daten verschwindet oder inaktiv wird, ist nach 3 s bestätigt weg.
@@ -412,6 +412,15 @@ namespace CrewChiefV4.AiTeam
                 {
                     call.FieldNamesAllowed = names && !string.IsNullOrWhiteSpace(f.Name);
                     call.BindVariant(fastestVariants, group, variant);
+                    // Arbeitsmappe 0.51, A4 (iRacing Suzuka 07.12.): Binnen 2 s erkannt: „Saychuk 2:02,128, schnellste der Klasse“ und
+                    // „Hembrow 2:01,983“. Eine neue, schnellere Bestzeit ersetzt eine noch nicht gesprochene langsamere derselben Art.
+                    foreach (var old in pending.Where(c => !ReferenceEquals(c, call) && c.Topic == call.Topic && c.DeliveryStartedUtc == DateTime.MinValue &&
+                        !c.IsReserved && fastestSeconds.TryGetValue(c, out var slower) && slower > f.Seconds + .001).ToList())
+                    {
+                        LiveDiagnostics.Decision(old.Topic, "suppressed", "superseded_by_faster_field_best", old.Text, old.EventId);
+                        Remove(old);
+                    }
+                    fastestSeconds[call] = f.Seconds;
                 }
                 LiveDiagnostics.Decision("field-"+f.Kind,"detected","native_semantic_handoff",text,call.EventId);
             }
@@ -515,8 +524,12 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>Arbeitsmappe 0.51, A4: Zeit jeder offenen Bestzeit-Ansage (zum Ersetzen durch eine schnellere).</summary>
+        private readonly Dictionary<ObservedRaceCall, double> fastestSeconds = new Dictionary<ObservedRaceCall, double>();
+
         private void Remove(ObservedRaceCall call)
         {
+            fastestSeconds.Remove(call);
             if (pitFacts.TryGetValue(call, out var fact) && call.DeliveryStartedUtc > spokenPitUtc)
             {
                 spokenPit = fact;
@@ -592,7 +605,7 @@ namespace CrewChiefV4.AiTeam
                     Remove(call);
                 }
             }
-            if(!enabled || minimal){pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();return null;}
+            if(!enabled || minimal){pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();return null;}
             if(busy || AiRadioSchedule.BusyForRoutine(gs))return null;
             foreach (var call in pending.OrderByDescending(c => c.Priority).ThenByDescending(c => c.DetectedUtc))
             {

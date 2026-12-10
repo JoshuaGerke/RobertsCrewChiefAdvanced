@@ -295,9 +295,13 @@ namespace CrewChiefV4.AiTeam
             // „Letzte Runde“ kam, danach ging noch eine volle Runde. Im Zeitqualifying hat die Uhr das letzte Wort.
             bool fieldLast = green && s.IsNewLap && !gs.PitData.InPitlane && LapWatch.FieldLapsLeft(s) == 1 &&
                 !ClockAllowsAnotherLap(s.SessionHasFixedTime, s.SessionTimeRemaining, s.PlayerLapTimeSessionBest, s.LapTimePrevious, s.PlayerClassSessionBestLapTime);
-            bool finalQualifyingLap = QualifyingResultWatch.Supported(type) && previous?.SessionData.SessionId == session &&
+            // Arbeitsmappe 0.51, A2 (iRacing Suzuka 07.12.: „Rob, eine Runde noch“ direkt nach der zweiten und letzten Runde): Gibt die
+            // Session eine Rundenzahl vor (Lone Qualify: SessionLaps 2) und ist sie gefahren, kommt keine Runde mehr. Ohne Vorgabe gilt die Uhr.
+            bool lapLimitReached = LapLimitReached(s.SessionHasFixedTime, s.SessionNumberOfLaps, s.CompletedLaps);
+            bool finalQualifyingLap = !lapLimitReached && QualifyingResultWatch.Supported(type) && previous?.SessionData.SessionId == session &&
                 previous.SessionData.SessionPhase == SessionPhase.Green && (s.SessionPhase == SessionPhase.Checkered ||
                 green && s.IsNewLap && s.SessionLapsRemaining == 1 && !s.SessionHasFixedTime || moreLaps == 0 && s.CompletedLaps > 0 || fieldLast);
+            if (lapLimitReached) moreLaps = -1;
             if ((moreLaps == 1 || moreLaps == 2) && moreLaps != lastAttemptsAnnounced && !gs.PitData.OnOutLap && !pending.Any(c => c.Topic == "quali-target"))
             {
                 lastAttemptsAnnounced = moreLaps;
@@ -1258,8 +1262,10 @@ namespace CrewChiefV4.AiTeam
             return null;
         }
 
-        /// <summary>Schnelle Runden, die nach der gerade begonnenen noch starten können; -1, wenn unsicher (Restzeit nah an einer
-        /// Rundenzeit, ±3 s) oder ohne Messwerte. Eine Runde, die vor Ablauf beginnt, darf zu Ende gefahren werden.</summary>
+        /// <summary>Arbeitsmappe 0.51, A2: Rundenvorgabe der Session erreicht (nur bei Rundenlimit; ein Zeitqualifying zählt nach Uhr).</summary>
+        internal static bool LapLimitReached(bool fixedTime, int sessionLaps, int completedLaps) =>
+            !fixedTime && sessionLaps > 0 && completedLaps >= sessionLaps;
+
         /// <summary>
         /// Zeitsession: Lässt die Uhr nach der gerade begonnenen Runde noch eine weitere zu? Rundenzeit: eigene Bestzeit, sonst
         /// letzte Runde, sonst Klassenbestzeit. Ohne Uhr oder Rundenzeit false (dann entscheidet die Sim-Schätzung wie bisher).
@@ -1271,6 +1277,8 @@ namespace CrewChiefV4.AiTeam
             return !float.IsNaN(lap) && remaining > lap + 3;
         }
 
+        /// <summary>Schnelle Runden, die nach der gerade begonnenen noch starten können; -1, wenn unsicher (Restzeit nah an einer
+        /// Rundenzeit, ±3 s) oder ohne Messwerte. Eine Runde, die vor Ablauf beginnt, darf zu Ende gefahren werden.</summary>
         internal static int AttemptsAfterThisLap(float remaining, float lapTime)
         {
             if (!(remaining > 0) || !Good(lapTime)) return -1;
@@ -1557,9 +1565,11 @@ namespace CrewChiefV4.AiTeam
         internal static string GapToOwnAndPush(float best, GameStateData gs, int variant)
         {
             float mine = ComparableOwnBest(gs);
-            if (Good(mine)) return GapAndPush(best, mine, variant);
-            string text = "";
             float today = TodayBest(gs);
+            // Arbeitsmappe 0.51, A4 (iRacing Suzuka 07.12.): 21:18:29 „deine Bestzeit 0,69 dahinter“ (Bestzeit von heute), 21:19:00
+            // „deine Beste 2,8 dahinter“ (beste Rennrunde) – zwei Bezüge binnen 30 s. Es gilt immer die schnellere eigene Zeit von heute.
+            if (Good(mine) && (!Good(today) || mine <= today + .01f)) return GapAndPush(best, mine, variant);
+            string text = "";
             var s = gs?.SessionData;
             float last = s != null && (s.SessionType != SessionType.Race || s.CompletedLaps >= 2) ? s.LapTimePrevious : -1;
             if (Good(today) && today > best + .01f)

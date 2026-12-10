@@ -1335,6 +1335,10 @@ namespace CrewChiefV4.AiTeam
         /// Lagebild für den System-Prompt: Rennstand plus Reifen, Sprit, direkte Gegner und Box. Damit beantwortet das
         /// Modell die meisten Fragen in einem einzigen Aufruf, statt erst Werkzeuge anzufragen (spart gut eine Sekunde).
         /// </summary>
+        /// <summary>Uhrzeit beim Fahrer, „HH:mm“.</summary>
+        internal static string Clock(DateTime utc) =>
+            (utc == default(DateTime) ? DateTime.Now : utc.ToLocalTime()).ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
         public static JObject BuildBriefing(RaceDataContext ctx)
         {
             var o = Execute("get_race_state", ctx);
@@ -1350,6 +1354,13 @@ namespace CrewChiefV4.AiTeam
             o["funkmenge"] = new JObject
             {
                 ["hinweis"] = "Es gibt keine Funkstufen. Die Crew funkt immer nach Lage; sage nie zu, mehr oder weniger zu funken.",
+            };
+            // 0.53 („Wie spät ist es?“, offen seit 0.52): Die Uhrzeit am PC des Fahrers. Die Tageszeit in der Simulation liefert
+            // nicht jedes Spiel, sie wird deshalb nicht erfunden.
+            o["uhrzeit"] = new JObject
+            {
+                ["ortszeit_fahrer"] = Clock(ctx.NowUtc),
+                ["hinweis"] = "Echte Uhrzeit am PC des Fahrers. Die Tageszeit in der Simulation ist nicht bekannt; nicht erfinden.",
             };
             var previousStint = DriverMemory.PreviousStint(ctx);
             if (previousStint != null) o["vorherige_sitzung_referenz"] = previousStint;

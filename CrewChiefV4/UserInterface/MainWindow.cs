@@ -302,6 +302,8 @@ namespace CrewChiefV4
 
         private void FormMain_Load(object sender, EventArgs e)
         {
+            // RRCA 0.52: Live-Diagnose standardmäßig an (Funkbilanz und Belege für jedes Rennen).
+            try { string diag = AiTeam.LiveDiagnostics.AutoStart(); if (diag != null) Console.WriteLine("RRCA: " + diag); } catch (Exception) { }
             if (AiTeam.AiTeamService.Instance.Settings.Enabled)
             {
                 // RRCA ist das Gesicht der App, das Crew-Chief-Fenster bleibt über "Crew-Chief-Fenster" erreichbar
@@ -600,11 +602,9 @@ namespace CrewChiefV4
             {
                 try
                 {
-                    if (!skipAppUpdates && !DataFiles.StandaloneData)
-                    {
-                        // Never replace the RRCA fork with the upstream Crew Chief installer.
-                        AutoUpdater.Start(updateURL);
-                    }
+                    // RRCA 0.52: Der Crew-Chief-Updater bot Rob am 08.12. „Crew Chief 4.19.6.0 installieren“ an (Paket mit
+                    // RRCAStandaloneData=false). Ein Klick hätte RRCA durch das Original ersetzt. Der App-Updater von Crew Chief läuft in
+                    // RRCA nie; neue Crew-Chief-Versionen übernehmen wir gezielt im Quellcode. Soundpack-Daten bleiben.
                     if (updateURL.Contains("downloadxml") && CrewChief.gameDefinition != null)
                     {
                         updateURL += "&lastplayed=" + (appRestarted ? "-app_restart" : CrewChief.gameDefinition.gameEnum.ToString());
