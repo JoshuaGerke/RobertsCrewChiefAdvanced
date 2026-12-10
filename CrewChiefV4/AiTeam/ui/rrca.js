@@ -177,6 +177,23 @@
   }
   document.addEventListener('rrca-language-changed', renderRecords);
 
+  // 0.52: Verbrauchskachel – heute, Monat, ElevenLabs-Rest bis zum Abrechnungstag (unter 10 % mit Warnung).
+  function applyUsage(u) {
+    const lang = I.language === 'de' ? 'de-DE' : I.language === 'es' ? 'es-ES' : 'en-GB';
+    const n = v => Number(v || 0).toLocaleString(lang), usd = v => Number(v || 0).toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const line = (de, en, es, p) => I.pick(de, en, es) + ': ' + n(p.elChars) + ' ' + I.pick('Zeichen', 'characters', 'caracteres') + ' (≈ ' + n(p.elCredits) + ' Credits' +
+      (p.elSaved > 0 ? ', ' + n(p.elSaved) + ' ' + I.pick('gespart', 'saved', 'ahorrados') : '') + ') · OpenRouter ' + n(p.orTokens) + ' Tokens' + (p.orUsd > 0 ? ', $' + usd(p.orUsd) : '');
+    $('#rrca-usage-today').textContent = line('Heute', 'Today', 'Hoy', u.today || {});
+    $('#rrca-usage-month').textContent = line('Monat', 'Month', 'Mes', u.month || {});
+    const left = $('#rrca-usage-left'), warn = $('#rrca-usage-warn');
+    if (u.limit > 0) {
+      left.textContent = I.pick('ElevenLabs übrig', 'ElevenLabs left', 'ElevenLabs restante') + ': ' + n(u.left) + ' / ' + n(u.limit) + ' ' + I.pick('Zeichen', 'characters', 'caracteres') +
+        (u.reset ? ' ' + I.pick('bis', 'until', 'hasta') + ' ' + u.reset : '');
+      warn.textContent = I.pick('ElevenLabs: weniger als 10 % der Zeichen übrig.', 'ElevenLabs: less than 10 % of characters left.', 'ElevenLabs: queda menos del 10 % de los caracteres.');
+      warn.hidden = !u.low;
+    } else { left.textContent = I.pick('ElevenLabs-Abo: noch nicht abgefragt.', 'ElevenLabs plan: not checked yet.', 'Plan de ElevenLabs: aún sin consultar.'); warn.hidden = true; }
+  }
+
   function applyLive(d) {
     lastLive=d;
     applyRecords(d);
@@ -191,6 +208,7 @@
     if (d.recorderStatus != null) $('#rrca-diag-status').textContent = t(d.recorderStatus);
     if (typeof d.probe === 'boolean') $('#rrca-probe').checked = d.probe;
     if (d.probeStatus != null) $('#rrca-probe-status').textContent = t(d.probeStatus);
+    if (d.usage) applyUsage(d.usage);
     const liveRadio = $('#rrca-live-radio-status');
     const radioStatus = d.radioStatus;
     liveRadio.hidden = !d.telemetrySource && !radioStatus;

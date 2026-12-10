@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -590,6 +590,8 @@ namespace CrewChiefV4.AiTeam
             o["recorderStatus"] = "Diagnose: " + LiveDiagnostics.Status;
             o["probe"] = Probe.TelemetryProbe.Enabled;
             o["probeStatus"] = Probe.TelemetryProbe.Status;
+            // 0.52: Verbrauchskachel (ElevenLabs, OpenRouter), Abo-Stand höchstens alle 10 Minuten.
+            try { CrewUsage.RefreshPlan(AiTeamService.Instance.ElevenLabsJson); o["usage"] = CrewUsage.UiState(DateTime.Now); } catch (Exception) { }
             RecordsState(o);
             if (JToken.DeepEquals(lastLive, o)) return;
             lastLive = o;

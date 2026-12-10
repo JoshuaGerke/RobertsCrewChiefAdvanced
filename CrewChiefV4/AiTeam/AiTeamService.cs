@@ -139,6 +139,9 @@ namespace CrewChiefV4.AiTeam
         private AiTeamSettings settings = AiTeamSettings.Load();
         private OpenAiCompatibleClient client;
         private ElevenLabsClient elevenLabs;
+        /// <summary>0.52: ElevenLabs-Abfrage für die Verbrauchskachel (null ohne Schlüssel).</summary>
+        internal Task<string> ElevenLabsJson(string path, CancellationToken ct) =>
+            elevenLabs != null && elevenLabs.HasKey ? elevenLabs.GetJsonAsync(path, ct) : Task.FromResult<string>(null);
         private AudioPlayer audioPlayer;
         private DiagnosticRecorder crewLog;
         private int crewLogGeneration;
@@ -466,6 +469,9 @@ namespace CrewChiefV4.AiTeam
                     current.carName,current.SessionData.SessionType.ToString(),current.SessionData.SessionId);
                 DriverMemory.BeginMeasuredSession(RaceFactContext.FromGameState(CrewChief.gameDefinition==null?null:CrewChief.gameDefinition.friendlyName,current,now),
                     current.SessionData.SessionType.ToString(),current.SessionData.SessionId);
+                CrewUsage.Observe(CrewChief.gameDefinition==null?null:CrewChief.gameDefinition.friendlyName,
+                    current.SessionData.TrackDefinition==null?null:current.SessionData.TrackDefinition.name,
+                    current.SessionData.SessionType.ToString(),current.SessionData.SessionId,now);
             }
             // Leichtgewichtige lokale Auswertung; max. 20 Hz, keine Cloud-Anfrage.
             bool sampleDue = radioDirector.Observe(now, current);
@@ -2151,7 +2157,11 @@ namespace CrewChiefV4.AiTeam
                 // iRacing MX-5 28.11.: „Ich sehe nur Mazda MX-5, wo sind die anderen?“ ohne Werkzeug – Ben erfand ein reines MX-5-Feld.
                 "klasse", "andere", "welche autos", "class", "other cars", "clase",
                 "spun", "spin", "crash", "accident", "incident", "stopped", "sector",
-                "trompo", "accidente", "incidente", "parado", "sectores" };
+                "trompo", "accidente", "incidente", "parado", "sectores",
+                // 0.52 (iRacing Montreal 08.12.): „Wer hat denn aktuell die schnellste Zeit gefahren?“ ohne Werkzeug – Ben nannte eine
+                // 2:51 (Boxenrunde) statt der Feldbestzeit 1:45,860. Fragen nach Zeitenliste und Bestzeiten anderer brauchen das Lagebild.
+                "schnellste", "bestzeit", "zeitenliste", "wer hat", "fastest", "best time", "best lap", "timesheet", "who has", "who's",
+                "más rápid", "mas rapid", "mejor tiempo", "mejor vuelta", "tabla de tiempos", "quien" };
             return markers.Any(m => q.Contains(m)) || gs != null && RaceFieldTools.NamedInQuestion(question, gs).Count > 0;
         }
 
@@ -3778,6 +3788,7 @@ namespace CrewChiefV4.AiTeam
             // Hockenheim 23.11. (21:47:30): „Zeit ist um, jetzt kommt die letzte Runde!“ stand hinter Bens 10 s langer Antwort und
             // verfiel. Solange eine Antwort an Rob läuft, zählt die Zeit nicht gegen die Lebensdauer der anderen Meldungen.
             bool driverAnswer = isReply && !localOnly;
+            bool quietRank = !driverAnswer && member != TeamMember.Sara && hazard == Hazards.Hazard.None && (!isReply || localOnly && localPriority <= 4);
             int answerOpen = 0;
             if (driverAnswer)
             {
@@ -3801,8 +3812,11 @@ namespace CrewChiefV4.AiTeam
                         generation != Volatile.Read(ref sessionGeneration) ? "session_changed" :
                         stillValid != null && !stillValid(text) ? "event_or_facts_changed" :
                         needsCalm && !AllowsRadioNow(shortTactical, battleStraight, overdue) ? "driver_workload_changed" :
+                        // 0.52 (iRacing Montreal 08.12., 22:07:30): Miks Verbrauchsnotiz war vor Robs Wetterfrage fertig, wartete die Funktaste
+                        // ab und lief 0,6 s nach der erkannten Frage – die Antwort kam 5 s später. Ruhige Meldungen warten auf die Antwort.
+                        quietRank && DriverRadioGate.QuestionPending(DateTime.UtcNow) ? "driver_question_pending" :
                         !isReply && (Spotter().HasOverlap || !overdue && radioDirector.TrafficQuiet(DateTime.UtcNow)) ? "traffic_priority" : null;
-                    if (reason == "driver_workload_changed") workloadHeld?.Invoke();
+                    if (reason == "driver_workload_changed" || reason == "driver_question_pending") workloadHeld?.Invoke();
                     if (reason != null) LiveDiagnostics.Decision("audio", "suppressed", reason, eventId:eventId);
                     return reason == null;
                 },

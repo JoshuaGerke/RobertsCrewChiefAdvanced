@@ -165,6 +165,15 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual(TeamMember.Mik, who);
         }
 
+        [TestCase("Wer hat denn aktuell die schnellste Zeit gefahren?")]
+        [TestCase("Who has the fastest lap right now?")]
+        [TestCase("¿Quién tiene el mejor tiempo?")]
+        public void Field_best_questions_get_the_field_picture(string question)
+        {
+            // Montreal 08.12.: ohne Werkzeug nannte Ben eine Boxenrunde (2:51,308) statt der Feldbestzeit 1:45,860.
+            Assert.IsTrue(AiTeamService.NeedsTools(question, null));
+        }
+
         // ---------- Bilanz ----------
 
         [Test]
@@ -178,6 +187,76 @@ namespace UnitTest.AiTeamTests
             StringAssert.Contains("1:31,666", text);
             StringAssert.DoesNotContain("hatten wir nicht", text);
             StringAssert.DoesNotContain("gestrichen", text, "ob iRacing sie gewertet hat, wissen wir nicht");
+        }
+
+        // ---------- Verbrauch und Satz-Speicher ----------
+
+        [TestCase("Grün, Grün, Grün!", true)]
+        [TestCase("Box, Box.", true)]
+        [TestCase("Frei.", true)]
+        [TestCase("Abstand nach vorn 1,2 Sekunden.", false)]
+        [TestCase("Noch zwei Minuten. Platz 4, jetzt alles sauber nach Hause.", false)]
+        [TestCase("", false)]
+        public void Only_short_fixed_phrases_go_to_the_phrase_cache(string text, bool cacheable)
+        {
+            Assert.AreEqual(cacheable, TtsPhraseCache.Cacheable(text));
+        }
+
+        [Test]
+        public void Phrase_cache_returns_the_same_audio_per_voice_and_language()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "rrca052-tts-" + Guid.NewGuid().ToString("N"));
+            TtsPhraseCache.FolderOverride = folder;
+            try
+            {
+                string de = TtsPhraseCache.Key("ben", "eleven_flash_v2_5", "de", "Box, Box."), en = TtsPhraseCache.Key("ben", "eleven_flash_v2_5", "en", "Box, Box.");
+                Assert.AreNotEqual(de, en, "andere Funksprache, anderer Eintrag");
+                Assert.IsNull(TtsPhraseCache.TryGet(de));
+                TtsPhraseCache.Put(de, new byte[] { 1, 2, 3, 4 });
+                CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4 }, TtsPhraseCache.TryGet(de));
+                Assert.IsNull(TtsPhraseCache.TryGet(en));
+            }
+            finally { TtsPhraseCache.FolderOverride = null; try { Directory.Delete(folder, true); } catch (Exception) { } }
+        }
+
+        [Test]
+        public void Usage_is_counted_per_session_written_to_csv_and_summed()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "rrca052-usage-" + Guid.NewGuid().ToString("N"));
+            CrewUsage.FolderOverride = folder; CrewUsage.ResetForTests();
+            try
+            {
+                Assert.AreEqual(.5, CrewUsage.CreditFactor("eleven_flash_v2_5"));
+                Assert.AreEqual(1.0, CrewUsage.CreditFactor("eleven_multilingual_v2"));
+                var start = DateTime.UtcNow;
+                CrewUsage.Observe("iRacing", "Le Mans", "Qualify", 3, start);
+                CrewUsage.AddTts("eleven_flash_v2_5", new string('a', 100), false);
+                CrewUsage.AddTts("eleven_flash_v2_5", "Box, Box.", true);
+                CrewUsage.AddChat(new Newtonsoft.Json.Linq.JObject { ["prompt_tokens"] = 1000, ["completion_tokens"] = 50, ["cost"] = 0.0012 });
+                var lines = CrewUsage.ReportLines(CrewUsage.For("Qualify"));
+                StringAssert.Contains("100 Zeichen", lines[0]);
+                StringAssert.Contains("50 Credits", lines[0]);
+                StringAssert.Contains("9 Zeichen gespart", lines[0]);
+                StringAssert.Contains("1000 Prompt", lines[1]);
+                CrewUsage.Observe("iRacing", "Le Mans", "Race", 3, start.AddMinutes(20)); // Quali und Rennen teilen in iRacing die SessionId
+                Assert.IsTrue(File.Exists(CrewUsage.CsvPath));
+                StringAssert.Contains("Qualify;100;9;50.0;1;1;1;1000;50;0.0012", File.ReadAllText(CrewUsage.CsvPath));
+                CrewUsage.AddTts("eleven_multilingual_v2", new string('b', 40), false);
+                CrewUsage.Totals(DateTime.Now, out var today, out var month);
+                Assert.AreEqual(140, today.ElChars); Assert.AreEqual(90, month.ElCredits, 1e-9);
+                StringAssert.Contains("50 Credits", CrewUsage.ReportLines(CrewUsage.For("Qualify"))[0], "Funkbilanz der Quali nach dem Wechsel");
+            }
+            finally { CrewUsage.FolderOverride = null; CrewUsage.ResetForTests(); try { Directory.Delete(folder, true); } catch (Exception) { } }
+        }
+
+        [Test]
+        public void Elevenlabs_plan_warns_below_ten_percent()
+        {
+            var s = CrewUsage.ParseSubscription("{\"character_count\":95500,\"character_limit\":100000,\"next_character_count_reset_unix\":1797897600}", T);
+            Assert.AreEqual(4500, s.Left);
+            Assert.IsTrue(s.Low);
+            Assert.AreEqual(new DateTime(2026, 12, 22, 0, 0, 0, DateTimeKind.Utc), s.ResetUtc.Date);
+            Assert.IsFalse(CrewUsage.ParseSubscription("{\"character_count\":10000,\"character_limit\":100000}", T).Low);
         }
 
         // ---------- Live-Diagnose ----------

@@ -351,6 +351,11 @@ namespace CrewChiefV4.AiTeam
             sb.AppendLine("## Signale aus der Sim");
             sb.AppendLine();
             foreach (string line in SignalLinesLocked()) sb.AppendLine("- " + line);
+            // 0.52: Was hat die Session gekostet (ElevenLabs, OpenRouter)? Alle Sessions stehen in Verbrauch/verbrauch.csv.
+            sb.AppendLine();
+            sb.AppendLine("## Verbrauch");
+            sb.AppendLine();
+            foreach (string line in CrewUsage.ReportLines(CrewUsage.For(sessionType))) sb.AppendLine("- " + line);
             return sb.ToString();
         }
 

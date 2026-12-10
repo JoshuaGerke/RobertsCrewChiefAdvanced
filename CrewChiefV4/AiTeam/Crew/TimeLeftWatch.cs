@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam

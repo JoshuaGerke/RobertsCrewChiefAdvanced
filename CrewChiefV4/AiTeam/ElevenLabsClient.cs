@@ -37,12 +37,15 @@ namespace CrewChiefV4.AiTeam
         private readonly Func<string> apiKeyProvider;
         private readonly string baseUrl;
         private readonly AiUsageStats stats;
+        /// <summary>Satz-Speicher nur gegen die echte API (Tests mit eigenem Handler sehen jede Anfrage).</summary>
+        private readonly bool phraseCache;
 
         public ElevenLabsClient(Func<string> apiKeyProvider, TimeSpan timeout, AiUsageStats stats, HttpMessageHandler handler = null, string baseUrl = DefaultBaseUrl)
         {
             this.apiKeyProvider = apiKeyProvider;
             this.stats = stats ?? new AiUsageStats();
             this.baseUrl = baseUrl.TrimEnd('/');
+            phraseCache = handler == null;
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             http = handler == null ? new HttpClient() : new HttpClient(handler);
             http.Timeout = timeout;
@@ -51,6 +54,34 @@ namespace CrewChiefV4.AiTeam
         public bool HasKey { get { return !string.IsNullOrEmpty(apiKeyProvider()); } }
 
         public async Task<byte[]> SpeechPcmAsync(string voiceId, string modelId, string text, TeamMember member, CancellationToken ct)
+        {
+            // 0.52: feste kurze Sätze aus dem Satz-Speicher, Verbrauch je Session zählen.
+            string cacheKey = phraseCache && TtsPhraseCache.Cacheable(text) ? TtsPhraseCache.Key(voiceId, modelId, RadioLanguage.Current, text) : null;
+            if (cacheKey != null)
+            {
+                byte[] hit = TtsPhraseCache.TryGet(cacheKey);
+                if (hit != null) { CrewUsage.AddTts(modelId, text, true); return hit; }
+            }
+            byte[] pcm = await SpeechPcmUncachedAsync(voiceId, modelId, text, member, ct).ConfigureAwait(false);
+            CrewUsage.AddTts(modelId, text, false);
+            if (cacheKey != null) TtsPhraseCache.Put(cacheKey, pcm);
+            return pcm;
+        }
+
+        /// <summary>GET auf die ElevenLabs-API (z. B. /v1/user/subscription), Antwort als Text.</summary>
+        public async Task<string> GetJsonAsync(string path, CancellationToken ct)
+        {
+            using (var request = new HttpRequestMessage(HttpMethod.Get, baseUrl + path))
+            {
+                string key = apiKeyProvider();
+                if (string.IsNullOrEmpty(key)) return null;
+                LiveDiagnostics.RememberSecret(key);
+                request.Headers.Add("xi-api-key", key);
+                return Encoding.UTF8.GetString(await SendForBytesAsync(request, ct).ConfigureAwait(false));
+            }
+        }
+
+        private async Task<byte[]> SpeechPcmUncachedAsync(string voiceId, string modelId, string text, TeamMember member, CancellationToken ct)
         {
             using (var diagnosticSpan = LiveDiagnostics.Begin("api", LiveDiagnostics.Data("service","elevenlabs","model",modelId,"speaker",member.ToString())))
             {
