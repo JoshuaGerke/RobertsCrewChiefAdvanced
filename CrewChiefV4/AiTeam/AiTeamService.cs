@@ -950,6 +950,8 @@ namespace CrewChiefV4.AiTeam
                 activeRace.Enqueue(repeat);
             }
             if (raceCall == null) raceCall = activeRace.TakeLastLap(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy);
+            // 0.53: Robs Zweikampf (Platz gewonnen/verloren, Druck von hinten) vor Feldnachrichten, Restzeit, Einordnungen und Routine.
+            if (raceCall == null) raceCall = activeRace.TakeFight(current, now, Spotter().HasOverlap || radioRenderGate.UrgentBusy || currentRequest != null);
             // Rob 23.11.: „Das Wichtigste ist alles, was um mich herum geschieht … Sara muss mir sofort sagen, wenn jemand ausscheidet,
             // an die Box fährt oder rauskommt.“ Feldnachrichten (Ausfall, Box, schnellste Runde) kommen direkt nach den Gefahren,
             // vor Technik, Lob und Einordnungen.
@@ -3305,9 +3307,24 @@ namespace CrewChiefV4.AiTeam
                         call.Topic == "stint-consistency" || call.Topic == "reader-pace-front" || call.Topic == "reader-pace-rear";
                     var context = call.ConfirmedPass || call.PitGain != null || call.CanRefresh || backgroundStatistics ?
                         BuildContext(initialState) : null;
+                    if (context != null && FreshFacts.NeedsRefresh(call, DateTime.UtcNow))
+                    {
+                        FreshFacts.MakeRefreshable(call);
+                        LiveDiagnostics.Decision(call.Topic, "refreshed", "gap_report_older_than_8s", call.Text, call.EventId);
+                    }
                     if (!call.RefreshBeforeSpeak(context)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "tactical_facts_no_longer_current"); return; }
                     float spokenGap = call.SpokenGapS;
                     string text = call.ComposeForDelivery(context, out var detailIsCurrent, pitAlreadyClaimed);
+                    // 0.53: Abstände nie mit alten Zahlen (siehe FreshFacts).
+                    string freshness = FreshFacts.Verdict(call, text, DateTime.UtcNow);
+                    if (freshness != null)
+                    {
+                        var at = DateTime.UtcNow;
+                        call.MarkConsumed(at);
+                        LiveDiagnostics.Decision(call.Topic, "suppressed", freshness, call.Text, call.EventId);
+                        eventLog.Note(call, EventStatus.Dropped, at, freshness);
+                        return;
+                    }
                     // 0.46 (Buenos Aires 04.12.): Der eingestellte Abstandsbericht wiederholt keinen Abstand, den die Crew gerade gesagt hat.
                     if (RaceMind.RoutineReport(call) && !call.RaceStatus)
                     {
@@ -3555,9 +3572,9 @@ namespace CrewChiefV4.AiTeam
             var result = await BattleVoice.ColorAsync(async (messages, ct) =>
             {
                 JObject response = await client.ChatAsync(settings.FastModel, messages, null,
-                    OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, false), 120, true, ct).ConfigureAwait(false);
+                    BattleVoice.ReasoningEffort, 120, true, ct).ConfigureAwait(false);
                 return (string)response.SelectToken("choices[0].message.content");
-            }, BattleVoice.Prompt(driver, call.Member), facts, text, rivals, field, BattleVoice.Deadline, loss).ConfigureAwait(false);
+            }, BattleVoice.Prompt(driver, call.Member), facts, text, rivals, field, BattleVoice.DeadlineFor(call.Topic), loss).ConfigureAwait(false);
             if (result.Item1 == null)
             {
                 if (result.Item2 == "deadline" || (result.Item2 ?? "").StartsWith("model_error", StringComparison.Ordinal))

@@ -6,20 +6,16 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.52 – iRacing race-ready: debrief at the flag, clean penalty calls and a cost overview.**
+> **New in Alpha 0.53 – Real time on the radio: your battle first, no stale gaps, faster wording.**
 >
-> - **Debrief at the flag, not a lap early.** At iRacing Le Mans (09.12.) Ben summed up the race on your last lap, because iRacing counts the leader's lap late at the flag. Now a car only counts as finished when it really crossed the line, and position calls stop once the leader has the flag.
-> - **Your qualifying lap counts.** In Lone Qualify the clean 1:31.666 was called "no timed lap". RRCA now reads the line crossing from your own telemetry, the debrief names your time, and after the last allowed lap there is no "one more lap".
-> - **Top speed from your speedometer.** Top speed calls and debriefs use your real speedometer value (Suzuka ~236 km/h instead of 270s). Driver names with accents are spelled correctly, and iRacing's duplicate digit ("Matos3") is dropped.
-> - **Penalties in one clear sentence.** A slow-down penalty comes with a short instruction instead of a broken sentence. No "penalty served" in practice or when the session changes.
-> - **One greeting, fewer clock calls.** Only one greeting per session. Time remaining comes at most about every three minutes, whichever call it is in.
-> - **Your question comes first.** While you wait for an answer, quiet calls hold back. Questions about the fastest time use the live timesheet. A call that was cut off is not repeated once the same crew member has moved on.
-> - **Cost overview.** RRCA counts ElevenLabs characters and credits and OpenRouter tokens and cost per session. The Team & voices page shows today, this month and the characters left on your ElevenLabs plan until the reset, with a warning below 10 %. Every session is listed in `Documents\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv`. Short fixed calls without numbers ("Green, green, green!", "Box, box") are stored and cost credits only once.
-> - **Crew Chief 4.19.6 for iRacing 2027 Season 1.** New tracks and the new Lamborghini GT3, the renamed telemetry setting (`irsdkLogAllCar`) and the official pace car speed. The Crew Chief updater no longer offers to replace RRCA.
-> - **Diagnostics on by default.** The local diagnostics recorder starts with RRCA so every race has a radio balance. Switch it off in RRCA and it stays off. Telemetry reports are also written after the race, and say "unknown" if iRacing did not record the other cars.
-> - **Radio language "automatic" follows Windows.** The crew speaks your Windows language again (German, English or Spanish).
+> - **Your battle first.** Position gained, position lost and pressure from behind now come right after hazards and the last-lap call, ahead of time left, field news and analysis. In the races from 2 to 7 Dec these calls waited 5.7 s on average and sometimes more than 20 s (AMS2: “Jesus Castro is through” came 26 s late).
+> - **Defending without waiting.** The warning that someone is closing from behind no longer waits for the “tension” to drop, because the tension is the battle itself. Side by side, the crew still stays quiet. Sector comparisons and analysis stay at one per lap, so a long duel does not turn into chatter.
+> - **No more stale gaps.** A gap report that has waited longer than 8 s is rebuilt with fresh numbers before it is spoken. Other gap calls older than 12 s are dropped. At LMU Paul Ricard, “1.3 seconds behind” was still spoken 53 s after it was measured.
+> - **Faster wording.** For position changes and pressure from behind, the AI wording gets at most 1.5 s and no longer thinks at length. If that is not enough, a fixed line from many variants goes out at once.
+> - **Bigger phrase cache.** Fixed sentences without numbers up to about 110 characters, such as track limit warnings, are stored and cost ElevenLabs credits only the first time. The cache holds 6000 sentences. The warning below 10 % of your remaining credits stays.
+> - **“What time is it?”** The crew now knows the time on your PC.
 >
-> Older changes from Alpha 0.32 to 0.50 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.52 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -260,7 +256,20 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.52 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.53 is at the top of this page.
+
+### Alpha 0.52: iRacing race-ready – debrief at the flag, clean penalty calls and a cost overview
+
+- **Debrief at the flag, not a lap early.** At iRacing Le Mans (09.12.) Ben summed up the race on your last lap, because iRacing counts the leader's lap late at the flag. Now a car only counts as finished when it really crossed the line, and position calls stop once the leader has the flag.
+- **Your qualifying lap counts.** In Lone Qualify the clean 1:31.666 was called "no timed lap". RRCA now reads the line crossing from your own telemetry, the debrief names your time, and after the last allowed lap there is no "one more lap".
+- **Top speed from your speedometer.** Top speed calls and debriefs use your real speedometer value (Suzuka ~236 km/h instead of 270s). Driver names with accents are spelled correctly, and iRacing's duplicate digit ("Matos3") is dropped.
+- **Penalties in one clear sentence.** A slow-down penalty comes with a short instruction instead of a broken sentence. No "penalty served" in practice or when the session changes.
+- **One greeting, fewer clock calls.** Only one greeting per session. Time remaining comes at most about every three minutes, whichever call it is in.
+- **Your question comes first.** While you wait for an answer, quiet calls hold back. Questions about the fastest time use the live timesheet. A call that was cut off is not repeated once the same crew member has moved on.
+- **Cost overview.** RRCA counts ElevenLabs characters and credits and OpenRouter tokens and cost per session. The Team & voices page shows today, this month and the characters left on your ElevenLabs plan until the reset, with a warning below 10 %. Every session is listed in `Documents\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv`. Short fixed calls without numbers ("Green, green, green!", "Box, box") are stored and cost credits only once.
+- **Crew Chief 4.19.6 for iRacing 2027 Season 1.** New tracks and the new Lamborghini GT3, the renamed telemetry setting (`irsdkLogAllCar`) and the official pace car speed. The Crew Chief updater no longer offers to replace RRCA.
+- **Diagnostics on by default.** The local diagnostics recorder starts with RRCA so every race has a radio balance. Switch it off in RRCA and it stays off. Telemetry reports are also written after the race, and say "unknown" if iRacing did not record the other cars.
+- **Radio language "automatic" follows Windows.** The crew speaks your Windows language again (German, English or Spanish).
 
 ### Alpha 0.50: iRacing Focus – a real race debrief, bringing it home at the incident limit, and telemetry reports
 

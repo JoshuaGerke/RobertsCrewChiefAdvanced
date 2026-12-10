@@ -974,6 +974,25 @@ namespace CrewChiefV4.AiTeam
             return next;
         }
 
+        /// <summary>
+        /// 0.53 (Latenzmessung aller Rennen 02.–07.12.): Platzwechsel und Druck von hinten warteten im Mittel 5,7 s, oft 20–30 s,
+        /// weil Restzeit, Einordnungen und Feldbestzeiten vorher an der Reihe waren (AMS2 02.12.: „Jesus Castro ist vorbei“
+        /// 26 s hinter „Noch 10 Minuten“ und „Da vorne wartet die Führung“). Robs Zweikampf vorn und hinten kommt jetzt direkt
+        /// nach Sicherheit und letzter Runde; Seite an Seite und bei dringendem Funk wartet er weiter.
+        /// </summary>
+        internal static bool FightFirst(string topic) => RadioLoad.OwnPositionChange(topic) || topic == "rear-pressure";
+
+        public ObservedRaceCall TakeFight(GameStateData gs, DateTime now, bool overlapOrUrgent)
+        {
+            if (overlapOrUrgent || gs == null || gs.SessionData.SessionType != SessionType.Race) return null;
+            if (now - lastCall < TimeSpan.FromSeconds(1.5)) return null;
+            var next = pending.Where(c => FightFirst(c.Topic) && c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(gs, now) && c.CanReserve(now))
+                .OrderByDescending(c => c.Priority).ThenBy(c => c.DetectedUtc).FirstOrDefault();
+            if (next == null || !next.TryReserve(now)) return null;
+            LiveDiagnostics.Decision(next.Topic, "selected", "fight_before_routine;" + next.Evidence, next.Text, next.EventId);
+            return next;
+        }
+
         /// <summary>Lebensdauer einer eigenen Platzmeldung (gebunden an den gemeldeten Platz).</summary>
         internal const int PositionCallSeconds = 15;
 

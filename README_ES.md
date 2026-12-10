@@ -6,20 +6,16 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.52 – iRacing a punto para carrera: balance en meta, sanciones claras y resumen de costes.**
+> **Novedades de Alpha 0.53 – Tiempo real en la radio: tu duelo primero, sin diferencias viejas, frases más rápidas.**
 >
-> - **Balance en meta, no una vuelta antes.** En iRacing Le Mans (09.12.) Ben resumió la carrera en tu última vuelta, porque iRacing cuenta tarde la vuelta del líder en la bandera. Ahora un coche solo cuenta como llegado cuando cruza de verdad la línea, y los avisos de posición terminan cuando el líder ve la bandera.
-> - **Tu vuelta de clasificación cuenta.** En la Lone Qualify, el 1:31,666 limpio se quedó en «sin vuelta cronometrada». RRCA lee ahora el paso por meta de tu propia telemetría, el balance da tu tiempo y tras la última vuelta permitida no hay «una vuelta más».
-> - **Velocidad punta del velocímetro.** Los avisos y balances usan tu valor real del velocímetro (Suzuka ~236 km/h en vez de valores de 270). Los nombres con acentos salen bien y desaparece la cifra que iRacing añade a nombres repetidos («Matos3»).
-> - **Sanciones en una frase clara.** La sanción de slow-down llega con una instrucción breve en vez de una frase rota. Sin «sanción cumplida» en entrenamientos ni al cambiar de sesión.
-> - **Un saludo y menos reloj.** Solo un saludo por sesión. El tiempo restante llega como mucho cada unos tres minutos, en el aviso que sea.
-> - **Tu pregunta primero.** Mientras esperas una respuesta, los avisos tranquilos esperan. Las preguntas por el tiempo más rápido usan la tabla en vivo. Un aviso cortado no se repite si el mismo miembro del equipo ya ha seguido.
-> - **Resumen de costes.** RRCA cuenta caracteres y créditos de ElevenLabs y tokens y coste de OpenRouter por sesión. En Equipo y voces ves hoy, el mes y los caracteres que le quedan a tu plan de ElevenLabs hasta la renovación, con aviso por debajo del 10 %. Cada sesión queda en `Documentos\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv`. Las frases fijas cortas sin números («¡Verde, verde, verde!», «Box, box») se guardan y solo cuestan créditos una vez.
-> - **Crew Chief 4.19.6 para iRacing temporada 2027 S1.** Circuitos nuevos y el nuevo Lamborghini GT3, el ajuste de telemetría renombrado (`irsdkLogAllCar`) y la velocidad oficial del pace car. El actualizador de Crew Chief ya no ofrece sustituir RRCA.
-> - **Diagnóstico activado por defecto.** El grabador local de diagnóstico arranca con RRCA para que cada carrera tenga su balance de radio. Si lo desactivas en RRCA, sigue desactivado. Los informes de telemetría también se escriben tras la carrera y dicen «desconocido» si iRacing no grabó los demás coches.
-> - **Idioma de radio «automático» sigue a Windows.** El equipo vuelve a hablar el idioma de tu Windows (alemán, inglés o español).
+> - **Tu duelo primero.** Posición ganada, posición perdida y presión desde atrás llegan ahora justo después de los peligros y de la última vuelta, antes del tiempo restante, las noticias del pelotón y los análisis. En las carreras del 2 al 7 de diciembre estos mensajes esperaban 5,7 s de media y a veces más de 20 s (AMS2: «Jesus Castro te ha pasado» llegó 26 s tarde).
+> - **Defender sin esperar.** El aviso de que alguien se acerca por detrás ya no espera a que baje la «tensión», porque la tensión es el propio duelo. Rueda con rueda, el equipo sigue callado. Las comparaciones por sectores y los análisis siguen siendo uno por vuelta, para que un duelo largo no se llene de charla.
+> - **Nunca más diferencias viejas.** Un informe de diferencias que espera más de 8 s se rehace con valores frescos antes de decirlo. Los demás mensajes de diferencias con más de 12 s se descartan. En LMU Paul Ricard, «1,3 segundos por detrás» aún se dijo 53 s después de medirlo.
+> - **Frases más rápidas.** Para cambios de posición y presión desde atrás, la redacción de la IA tiene como máximo 1,5 s y ya no piensa largo rato. Si no basta, sale al instante una frase fija entre muchas variantes.
+> - **Memoria de frases más grande.** Las frases fijas sin números de hasta unos 110 caracteres, por ejemplo los avisos de límites de pista, se guardan y solo cuestan créditos de ElevenLabs la primera vez. La memoria guarda 6000 frases. El aviso por debajo del 10 % de saldo se mantiene.
+> - **«¿Qué hora es?»** El equipo conoce ahora la hora de tu PC.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.50, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.52, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -260,7 +256,20 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.52 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.53 está al principio de esta página.
+
+### Alpha 0.52: iRacing a punto para carrera – balance en meta, sanciones claras y resumen de costes
+
+- **Balance en meta, no una vuelta antes.** En iRacing Le Mans (09.12.) Ben resumió la carrera en tu última vuelta, porque iRacing cuenta tarde la vuelta del líder en la bandera. Ahora un coche solo cuenta como llegado cuando cruza de verdad la línea, y los avisos de posición terminan cuando el líder ve la bandera.
+- **Tu vuelta de clasificación cuenta.** En la Lone Qualify, el 1:31,666 limpio se quedó en «sin vuelta cronometrada». RRCA lee ahora el paso por meta de tu propia telemetría, el balance da tu tiempo y tras la última vuelta permitida no hay «una vuelta más».
+- **Velocidad punta del velocímetro.** Los avisos y balances usan tu valor real del velocímetro (Suzuka ~236 km/h en vez de valores de 270). Los nombres con acentos salen bien y desaparece la cifra que iRacing añade a nombres repetidos («Matos3»).
+- **Sanciones en una frase clara.** La sanción de slow-down llega con una instrucción breve en vez de una frase rota. Sin «sanción cumplida» en entrenamientos ni al cambiar de sesión.
+- **Un saludo y menos reloj.** Solo un saludo por sesión. El tiempo restante llega como mucho cada unos tres minutos, en el aviso que sea.
+- **Tu pregunta primero.** Mientras esperas una respuesta, los avisos tranquilos esperan. Las preguntas por el tiempo más rápido usan la tabla en vivo. Un aviso cortado no se repite si el mismo miembro del equipo ya ha seguido.
+- **Resumen de costes.** RRCA cuenta caracteres y créditos de ElevenLabs y tokens y coste de OpenRouter por sesión. En Equipo y voces ves hoy, el mes y los caracteres que le quedan a tu plan de ElevenLabs hasta la renovación, con aviso por debajo del 10 %. Cada sesión queda en `Documentos\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv`. Las frases fijas cortas sin números («¡Verde, verde, verde!», «Box, box») se guardan y solo cuestan créditos una vez.
+- **Crew Chief 4.19.6 para iRacing temporada 2027 S1.** Circuitos nuevos y el nuevo Lamborghini GT3, el ajuste de telemetría renombrado (`irsdkLogAllCar`) y la velocidad oficial del pace car. El actualizador de Crew Chief ya no ofrece sustituir RRCA.
+- **Diagnóstico activado por defecto.** El grabador local de diagnóstico arranca con RRCA para que cada carrera tenga su balance de radio. Si lo desactivas en RRCA, sigue desactivado. Los informes de telemetría también se escriben tras la carrera y dicen «desconocido» si iRacing no grabó los demás coches.
+- **Idioma de radio «automático» sigue a Windows.** El equipo vuelve a hablar el idioma de tu Windows (alemán, inglés o español).
 
 ### Alpha 0.50: iRacing Focus – balance real de carrera, llevarlo a casa en el límite de incidentes e informe de telemetría
 

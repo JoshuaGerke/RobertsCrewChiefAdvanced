@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.52"
+VERSION = "0.53"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -106,9 +106,9 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": ("<b>Neu in Alpha {v}:</b> Die Rennbilanz kommt in iRacing erst im Ziel, die Quali-Runde zählt aus deiner eigenen "
-                    "Telemetrie, Strafen kommen als klarer Satz, und deine Frage hat Vorrang vor Routine. Neu: Kostenübersicht für "
-                    "ElevenLabs und OpenRouter unter Team &amp; Stimmen, Crew Chief 4.19.6 für iRacing 2027 S1. "
+        "new_box": ("<b>Neu in Alpha {v}:</b> Echtzeit am Funk: Platzwechsel und Druck von hinten kommen vor Restzeit "
+                    "und Einordnungen, wartende Abstandsberichte werden mit frischen Werten neu gebaut, alte Abstände entfallen. "
+                    "Die KI formuliert Zweikämpfe in höchstens 1,5 s, und feste Sätze bis 110 Zeichen kosten nur einmal Credits. "
                     "Alle Neuerungen: README_DE.md."),
     },
     "en": {
@@ -178,9 +178,9 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": ("<b>New in Alpha {v}:</b> In iRacing the race debrief now comes at the flag, your qualifying lap counts from "
-                    "your own telemetry, penalties come as one clear sentence, and your question beats routine calls. New: a cost "
-                    "overview for ElevenLabs and OpenRouter under Team &amp; voices, Crew Chief 4.19.6 for iRacing 2027 S1. "
+        "new_box": ("<b>New in Alpha {v}:</b> Real time on the radio: position changes and pressure from behind come "
+                    "before time left and analysis, waiting gap reports are rebuilt with fresh numbers, stale gaps are dropped. "
+                    "The AI words battles in at most 1.5 s, and fixed sentences up to 110 characters cost credits only once. "
                     "Every change: README.md."),
     },
     "es": {
@@ -252,9 +252,10 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": ("<b>Novedad en Alpha {v}:</b> En iRacing el balance llega en meta, tu vuelta de clasificación cuenta desde tu "
-                    "propia telemetría, las sanciones llegan en una frase clara y tu pregunta va antes que la rutina. Nuevo: resumen "
-                    "de costes de ElevenLabs y OpenRouter en Equipo y voces, Crew Chief 4.19.6 para iRacing 2027 S1. "
+        "new_box": ("<b>Novedad en Alpha {v}:</b> Tiempo real en la radio: los cambios de posición y la presión desde "
+                    "atrás llegan antes del tiempo restante y los análisis, los informes de diferencias que esperan se rehacen con "
+                    "valores frescos y las diferencias viejas se descartan. La IA redacta los duelos en 1,5 s como máximo, y las frases "
+                    "fijas de hasta 110 caracteres solo cuestan créditos una vez. "
                     "Todas las novedades: README_ES.md."),
     },
 }

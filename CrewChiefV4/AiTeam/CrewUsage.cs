@@ -264,7 +264,12 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     internal static class TtsPhraseCache
     {
-        internal const int MaxChars = 48, MaxWords = 7, MaxFiles = 3000;
+        /// <summary>
+        /// 0.53 (Rob: „lieber größerer Cache“): In den Rennen 02.–09.12. kamen feste Sätze ohne Zahlen bis gut 100 Zeichen
+        /// mehrfach („Die Rennleitung warnt wegen Tracklimits. Bleib sauber innerhalb der Strecke.“ 5×). Sie gehen jetzt bis
+        /// 110 Zeichen und 18 Wörter in den Speicher, der Ordner darf 6000 Sätze halten.
+        /// </summary>
+        internal const int MaxChars = 110, MaxWords = 18, MaxFiles = 6000;
 
         internal static bool Cacheable(string text)
         {
