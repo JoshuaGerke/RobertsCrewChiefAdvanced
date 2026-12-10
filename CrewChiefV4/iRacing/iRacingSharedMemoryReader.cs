@@ -37,13 +37,13 @@ namespace CrewChiefV4.iRacing
             {
                 try
                 {
-                    string str = Utilities.ReadIniValue("Misc", "irsdkLogAllCars", dataFilesPath, "0");
-                    Log.Info(() => "irsdkLogAllCars = " + str);
+                    string str = Utilities.ReadIniValue("Misc", "irsdkLogAllCar", dataFilesPath, "0");
+                    Log.Info(() => "irsdkLogAllCar = " + str);
                     Int32.TryParse(str.Substring(0, 2), out serverTransmitAllCars);
                 }
                 catch (Exception)
                 {
-                    Log.Warning("Unable to access irsdkLogAllCars from profile");
+                    Log.Warning("Unable to access irsdkLogAllCar from profile");
                 }
             }
             return serverTransmitAllCars == 1;

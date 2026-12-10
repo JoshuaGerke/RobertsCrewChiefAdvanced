@@ -2406,6 +2406,10 @@ namespace CrewChiefV4.assetto
         {
 
             int ret = 3;
+            if (trackDef == null)
+            {
+                return ret;
+            }
             if (distanceRoundtrack >= 0 && distanceRoundtrack < trackDef.sectorPoints[0])
             {
                 ret = 1;

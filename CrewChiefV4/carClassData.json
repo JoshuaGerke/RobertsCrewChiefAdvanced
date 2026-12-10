@@ -197,7 +197,7 @@
       "ams2ClassNames": [ "GT3*" ],
       "acClassNames": [ "ks_audi_r8_lms*", "*GT3*" ],
       "aceCarNames": [ "BMW M4 GT3 Evo", "Ferrari 296 GT3", "Ford Mustang GT3", "Porsche 911 (992) GT3 Cup", "*GT3*" ],
-      "iracingCarIds": [ 43, 55, 59, 72, 73, 94, 132, 133, 137, 144, 156, 169, 173, 176, 184, 185, 188, 194, 206 ],
+      "iracingCarIds": [ 43, 55, 59, 72, 73, 94, 132, 133, 137, 144, 156, 169, 173, 176, 184, 185, 188, 194, 206, 220 ],
       "maxColdTyreTemp": 55,
       "maxWarmTyreTemp": 95,
       "maxHotTyreTemp": 140,

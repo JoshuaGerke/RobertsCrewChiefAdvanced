@@ -602,11 +602,9 @@ namespace CrewChiefV4
             {
                 try
                 {
-                    if (!skipAppUpdates && !DataFiles.StandaloneData)
-                    {
-                        // Never replace the RRCA fork with the upstream Crew Chief installer.
-                        AutoUpdater.Start(updateURL);
-                    }
+                    // RRCA 0.52: Der Crew-Chief-Updater bot Rob am 08.12. „Crew Chief 4.19.6.0 installieren“ an (Paket mit
+                    // RRCAStandaloneData=false). Ein Klick hätte RRCA durch das Original ersetzt. Der App-Updater von Crew Chief läuft in
+                    // RRCA nie; neue Crew-Chief-Versionen übernehmen wir gezielt im Quellcode. Soundpack-Daten bleiben.
                     if (updateURL.Contains("downloadxml") && CrewChief.gameDefinition != null)
                     {
                         updateURL += "&lastplayed=" + (appRestarted ? "-app_restart" : CrewChief.gameDefinition.gameEnum.ToString());

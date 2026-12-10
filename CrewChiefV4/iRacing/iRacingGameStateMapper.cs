@@ -1951,7 +1951,7 @@ namespace CrewChiefV4.iRacing
             }
             if (shared.PaceCarPresent && (shared.PaceCar.Live.TrackSurface == TrackSurfaces.OnTrack || shared.PaceCar.Live.TrackSurface == TrackSurfaces.OffTrack))
             {
-                frozenOrderData.SafetyCarSpeed = (float)shared.PaceCar.Live.Speed;
+                frozenOrderData.SafetyCarSpeed = shared.SessionData.Track.TrackPaceSpeed;
             }
 
             var columns = shared.Telemetry.CarIdxPaceColumn(currentGamestate.SessionData.SessionPhase == SessionPhase.Formation ? shared.SessionData.StartOnLeft : shared.SessionData.RestartOnLeft);

@@ -35,4 +35,4 @@ with open("trackLandmarksData.json") as dbin:
             landmark["distanceRoundLapStart"] = math.floor(landmark["distanceRoundLapStart"] * ratio + translate + 0.5)
             landmark["distanceRoundLapEnd"] = math.floor(landmark["distanceRoundLapEnd"] * ratio + translate + 0.5)
 
-    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2)
+    json.dump(data, open("trackLandmarksData.json", "w"), sort_keys=False, indent=2, ensure_ascii=False)
