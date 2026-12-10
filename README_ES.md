@@ -6,17 +6,20 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.50 – iRacing Focus: balance real de carrera, llevarlo a casa en el límite de incidentes e informe de telemetría.**
+> **Novedades de Alpha 0.52 – iRacing a punto para carrera: balance en meta, sanciones claras y resumen de costes.**
 >
-> - **Balance real de la carrera al final.** En iRacing la clasificación y la carrera comparten el mismo identificador de sesión; por eso, tras la carrera de Suzuka (06.12.), el equipo repitió tres veces el balance de la clasificación. Ahora RRCA detecta la llegada a meta y Ben resume la carrera. El balance de la clasificación da el puesto correcto aunque la tabla de tiempos ya esté vacía.
-> - **Llevarlo a casa en vez de atacar.** Desde el 80 % del límite de incidentes, o si el de delante ya no se alcanza antes de la bandera, el equipo dice «a casa» en vez de «siguiente objetivo». El último aviso antes de la descalificación va primero, dice «descalificado» en vez de «te echan del servidor» y no se repite.
-> - **«¡Limitador puesto!» y «demasiado cerca».** Si el limitador de boxes está puesto en pista, Sara avisa al momento; si solo fue un toque, Mik te dice después dónde fue. Si en carrera sigues a menos de unos 10 m y llega una frenada, Sara dice «deja aire».
-> - **Daños con criterio.** Una reparación obligatoria ya no significa «no está para correr, a boxes». El diagnóstico se da una vez y ya no dentro del parte del tiempo, y la pérdida de tiempo solo cuenta vueltas limpias. Tras un contacto no hay elogio «sin contacto», y solo una valoración por maniobra.
-> - **Velocidad punta por vuelta con rebufo.** Al tercio y a los dos tercios de la carrera llega la comparación de velocidad punta, con tu valor sin rebufo y con rebufo. Si lo pides, compara vuelta a vuelta.
-> - **Informe de telemetría tras cada sesión de iRacing.** Con el archivo .ibt, RRCA escribe un informe en Documentos\RRCA\Telemetrie-Auswertung: tiempos por vuelta, sectores, vuelta ideal, velocidad punta con indicador de rebufo, incidentes con lugar y distancia al de delante, limitador en pista. iRacing tiene que grabar la telemetría.
-> - **Correcciones menores.** Sin consejos de control de tracción para coches sin TC, sin avisos de banderas ni de boxes tras la bandera a cuadros, sin falso salto de temperatura al cambiar de sesión, veredicto de salida solo con el balance neto.
+> - **Balance en meta, no una vuelta antes.** En iRacing Le Mans (09.12.) Ben resumió la carrera en tu última vuelta, porque iRacing cuenta tarde la vuelta del líder en la bandera. Ahora un coche solo cuenta como llegado cuando cruza de verdad la línea, y los avisos de posición terminan cuando el líder ve la bandera.
+> - **Tu vuelta de clasificación cuenta.** En la Lone Qualify, el 1:31,666 limpio se quedó en «sin vuelta cronometrada». RRCA lee ahora el paso por meta de tu propia telemetría, el balance da tu tiempo y tras la última vuelta permitida no hay «una vuelta más».
+> - **Velocidad punta del velocímetro.** Los avisos y balances usan tu valor real del velocímetro (Suzuka ~236 km/h en vez de valores de 270). Los nombres con acentos salen bien y desaparece la cifra que iRacing añade a nombres repetidos («Matos3»).
+> - **Sanciones en una frase clara.** La sanción de slow-down llega con una instrucción breve en vez de una frase rota. Sin «sanción cumplida» en entrenamientos ni al cambiar de sesión.
+> - **Un saludo y menos reloj.** Solo un saludo por sesión. El tiempo restante llega como mucho cada unos tres minutos, en el aviso que sea.
+> - **Tu pregunta primero.** Mientras esperas una respuesta, los avisos tranquilos esperan. Las preguntas por el tiempo más rápido usan la tabla en vivo. Un aviso cortado no se repite si el mismo miembro del equipo ya ha seguido.
+> - **Resumen de costes.** RRCA cuenta caracteres y créditos de ElevenLabs y tokens y coste de OpenRouter por sesión. En Equipo y voces ves hoy, el mes y los caracteres que le quedan a tu plan de ElevenLabs hasta la renovación, con aviso por debajo del 10 %. Cada sesión queda en `Documentos\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv`. Las frases fijas cortas sin números («¡Verde, verde, verde!», «Box, box») se guardan y solo cuestan créditos una vez.
+> - **Crew Chief 4.19.6 para iRacing temporada 2027 S1.** Circuitos nuevos y el nuevo Lamborghini GT3, el ajuste de telemetría renombrado (`irsdkLogAllCar`) y la velocidad oficial del pace car. El actualizador de Crew Chief ya no ofrece sustituir RRCA.
+> - **Diagnóstico activado por defecto.** El grabador local de diagnóstico arranca con RRCA para que cada carrera tenga su balance de radio. Si lo desactivas en RRCA, sigue desactivado. Los informes de telemetría también se escriben tras la carrera y dicen «desconocido» si iRacing no grabó los demás coches.
+> - **Idioma de radio «automático» sigue a Windows.** El equipo vuelve a hablar el idioma de tu Windows (alemán, inglés o español).
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.49, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.50, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -231,7 +234,8 @@ Estos comandos antiguos usan el reconocimiento de voz de Windows. Instala el ing
 | Claves | `%APPDATA%\RobertsCrewChiefAdvanced\api_key.bin` y `elevenlabs_key.bin` |
 | Clips de voz preparados | `%APPDATA%\RobertsCrewChiefAdvanced\stimmen-cache` |
 | Memoria del piloto, si está activada | `Documentos\RRCA\Fahrergedaechtnis` |
-| Grabador de diagnóstico, si está activado | `Documentos\CrewChief20\RCCA-LiveDiagnostics` |
+| Grabador de diagnóstico (activado por defecto, se puede desactivar) | `Documentos\CrewChief20\RCCA-LiveDiagnostics` |
+| Resumen de costes (ElevenLabs, OpenRouter) | `Documentos\CrewChief20\RCCA-LiveDiagnostics\Verbrauch\verbrauch.csv` |
 
 El grabador de diagnóstico está limitado a 128 MB por grabación y 512 MB en total. Nunca guarda claves ni grabaciones del micrófono, pero puede contener nombres y textos de radio; revísalo antes de compartirlo.
 
@@ -256,7 +260,17 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.50 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.52 está al principio de esta página.
+
+### Alpha 0.50: iRacing Focus – balance real de carrera, llevarlo a casa en el límite de incidentes e informe de telemetría
+
+- **Balance real de la carrera al final.** En iRacing la clasificación y la carrera comparten el mismo identificador de sesión; por eso, tras la carrera de Suzuka (06.12.), el equipo repitió tres veces el balance de la clasificación. Ahora RRCA detecta la llegada a meta y Ben resume la carrera. El balance de la clasificación da el puesto correcto aunque la tabla de tiempos ya esté vacía.
+- **Llevarlo a casa en vez de atacar.** Desde el 80 % del límite de incidentes, o si el de delante ya no se alcanza antes de la bandera, el equipo dice «a casa» en vez de «siguiente objetivo». El último aviso antes de la descalificación va primero, dice «descalificado» en vez de «te echan del servidor» y no se repite.
+- **«¡Limitador puesto!» y «demasiado cerca».** Si el limitador de boxes está puesto en pista, Sara avisa al momento; si solo fue un toque, Mik te dice después dónde fue. Si en carrera sigues a menos de unos 10 m y llega una frenada, Sara dice «deja aire».
+- **Daños con criterio.** Una reparación obligatoria ya no significa «no está para correr, a boxes». El diagnóstico se da una vez y ya no dentro del parte del tiempo, y la pérdida de tiempo solo cuenta vueltas limpias. Tras un contacto no hay elogio «sin contacto», y solo una valoración por maniobra.
+- **Velocidad punta por vuelta con rebufo.** Al tercio y a los dos tercios de la carrera llega la comparación de velocidad punta, con tu valor sin rebufo y con rebufo. Si lo pides, compara vuelta a vuelta.
+- **Informe de telemetría tras cada sesión de iRacing.** Con el archivo .ibt, RRCA escribe un informe en Documentos\RRCA\Telemetrie-Auswertung: tiempos por vuelta, sectores, vuelta ideal, velocidad punta con indicador de rebufo, incidentes con lugar y distancia al de delante, limitador en pista. iRacing tiene que grabar la telemetría.
+- **Correcciones menores.** Sin consejos de control de tracción para coches sin TC, sin avisos de banderas ni de boxes tras la bandera a cuadros, sin falso salto de temperatura al cambiar de sesión, veredicto de salida solo con el balance neto.
 
 ### Alpha 0.49: sin coches fantasma en la meta
 

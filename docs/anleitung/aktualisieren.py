@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.50"
+VERSION = "0.52"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -40,10 +40,10 @@ WHITE = Color(1, 1, 1)
 TEXT = {
     "de": {
         "file": "ANLEITUNG_RRCA_DE.pdf",
-        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 6. Dezember 2026",
-        "cover_footer": "RRCA Alpha {v} | 06.12.2026",
+        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 10. Dezember 2026",
+        "cover_footer": "RRCA Alpha {v} | 10.12.2026",
         "cover_title": "Bitte zuerst lesen",
-        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 6. Dezember 2026",
+        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 10. Dezember 2026",
         "cover": [
             ("Diese Anleitung",
              "Die folgenden 16 Seiten zeigen Schritt für Schritt Einrichtung und Bedienung. Seite 2 fasst zusammen, was seit Alpha 0.32 "
@@ -106,17 +106,17 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": ("<b>Neu in Alpha {v}:</b> Die Rennbilanz am Ende fasst wirklich das Rennen zusammen, nicht mehr die Quali. "
-                    "Neu: „Begrenzer an!“ auf der Strecke, „zu dicht“ vor Bremszonen und eine automatische Auswertung der "
-                    "iRacing-Telemetrie nach jeder Session. Bei knappen Vorfallpunkten heißt es „nach Hause bringen“. "
+        "new_box": ("<b>Neu in Alpha {v}:</b> Die Rennbilanz kommt in iRacing erst im Ziel, die Quali-Runde zählt aus deiner eigenen "
+                    "Telemetrie, Strafen kommen als klarer Satz, und deine Frage hat Vorrang vor Routine. Neu: Kostenübersicht für "
+                    "ElevenLabs und OpenRouter unter Team &amp; Stimmen, Crew Chief 4.19.6 für iRacing 2027 S1. "
                     "Alle Neuerungen: README_DE.md."),
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
-        "footer": "RRCA Alpha {v} | Free test version | 6 December 2026",
-        "cover_footer": "RRCA Alpha {v} | 6 Dec 2026",
+        "footer": "RRCA Alpha {v} | Free test version | 10 December 2026",
+        "cover_footer": "RRCA Alpha {v} | 10 Dec 2026",
         "cover_title": "Read this first",
-        "cover_sub": "Free test version Alpha {v} | 6 December 2026",
+        "cover_sub": "Free test version Alpha {v} | 10 December 2026",
         "cover": [
             ("About this guide",
              "The following 16 pages walk you through setup and use step by step. Page 2 sums up what has been added since Alpha "
@@ -178,17 +178,17 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": ("<b>New in Alpha {v}:</b> The race debrief at the end really sums up the race, no longer qualifying. "
-                    "New: “Limiter on!” on track, “too close” before braking zones and an automatic analysis of the iRacing "
-                    "telemetry after every session. Close to the incident limit, the crew tells you to bring it home. "
+        "new_box": ("<b>New in Alpha {v}:</b> In iRacing the race debrief now comes at the flag, your qualifying lap counts from "
+                    "your own telemetry, penalties come as one clear sentence, and your question beats routine calls. New: a cost "
+                    "overview for ElevenLabs and OpenRouter under Team &amp; voices, Crew Chief 4.19.6 for iRacing 2027 S1. "
                     "Every change: README.md."),
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
-        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 6 de diciembre de 2026",
-        "cover_footer": "RRCA Alpha {v} | 06.12.2026",
+        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 10 de diciembre de 2026",
+        "cover_footer": "RRCA Alpha {v} | 10.12.2026",
         "cover_title": "Lee esto primero",
-        "cover_sub": "Versión de prueba gratuita Alpha {v} | 6 de diciembre de 2026",
+        "cover_sub": "Versión de prueba gratuita Alpha {v} | 10 de diciembre de 2026",
         "cover": [
             ("Sobre esta guía",
              "Las 16 páginas siguientes explican paso a paso la configuración y el uso. La página 2 resume lo que se ha añadido desde "
@@ -252,9 +252,9 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": ("<b>Novedad en Alpha {v}:</b> El balance final resume de verdad la carrera, ya no la clasificación. "
-                    "Nuevo: «¡Limitador puesto!» en pista, «demasiado cerca» antes de las frenadas y un análisis automático de "
-                    "la telemetría de iRacing tras cada sesión. Cerca del límite de incidentes, el equipo te pide llevarlo a casa. "
+        "new_box": ("<b>Novedad en Alpha {v}:</b> En iRacing el balance llega en meta, tu vuelta de clasificación cuenta desde tu "
+                    "propia telemetría, las sanciones llegan en una frase clara y tu pregunta va antes que la rutina. Nuevo: resumen "
+                    "de costes de ElevenLabs y OpenRouter en Equipo y voces, Crew Chief 4.19.6 para iRacing 2027 S1. "
                     "Todas las novedades: README_ES.md."),
     },
 }
