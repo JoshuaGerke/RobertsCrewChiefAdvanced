@@ -592,6 +592,7 @@ namespace CrewChiefV4.AiTeam
             o["probeStatus"] = Probe.TelemetryProbe.Status;
             // 0.52: Verbrauchskachel (ElevenLabs, OpenRouter), Abo-Stand höchstens alle 10 Minuten.
             try { CrewUsage.RefreshPlan(AiTeamService.Instance.ElevenLabsJson); o["usage"] = CrewUsage.UiState(DateTime.Now); } catch (Exception) { }
+            try { IbtReport.ScanIfDue(DateTime.UtcNow); } catch (Exception) { } // A7: IBT-Berichte auch nach dem Rennen nachholen
             RecordsState(o);
             if (JToken.DeepEquals(lastLive, o)) return;
             lastLive = o;

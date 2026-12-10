@@ -363,6 +363,25 @@ namespace UnitTest.AiTeamTests
             finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
         }
 
+        [Test]
+        public void Ibt_report_without_other_cars_says_unknown_instead_of_no_draft()
+        {
+            // 0.52 (A7, iRacing Le Mans 09.12.): IBT ohne CarIdx-Felder, Bericht: „Windschatten: nein“, „Höchsttempo in freier Fahrt“.
+            byte[] file = SyntheticIbt();
+            byte[] name = Encoding.ASCII.GetBytes("CarIdxLapDistPct");
+            for (int i = 0; i + name.Length <= file.Length; i++)
+                if (file.Skip(i).Take(name.Length).SequenceEqual(name)) { file[i] = (byte)'X'; break; } // Variable fehlt in der Datei
+            var a = IbtReport.Analyse(file);
+            Assert.IsFalse(a.HasField);
+            string md = IbtReport.Compose(a, "superformulalights324_lemans bugatti.ibt");
+            StringAssert.Contains("Windschatten und Abstand zum Vordermann sind unbekannt", md);
+            StringAssert.Contains("Höchsttempo (Windschatten unbekannt)", md);
+            StringAssert.DoesNotContain("freier Fahrt", md);
+            StringAssert.DoesNotContain("| nein |", md);
+            StringAssert.Contains("| unbekannt |", md);
+            Assert.IsTrue(IbtReport.Analyse(SyntheticIbt()).HasField);
+        }
+
         /// <summary>Kleine .ibt-Datei: zwei Runden à 120 s bei 10 Hz, Runde 1 im Windschatten mit 4x-Kontakt, Runde 2 mit Begrenzer.</summary>
         private static byte[] SyntheticIbt()
         {

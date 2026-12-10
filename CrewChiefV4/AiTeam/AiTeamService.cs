@@ -3928,11 +3928,13 @@ namespace CrewChiefV4.AiTeam
                 if (phraseCache.TryGetValue(cacheKey, out cached))
                 {
                     LiveDiagnostics.Decision("tts","cache_hit","memory");
+                    if (settings.TtsProvider == AiTtsProvider.ELEVENLABS) CrewUsage.AddTts(settings.ElevenLabsModel, named, true);
                     return cached;
                 }
             }
-            // kurze Standardsätze liegen dauerhaft auf der Platte, damit sie nur einmal Credits kosten
-            bool cacheable = preparePhrase || CrewSpeechPolicy.IsPreparedPhrase(member, text);
+            // kurze Standardsätze liegen dauerhaft auf der Platte, damit sie nur einmal Credits kosten.
+            // 0.52: auch alle anderen kurzen festen Sätze ohne Zahlen („Grün, Grün, Grün!“, „Box, Box.“).
+            bool cacheable = preparePhrase || CrewSpeechPolicy.IsPreparedPhrase(member, text) || TtsPhraseCache.Cacheable(named);
             string diskFile = cacheable ? PhraseCacheFile(member, named) : null;
             if (diskFile != null && File.Exists(diskFile))
             {
@@ -3944,6 +3946,8 @@ namespace CrewChiefV4.AiTeam
                         phraseCache[cacheKey] = stored;
                     }
                     LiveDiagnostics.Decision("tts","cache_hit","disk");
+                    if (settings.TtsProvider == AiTtsProvider.ELEVENLABS) CrewUsage.AddTts(settings.ElevenLabsModel, named, true);
+                    try { File.SetLastAccessTimeUtc(diskFile, DateTime.UtcNow); } catch (Exception) { }
                     return stored;
                 }
                 catch (Exception) { }
@@ -3988,6 +3992,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(diskFile));
                         File.WriteAllBytes(diskFile, pcm);
+                        if (Interlocked.Increment(ref phraseCacheWrites) % 50 == 0) TtsPhraseCache.Trim(Path.GetDirectoryName(diskFile));
                     }
                     catch (Exception) { }
                 }
@@ -4000,6 +4005,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         private bool ElevenLabsPaused { get { return DateTime.UtcNow < elevenLabsPausedUntilUtc; } }
+        private int phraseCacheWrites;
 
         /// <summary>Dateiname im Stimmen-Cache: hängt an Quelle, Stimme, Modell, Funkfilter und Text.</summary>
         private string PhraseCacheFile(TeamMember member, string text)

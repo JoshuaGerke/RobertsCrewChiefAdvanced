@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -259,19 +258,14 @@ namespace CrewChiefV4.AiTeam
     }
 
     /// <summary>
-    /// RRCA 0.52: Satz-Speicher für feste, kurze Sätze ohne Zahlen („Grün, Grün, Grün!“, „Box, Box“, „Frei.“). Sie klingen jedes
-    /// Mal gleich gut, kosten aber jedes Mal Credits und Wartezeit. Gespeichert wird das rohe PCM je Stimme, Modell, Sprache und
-    /// Wortlaut, höchstens 2000 Sätze bzw. 200 MB; die ältesten fallen zuerst heraus.
+    /// RRCA 0.52: Welche Sätze kommen dauerhaft in den Stimmen-Cache (zusätzlich zu den vorbereiteten Standardsätzen)? Kurze feste
+    /// Sätze ohne Zahlen („Grün, Grün, Grün!“, „Box, Box“, „Frei.“) klingen jedes Mal gleich, kosteten aber jedes Mal Credits.
+    /// Alles mit Zahlen (Zeiten, Abstände, Plätze) wird immer neu gesprochen.
     /// </summary>
     internal static class TtsPhraseCache
     {
-        internal const int MaxChars = 48, MaxWords = 7, MaxFiles = 2000;
-        internal const long MaxBytes = 200L * 1024 * 1024;
-        internal static string FolderOverride;
-        internal static volatile bool Disabled;
-        internal static string Folder => FolderOverride ?? Path.Combine(Path.GetDirectoryName(LiveDiagnostics.DefaultFolder.TrimEnd('\\', '/')) ?? ".", "RCCA-TtsCache");
+        internal const int MaxChars = 48, MaxWords = 7, MaxFiles = 3000;
 
-        /// <summary>Feste Sätze: kurz, ohne Ziffern, ohne Namen-Platzhalter. Alles mit Zahlen (Zeiten, Abstände, Plätze) wird immer neu gesprochen.</summary>
         internal static bool Cacheable(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return false;
@@ -280,54 +274,16 @@ namespace CrewChiefV4.AiTeam
             return t.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length <= MaxWords;
         }
 
-        internal static string Key(string voiceId, string modelId, string language, string text)
+        /// <summary>Hält den Ordner klein: über <see cref="MaxFiles"/> Dateien fallen die am längsten nicht gebrauchten heraus.</summary>
+        internal static void Trim(string folder)
         {
-            using (var sha = SHA256.Create())
-            {
-                byte[] h = sha.ComputeHash(Encoding.UTF8.GetBytes((voiceId ?? "") + "\n" + (modelId ?? "") + "\n" + (language ?? "") + "\n" + text.Trim()));
-                return string.Concat(h.Take(16).Select(b => b.ToString("x2")));
-            }
-        }
-
-        internal static byte[] TryGet(string key)
-        {
-            if (Disabled) return null;
             try
             {
-                string path = Path.Combine(Folder, key + ".pcm");
-                if (!File.Exists(path)) return null;
-                byte[] pcm = File.ReadAllBytes(path);
-                if (pcm.Length == 0 || pcm.Length % 2 != 0) return null;
-                File.SetLastAccessTimeUtc(path, DateTime.UtcNow);
-                return pcm;
-            }
-            catch (Exception) { return null; }
-        }
-
-        internal static void Put(string key, byte[] pcm)
-        {
-            if (Disabled || pcm == null || pcm.Length == 0 || pcm.Length % 2 != 0) return;
-            try
-            {
-                Directory.CreateDirectory(Folder);
-                string path = Path.Combine(Folder, key + ".pcm"), tmp = path + ".tmp";
-                File.WriteAllBytes(tmp, pcm);
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);
-                Trim();
+                var files = new DirectoryInfo(folder).GetFiles("*.pcm");
+                if (files.Length <= MaxFiles) return;
+                foreach (var f in files.OrderByDescending(f => f.LastAccessTimeUtc).Skip(MaxFiles)) try { f.Delete(); } catch (Exception) { }
             }
             catch (Exception) { }
-        }
-
-        private static void Trim()
-        {
-            var files = new DirectoryInfo(Folder).GetFiles("*.pcm").OrderByDescending(f => f.LastAccessTimeUtc).ToList();
-            long total = 0; int n = 0;
-            foreach (var f in files)
-            {
-                total += f.Length; n++;
-                if (n > MaxFiles || total > MaxBytes) try { f.Delete(); } catch (Exception) { }
-            }
         }
     }
 }

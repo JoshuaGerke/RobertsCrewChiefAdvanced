@@ -203,23 +203,6 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
-        public void Phrase_cache_returns_the_same_audio_per_voice_and_language()
-        {
-            string folder = Path.Combine(Path.GetTempPath(), "rrca052-tts-" + Guid.NewGuid().ToString("N"));
-            TtsPhraseCache.FolderOverride = folder;
-            try
-            {
-                string de = TtsPhraseCache.Key("ben", "eleven_flash_v2_5", "de", "Box, Box."), en = TtsPhraseCache.Key("ben", "eleven_flash_v2_5", "en", "Box, Box.");
-                Assert.AreNotEqual(de, en, "andere Funksprache, anderer Eintrag");
-                Assert.IsNull(TtsPhraseCache.TryGet(de));
-                TtsPhraseCache.Put(de, new byte[] { 1, 2, 3, 4 });
-                CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4 }, TtsPhraseCache.TryGet(de));
-                Assert.IsNull(TtsPhraseCache.TryGet(en));
-            }
-            finally { TtsPhraseCache.FolderOverride = null; try { Directory.Delete(folder, true); } catch (Exception) { } }
-        }
-
-        [Test]
         public void Usage_is_counted_per_session_written_to_csv_and_summed()
         {
             string folder = Path.Combine(Path.GetTempPath(), "rrca052-usage-" + Guid.NewGuid().ToString("N"));

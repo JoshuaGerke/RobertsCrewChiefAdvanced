@@ -37,15 +37,15 @@ namespace CrewChiefV4.AiTeam
         private readonly Func<string> apiKeyProvider;
         private readonly string baseUrl;
         private readonly AiUsageStats stats;
-        /// <summary>Satz-Speicher nur gegen die echte API (Tests mit eigenem Handler sehen jede Anfrage).</summary>
-        private readonly bool phraseCache;
+        /// <summary>Verbrauch nur gegen die echte API zählen (Tests mit eigenem Handler nicht).</summary>
+        private readonly bool countUsage;
 
         public ElevenLabsClient(Func<string> apiKeyProvider, TimeSpan timeout, AiUsageStats stats, HttpMessageHandler handler = null, string baseUrl = DefaultBaseUrl)
         {
             this.apiKeyProvider = apiKeyProvider;
             this.stats = stats ?? new AiUsageStats();
             this.baseUrl = baseUrl.TrimEnd('/');
-            phraseCache = handler == null;
+            countUsage = handler == null;
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             http = handler == null ? new HttpClient() : new HttpClient(handler);
             http.Timeout = timeout;
@@ -55,16 +55,9 @@ namespace CrewChiefV4.AiTeam
 
         public async Task<byte[]> SpeechPcmAsync(string voiceId, string modelId, string text, TeamMember member, CancellationToken ct)
         {
-            // 0.52: feste kurze Sätze aus dem Satz-Speicher, Verbrauch je Session zählen.
-            string cacheKey = phraseCache && TtsPhraseCache.Cacheable(text) ? TtsPhraseCache.Key(voiceId, modelId, RadioLanguage.Current, text) : null;
-            if (cacheKey != null)
-            {
-                byte[] hit = TtsPhraseCache.TryGet(cacheKey);
-                if (hit != null) { CrewUsage.AddTts(modelId, text, true); return hit; }
-            }
+            // 0.52: Verbrauch je Session zählen (nur bezahlte Aufrufe; Treffer im Stimmen-Cache zählt RenderAsync).
             byte[] pcm = await SpeechPcmUncachedAsync(voiceId, modelId, text, member, ct).ConfigureAwait(false);
-            CrewUsage.AddTts(modelId, text, false);
-            if (cacheKey != null) TtsPhraseCache.Put(cacheKey, pcm);
+            if (countUsage) CrewUsage.AddTts(modelId, text, false);
             return pcm;
         }
 
