@@ -288,8 +288,13 @@ namespace CrewChiefV4.AiTeam.Field
                 {
                     var gaps = new List<string>();
                     gaps.Add(RadioLanguage.T(Gap(mine - timed[0].BestLap) + " auf die Spitze", Gap(mine - timed[0].BestLap) + " to the top", Gap(mine - timed[0].BestLap) + " a la cabeza"));
-                    if (rank > 3 && timed.Count >= 3) gaps.Add(RadioLanguage.T(Gap(mine - timed[2].BestLap) + " auf Platz 3", Gap(mine - timed[2].BestLap) + " to P3", Gap(mine - timed[2].BestLap) + " al tercero"));
-                    if (rank > 5 && timed.Count >= 5) gaps.Add(RadioLanguage.T(Gap(mine - timed[4].BestLap) + " auf die Top 5", Gap(mine - timed[4].BestLap) + " to the top five", Gap(mine - timed[4].BestLap) + " al top cinco"));
+                    // 0.53 (iRacing Donington 11.12., Training): „Rang 14 … 0,2 Sekunden auf Platz 3, 0,0 Sekunden auf die Top 5“ – der
+                    // Rang kam von iRacing, die Zeitenliste kannte nur einen Teil des Feldes, und Platz 5 der Liste war Rob selbst.
+                    // Abstände auf Platz 3 und die Top 5 nur, wenn die Liste Robs Rang trägt, und immer gegen die anderen Fahrer.
+                    var others = timed.Where(c => !c.IsPlayer).ToList();
+                    bool listHasRank = FieldFacts.RankOf(timed, mine) == rank;
+                    if (listHasRank && rank > 3 && others.Count >= 3 && mine - others[2].BestLap >= .05f) gaps.Add(RadioLanguage.T(Gap(mine - others[2].BestLap) + " auf Platz 3", Gap(mine - others[2].BestLap) + " to P3", Gap(mine - others[2].BestLap) + " al tercero"));
+                    if (listHasRank && rank > 5 && others.Count >= 5 && mine - others[4].BestLap >= .05f) gaps.Add(RadioLanguage.T(Gap(mine - others[4].BestLap) + " auf die Top 5", Gap(mine - others[4].BestLap) + " to the top five", Gap(mine - others[4].BestLap) + " al top cinco"));
                     parts.Add(RadioLanguage.T("Rückstand: ", "Gap: ", "Diferencia: ") + string.Join(", ", gaps) + ".");
                 }
             }

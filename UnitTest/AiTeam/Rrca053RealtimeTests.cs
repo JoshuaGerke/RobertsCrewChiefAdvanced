@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using CrewChiefV4;
+using CrewChiefV4.AiTeam.Field;
 using CrewChiefV4.AiTeam;
 using CrewChiefV4.GameState;
 using NUnit.Framework;
@@ -113,6 +115,47 @@ namespace UnitTest.AiTeamTests
         public void Bigger_phrase_cache_keeps_repeated_fixed_sentences(string text, bool cacheable)
         {
             Assert.AreEqual(cacheable, TtsPhraseCache.Cacheable(text));
+        }
+
+        [Test]
+        public void Practice_debrief_gives_no_gaps_from_an_incomplete_timesheet()
+        {
+            // iRacing Donington 11.12. (Training, 48 Autos): „Rang 14. Rückstand: 2,3 Sekunden auf die Spitze, 0,2 Sekunden auf Platz 3,
+            // 0,0 Sekunden auf die Top 5.“ Die Zeitenliste kannte nur vier andere Zeiten, Platz 5 der Liste war Rob selbst.
+            string was = RadioLanguage.Current; RadioLanguage.Current = RadioLanguage.German;
+            try
+            {
+                var rob = new FieldCarView { Name = "Rob", Place = 14, PlaceClass = 14, BestLap = 90.638f, FastestAnyLap = 90.638f, IsPlayer = true, Motion = CarMotion.Normal, InPit = true };
+                var cars = new List<FieldCarView> { rob };
+                float[] bests = { 88.331f, 90.1f, 90.44f, 90.6f };
+                for (int i = 0; i < bests.Length; i++)
+                    cars.Add(new FieldCarView { Name = "Car" + i, Slot = i + 2, Place = i + 1, PlaceClass = i + 1, BestLap = bests[i], FastestAnyLap = bests[i], Motion = CarMotion.Normal });
+                var v = new FieldView { Utc = T, Sim = "iRacing", Track = "Donington", Session = FieldSession.Practice, Phase = FieldPhase.Checkered, TimedSession = true,
+                    TimeRemaining = 0, Cars = cars, Player = rob, RaceMinutes = new[] { -1, -1, -1 }, RaceLaps = new[] { -1, -1, -1 }, TrackLength = 4020f };
+                string text = SessionDebrief.Compose(v, "Rob", 1.0f, 3, 1);
+                StringAssert.Contains("Rang 14", text);
+                StringAssert.Contains("2,3 Sekunden auf die Spitze", text);
+                StringAssert.DoesNotContain("auf Platz 3", text, "Liste kennt Robs Rang nicht");
+                StringAssert.DoesNotContain("Top 5", text);
+                StringAssert.DoesNotContain("0,0 Sekunden", text);
+
+                // Vollständige Liste: Abstände auf Platz 3 und Top 5 gegen die anderen, nie gegen Rob selbst.
+                rob.Place = rob.PlaceClass = 7;
+                cars.Add(new FieldCarView { Name = "Car5", Slot = 9, Place = 5, PlaceClass = 5, BestLap = 90.62f, FastestAnyLap = 90.62f, Motion = CarMotion.Normal });
+                cars.Add(new FieldCarView { Name = "Car6", Slot = 10, Place = 6, PlaceClass = 6, BestLap = 90.63f, FastestAnyLap = 90.63f, Motion = CarMotion.Normal });
+                text = SessionDebrief.Compose(v, "Rob", 1.0f, 3, 1);
+                StringAssert.Contains("Rang 7", text);
+                StringAssert.Contains("0,2 Sekunden auf Platz 3", text);
+                StringAssert.DoesNotContain("Top 5", text, "0,02 s ist kein Rückstand, der sich ansagen lässt");
+            }
+            finally { RadioLanguage.Current = was; }
+        }
+
+        [Test]
+        public void Dirty_tyre_tip_does_not_wait_for_the_end_of_the_lap()
+        {
+            // Donington 11.12.: „… die nächsten zwei Kurven etwas vorsichtiger“ 30 s nach dem Ausritt. Nach 15 s ist der Hinweis überholt.
+            Assert.AreEqual(TimeSpan.FromSeconds(15), DrivingDynamicsWatch.DirtyTyresLifetime);
         }
 
         [Test]

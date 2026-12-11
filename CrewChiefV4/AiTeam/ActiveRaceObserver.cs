@@ -192,6 +192,8 @@ namespace CrewChiefV4.AiTeam
         internal float SpokenGapS = -1;
         internal bool CanRefresh => RaceStatus || RefreshText != null;
         internal bool WasDeferred { get; private set; }
+        /// <summary>Verfall dieser Meldung schon in der Diagnose vermerkt.</summary>
+        internal bool ExpiryLogged;
         internal bool RefreshBeforeSpeak(RaceDataContext context)
         {
             if (!CanRefresh) return true;

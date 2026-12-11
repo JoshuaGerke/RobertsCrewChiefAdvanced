@@ -1023,7 +1023,7 @@ namespace CrewChiefV4.AiTeam
                     settings.IsMemberEnabled(TeamMember.Ben));
             if (raceCall == null && settings.RadioMode != AiRadioMode.MINIMAL)
                 raceCall = dynamics.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning ||
-                    sessionLaps.HotLap(current) || !AllowsRadioNow(false) || !settings.IsMemberEnabled(dynamics.PendingMember));
+                    sessionLaps.HotLap(current) && !dynamics.UrgentTip || !AllowsRadioNow(false) || !settings.IsMemberEnabled(dynamics.PendingMember));
             if (raceCall == null && settings.RadioMode != AiRadioMode.MINIMAL)
                 raceCall = focusBrief.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning,
                     settings.IsMemberEnabled(TeamMember.Ben));
