@@ -163,7 +163,7 @@ namespace CrewChiefV4.AiTeam
                 if (own == null) return;
                 fieldSlotDone[slot] = true;
                 fieldCallSlot = slot; fieldTries[slot]++;
-                fieldCall = Build(gs, now, "field-topspeed", RadioLanguage.T("Topspeed-Check: ", "Top speed check: ", "Velocidad punta: ") + own, 4, null,
+                fieldCall = Build(gs, now, "field-topspeed", RadioLanguage.Get("top_speed_watch.top_speed_check") + own, 4, null,
                     "own_lap_top_speed;slot=" + (slot == 0 ? "first_third" : "second_third") + ";own_kmh=" + Kmh(mine));
                 fieldCall.ExpiresUtc = now.AddSeconds(slot == 0 ? 240 : 600);
                 fieldCall.Position = -1;
@@ -204,9 +204,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Liste „A 249, B 247 und C 246 km/h“; Robs Eintrag heißt „du“, ohne Namen nur die Werte.</summary>
         internal static string TopList(IList<TopSpeedEntry> top)
         {
-            var parts = top.Select(e => e.IsPlayer ? RadioLanguage.T("du ", "you ", "tú ") + e.Kmh :
+            var parts = top.Select(e => e.IsPlayer ? RadioLanguage.Get("top_speed_watch.you") + e.Kmh :
                 string.IsNullOrWhiteSpace(e.Name) ? e.Kmh : e.Name + " " + e.Kmh).ToList();
-            string and = RadioLanguage.T(" und ", " and ", " y ");
+            string and = RadioLanguage.Get("top_speed_watch.and");
             string list = parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + and + parts[parts.Count - 1];
             return list + " km/h";
         }
@@ -218,63 +218,27 @@ namespace CrewChiefV4.AiTeam
             string r = rank.ToString(CultureInfo.InvariantCulture), n = total.ToString(CultureInfo.InvariantCulture);
             if (rank == 1)
                 return RadioVariants.Pick("topspeed-top3-own-best",
-                    RadioLanguage.T("Topspeed-Vergleich: " + list + ". Du bist auf der Geraden der Schnellste.",
-                        "Top speed check: " + list + ". You're the quickest on the straight.",
-                        "Velocidad punta: " + list + ". Eres el más rápido en recta."),
-                    RadioLanguage.T("Höchsttempo in der Klasse: " + list + ". Keiner ist schneller als du.",
-                        "Class top speeds: " + list + ". Nobody is faster than you.",
-                        "Punta de la clase: " + list + ". Nadie es más rápido que tú."),
-                    RadioLanguage.T("Auf der Geraden führst du die Liste an: " + list + ".",
-                        "You top the speed trap: " + list + ".",
-                        "Encabezas la lista en recta: " + list + "."),
-                    RadioLanguage.T("Kurzer Blick auf die Endgeschwindigkeit: " + list + ". Platz 1, das Auto geht gut.",
-                        "Quick look at the top end: " + list + ". P1, the car is working.",
-                        "Un vistazo a la punta: " + list + ". Primero, el coche va bien."),
-                    RadioLanguage.T("Die Top 3 im Topspeed: " + list + ". Du hast den Bestwert.",
-                        "Top three on speed: " + list + ". The best figure is yours.",
-                        "Los tres más rápidos en punta: " + list + ". El mejor registro es tuyo."),
-                    RadioLanguage.T("Speedtrap: " + list + ". Ganz vorn bist du.",
-                        "Speed trap: " + list + ". You're at the top.",
-                        "Trampa de velocidad: " + list + ". Estás arriba del todo."));
+                    RadioLanguage.Format("top_speed_watch.top_speed_check_you_re_the", list),
+                    RadioLanguage.Format("top_speed_watch.class_top_speeds_nobody_is_faster", list),
+                    RadioLanguage.Format("top_speed_watch.you_top_the_speed_trap", list),
+                    RadioLanguage.Format("top_speed_watch.quick_look_at_the_top_end", list),
+                    RadioLanguage.Format("top_speed_watch.top_three_on_speed_the_best", list),
+                    RadioLanguage.Format("top_speed_watch.speed_trap_you_re_at_the", list));
             if (rank <= 3)
                 return RadioVariants.Pick("topspeed-top3-own-in",
-                    RadioLanguage.T("Topspeed-Vergleich: " + list + ". Du bist Platz " + r + " von " + n + ".",
-                        "Top speed check: " + list + ". You're P" + r + " of " + n + ".",
-                        "Velocidad punta: " + list + ". Eres " + r + "º de " + n + "."),
-                    RadioLanguage.T("Höchsttempo in der Klasse: " + list + ". Damit bist du in den Top 3.",
-                        "Class top speeds: " + list + ". That puts you in the top three.",
-                        "Punta de la clase: " + list + ". Con eso estás entre los tres primeros."),
-                    RadioLanguage.T("Auf der Geraden die Schnellsten: " + list + ". Dir fehlen " + behind + " km/h auf die Spitze.",
-                        "Quickest on the straight: " + list + ". You're " + behind + " km/h off the top.",
-                        "Los más rápidos en recta: " + list + ". Te faltan " + behind + " km/h para el primero."),
-                    RadioLanguage.T("Kurzer Blick auf die Endgeschwindigkeit: " + list + ". Platz " + r + ", das passt.",
-                        "Quick look at the top end: " + list + ". P" + r + ", that's fine.",
-                        "Un vistazo a la punta: " + list + ". " + r + "º, está bien."),
-                    RadioLanguage.T("Die Top 3 im Topspeed: " + list + ". Du bist dabei.",
-                        "Top three on speed: " + list + ". You're in there.",
-                        "Los tres más rápidos en punta: " + list + ". Estás entre ellos."),
-                    RadioLanguage.T("Speedtrap: " + list + ". Rang " + r + " für dich.",
-                        "Speed trap: " + list + ". P" + r + " for you.",
-                        "Trampa de velocidad: " + list + ". Puesto " + r + " para ti."));
+                    RadioLanguage.Format("top_speed_watch.top_speed_check_you_re_p", list, r, n),
+                    RadioLanguage.Format("top_speed_watch.class_top_speeds_that_puts_you", list),
+                    RadioLanguage.Format("top_speed_watch.quickest_on_the_straight_you_re", list, behind),
+                    RadioLanguage.Format("top_speed_watch.quick_look_at_the_top_end_2", list, r),
+                    RadioLanguage.Format("top_speed_watch.top_three_on_speed_you_re", list),
+                    RadioLanguage.Format("top_speed_watch.speed_trap_p_for_you", list, r));
             return RadioVariants.Pick("topspeed-top3-own-out",
-                RadioLanguage.T("Topspeed-Vergleich: vorn " + list + ". Du hast " + mine + ", Platz " + r + " von " + n + ".",
-                    "Top speed check: up front " + list + ". You've got " + mine + ", P" + r + " of " + n + ".",
-                    "Velocidad punta: delante " + list + ". Tú tienes " + mine + ", " + r + "º de " + n + "."),
-                RadioLanguage.T("Auf der Geraden sind am schnellsten " + list + ". Bei dir stehen " + mine + ", " + behind + " weniger als die Spitze.",
-                    "Quickest on the straight: " + list + ". You're showing " + mine + ", " + behind + " down on the top.",
-                    "Los más rápidos en recta: " + list + ". Tú marcas " + mine + ", " + behind + " menos que el primero."),
-                RadioLanguage.T("Höchsttempo in der Klasse: " + list + ". Du liegst mit " + mine + " km/h auf Platz " + r + ".",
-                    "Class top speeds: " + list + ". You're on " + mine + " km/h, P" + r + ".",
-                    "Punta de la clase: " + list + ". Tú vas a " + mine + " km/h, " + r + "º."),
-                RadioLanguage.T("Kurzer Blick auf die Endgeschwindigkeit: " + list + ". Dein Wert: " + mine + " km/h, Rang " + r + " von " + n + ".",
-                    "Quick look at the top end: " + list + ". Yours: " + mine + " km/h, P" + r + " of " + n + ".",
-                    "Un vistazo a la punta: " + list + ". La tuya: " + mine + " km/h, " + r + "º de " + n + "."),
-                RadioLanguage.T("Die Top 3 im Topspeed: " + list + ". Du bist bei " + mine + ", " + behind + " km/h hinter der Spitze.",
-                    "Top three on speed: " + list + ". You're at " + mine + ", " + behind + " km/h off the top.",
-                    "Los tres más rápidos en punta: " + list + ". Tú estás en " + mine + ", a " + behind + " km/h del primero."),
-                RadioLanguage.T("Speedtrap: " + list + ". Für dich " + mine + " km/h, Platz " + r + ". Die Zeit holst du in den Kurven.",
-                    "Speed trap: " + list + ". You've got " + mine + " km/h, P" + r + ". You find the time in the corners.",
-                    "Trampa de velocidad: " + list + ". Tú " + mine + " km/h, " + r + "º. El tiempo lo ganas en las curvas."));
+                RadioLanguage.Format("top_speed_watch.top_speed_check_up_front_you", list, mine, r, n),
+                RadioLanguage.Format("top_speed_watch.quickest_on_the_straight_you_re_2", list, mine, behind),
+                RadioLanguage.Format("top_speed_watch.class_top_speeds_you_re_on", list, mine, r),
+                RadioLanguage.Format("top_speed_watch.quick_look_at_the_top_end_3", list, mine, r, n),
+                RadioLanguage.Format("top_speed_watch.top_three_on_speed_you_re_2", list, mine, behind),
+                RadioLanguage.Format("top_speed_watch.speed_trap_you_ve_got_km", list, mine, r));
         }
 
         /// <summary>
@@ -339,92 +303,50 @@ namespace CrewChiefV4.AiTeam
             string Who = Cap(who);
             if (ahead && rivalFaster)
                 return RadioVariants.Pick("topspeed-front-faster",
-                    RadioLanguage.T(Who + " ist auf der Geraden " + d + " km/h schneller als du. Hol ihn dir auf der Bremse, nicht im Windschatten.",
-                        Who + " is " + d + " km/h quicker than you on the straight. Get him on the brakes, not in the slipstream.",
-                        Who + " es " + d + " km/h más rápido que tú en recta. Gánale en la frenada, no en el rebufo."),
-                    RadioLanguage.T(d + " km/h mehr Topspeed bei " + who + ". Auf der Geraden kommst du nicht vorbei, mach es in den Kurven.",
-                        d + " km/h more top speed for " + who + ". You won't pass on the straight, do it in the corners.",
-                        d + " km/h más de punta para " + who + ". En recta no pasas, hazlo en las curvas."),
-                    RadioLanguage.T("Zur Info: " + who + " hat " + d + " km/h mehr Endgeschwindigkeit. Dein Platz für den Angriff ist die Kurve.",
-                        "For info: " + who + " has " + d + " km/h more top end. Your place to attack is the corner.",
-                        "Para que lo sepas: " + who + " tiene " + d + " km/h más de punta. Tu sitio para atacar es la curva."),
-                    RadioLanguage.T(Who + " zieht dir auf der Geraden mit " + d + " km/h davon. Bleib am Kurvenausgang dicht dran.",
-                        Who + " pulls " + d + " km/h on you down the straight. Stay tight on the exits.",
-                        Who + " te saca " + d + " km/h en recta. Pégate a la salida de las curvas."),
-                    RadioLanguage.T("Topspeed-Vergleich: " + who + " ist " + d + " km/h schneller. Die Zeit holst du dir in den Kurven.",
-                        "Top speed check: " + who + " is " + d + " km/h faster. You find the time in the corners.",
-                        "Velocidad punta: " + who + " va " + d + " km/h más rápido. El tiempo lo ganas en las curvas."));
+                    RadioLanguage.Format("top_speed_watch.is_km_h_quicker_than_you", Who, d),
+                    RadioLanguage.Format("top_speed_watch.km_h_more_top_speed_for", d, who),
+                    RadioLanguage.Format("top_speed_watch.for_info_has_km_h_more", who, d),
+                    RadioLanguage.Format("top_speed_watch.pulls_km_h_on_you_down", Who, d),
+                    RadioLanguage.Format("top_speed_watch.top_speed_check_is_km_h", who, d));
             if (ahead)
                 return RadioVariants.Pick("topspeed-front-slower",
-                    RadioLanguage.T(Who + " fehlen auf der Geraden " + d + " km/h auf dich. Da ist deine Chance.",
-                        Who + " is " + d + " km/h down on you on the straight. That's your chance.",
-                        A(who) + " le faltan " + d + " km/h en recta respecto a ti. Ahí está tu oportunidad."),
-                    RadioLanguage.T("Du bist in der Spitze " + d + " km/h schneller als " + who + ". Guter Ausgang, dann Windschatten.",
-                        "You're " + d + " km/h faster than " + who + " at the top end. Good exit, then the slipstream.",
-                        "Eres " + d + " km/h más rápido que " + who + " en punta. Buena salida y luego rebufo."),
-                    RadioLanguage.T("Auf der Geraden hast du " + d + " km/h mehr als " + who + ". Bau den Angriff dort auf.",
-                        "You've got " + d + " km/h more than " + who + " on the straight. Build the move there.",
-                        "En recta tienes " + d + " km/h más que " + who + ". Prepara el ataque ahí."),
-                    RadioLanguage.T(Who + " ist auf der Geraden " + d + " km/h langsamer. Sauber aus der Kurve, dann geht was.",
-                        Who + " is " + d + " km/h slower on the straight. Clean exit and something's on.",
-                        Who + " es " + d + " km/h más lento en recta. Sal limpio de la curva y hay opción."),
-                    RadioLanguage.T(d + " km/h Topspeed-Vorteil für dich gegenüber " + who + ". Nutz den Windschatten.",
-                        d + " km/h top speed advantage for you over " + who + ". Use the slipstream.",
-                        d + " km/h de ventaja en punta sobre " + who + ". Aprovecha el rebufo."));
+                    RadioLanguage.Format("top_speed_watch.is_km_h_down_on_you_chance", Who, who, d),
+                    RadioLanguage.Format("top_speed_watch.you_re_km_h_faster_than", d, who),
+                    RadioLanguage.Format("top_speed_watch.you_ve_got_km_h_more", d, who),
+                    RadioLanguage.Format("top_speed_watch.is_km_h_slower_on_the", Who, d),
+                    RadioLanguage.Format("top_speed_watch.km_h_top_speed_advantage_for", d, who));
             if (rivalFaster)
                 return RadioVariants.Pick("topspeed-rear-faster",
-                    RadioLanguage.T(Who + " hinter dir hat " + d + " km/h mehr Topspeed. Kurvenausgänge sauber, sonst kommt er im Windschatten.",
-                        Who + " behind you has " + d + " km/h more top speed. Clean exits, or he'll come in the tow.",
-                        Who + ", detrás, tiene " + d + " km/h más de punta. Salidas limpias o te pilla en el rebufo."),
-                    RadioLanguage.T("Achtung, " + who + " ist auf der Geraden " + d + " km/h schneller. Verteidige vor den Bremszonen.",
-                        "Heads up, " + who + " is " + d + " km/h faster on the straight. Defend into the braking zones.",
-                        "Atención, " + who + " es " + d + " km/h más rápido en recta. Defiende antes de las frenadas."),
-                    RadioLanguage.T(d + " km/h mehr Endgeschwindigkeit bei " + who + ". Mach die Gerade mit einem guten Ausgang zu.",
-                        d + " km/h more top end for " + who + ". Close the straight with a good exit.",
-                        d + " km/h más de punta para " + who + ". Cierra la recta con una buena salida."),
-                    RadioLanguage.T(Who + " hat auf der Geraden " + d + " km/h mehr. Du musst ihn in den Kurven hinter dir halten.",
-                        Who + " has " + d + " km/h more on the straight. You have to keep him behind in the corners.",
-                        Who + " tiene " + d + " km/h más en recta. Tienes que contenerlo en las curvas."),
-                    RadioLanguage.T("Dein Hintermann " + who + " hat " + d + " km/h Vorteil auf der Geraden. Sauber rausbeschleunigen.",
-                        "The car behind, " + who + ", has " + d + " km/h on you on the straight. Get out of the corners cleanly.",
-                        "El de atrás, " + who + ", te saca " + d + " km/h en recta. Acelera limpio a la salida."));
+                    RadioLanguage.Format("top_speed_watch.behind_you_has_km_h_more", Who, d),
+                    RadioLanguage.Format("top_speed_watch.heads_up_is_km_h_faster", who, d),
+                    RadioLanguage.Format("top_speed_watch.km_h_more_top_end_for", d, who),
+                    RadioLanguage.Format("top_speed_watch.has_km_h_more_on_the", Who, d),
+                    RadioLanguage.Format("top_speed_watch.the_car_behind_has_km_h", who, d));
             return RadioVariants.Pick("topspeed-rear-slower",
-                RadioLanguage.T(Who + " fehlen auf der Geraden " + d + " km/h auf dich. Da bist du sicher, pass in den Kurven auf.",
-                    Who + " is " + d + " km/h down on you on the straight. You're safe there, watch the corners.",
-                    A(who) + " le faltan " + d + " km/h en recta. Ahí estás seguro, ojo en las curvas."),
-                RadioLanguage.T("Auf der Geraden bist du " + d + " km/h schneller als " + who + ". Er muss es in den Kurven versuchen.",
-                    "You're " + d + " km/h faster than " + who + " on the straight. He has to try it in the corners.",
-                    "En recta eres " + d + " km/h más rápido que " + who + ". Tendrá que intentarlo en las curvas."),
-                RadioLanguage.T(Who + " hat " + d + " km/h weniger Topspeed. Mach die Kurven zu, dann kommt er nicht vorbei.",
-                    Who + " has " + d + " km/h less top speed. Shut the corners and he won't get by.",
-                    Who + " tiene " + d + " km/h menos de punta. Cierra las curvas y no pasará."),
-                RadioLanguage.T(d + " km/h Topspeed-Vorteil gegenüber " + who + ". Die Bremszonen sind seine einzige Chance.",
-                    d + " km/h top speed advantage over " + who + ". The braking zones are his only chance.",
-                    d + " km/h de ventaja en punta sobre " + who + ". Las frenadas son su única opción."),
-                RadioLanguage.T(Who + " ist auf der Geraden " + d + " km/h langsamer. Keine Fehler in den Kurven, dann bleibt es so.",
-                    Who + " is " + d + " km/h slower on the straight. No mistakes in the corners and it stays that way.",
-                    Who + " es " + d + " km/h más lento en recta. Sin errores en las curvas y seguirá así."));
+                RadioLanguage.Format("top_speed_watch.is_km_h_down_on_you_safe", Who, who, d),
+                RadioLanguage.Format("top_speed_watch.you_re_km_h_faster_than_2", d, who),
+                RadioLanguage.Format("top_speed_watch.has_km_h_less_top_speed", Who, d),
+                RadioLanguage.Format("top_speed_watch.km_h_top_speed_advantage_over", d, who),
+                RadioLanguage.Format("top_speed_watch.is_km_h_slower_on_the_2", Who, d));
         }
-
-        private static string A(string who) => "A " + who;
 
         /// <summary>Höchster Topspeed der Klasse, je fünf Formulierungen (DE/EN/ES).</summary>
         internal static string FieldText(bool mineIsBest, string who, string top, string mine, string d)
         {
             if (mineIsBest)
                 return RadioVariants.Pick("topspeed-field-own",
-                    RadioLanguage.T("Du hast den höchsten Topspeed der Klasse, " + top + " km/h.", "You've got the highest top speed in the class, " + top + " km/h.", "Tienes la velocidad punta más alta de la clase, " + top + " km/h."),
-                    RadioLanguage.T("Keiner ist auf der Geraden schneller als du: " + top + " km/h.", "Nobody is faster than you on the straight: " + top + " km/h.", "Nadie es más rápido que tú en recta: " + top + " km/h."),
-                    RadioLanguage.T("Topspeed-Liste: Du stehst ganz oben mit " + top + " km/h.", "Top speed list: you're at the top with " + top + " km/h.", "Lista de velocidad punta: estás arriba del todo con " + top + " km/h."),
-                    RadioLanguage.T(top + " km/h, das ist der Bestwert auf der Geraden in deiner Klasse.", top + " km/h, that's the best on the straight in your class.", top + " km/h, es lo mejor en recta de tu clase."),
-                    RadioLanguage.T("Auf der Geraden bist du der Schnellste, " + top + " km/h. Das Auto geht gut.", "You're the quickest on the straight, " + top + " km/h. The car is working.", "Eres el más rápido en recta, " + top + " km/h. El coche va bien."));
+                    RadioLanguage.Format("top_speed_watch.you_ve_got_the_highest_top", top),
+                    RadioLanguage.Format("top_speed_watch.nobody_is_faster_than_you_on", top),
+                    RadioLanguage.Format("top_speed_watch.top_speed_list_you_re_at", top),
+                    RadioLanguage.Format("top_speed_watch.km_h_that_s_the_best", top),
+                    RadioLanguage.Format("top_speed_watch.you_re_the_quickest_on_the", top));
             string Who = Cap(who);
             return RadioVariants.Pick("topspeed-field-other",
-                RadioLanguage.T("Höchster Topspeed in der Klasse: " + who + " mit " + top + " km/h. Du liegst bei " + mine + ".", "Highest top speed in the class: " + who + " with " + top + " km/h. You're at " + mine + ".", "Velocidad punta más alta de la clase: " + who + " con " + top + " km/h. Tú estás en " + mine + "."),
-                RadioLanguage.T(Who + " ist der Schnellste auf der Geraden, " + top + " km/h. Dir fehlen " + d + ".", Who + " is the quickest on the straight, " + top + " km/h. You're " + d + " down.", Who + " es el más rápido en recta, " + top + " km/h. Te faltan " + d + "."),
-                RadioLanguage.T("Topspeed-Liste: vorn " + who + " mit " + top + " km/h, du mit " + mine + ".", "Top speed list: " + who + " leads with " + top + " km/h, you've got " + mine + ".", "Lista de punta: delante " + who + " con " + top + " km/h, tú con " + mine + "."),
-                RadioLanguage.T("Auf der Geraden ist " + who + " mit " + top + " km/h vorn. Bei dir stehen " + mine + " km/h.", "On the straight " + who + " is top with " + top + " km/h. You're showing " + mine + " km/h.", "En recta manda " + who + " con " + top + " km/h. Tú marcas " + mine + " km/h."),
-                RadioLanguage.T("Spitzentempo in der Klasse hat " + who + ": " + top + " km/h, " + d + " mehr als du.", "Top speed in the class belongs to " + who + ": " + top + " km/h, " + d + " more than you.", "La punta de la clase es de " + who + ": " + top + " km/h, " + d + " más que tú."));
+                RadioLanguage.Format("top_speed_watch.highest_top_speed_in_the_class", who, top, mine),
+                RadioLanguage.Format("top_speed_watch.is_the_quickest_on_the_straight", Who, top, d),
+                RadioLanguage.Format("top_speed_watch.top_speed_list_leads_with_km", who, top, mine),
+                RadioLanguage.Format("top_speed_watch.on_the_straight_is_top_with", who, top, mine),
+                RadioLanguage.Format("top_speed_watch.top_speed_in_the_class_belongs", who, top, d));
         }
     }
 }

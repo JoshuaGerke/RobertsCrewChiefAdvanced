@@ -160,9 +160,9 @@ namespace CrewChiefV4.AiTeam
         {
             switch (reason)
             {
-                case "quota_exhausted": return "ElevenLabs-Kontingent aufgebraucht. Bis zum Aufladen spricht Crew Chiefs Originalstimme Abstände, Zeiten und Positionen; Sara bleibt mit ihren vorbereiteten Clips.";
-                case "payment_incomplete": return "ElevenLabs: Zahlung offen. Bis dahin spricht Crew Chiefs Originalstimme Abstände, Zeiten und Positionen.";
-                default: return "ElevenLabs lehnt gerade ab. Für 10 Minuten spricht Crew Chiefs Originalstimme Abstände, Zeiten und Positionen.";
+                case "quota_exhausted": return RadioLanguage.Get("crew_voice_outage.quota_exhausted");
+                case "payment_incomplete": return RadioLanguage.Get("crew_voice_outage.payment_incomplete");
+                default: return RadioLanguage.Get("crew_voice_outage.rejected");
             }
         }
     }

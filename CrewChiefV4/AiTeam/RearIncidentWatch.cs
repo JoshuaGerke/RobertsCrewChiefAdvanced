@@ -88,41 +88,41 @@ namespace CrewChiefV4.AiTeam
             int v = variant++;
             if (list.Count < 2)
                 return RadioVariants.At(v,
-                    RadioLanguage.T("Massenunfall hinter dir, mehrere Autos stehen.", "Big crash behind you, several cars stopped.", "Accidente múltiple detrás, varios coches parados."),
-                    RadioLanguage.T("Hinter dir hat es gekracht, mehrere Autos.", "There's been a crash behind you, several cars.", "Ha habido un choque detrás, varios coches."),
-                    RadioLanguage.T("Unfall hinter dir mit mehreren Autos. Du bist durch.", "Multi-car crash behind you. You're through.", "Accidente con varios coches detrás. Has pasado."));
-            string joined = string.Join(", ", list.Take(list.Count - 1)) + RadioLanguage.T(" und ", " and ", " y ") + list[list.Count - 1];
+                    RadioLanguage.Get("rear_incident_watch.big_crash_behind_you_several_cars"),
+                    RadioLanguage.Get("rear_incident_watch.there_s_been_a_crash_behind"),
+                    RadioLanguage.Get("rear_incident_watch.multi_car_crash_behind_you_you"));
+            string joined = string.Join(", ", list.Take(list.Count - 1)) + RadioLanguage.Get("top_speed_watch.and") + list[list.Count - 1];
             return RadioVariants.At(v,
-                RadioLanguage.T("Massenunfall hinter dir: " + joined + ".", "Big crash behind you: " + joined + ".", "Accidente múltiple detrás: " + joined + "."),
-                RadioLanguage.T("Hinter dir hat es gekracht, " + joined + " stehen.", "Crash behind you, " + joined + " are stopped.", "Choque detrás, " + joined + " están parados."),
-                RadioLanguage.T("Unfall hinter dir mit " + joined + ". Du bist durch.", "Crash behind you involving " + joined + ". You're through.", "Accidente detrás con " + joined + ". Has pasado."),
-                RadioLanguage.T(joined + " sind hinter dir verunfallt.", joined + " have crashed behind you.", joined + " han tenido un accidente detrás."));
+                RadioLanguage.Format("rear_incident_watch.big_crash_behind_you", joined),
+                RadioLanguage.Format("rear_incident_watch.crash_behind_you_are_stopped", joined),
+                RadioLanguage.Format("rear_incident_watch.crash_behind_you_involving_you_re", joined),
+                RadioLanguage.Format("rear_incident_watch.have_crashed_behind_you", joined));
         }
 
         /// <summary>Kurz wie eine Spotterin, mit Namen; ohne Namen „hinter dir“.</summary>
         internal string Text(string name, bool stopped, bool slow = false)
         {
             bool named = !string.IsNullOrWhiteSpace(name);
-            string who = named ? name : RadioLanguage.T("Einer", "Someone", "Alguien");
+            string who = named ? name : RadioLanguage.Get("rear_incident_watch.someone");
             int v = variant++;
             if (slow && !stopped)
                 return RadioVariants.At(v,
-                    RadioLanguage.T(who + " hinter dir wird plötzlich langsam.", who + " behind you is suddenly slow.", who + " detrás de ti va lento de repente."),
-                    RadioLanguage.T("Hinter dir: " + who + " hat Probleme, viel langsamer.", "Behind you: " + who + " has a problem, much slower.", "Detrás: " + who + " tiene problemas, mucho más lento."),
-                    RadioLanguage.T(who + " hinter dir bricht ein, du gewinnst Luft.", who + " behind you is dropping away, you're gaining room.", who + " detrás de ti se descuelga, ganas aire."),
-                    RadioLanguage.T("Langsamer Wagen hinter dir, " + who + ".", "Slow car behind you, " + who + ".", "Coche lento detrás de ti, " + who + "."));
+                    RadioLanguage.Format("rear_incident_watch.behind_you_is_suddenly_slow", who),
+                    RadioLanguage.Format("rear_incident_watch.behind_you_has_a_problem_much", who),
+                    RadioLanguage.Format("rear_incident_watch.behind_you_is_dropping_away_you", who),
+                    RadioLanguage.Format("rear_incident_watch.slow_car_behind_you", who));
             if (stopped)
                 return RadioVariants.At(v,
-                    RadioLanguage.T(who + " steht hinter dir.", who + " has stopped behind you.", who + " se ha parado detrás de ti."),
-                    RadioLanguage.T("Hinter dir: " + who + " ist stehen geblieben.", "Behind you: " + who + " has come to a stop.", "Detrás: " + who + " se ha quedado parado."),
-                    RadioLanguage.T(who + " hinter dir steht, der Druck ist weg.", who + " behind you is stopped, the pressure's off.", who + " está parado detrás, se acabó la presión."),
-                    RadioLanguage.T("Unfall hinter dir, " + who + " steht.", "Incident behind you, " + who + " is stopped.", "Incidente detrás, " + who + " está parado."));
+                    RadioLanguage.Format("rear_incident_watch.has_stopped_behind_you", who),
+                    RadioLanguage.Format("rear_incident_watch.behind_you_has_come_to_a", who),
+                    RadioLanguage.Format("rear_incident_watch.behind_you_is_stopped_the_pressure", who),
+                    RadioLanguage.Format("rear_incident_watch.incident_behind_you_is_stopped", who));
             return RadioVariants.At(v,
-                RadioLanguage.T(who + " hat sich hinter dir gedreht.", who + " has spun behind you.", who + " ha hecho un trompo detrás de ti."),
-                RadioLanguage.T("Dreher hinter dir, " + who + ".", "Spin behind you, " + who + ".", "Trompo detrás de ti, " + who + "."),
-                RadioLanguage.T(who + " dreht sich hinter dir, du hast Luft.", who + " is spinning behind you, you've got room.", who + " hace un trompo detrás, tienes aire."),
-                RadioLanguage.T("Hinter dir: " + who + " hat sich gedreht.", "Behind you: " + who + " has spun.", "Detrás: " + who + " ha hecho un trompo."),
-                RadioLanguage.T(who + " ist hinter dir abgeflogen.", who + " has gone off behind you.", who + " se ha salido detrás de ti."));
+                RadioLanguage.Format("rear_incident_watch.has_spun_behind_you", who),
+                RadioLanguage.Format("rear_incident_watch.spin_behind_you", who),
+                RadioLanguage.Format("rear_incident_watch.is_spinning_behind_you_you_ve", who),
+                RadioLanguage.Format("rear_incident_watch.behind_you_has_spun", who),
+                RadioLanguage.Format("rear_incident_watch.has_gone_off_behind_you", who));
         }
     }
 }

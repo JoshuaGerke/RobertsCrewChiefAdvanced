@@ -253,6 +253,7 @@ namespace CrewChiefV4.AiTeam
         {
             settings = newSettings;
             RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
+            TeamRouter.SetCustomNames(settings.NameBen, settings.NameMik, settings.NameSara);
             NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
             NativeTrafficBridge.Clear();
             NativeIncidentWatch.Enabled=settings.Enabled;
@@ -541,7 +542,7 @@ namespace CrewChiefV4.AiTeam
                 var call = new ObservedRaceCall
                 {
                     Topic = "corner-watch",
-                    Text = RadioLanguage.T(watchedCorner + ", jetzt.", watchedCorner + " now.", watchedCorner + " ahora."),
+                    Text = RadioLanguage.Format("ai_team_service.now", watchedCorner),
                     Evidence = "corner-watch:" + watchedCorner,
                     Member = TeamMember.Mik,
                     Priority = 1,
@@ -746,21 +747,11 @@ namespace CrewChiefV4.AiTeam
                     {
                         var advice = new ObservedRaceCall { Topic="corner-coaching",
                             Text=RadioVariants.Pick("corner-coaching",
-                                RadioLanguage.T("In " + hint.Name + " verlierst du wiederholt Zeit. Nimm dir die Kurve in der nächsten Runde vor.",
-                                    "You keep losing time in " + hint.Name + ". Work on that corner next lap.",
-                                    "Sigues perdiendo tiempo en " + hint.Name + ". Trabaja esa curva en la próxima vuelta."),
-                                RadioLanguage.T(hint.Name + " kostet dich Runde für Runde Zeit. Da schauen wir als Nächstes hin.",
-                                    hint.Name + " is costing you time lap after lap. That's where we look next.",
-                                    hint.Name + " te cuesta tiempo vuelta tras vuelta. Ahí miramos ahora."),
-                                RadioLanguage.T("Die meiste Zeit bleibt in " + hint.Name + " liegen. Nächste Runde dort sauberer.",
-                                    "Most of the time is going in " + hint.Name + ". Cleaner there next lap.",
-                                    "La mayor parte del tiempo se va en " + hint.Name + ". Más limpio ahí la próxima vuelta."),
-                                RadioLanguage.T("Schau dir " + hint.Name + " an, da verlierst du immer wieder. Ruhig rein, sauber raus.",
-                                    "Have a look at " + hint.Name + ", you keep dropping time there. Calm in, clean out.",
-                                    "Fíjate en " + hint.Name + ", ahí pierdes una y otra vez. Entra tranquilo, sal limpio."),
-                                RadioLanguage.T("In " + hint.Name + " liegt dein Potenzial. Da fehlt dir jede Runde etwas.",
-                                    "Your potential is in " + hint.Name + ". You're missing something there every lap.",
-                                    "Tu margen está en " + hint.Name + ". Ahí te falta algo cada vuelta.")),
+                                RadioLanguage.Format("ai_team_service.you_keep_losing_time_in_work", hint.Name),
+                                RadioLanguage.Format("ai_team_service.is_costing_you_time_lap_after", hint.Name),
+                                RadioLanguage.Format("ai_team_service.most_of_the_time_is_going", hint.Name),
+                                RadioLanguage.Format("ai_team_service.have_a_look_at_you_keep", hint.Name),
+                                RadioLanguage.Format("ai_team_service.your_potential_is_in_you_re", hint.Name)),
                             Evidence=hint.Evidence, Member=TeamMember.Mik, Priority=3, Position=-1,
                             SessionId=current.SessionData.SessionId, SessionType=current.SessionData.SessionType,
                             CompletedLaps=current.SessionData.CompletedLaps, DetectedUtc=now, ExpiresUtc=now.AddSeconds(9),
@@ -911,7 +902,7 @@ namespace CrewChiefV4.AiTeam
                 string kind = LMURaceControlStream.Classify(raceControl);
                 LiveDiagnostics.Decision("lmu-race-control", kind == null ? "logged" : "classified", (raceControl.Tag ?? "line") + (kind == null ? "" : ";" + kind),
                     LMURaceControlStream.Plain(raceControl.Text));
-                Memory.AddObservation(RadioLanguage.T("Rennleitung: ", "Race control: ", "Dirección de carrera: ") + LMURaceControlStream.Plain(raceControl.Text), now, "race-control");
+                Memory.AddObservation(RadioLanguage.Get("ai_team_service.race_control") + LMURaceControlStream.Plain(raceControl.Text), now, "race-control");
                 raceControlFeed.ObserveLmuLine(raceControl, current, now);
                 if (kind != null && now >= raceControl.Utc && now - raceControl.Utc < TimeSpan.FromSeconds(5) && current.SessionData.SessionPhase == SessionPhase.Green)
                     liveWarnings.OfferRaceControl(kind, current, now, raceControl.Tag ?? "line");
@@ -1422,7 +1413,7 @@ namespace CrewChiefV4.AiTeam
             if (!HasApiKey)
             {
                 Status("Kein API-Schlüssel hinterlegt (Menü \"KI-Team\").");
-                await SpeakAsync(TeamMember.Mik, RadioLanguage.T("Für die Spracherkennung fehlt noch der API-Schlüssel.", "Speech recognition still needs the API key.", "Al reconocimiento de voz todavía le falta la clave API."), true, CancellationToken.None).ConfigureAwait(false);
+                await SpeakAsync(TeamMember.Mik, RadioLanguage.Get("ai_team_service.speech_recognition_still_needs_the_api"), true, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
             string text;
@@ -1436,7 +1427,7 @@ namespace CrewChiefV4.AiTeam
                 utterances.Resolved(sequence, false);
                 Log("Spracherkennung fehlgeschlagen: " + e.Message);
                 Status("Spracherkennung fehlgeschlagen: " + e.Message);
-                await SpeakAsync(TeamMember.Mik, SpokenError(e, RadioLanguage.T("Funk war nicht zu verstehen, die Verbindung hakt.", "Couldn't understand that, the connection is patchy.", "No se te ha entendido, la conexión falla.")), true, CancellationToken.None).ConfigureAwait(false);
+                await SpeakAsync(TeamMember.Mik, SpokenError(e, RadioLanguage.Get("ai_team_service.couldn_t_understand_that_the_connection")), true, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("stt.recognized",LiveDiagnostics.Data("transcript",text,"utterance_sequence",sequence,"confidence_available",false));
@@ -1585,8 +1576,8 @@ namespace CrewChiefV4.AiTeam
                 repeat == "repite" || repeat == "repítelo" || repeat == "repitelo" || repeat == "otra vez" || repeat == "qué has dicho" || repeat == "que has dicho")
             {
                 var lastSpoken = Memory.GetRadio(TimeSpan.FromMinutes(3), DateTime.UtcNow).LastOrDefault();
-                string repeated = lastSpoken == null ? RadioLanguage.T("Es liegt noch kein bestätigter Funkspruch vor.", "Nothing confirmed on the radio yet.", "Todavía no hay ningún mensaje confirmado por radio.") :
-                    RadioLanguage.T("Zuletzt am Funk: ", "Last on the radio: ", "Lo último por radio: ") + lastSpoken.Text;
+                string repeated = lastSpoken == null ? RadioLanguage.Get("ai_team_service.nothing_confirmed_on_the_radio_yet") :
+                    RadioLanguage.Get("ai_team_service.last_on_the_radio") + lastSpoken.Text;
                 await SpeakAsync(routed.Member, repeated, true, CancellationToken.None, _ => generation == Volatile.Read(ref sessionGeneration)).ConfigureAwait(false);
                 return repeated;
             }
@@ -1662,13 +1653,13 @@ namespace CrewChiefV4.AiTeam
 
             if (!HasApiKey)
             {
-                string noKey = RadioLanguage.T("Dafür brauch ich die KI, aber es ist noch kein API-Schlüssel hinterlegt.", "I need the AI for that, but there's no API key set yet.", "Para eso necesito la IA, pero todavía no hay clave API.");
+                string noKey = RadioLanguage.Get("ai_team_service.i_need_the_ai_for_that");
                 await SpeakAsync(routed.Member, noKey, true, CancellationToken.None).ConfigureAwait(false);
                 return noKey;
             }
             if (settings.MaxCallsPerSession > 0 && callsThisSession >= settings.MaxCallsPerSession)
             {
-                string budget = RadioLanguage.T("Das KI-Budget für diese Session ist aufgebraucht. Die lokalen Ansagen laufen weiter.", "The AI budget for this session is used up. Local calls keep running.", "El presupuesto de IA de esta sesión se ha agotado. Los avisos locales siguen.");
+                string budget = RadioLanguage.Get("ai_team_service.the_ai_budget_for_this_session");
                 await SpeakAsync(routed.Member, budget, true, CancellationToken.None).ConfigureAwait(false);
                 return budget;
             }
@@ -1684,7 +1675,7 @@ namespace CrewChiefV4.AiTeam
                     routed.Question.IndexOf(open.Item2, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     LiveDiagnostics.Decision("question", "merged", "new_question_before_answer", open.Item2);
-                    routed.Question = RadioLanguage.T("Noch offen von eben: ", "Still open from before: ", "Pendiente de antes: ") + open.Item2 + " | " + routed.Question;
+                    routed.Question = RadioLanguage.Get("ai_team_service.still_open_from_before") + open.Item2 + " | " + routed.Question;
                 }
                 previous.Cancel();
             }
@@ -1706,7 +1697,7 @@ namespace CrewChiefV4.AiTeam
                 string cleanAnswer = RadioAnswerQuality.Clean(answer, knownNames);
                 if (cleanAnswer != answer)
                     LiveDiagnostics.Emit("radio.answer_quality", LiveDiagnostics.Data("status", cleanAnswer == null ? "rejected" : "repaired", "reason", "language_or_incomplete_tail"));
-                answer = cleanAnswer ?? RadioLanguage.T("Die Antwort war unklar. Frag bitte noch einmal.", "That answer was unclear. Ask again, please.", "La respuesta no ha quedado clara. Pregunta otra vez.");
+                answer = cleanAnswer ?? RadioLanguage.Get("ai_team_service.that_answer_was_unclear_ask_again");
                 // C4 (Rob 17.11.): Eindeutig widerlegte Behauptungen (eigener Platz, Runden bis zum Ziel) nicht aussprechen.
                 if (cleanAnswer != null)
                 {
@@ -1715,8 +1706,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         LiveDiagnostics.Emit("radio.claim_check", LiveDiagnostics.Data("status", checkedAnswer == null ? "rejected" : "repaired",
                             "reason", string.Join(",", refuted)));
-                        answer = checkedAnswer ?? RadioLanguage.T("Da bin ich mir gerade nicht sicher. Frag bitte gleich noch einmal.",
-                            "I'm not sure about that right now. Ask me again in a moment.", "Ahora mismo no estoy seguro. Pregúntame otra vez en un momento.");
+                        answer = checkedAnswer ?? RadioLanguage.Get("ai_team_service.i_m_not_sure_about_that");
                     }
                 }
                 if (driverCancel.IsCancellationRequested || generation != Volatile.Read(ref sessionGeneration))
@@ -1753,7 +1743,7 @@ namespace CrewChiefV4.AiTeam
                 Status("KI-Fehler: " + e.Message);
                 // P4 (Rob 16.11.): Statt „keine Antwort“ eine lokale Antwort oder wenigstens die aktuelle Lage aus Messwerten.
                 string fallback = SpokenError(e, LocalFallback(routed.Question, CrewChief.currentGameState) ??
-                    RadioLanguage.T("Ich krieg gerade keine Antwort von der Auswertung. Versuch's gleich nochmal.", "I'm not getting an answer from the analysis right now. Try again in a moment.", "Ahora mismo no me llega respuesta del análisis. Inténtalo de nuevo enseguida."));
+                    RadioLanguage.Get("ai_team_service.i_m_not_getting_an_answer"));
                 await SpeakAsync(routed.Member, fallback, true, CancellationToken.None).ConfigureAwait(false);
                 return fallback;
             }
@@ -1967,7 +1957,7 @@ namespace CrewChiefV4.AiTeam
                     return quick.Length > maxChars && maxChars > 0 ? quick.Substring(0, maxChars) : quick;
                 }
             }
-            return RadioLanguage.T("Ich komm mit der Auswertung gerade nicht zu einem sauberen Ergebnis.", "I can't get a clean result from the analysis right now.", "Ahora mismo no consigo un resultado limpio del análisis.");
+            return RadioLanguage.Get("ai_team_service.i_can_t_get_a_clean");
         }
 
         private static readonly System.Text.RegularExpressions.Regex MemoryVerb = new System.Text.RegularExpressions.Regex(
@@ -1986,12 +1976,12 @@ namespace CrewChiefV4.AiTeam
             if (!string.IsNullOrWhiteSpace(modelContent)) return modelContent.Trim();
             string note = string.Join(" ", notes.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim().TrimEnd('.') + "."));
             string head = RadioVariants.At(variant + Environment.TickCount % 5,
-                RadioLanguage.T("Notiert:", "Noted:", "Anotado:"),
-                RadioLanguage.T("Ist gespeichert:", "Saved:", "Guardado:"),
-                RadioLanguage.T("Verstanden, merke ich mir:", "Copy, I'll remember:", "Entendido, lo recuerdo:"),
-                RadioLanguage.T("Alles klar, gespeichert:", "All right, saved:", "De acuerdo, guardado:"),
-                RadioLanguage.T("Geht klar, steht im Gedächtnis:", "Will do, it's in memory:", "Hecho, queda en memoria:"));
-            return note.Length > 1 ? head + " " + note : RadioLanguage.T("Ist gespeichert.", "Saved.", "Guardado.");
+                RadioLanguage.Get("ai_team_service.noted"),
+                RadioLanguage.Get("ai_team_service.saved"),
+                RadioLanguage.Get("ai_team_service.copy_i_ll_remember"),
+                RadioLanguage.Get("ai_team_service.all_right_saved"),
+                RadioLanguage.Get("ai_team_service.will_do_it_s_in_memory"));
+            return note.Length > 1 ? head + " " + note : RadioLanguage.Get("ai_team_service.saved_2");
         }
 
         /// <summary>
@@ -2044,9 +2034,7 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         private async Task<string> TranscribeWithFallbackAsync(byte[] wav)
         {
-            string hint = RadioLanguage.T("Rennfunk an die Boxencrew Mik, Ben und Sara. Simracing, Le Mans Ultimate, RaceRoom, Reifen, Sprit, Boxenstopp, Undercut.",
-                "Race radio to the pit crew Mik, Ben and Sara. Sim racing, Le Mans Ultimate, RaceRoom, tyres, fuel, pit stop, undercut.",
-                "Radio de carrera al equipo de boxes Mik, Ben y Sara. Simracing, Le Mans Ultimate, RaceRoom, neumáticos, combustible, parada en boxes, undercut.");
+            string hint = RadioLanguage.Get("ai_team_service.race_radio_to_the_pit_crew");
             try
             {
                 using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(settings.TimeoutSeconds)))
@@ -2089,20 +2077,16 @@ namespace CrewChiefV4.AiTeam
             var s = gs.SessionData;
             if (s.SessionType != SessionType.Race || s.ClassPosition <= 0 || s.SessionPhase != SessionPhase.Green) return null;
             var parts = new List<string>();
-            string[] openers = RadioLanguage.Pick(
-                new[] { "Die Detailauswertung hängt gerade, kurz das Wichtigste:", "Das dauert mir gerade zu lange, deshalb kurz die Lage:", "Ganz knapp aus den Live-Daten:" },
-                new[] { "The detailed analysis is stuck, here's the key point:", "That's taking too long, so quickly the situation:", "Quick from the live data:" },
-                new[] { "El análisis detallado va lento, lo esencial:", "Tarda demasiado, así que rápido la situación:", "Rápido, con los datos en vivo:" });
+            string[] openers = RadioLanguage.Pick("ai_team_service.the_detailed_analysis_is_stuck_here");
             parts.Add(openers[((variant % openers.Length) + openers.Length) % openers.Length]);
             parts.Add(RaceRadioLanguage.Rank(s, s.ClassPosition) + ".");
             var front = RaceDataTools.Neighbour(gs, true); var rear = RaceDataTools.Neighbour(gs, false);
             var fg = front == null ? null : RaceDataTools.ReadGap(ctx, front, true);
             var rg = rear == null ? null : RaceDataTools.ReadGap(ctx, rear, false);
-            if (fg != null && fg.IsRaceGap) parts.Add(RadioLanguage.T("Nach vorn ", "Ahead ", "Por delante ") + GermanRadioText.Interval(fg.Seconds) + ".");
-            if (rg != null && rg.IsRaceGap) parts.Add(RadioLanguage.T("Nach hinten ", "Behind ", "Por detrás ") + GermanRadioText.Interval(rg.Seconds) + ".");
+            if (fg != null && fg.IsRaceGap) parts.Add(RadioLanguage.Get("ai_team_service.ahead") + GermanRadioText.Interval(fg.Seconds) + ".");
+            if (rg != null && rg.IsRaceGap) parts.Add(RadioLanguage.Get("ai_team_service.behind") + GermanRadioText.Interval(rg.Seconds) + ".");
             if (IncidentPointsWatch.Known(s) && IncidentPointsWatch.Level(s.CurrentIncidentCount, s.MaxIncidentCount) >= 2)
-                parts.Add(RadioLanguage.T("Vorfallpunkte " + s.CurrentIncidentCount + " von " + s.MaxIncidentCount + ".",
-                    "Incident points " + s.CurrentIncidentCount + " of " + s.MaxIncidentCount + ".", "Puntos de incidente " + s.CurrentIncidentCount + " de " + s.MaxIncidentCount + "."));
+                parts.Add(RadioLanguage.Format("ai_team_service.incident_points_of", s.CurrentIncidentCount, s.MaxIncidentCount));
             return string.Join(" ", parts);
         }
 
@@ -2113,23 +2097,23 @@ namespace CrewChiefV4.AiTeam
             string msg = e.Message ?? "";
             if (status == 401 || (msg.IndexOf("invalid", StringComparison.OrdinalIgnoreCase) >= 0 && msg.IndexOf("key", StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                return RadioLanguage.T("Der OpenRouter-Schlüssel wird nicht angenommen. Trag ihn bitte im KI-Team-Fenster neu ein.", "The OpenRouter key isn't accepted. Please enter it again in the AI team window.", "La clave de OpenRouter no se acepta. Vuelve a introducirla en la ventana del equipo de IA.");
+                return RadioLanguage.Get("ai_team_service.the_openrouter_key_isn_t_accepted");
             }
             if (status == 402 || msg.IndexOf("credit", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return RadioLanguage.T("Bei OpenRouter ist kein Guthaben mehr drauf. Bitte aufladen.", "No credit left on OpenRouter. Please top up.", "No queda saldo en OpenRouter. Recárgalo, por favor.");
+                return RadioLanguage.Get("ai_team_service.no_credit_left_on_openrouter_please");
             }
             if (status == 403)
             {
-                return RadioLanguage.T("OpenRouter verweigert die Anfrage. Schau bitte ins KI-Team-Fenster.", "OpenRouter is refusing the request. Please check the AI team window.", "OpenRouter rechaza la petición. Mira la ventana del equipo de IA.");
+                return RadioLanguage.Get("ai_team_service.openrouter_is_refusing_the_request_please");
             }
             if (status == 429)
             {
-                return RadioLanguage.T("OpenRouter bremst gerade, zu viele Anfragen. Gleich nochmal versuchen.", "OpenRouter is throttling, too many requests. Try again in a moment.", "OpenRouter está limitando, demasiadas peticiones. Inténtalo otra vez enseguida.");
+                return RadioLanguage.Get("ai_team_service.openrouter_is_throttling_too_many_requests");
             }
             if (status >= 400 && status < 500)
             {
-                return RadioLanguage.T("Die Anfrage wurde abgelehnt, da stimmt eine Einstellung nicht. Details stehen im KI-Team-Fenster.", "The request was rejected, a setting is wrong. Details are in the AI team window.", "La petición ha sido rechazada, hay un ajuste mal. Los detalles están en la ventana del equipo de IA.");
+                return RadioLanguage.Get("ai_team_service.the_request_was_rejected_a_setting");
             }
             return connectionMessage;
         }
@@ -2163,7 +2147,12 @@ namespace CrewChiefV4.AiTeam
                 // 0.52 (iRacing Montreal 08.12.): „Wer hat denn aktuell die schnellste Zeit gefahren?“ ohne Werkzeug – Ben nannte eine
                 // 2:51 (Boxenrunde) statt der Feldbestzeit 1:45,860. Fragen nach Zeitenliste und Bestzeiten anderer brauchen das Lagebild.
                 "schnellste", "bestzeit", "zeitenliste", "wer hat", "fastest", "best time", "best lap", "timesheet", "who has", "who's",
-                "más rápid", "mas rapid", "mejor tiempo", "mejor vuelta", "tabla de tiempos", "quien" };
+                "más rápid", "mas rapid", "mejor tiempo", "mejor vuelta", "tabla de tiempos", "quien",
+                // Portuguese (pt-BR)
+                "combustível", "combustivel", "pneu", "pressão", "pressao", "freios", "óleo", "oleo", "água", "agua", "chuva", "dano", "danos",
+                "quem", "frente", "atrás", "atras", "volta", "setor", "mais rápido", "mais rapido", "melhor volta", "tabela de tempos",
+                "batida", "bateu", "rodou", "parado", "anota", "salva", "lembra", "errado", "categoria", "outros carros",
+                "velocidade máxima", "velocidade maxima", "vácuo", "vacuo", "ultrapass", "que horas", "o que aconteceu" };
             return markers.Any(m => q.Contains(m)) || gs != null && RaceFieldTools.NamedInQuestion(question, gs).Count > 0;
         }
 
@@ -2303,11 +2292,11 @@ namespace CrewChiefV4.AiTeam
             if (pitFinishCall == null)
             {
                 string name = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
-                string finish = s.ClassPosition == 1 ? RadioLanguage.T("Glückwunsch zum Sieg.", "Congratulations on the win.", "Enhorabuena por la victoria.") :
-                    s.ClassPosition <= 3 ? RadioLanguage.T("Glückwunsch zum Podium.", "Congratulations on the podium.", "Enhorabuena por el podio.") :
-                    RadioLanguage.T("Gut zu Ende gebracht.", "Well brought home.", "Bien terminado.");
+                string finish = s.ClassPosition == 1 ? RadioLanguage.Get("ai_team_service.congratulations_on_the_win") :
+                    s.ClassPosition <= 3 ? RadioLanguage.Get("ai_team_service.congratulations_on_the_podium") :
+                    RadioLanguage.Get("ai_team_service.well_brought_home");
                 pitFinishCall = new ObservedRaceCall {
-                    Topic = "pit-finish", Text = name + ", " + finish + RadioLanguage.T(" Stell den Wagen an deiner Box ab.", " Park the car in your pit box.", " Deja el coche en tu box."),
+                    Topic = "pit-finish", Text = name + ", " + finish + RadioLanguage.Get("ai_team_service.park_the_car_in_your_pit"),
                     Member = TeamMember.Ben, Priority = 3, Position = s.ClassPosition,
                     SessionId = s.SessionId, SessionType = s.SessionType, AllowPitlane = true,
                     DetectedUtc = now, ExpiresUtc = now.AddSeconds(20), Evidence = "finished_race_confirmed_pitlane_and_result",
@@ -2711,31 +2700,18 @@ namespace CrewChiefV4.AiTeam
                 }
                 string track = SessionGreetingDirector.SpokenTrack(s.TrackDefinition != null ? s.TrackDefinition.name : current.trackName);
                 string name = AiPersonas.CleanForRadio(settings.RadioName ?? "", 30, false);
-                string who = name.Length > 0 ? name : RadioLanguage.T("Fahrer", "driver", "piloto");
-                string kind = s.SessionType == SessionType.HotLap ? RadioLanguage.T("Hotlap", "hotlap", "vuelta rápida") :
-                    s.SessionType == SessionType.Qualify || s.SessionType == SessionType.PrivateQualify ? RadioLanguage.T("Qualifying", "qualifying", "clasificación") :
-                    RadioLanguage.T("Training", "practice", "entrenamiento");
+                string who = name.Length > 0 ? name : RadioLanguage.Get("ai_team_service.driver");
+                string kind = s.SessionType == SessionType.HotLap ? RadioLanguage.Get("ai_team_service.hotlap") :
+                    s.SessionType == SessionType.Qualify || s.SessionType == SessionType.PrivateQualify ? RadioLanguage.Get("ai_team_service.qualifying") :
+                    RadioLanguage.Get("ai_team_service.practice");
                 // Rob 17.11.: wie am Kommandostand – Strecke, Session, Feld, ein Satz, der anschiebt.
                 string motivation = SessionGreetingDirector.Motivation(s.SessionType, trackWelcomeVariant);
                 string field = SessionGreetingDirector.FieldLine(current);
-                string[] lines = RadioLanguage.Pick(
-                    new[] { "Funkcheck, " + who + ". " + track + ", " + kind + ". " + field + motivation,
-                            who + ", Crew ist am Funk. " + kind + " in " + track + ". " + field + motivation,
-                            "Okay " + who + ", " + track + ", " + kind + ". " + field + motivation,
-                            "Hallo " + who + ", " + TeamRouter.DisplayName(speaker) + " hier. Wir sind in " + track + ", " + kind + ". " + field + motivation,
-                            who + ", wir sind bei dir. " + track + ", " + kind + ". " + field + motivation },
-                    new[] { "Radio check, " + who + ". " + track + ", " + kind + ". " + field + motivation,
-                            who + ", crew's on the radio. " + kind + " at " + track + ". " + field + motivation,
-                            "Okay " + who + ", " + track + ", " + kind + ". " + field + motivation,
-                            "Hello " + who + ", " + TeamRouter.DisplayName(speaker) + " here. We're at " + track + ", " + kind + ". " + field + motivation,
-                            who + ", we're with you. " + track + ", " + kind + ". " + field + motivation },
-                    new[] { "Prueba de radio, " + who + ". " + track + ", " + kind + ". " + field + motivation,
-                            who + ", el equipo está en la radio. " + kind + " en " + track + ". " + field + motivation,
-                            "Vale " + who + ", " + track + ", " + kind + ". " + field + motivation,
-                            "Hola " + who + ", aquí " + TeamRouter.DisplayName(speaker) + ". Estamos en " + track + ", " + kind + ". " + field + motivation,
-                            who + ", estamos contigo. " + track + ", " + kind + ". " + field + motivation });
+                string[] templates = RadioLanguage.Pick("ai_team_service.track_welcome");
+                string text = string.Format(RadioLanguage.Culture, templates[(trackWelcomeVariant++) % templates.Length],
+                    who, track, kind, field, motivation, TeamRouter.DisplayName(speaker));
                 int session = s.SessionId; var type = s.SessionType;
-                trackWelcome = new ObservedRaceCall { Topic = "track-welcome", Text = lines[(trackWelcomeVariant++) % lines.Length], Member = speaker,
+                trackWelcome = new ObservedRaceCall { Topic = "track-welcome", Text = text, Member = speaker,
                     Evidence = "no_greeting_in_stationary_window_non_race_session", Priority = 2, Position = -1, SessionId = session, SessionType = type,
                     DetectedUtc = now, ExpiresUtc = now.AddSeconds(20),
                     AdditionalValidity = live => !live.FlagData.isLocalYellow && !Spotter().HasOverlap };

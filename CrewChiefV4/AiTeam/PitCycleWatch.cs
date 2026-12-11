@@ -216,15 +216,15 @@ namespace CrewChiefV4.AiTeam
                 int variant = mergeVariants.Select(group, catalog.Count(group));
                 string message = outcome.Status == "traffic"
                     ? RadioVariants.Pick("pit-exit-traffic",
-                        RadioLanguage.T("An der Boxenausfahrt könnte Verkehr sein.", "There may be traffic at pit exit.", "Puede haber tráfico al salir de boxes."),
-                        RadioLanguage.T("Beim Rausfahren kann es eng werden, Augen auf.", "It could be tight on the way out, eyes open.", "Puede estar justo al salir, ojos abiertos."),
-                        RadioLanguage.T("Rechne an der Ausfahrt mit Autos auf der Strecke.", "Expect cars on track at pit exit.", "Cuenta con coches en pista a la salida de boxes."),
-                        RadioLanguage.T("Die Ausfahrt könnte mitten in Verkehr führen.", "Pit exit could put you into traffic.", "La salida de boxes podría dejarte en tráfico."))
+                        RadioLanguage.Get("pit_cycle_watch.there_may_be_traffic_at_pit"),
+                        RadioLanguage.Get("pit_cycle_watch.it_could_be_tight_on_the"),
+                        RadioLanguage.Get("pit_cycle_watch.expect_cars_on_track_at_pit"),
+                        RadioLanguage.Get("pit_cycle_watch.pit_exit_could_put_you_into"))
                     : RadioVariants.Pick("pit-exit-clear",
-                        RadioLanguage.T("An der Boxenausfahrt sieht es nach einer freien Lücke aus.", "Pit exit looks likely to be clear.", "La salida de boxes parece despejada."),
-                        RadioLanguage.T("Die Ausfahrt sieht frei aus.", "Pit exit looks clear.", "La salida parece libre."),
-                        RadioLanguage.T("Beim Rausfahren sollte eine Lücke da sein.", "There should be a gap when you come out.", "Al salir debería haber hueco."),
-                        RadioLanguage.T("Nach der Ausfahrt sieht es nach freier Bahn aus.", "Looks like clear track after pit exit.", "Tras la salida parece que hay pista libre."));
+                        RadioLanguage.Get("pit_cycle_watch.pit_exit_looks_likely_to_be"),
+                        RadioLanguage.Get("pit_cycle_watch.pit_exit_looks_clear"),
+                        RadioLanguage.Get("pit_cycle_watch.there_should_be_a_gap_when"),
+                        RadioLanguage.Get("pit_cycle_watch.looks_like_clear_track_after_pit"));
                 mergeCall = new ObservedRaceCall { Topic=group, Text=catalog.Format(group, variant, message), Member=TeamMember.Mik,
                     Evidence="measured_prior_pit_visit;bounded_estimated_traffic", Priority=3, Position=-1,
                     SessionId=state.SessionData.SessionId, SessionType=state.SessionData.SessionType, DetectedUtc=now, ExpiresUtc=now.AddSeconds(8),
@@ -320,22 +320,22 @@ namespace CrewChiefV4.AiTeam
             var state=context.GameState;
             var s=state.SessionData;
             bool previouslyAhead=before.SignedGap>0;
-            string rank=previouslyAhead==!ahead ? ahead ? RadioLanguage.T("Der Platz hinter ihm bleibt.","We stay behind him.","Seguimos detrás de él.") :
-                    RadioLanguage.T("Den Platz vor ihm haben wir gehalten.","We kept the place ahead of him.","Mantuvimos la posición por delante de él.") :
-                ahead ? RadioLanguage.T("Wir haben den Platz an ihn verloren.","We lost the place to him.","Hemos perdido la posición con él.") :
-                    RadioLanguage.T("Wir sind in der Wertung an ihm vorbei.","We're past him in the order.","Le hemos pasado en la clasificación.");
+            string rank=previouslyAhead==!ahead ? ahead ? RadioLanguage.Get("pit_cycle_watch.we_stay_behind_him") :
+                    RadioLanguage.Get("pit_cycle_watch.we_kept_the_place_ahead_of") :
+                ahead ? RadioLanguage.Get("pit_cycle_watch.we_lost_the_place_to_him") :
+                    RadioLanguage.Get("pit_cycle_watch.we_re_past_him_in_the");
             float difference=(ahead?-gap.Seconds:gap.Seconds)-before.SignedGap;
-            string estimate=gap.IsEstimated?RadioLanguage.T("etwa ","about ","unos "):"";
-            string interval=RadioLanguage.T("Jetzt ","Now ","Ahora ")+estimate+GermanRadioText.Interval(gap.Seconds)+
-                (ahead?RadioLanguage.T(" hinter ihm."," behind him."," por detrás de él."):RadioLanguage.T(" vor ihm."," ahead of him."," por delante de él."));
-            string change=Math.Abs(difference)<.2f?RadioLanguage.T("Der Nettoabstand ist praktisch gleich.","The net gap is practically the same.","La diferencia neta es prácticamente la misma.") :
-                RadioLanguage.T("Netto ","Net ","Netos ")+estimate+GermanRadioText.Interval(Math.Abs(difference))+
-                (difference>0?RadioLanguage.T(" gewonnen."," gained."," ganados."):RadioLanguage.T(" verloren."," lost."," perdidos."));
+            string estimate=gap.IsEstimated?RadioLanguage.Get("active_race_observer.about"):"";
+            string interval=RadioLanguage.Get("pit_cycle_watch.now")+estimate+GermanRadioText.Interval(gap.Seconds)+
+                (ahead?RadioLanguage.Get("pit_cycle_watch.behind_him"):RadioLanguage.Get("pit_cycle_watch.ahead_of_him"));
+            string change=Math.Abs(difference)<.2f?RadioLanguage.Get("pit_cycle_watch.the_net_gap_is_practically_the") :
+                RadioLanguage.Get("pit_cycle_watch.net")+estimate+GermanRadioText.Interval(Math.Abs(difference))+
+                (difference>0?RadioLanguage.Get("pit_cycle_watch.gained"):RadioLanguage.Get("pit_cycle_watch.lost"));
             string name=context.SendDriverNames && rival.CanUseName?RadioPhraseCatalog.SafeRivalName(rival.DriverRawName):"";
             var catalog=RadioPhraseCatalog.Current;
             const string topic="pit-undercut-overcut-result";
             int index=variants.Select(topic,catalog.Count(topic));
-            var call=new ObservedRaceCall { Topic=topic,Text=catalog.Format(topic,index,name.Length>0?name:RadioLanguage.T("Unser Klassengegner","Our class rival","Nuestro rival de clase"),rank,interval,change),
+            var call=new ObservedRaceCall { Topic=topic,Text=catalog.Format(topic,index,name.Length>0?name:RadioLanguage.Get("pit_cycle_watch.our_class_rival"),rank,interval,change),
                 Evidence="both_pit_visits_with_confirmed_standstill_and_stable_same_rival_timing", Priority=4, Member=TeamMember.Ben,
                 Position=-1,SessionId=s.SessionId,SessionType=s.SessionType, FieldNamesAllowed=name.Length>0,
                 DetectedUtc=context.NowUtc,ExpiresUtc=context.NowUtc.AddSeconds(12),

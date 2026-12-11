@@ -345,6 +345,7 @@
     <Compile Include="GameState\TelemetryMeasurement.cs" />
     <Compile Include="AiTeam\AiPersonas.cs" />
     <Compile Include="AiTeam\RadioLanguage.cs" />
+    <Compile Include="AiTeam\RadioStrings.cs" />
     <Compile Include="AiTeam\RrcaUpdater.cs" />
     <Compile Include="AiTeam\AiRaceMemory.cs" />
     <Compile Include="AiTeam\AiSecretStore.cs" />
@@ -1327,28 +1328,28 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="AiTeam\Rennfunk.de.json">
+    <EmbeddedResource Include="AiTeam\languages.json">
       <WithCulture>false</WithCulture>
-      <LogicalName>RRCA.Rennfunk.de.json</LogicalName>
+      <LogicalName>RRCA.languages.json</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="AiTeam\Rennfunk.en.json">
-      <WithCulture>false</WithCulture>
-      <LogicalName>RRCA.Rennfunk.en.json</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="AiTeam\Rennfunk.es.json">
-      <WithCulture>false</WithCulture>
-      <LogicalName>RRCA.Rennfunk.es.json</LogicalName>
-    </EmbeddedResource>
-    <Content Include="AiTeam\Rennfunk.de.json">
-      <TargetPath>Rennfunk.de.json</TargetPath>
+    <Content Include="AiTeam\languages.json">
+      <TargetPath>languages.json</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="AiTeam\Rennfunk.en.json">
-      <TargetPath>Rennfunk.en.json</TargetPath>
+    <EmbeddedResource Include="AiTeam\Lang\*.json">
+      <WithCulture>false</WithCulture>
+      <LogicalName>RRCA.Lang.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <Content Include="AiTeam\Lang\*.json">
+      <TargetPath>Lang\%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="AiTeam\Rennfunk.es.json">
-      <TargetPath>Rennfunk.es.json</TargetPath>
+    <EmbeddedResource Include="AiTeam\Rennfunk.*.json">
+      <WithCulture>false</WithCulture>
+      <LogicalName>RRCA.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <Content Include="AiTeam\Rennfunk.*.json">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="..\README_DE.md">
@@ -1380,6 +1381,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="AiTeam\ui\rrca.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="AiTeam\ui\i18n\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="AiTeam\ui\logo.jpg">

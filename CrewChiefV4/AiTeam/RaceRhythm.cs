@@ -84,8 +84,8 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Schlusssatz nach einem Rückschlag: „Das Rennen ist noch lang“ nur, wenn das stimmt.</summary>
         internal static string StayCalmTail() => PlentyLeftNow
-            ? RadioLanguage.T("Das Rennen ist noch lang.", "Plenty of race left.", "Queda carrera.")
-            : RadioLanguage.T("Jede Runde zählt, dranbleiben.", "Every lap counts, stay on it.", "Cada vuelta cuenta, sigue ahí.");
+            ? RadioLanguage.Get("race_rhythm.plenty_of_race_left")
+            : RadioLanguage.Get("race_rhythm.every_lap_counts_stay_on_it");
 
         /// <summary>
         /// Faktor auf den eingestellten Abstand je Routinethema. Kurzes Rennen: Sprit, Reifen, Stint und Wetter halb so oft,

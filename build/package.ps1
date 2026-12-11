@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$OutDir = "dist/RobertsCrewChiefAdvanced",
     [string]$Configuration = "Release",
     [switch]$PublicDistribution,
@@ -31,11 +31,22 @@ New-Item -ItemType Directory -Force -Path (Join-Path $ui 'fonts') | Out-Null
 foreach ($name in 'rrca.html','rrca.css','rrca.js','rrca.i18n.js','logo.jpg') {
     Copy-Item -LiteralPath (Join-Path $src "AiTeam/ui/$name") -Destination (Join-Path $ui $name)
 }
+$uiI18n = Join-Path $ui 'i18n'
+New-Item -ItemType Directory -Force -Path $uiI18n | Out-Null
+foreach ($langFile in Get-ChildItem -LiteralPath (Join-Path $src 'AiTeam/ui/i18n') -Filter '*.json' -File) {
+    Copy-Item -LiteralPath $langFile.FullName -Destination (Join-Path $uiI18n $langFile.Name)
+}
 foreach ($font in Get-ChildItem -LiteralPath (Join-Path $src 'AiTeam/ui/fonts') -File) {
     if ($font.Extension -eq '.woff2' -or $font.Name -like '*OFL.txt') { Copy-Item -LiteralPath $font.FullName -Destination (Join-Path $ui "fonts/$($font.Name)") }
 }
-# Bearbeitbare Funkvorlagen aller drei Funksprachen (DE/EN/ES) neben die exe; die eingebetteten Standards bleiben die Rückfallebene
-$radioCatalogs = 'Rennfunk.de.json','Rennfunk.en.json','Rennfunk.es.json'
+# Bearbeitbare Funkvorlagen und Sprachpakete neben die exe; die eingebetteten Standards bleiben die Rückfallebene
+Copy-Item -LiteralPath (Join-Path $src 'AiTeam/languages.json') -Destination (Join-Path $OutDir 'languages.json')
+$langDir = Join-Path $OutDir 'Lang'
+New-Item -ItemType Directory -Force -Path $langDir | Out-Null
+foreach ($langFile in Get-ChildItem -LiteralPath (Join-Path $src 'AiTeam/Lang') -Filter '*.json' -File) {
+    Copy-Item -LiteralPath $langFile.FullName -Destination (Join-Path $langDir $langFile.Name)
+}
+$radioCatalogs = @(Get-ChildItem -LiteralPath (Join-Path $src 'AiTeam') -Filter 'Rennfunk.*.json' -File | Select-Object -ExpandProperty Name)
 foreach ($catalog in $radioCatalogs) {
     Copy-Item -LiteralPath (Join-Path $src "AiTeam/$catalog") -Destination (Join-Path $OutDir $catalog)
 }
@@ -78,7 +89,7 @@ foreach ($guide in $guides) {
 # Selbstprüfung: diese Dateien müssen im Paket liegen
 # Microsoft.Speech.dll darf nicht ins Paket (Weitergaberecht ungeklärt); Crew Chief nutzt dann die Windows-Spracherkennung
 if (Get-ChildItem -LiteralPath $OutDir -Recurse -Filter 'Microsoft.Speech.dll' -File) { throw 'Microsoft.Speech.dll gehört nicht ins Paket' }
-foreach ($required in @('CrewChiefV4.exe', 'saved_command_macros.json', 'speech_recognition_config.txt', 'trackLandmarksData.json', 'carClassData.json', 'ui_text/en.txt', 'AiTeam/ui/rrca.i18n.js', 'README_DE.md', 'README_EN.md', 'README_ES.md') + $radioCatalogs + $guides) {
+foreach ($required in @('CrewChiefV4.exe', 'languages.json', 'Lang/de.json', 'Lang/en.json', 'Lang/es.json', 'saved_command_macros.json', 'speech_recognition_config.txt', 'trackLandmarksData.json', 'carClassData.json', 'ui_text/en.txt', 'AiTeam/ui/rrca.i18n.js', 'AiTeam/ui/i18n/en.json', 'README_DE.md', 'README_EN.md', 'README_ES.md') + $radioCatalogs + $guides) {
     if (-not (Test-Path (Join-Path $OutDir $required))) { throw "Paket unvollständig: $required fehlt" }
 }
 # Generated proof contains relative names only. Credentials and personal runtime data are never package inputs.

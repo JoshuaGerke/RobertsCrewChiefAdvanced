@@ -91,14 +91,14 @@ namespace CrewChiefV4.AiTeam
             if (MaySpeakPitGain && !standalonePitClaimed && context != null && PitGain.StillInPits(context.GameState))
             {
                 string pitRivalName = context.SendDriverNames ? RadioPhraseCatalog.SafeRivalName(PitGain.Name) : "";
-                string position = Position.ToString(CultureInfo.InvariantCulture) + (RaceRadioLanguage.SeparateClass(context.GameState.SessionData) ? RadioLanguage.T(" in deiner Klasse", " in your class", " en tu clase") : "");
+                string position = Position.ToString(CultureInfo.InvariantCulture) + (RaceRadioLanguage.SeparateClass(context.GameState.SessionData) ? RadioLanguage.Get("active_race_observer.in_your_class") : "");
                 detailIsCurrent = (live, now) => PitGain.StillInPits(live);
                 const string group = "pit-gain";
                 var catalog = RadioPhraseCatalog.Current;
                 int index = VariantCursor.Select(group, catalog.Count(group));
                 BindVariant(VariantCursor, group, index);
                 return catalog.Format(group, index,
-                    pitRivalName.Length == 0 ? RadioLanguage.T("Der Vordermann", "The car ahead", "Tu rival de delante") : pitRivalName, position);
+                    pitRivalName.Length == 0 ? RadioLanguage.Get("active_race_observer.the_car_ahead") : pitRivalName, position);
             }
             if (RaceStatus && Volatile.Read(ref attempts) == 1 && context?.GameState?.SessionData.SessionType == SessionType.Race)
             {
@@ -116,7 +116,7 @@ namespace CrewChiefV4.AiTeam
                         RaceReader.Identity(frontKey, currentFront) == statusRivalIdentity &&
                         RaceDataTools.ReadGap(live, currentFront, true) is RaceGapMeasurement refreshed &&
                         refreshed.Kind == gap.Kind && Math.Abs(refreshed.Seconds - gap.Seconds) <= .4f;
-                    return Text + " Auf " + statusRivalName + " fehlen " + GermanRadioText.Interval(gap.Seconds) + ".";
+                    return Text + RadioLanguage.Format("active_race_observer.gap_to_rival_ahead", statusRivalName, GermanRadioText.Interval(gap.Seconds));
                 }
             }
             // If the optional detail expires during rendering, the ordinary retry can still report the pass.
@@ -142,9 +142,9 @@ namespace CrewChiefV4.AiTeam
                         LastTelemetryUtc = live.Now, Tracks = tracks }, front);
             };
             return Text + (RaceRadioLanguage.SeparateClass(state.SessionData) ?
-                    RadioLanguage.T(" Du bist in deiner Klasse knapp hinter ", " In your class you're right behind ", " En tu clase vas justo detrás de ") :
-                    RadioLanguage.T(" Du bist knapp hinter ", " You're right behind ", " Vas justo detrás de ")) +
-                spokenName + RadioLanguage.T(". Weiter so.", ". Keep it up.", ". Sigue así.");
+                    RadioLanguage.Get("active_race_observer.in_your_class_you_re_right") :
+                    RadioLanguage.Get("active_race_observer.you_re_right_behind")) +
+                spokenName + RadioLanguage.Get("active_race_observer.keep_it_up");
         }
 
         private static bool CloseRaceRival(RaceDataContext context, OpponentData rival)
@@ -667,10 +667,9 @@ namespace CrewChiefV4.AiTeam
                         }
                         // Mit Tracklimit-Zweifel bleibt die Meldung neutral: kein Lob, keine Wertung.
                         else if (conductUncertain)
-                            text = RaceRadioLanguage.SeparateClass(s) ? RadioLanguage.T("Wir sind vorgerückt. Jetzt ", "We've moved up. Now ", "Hemos subido. Ahora ") +
+                            text = RaceRadioLanguage.SeparateClass(s) ? RadioLanguage.Get("active_race_observer.we_ve_moved_up_now") +
                                 RaceRadioLanguage.Rank(s, candidatePosition) + "." :
-                                RadioLanguage.T("Wir sind vorgerückt. Du liegst jetzt auf Position " + candidatePosition + ".",
-                                    "We've moved up. You're now P" + candidatePosition + ".", "Hemos subido. Ahora vas P" + candidatePosition + ".");
+                                RadioLanguage.Format("active_race_observer.we_ve_moved_up_you_re", candidatePosition);
                         else text = MovedUp(s, candidatePosition, positionVariant++, driverName);
                         var pitGain = gain == 1 && !conductUncertain && recentFrontPit != null && recentFrontPit.FormerRank == candidatePosition &&
                             now - recentFrontPit.EnteredUtc <= TimeSpan.FromSeconds(2) && recentFrontPit.StillInPits(gs) &&
@@ -770,8 +769,8 @@ namespace CrewChiefV4.AiTeam
                 string text=lastEndLap==1?catalog.Format(group,variant,SafeName(driverName)):
                     catalog.Format(group,variant,lastEndLap.ToString(CultureInfo.InvariantCulture),SafeName(driverName));
                 bool separateClass=RaceRadioLanguage.SeparateClass(s);
-                if(s.ClassPosition==1)text+=separateClass?RadioLanguage.T(" Du führst in deiner Klasse."," You're leading your class."," Lideras tu clase."):
-                    RadioLanguage.T(" Du führst."," You're leading."," Vas líder.");
+                if(s.ClassPosition==1)text+=separateClass?RadioLanguage.Get("active_race_observer.you_re_leading_your_class"):
+                    RadioLanguage.Get("active_race_observer.you_re_leading");
                 // 0.43 (A3, Imola 30.11.): Die letzte Runde wartete mit Stufe 4 hinter Bestrunde und Speedtrap 24,6 s. Mit Stufe 6
                 // steht sie in der Warteschlange vor Routine und Einordnungen (ohne Ben oder Mik ins Wort zu fallen).
                 Add("race-end", text, gs, now, 12, lastEndLap==1 ? RadioPlayback.LastLapPriority : 4, "fixed_lap_race_remaining_from_adapter");
@@ -877,8 +876,8 @@ namespace CrewChiefV4.AiTeam
             var catalog = RadioPhraseCatalog.Current;
             const string group = "race-rear-pressure";
             int variant = pressureVariants.Select(group, catalog.Count(group));
-            string interval = (gap.IsEstimated ? RadioLanguage.T("etwa ", "about ", "unos ") : "") + RadioLanguage.Num(gap.Seconds, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
-            string text = catalog.Format(group, variant, name.Length > 0 ? name : RadioLanguage.T("Der Hintermann", "The car behind", "El coche de detrás"), interval);
+            string interval = (gap.IsEstimated ? RadioLanguage.Get("active_race_observer.about") : "") + RadioLanguage.Num(gap.Seconds, "0.0") + RadioLanguage.Get("active_race_observer.seconds");
+            string text = catalog.Format(group, variant, name.Length > 0 ? name : RadioLanguage.Get("active_race_observer.the_car_behind"), interval);
             // Rennverständnis (Rob 21.11.): Kennen wir ihn schon aus einem Duell, sagt Ben es dazu.
             string story = name.Length > 0 ? RaceStory.Approaching(s.OpponentKeyBehind, now, storyVariant) : "";
             if (story.Length > 0) { text += " " + story; storyVariant++; }
@@ -908,8 +907,8 @@ namespace CrewChiefV4.AiTeam
                 if (!warning.AdditionalValidity(ctx.GameState)) return null;
                 var fresh = ReadCurrent(ctx);
                 if (!HasThreat(fresh)) return null;
-                string duration = (fresh.IsEstimated ? "etwa " : "") + GermanRadioText.Interval(fresh.Seconds);
-                return catalog.Format(group, variant, name.Length > 0 ? name : "Der Hintermann", duration);
+                string duration = (fresh.IsEstimated ? RadioLanguage.Get("active_race_observer.about") : "") + GermanRadioText.Interval(fresh.Seconds);
+                return catalog.Format(group, variant, name.Length > 0 ? name : RadioLanguage.Get("active_race_observer.the_car_behind"), duration);
             };
             pressureCall = warning;
             pendingPressureRival = identity;
@@ -1087,17 +1086,17 @@ namespace CrewChiefV4.AiTeam
             string rank = RaceRadioLanguage.Rank(s, position), n = Address(driverName);
             switch (((variant % 9) + 9) % 9)
             {
-                case 5: return RadioLanguage.T("Plus eins! " + rank + ".", "Plus one! " + rank + ".", "¡Uno más! " + rank + ".");
-                case 6: return n.Length > 0 ? RadioLanguage.T("Gut gemacht, " + n + ", wir liegen jetzt auf " + rank + ".", "Good job, " + n + ", we're " + rank + " now.", "Bien hecho, " + n + ", ahora vamos " + rank + ".")
-                    : RadioLanguage.T("Gut gemacht, wir liegen jetzt auf " + rank + ".", "Good job, we're " + rank + " now.", "Bien hecho, ahora vamos " + rank + ".");
-                case 7: return RadioLanguage.T(rank + ". Und der Nächste wartet schon.", rank + ". And the next one is waiting.", rank + ". Y el siguiente ya espera.");
-                case 8: return RadioLanguage.T("Wieder einer weniger vor dir. " + rank + ".", "One less in front of you. " + rank + ".", "Uno menos delante. " + rank + ".");
-                case 0: return RadioLanguage.T("Wir sind vorgerückt. Jetzt " + rank + ".", "We've moved up. Now " + rank + ".", "Hemos subido. Ahora " + rank + ".");
-                case 1: return RadioLanguage.T("Einen Platz nach vorn, jetzt " + rank + ".", "One place up, now " + rank + ".", "Un puesto más, ahora " + rank + ".");
-                case 2: return n.Length > 0 ? RadioLanguage.T("Sauber, " + n + ". " + rank + ".", "Nice, " + n + ". " + rank + ".", "Bien, " + n + ". " + rank + ".")
-                    : RadioLanguage.T("Sauber. " + rank + ".", "Nice. " + rank + ".", "Bien. " + rank + ".");
-                case 3: return RadioLanguage.T("Es geht vorwärts: " + rank + ".", "Moving forward: " + rank + ".", "Vamos hacia delante: " + rank + ".");
-                default: return RadioLanguage.T(rank + ". Weiter so.", rank + ". Keep it going.", rank + ". Sigue así.");
+                case 5: return RadioLanguage.Format("active_race_observer.plus_one", rank);
+                case 6: return n.Length > 0 ? RadioLanguage.Format("active_race_observer.good_job_we_re_now", n, rank)
+                    : RadioLanguage.Format("active_race_observer.good_job_we_re_now_2", rank);
+                case 7: return RadioLanguage.Format("active_race_observer.and_the_next_one_is_waiting", rank);
+                case 8: return RadioLanguage.Format("active_race_observer.one_less_in_front_of_you", rank);
+                case 0: return RadioLanguage.Format("active_race_observer.we_ve_moved_up_now_2", rank);
+                case 1: return RadioLanguage.Format("active_race_observer.one_place_up_now", rank);
+                case 2: return n.Length > 0 ? RadioLanguage.Format("active_race_observer.nice", n, rank)
+                    : RadioLanguage.Format("active_race_observer.nice_2", rank);
+                case 3: return RadioLanguage.Format("active_race_observer.moving_forward", rank);
+                default: return RadioLanguage.Format("active_race_observer.keep_it_going", rank);
             }
         }
 
@@ -1107,12 +1106,12 @@ namespace CrewChiefV4.AiTeam
             string rank = RaceRadioLanguage.Rank(s, position);
             switch (((variant % 6) + 6) % 6)
             {
-                case 3: return RadioLanguage.T("Zur Info: " + rank + ".", "For info: " + rank + ".", "Para que lo sepas: " + rank + ".");
-                case 4: return RadioLanguage.T("Aktuell " + rank + ".", "Currently " + rank + ".", "Actualmente " + rank + ".");
-                case 5: return RadioLanguage.T("Kurzer Stand: " + rank + ".", "Quick update: " + rank + ".", "Situación rápida: " + rank + ".");
-                case 0: return RadioLanguage.T("Stand jetzt: " + rank + ".", "Right now: " + rank + ".", "Ahora mismo: " + rank + ".");
-                case 1: return RadioLanguage.T("Du liegst auf " + rank + ".", "You're running " + rank + ".", "Vas " + rank + ".");
-                default: return RadioLanguage.T(rank + " im Moment.", rank + " at the moment.", rank + " por ahora.");
+                case 3: return RadioLanguage.Format("active_race_observer.for_info", rank);
+                case 4: return RadioLanguage.Format("active_race_observer.currently", rank);
+                case 5: return RadioLanguage.Format("active_race_observer.quick_update", rank);
+                case 0: return RadioLanguage.Format("active_race_observer.right_now", rank);
+                case 1: return RadioLanguage.Format("active_race_observer.you_re_running", rank);
+                default: return RadioLanguage.Format("active_race_observer.at_the_moment", rank);
             }
         }
 
@@ -1122,17 +1121,17 @@ namespace CrewChiefV4.AiTeam
             string rank = RaceRadioLanguage.Rank(s, position), n = Address(driverName);
             switch (((variant % 9) + 9) % 9)
             {
-                case 5: return RadioLanguage.T(rank + ". Nicht hinterherhetzen, die Chance kommt wieder.", rank + ". Don't chase it, the chance will come again.", rank + ". No te precipites, la ocasión volverá.");
-                case 6: return n.Length > 0 ? RadioLanguage.T("Abhaken, " + n + ". " + rank + ", wir bleiben ruhig.", "Let it go, " + n + ". " + rank + ", we stay calm.", "Olvídalo, " + n + ". " + rank + ", con calma.")
-                    : RadioLanguage.T("Abhaken. " + rank + ", wir bleiben ruhig.", "Let it go. " + rank + ", we stay calm.", "Olvídalo. " + rank + ", con calma.");
-                case 7: return RadioLanguage.T("Ein Platz weg, " + rank + ". Saubere Runden, dann kommt das zurück.", "One place gone, " + rank + ". Clean laps and it'll come back.", "Un puesto menos, " + rank + ". Vueltas limpias y volverá.");
-                case 8: return RadioLanguage.T(rank + ". Durchatmen, neu sortieren, weiter geht's.", rank + ". Breathe, reset, keep going.", rank + ". Respira, reorganiza y adelante.");
-                case 0: return RadioLanguage.T("Jetzt " + rank + ". Bleib dran.", "Now " + rank + ". Stay with it.", "Ahora " + rank + ". Sigue ahí.");
-                case 1: return RadioLanguage.T(rank + ". Kopf hoch, den holen wir uns zurück.", rank + ". Head up, we'll get that back.", rank + ". Ánimo, lo recuperamos.");
-                case 2: return n.Length > 0 ? RadioLanguage.T("Platz verloren, " + n + ", jetzt " + rank + ". Ruhig weiter.", "Lost a place, " + n + ", now " + rank + ". Stay calm.", "Perdimos un puesto, " + n + ", ahora " + rank + ". Con calma.")
-                    : RadioLanguage.T("Platz verloren, jetzt " + rank + ". Ruhig weiter.", "Lost a place, now " + rank + ". Stay calm.", "Perdimos un puesto, ahora " + rank + ". Con calma.");
-                case 3: return RadioLanguage.T(rank + " jetzt. Konzentrier dich auf die nächste Kurve.", rank + " now. Focus on the next corner.", rank + " ahora. Concéntrate en la próxima curva.");
-                default: return RadioLanguage.T("Wir sind auf " + rank + " zurückgefallen. ", "We've dropped to " + rank + ". ", "Hemos caído a " + rank + ". ") + RaceRhythm.StayCalmTail();
+                case 5: return RadioLanguage.Format("active_race_observer.don_t_chase_it_the_chance", rank);
+                case 6: return n.Length > 0 ? RadioLanguage.Format("active_race_observer.let_it_go_we_stay_calm", n, rank)
+                    : RadioLanguage.Format("active_race_observer.let_it_go_we_stay_calm_2", rank);
+                case 7: return RadioLanguage.Format("active_race_observer.one_place_gone_clean_laps_and", rank);
+                case 8: return RadioLanguage.Format("active_race_observer.breathe_reset_keep_going", rank);
+                case 0: return RadioLanguage.Format("active_race_observer.now_stay_with_it", rank);
+                case 1: return RadioLanguage.Format("active_race_observer.head_up_we_ll_get_that", rank);
+                case 2: return n.Length > 0 ? RadioLanguage.Format("active_race_observer.lost_a_place_now_stay_calm", n, rank)
+                    : RadioLanguage.Format("active_race_observer.lost_a_place_now_stay_calm_2", rank);
+                case 3: return RadioLanguage.Format("active_race_observer.now_focus_on_the_next_corner", rank);
+                default: return RadioLanguage.Format("active_race_observer.we_ve_dropped_to", rank) + RaceRhythm.StayCalmTail();
             }
         }
 
@@ -1143,56 +1142,35 @@ namespace CrewChiefV4.AiTeam
             int v = ((variant % 5) + 5) % 5;
             if (v == 3)
             {
-                if (gained > 0) return RadioLanguage.T("Sehr gut, " + n + "! " + (gained == 1 ? "Einer" : gained.ToString()) + " mehr nach dem Start, " + rank + ". Jetzt Ruhe reinbringen.",
-                    "Very good, " + n + "! " + gained + " up after the start, " + rank + ". Now settle in.",
-                    "¡Muy bien, " + n + "! " + gained + " más tras la salida, " + rank + ". Ahora tranquilidad.");
-                if (gained < 0) return RadioLanguage.T(n + ", der Start war nicht ideal, " + rank + ". ", n + ", the start wasn't ideal, " + rank + ". ",
-                    n + ", la salida no fue ideal, " + rank + ". ") + (RaceRhythm.PlentyLeftNow ? RadioLanguage.T("Wir haben noch viele Runden.", "We've got plenty of laps.", "Quedan muchas vueltas.") :
-                    RadioLanguage.T("Jetzt jede Runde nutzen.", "Make every lap count now.", "Ahora aprovecha cada vuelta."));
-                return RadioLanguage.T(n + ", gut durch die erste Runde gekommen, " + rank + ".",
-                    n + ", good first lap, " + rank + ".", n + ", buena primera vuelta, " + rank + ".");
+                if (gained > 0) return RadioLanguage.Format(gained == 1 ? "active_race_observer.start_v3_up_single" : "active_race_observer.start_v3_up_plural", n, rank, gained);
+                if (gained < 0) return RadioLanguage.Format("active_race_observer.the_start_wasn_t_ideal", n, rank) + (RaceRhythm.PlentyLeftNow ? RadioLanguage.Get("active_race_observer.we_ve_got_plenty_of_laps") :
+                    RadioLanguage.Get("active_race_observer.make_every_lap_count_now"));
+                return RadioLanguage.Format("active_race_observer.good_first_lap", n, rank);
             }
             if (v == 4)
             {
-                if (gained > 0) return RadioLanguage.T("Das war ein Start nach Maß, " + n + ". " + rank + ", " + (gained == 1 ? "ein Platz" : gained + " Plätze") + " besser.",
-                    "That was a textbook start, " + n + ". " + rank + ", " + gained + (gained == 1 ? " place" : " places") + " better.",
-                    "Salida de manual, " + n + ". " + rank + ", " + gained + (gained == 1 ? " puesto" : " puestos") + " mejor.");
-                if (gained < 0) return RadioLanguage.T(n + ", " + rank + " nach dem Start. Kopf frei, Schritt für Schritt zurück nach vorn.",
-                    n + ", " + rank + " after the start. Clear head, step by step back to the front.", n + ", " + rank + " tras la salida. Cabeza fría, paso a paso hacia delante.");
-                return RadioLanguage.T(n + ", sauber durchgekommen, " + rank + " gehalten. Jetzt finden wir unseren Rhythmus.",
-                    n + ", through cleanly, holding " + rank + ". Now let's find our rhythm.", n + ", has pasado limpio, mantienes " + rank + ". Ahora a buscar el ritmo.");
+                if (gained > 0) return RadioLanguage.Format(gained == 1 ? "active_race_observer.start_v4_up_single" : "active_race_observer.start_v4_up_plural", n, rank, gained);
+                if (gained < 0) return RadioLanguage.Format("active_race_observer.after_the_start_clear_head_step", n, rank);
+                return RadioLanguage.Format("active_race_observer.through_cleanly_holding_now_let_s", n, rank);
             }
             if (v == 1)
             {
-                if (gained > 0) return RadioLanguage.T("Starker Start, " + n + ". Plus " + gained + ", du bist jetzt " + rank + ".",
-                    "Strong start, " + n + ". Up " + gained + ", you're " + rank + " now.", "Gran salida, " + n + ". " + gained + " más, ahora " + rank + ".");
-                if (gained < 0) return RadioLanguage.T("Der Start hat " + (-gained == 1 ? "einen Platz" : -gained + " Plätze") + " gekostet, " + n + ". " + rank + ", wir holen uns das zurück.",
-                    "The start cost us " + -gained + (-gained == 1 ? " place" : " places") + ", " + n + ". " + rank + ", we'll get that back.",
-                    "La salida nos costó " + -gained + (-gained == 1 ? " puesto" : " puestos") + ", " + n + ". " + rank + ", lo recuperamos.");
-                return RadioLanguage.T("Start ohne Verluste, " + n + ". " + rank + ", jetzt in den Rhythmus finden.",
-                    "No losses at the start, " + n + ". " + rank + ", now find your rhythm.", "Salida sin pérdidas, " + n + ". " + rank + ", ahora coge el ritmo.");
+                if (gained > 0) return RadioLanguage.Format("active_race_observer.strong_start_up_you_re_now", n, gained, rank);
+                if (gained < 0) return RadioLanguage.Format(-gained == 1 ? "active_race_observer.start_v1_down_single" : "active_race_observer.start_v1_down_plural", n, rank, -gained);
+                return RadioLanguage.Format("active_race_observer.no_losses_at_the_start_now", n, rank);
             }
             if (v == 2)
             {
-                if (gained > 0) return RadioLanguage.T("Erste halbe Runde, " + n + ": " + (gained == 1 ? "ein Platz" : gained + " Plätze") + " gewonnen. " + rank + ", sauber weiter.",
-                    "Half a lap in, " + n + ": " + gained + (gained == 1 ? " place" : " places") + " gained. " + rank + ", keep it clean.",
-                    "Media vuelta, " + n + ": " + gained + (gained == 1 ? " puesto ganado" : " puestos ganados") + ". " + rank + ", limpio.");
-                if (gained < 0) return RaceRhythm.PlentyLeftNow ? RadioLanguage.T(n + ", nach dem Start " + rank + ". Kein Stress, das Rennen ist lang.",
-                    n + ", " + rank + " after the start. No stress, it's a long race.", n + ", " + rank + " tras la salida. Sin agobios, la carrera es larga.") :
-                    RadioLanguage.T(n + ", nach dem Start " + rank + ". Kurzes Rennen, jetzt zählt jede Kurve.",
-                    n + ", " + rank + " after the start. Short race, every corner counts now.", n + ", " + rank + " tras la salida. Carrera corta, cada curva cuenta.");
-                return RadioLanguage.T(n + ", Position am Start gehalten, " + rank + ". Gut gemacht.",
-                    n + ", held position at the start, " + rank + ". Well done.", n + ", posición mantenida en la salida, " + rank + ". Bien hecho.");
+                if (gained > 0) return RadioLanguage.Format(gained == 1 ? "active_race_observer.start_v2_up_single" : "active_race_observer.start_v2_up_plural", n, rank, gained);
+                if (gained < 0) return RaceRhythm.PlentyLeftNow ? RadioLanguage.Format("active_race_observer.after_the_start_no_stress_it", n, rank) :
+                    RadioLanguage.Format("active_race_observer.after_the_start_short_race_every", n, rank);
+                return RadioLanguage.Format("active_race_observer.held_position_at_the_start_well", n, rank);
             }
-            if (gained > 0) return SafeName(name) + RadioLanguage.T(", guter Start! " + (gained == 1 ? "Einen Platz" : gained + " Plätze") + " gewonnen, jetzt " + rank + ".",
-                ", good start! Gained " + gained + (gained == 1 ? " place" : " places") + ", now " + rank + ".",
-                ", ¡buena salida! " + (gained == 1 ? "Una posición ganada" : gained + " posiciones ganadas") + ", ahora " + rank + ".");
-            if (gained < 0) return SafeName(name) + RadioLanguage.T(", am Start " + (-gained == 1 ? "einen Platz" : -gained + " Plätze") + " verloren, jetzt " + rank + ". Ruhig bleiben, ",
-                ", lost " + -gained + (-gained == 1 ? " place" : " places") + " at the start, now " + rank + ". Stay calm, ",
-                ", " + (-gained == 1 ? "una posición perdida" : -gained + " posiciones perdidas") + " en la salida, ahora " + rank + ". Tranquilo, ") +
-                (RaceRhythm.PlentyLeftNow ? RadioLanguage.T("das Rennen ist noch lang.", "it's a long race.", "la carrera es larga.") :
-                    RadioLanguage.T("jede Runde zählt.", "every lap counts.", "cada vuelta cuenta."));
-            return SafeName(name) + RadioLanguage.T(", sauberer Start, " + rank + " gehalten.", ", clean start, holding " + rank + ".", ", salida limpia, mantienes " + rank + ".");
+            if (gained > 0) return RadioLanguage.Format(gained == 1 ? "active_race_observer.start_v0_up_single" : "active_race_observer.start_v0_up_plural", SafeName(name), rank, gained);
+            if (gained < 0) return RadioLanguage.Format(-gained == 1 ? "active_race_observer.start_v0_down_single" : "active_race_observer.start_v0_down_plural", SafeName(name), rank, -gained) +
+                (RaceRhythm.PlentyLeftNow ? RadioLanguage.Get("active_race_observer.it_s_a_long_race") :
+                    RadioLanguage.Get("active_race_observer.every_lap_counts"));
+            return SafeName(name) + RadioLanguage.Format("active_race_observer.clean_start_holding", rank);
         }
 
         /// <summary>Ordnet den Platz im Feld ein, statt ihn nur zu nennen.</summary>
@@ -1201,45 +1179,45 @@ namespace CrewChiefV4.AiTeam
             int pos = s.ClassPosition;
             int cars = RaceRadioLanguage.SeparateClass(s) ? s.NumCarsInPlayerClass : Math.Max(s.NumCarsOverall, s.NumCarsInPlayerClass);
             if (pos == 1) return RadioVariants.Pick("assess-lead",
-                RadioLanguage.T("Du führst. ", "You're leading. ", "Vas líder. "),
-                RadioLanguage.T("Du führst, vorne ist frei. ", "You're leading, clear road ahead. ", "Vas líder, pista libre delante. "),
-                RadioLanguage.T("Du führst das Feld an. ", "You're leading the field. ", "Encabezas el grupo. "),
-                RadioLanguage.T("Du führst, alles in deiner Hand. ", "You're leading, it's all in your hands. ", "Vas líder, todo en tus manos. "),
-                RadioLanguage.T("Du führst das Rennen an. ", "You're leading the race. ", "Lideras la carrera. "),
-                RadioLanguage.T("Platz eins, du bestimmst das Tempo. ", "P1, you set the pace. ", "Primero, tú marcas el ritmo. "),
-                RadioLanguage.T("Ganz vorne, schön ruhig bleiben. ", "Out in front, stay nice and calm. ", "En cabeza, mantén la calma. "),
-                RadioLanguage.T("Führung! Sauber weiterfahren. ", "Leading! Keep it clean. ", "¡Líder! Sigue limpio. "));
+                RadioLanguage.Get("active_race_observer.you_re_leading_2"),
+                RadioLanguage.Get("active_race_observer.you_re_leading_clear_road_ahead"),
+                RadioLanguage.Get("active_race_observer.you_re_leading_the_field"),
+                RadioLanguage.Get("active_race_observer.you_re_leading_it_s_all"),
+                RadioLanguage.Get("active_race_observer.you_re_leading_the_race"),
+                RadioLanguage.Get("active_race_observer.p1_you_set_the_pace"),
+                RadioLanguage.Get("active_race_observer.out_in_front_stay_nice_and"),
+                RadioLanguage.Get("active_race_observer.leading_keep_it_clean"));
             if (pos <= 3) return RadioVariants.Pick("assess-podium",
-                RadioLanguage.T("Das ist ein Podiumsplatz. ", "That's a podium place. ", "Es puesto de podio. "),
-                RadioLanguage.T("Damit stehst du auf dem Podium. ", "That puts you on the podium. ", "Con eso estás en el podio. "),
-                RadioLanguage.T("Podiumsplatz, festhalten. ", "Podium place, hold on to it. ", "Puesto de podio, a mantenerlo. "),
-                RadioLanguage.T("Wir sind auf Podiumskurs. ", "We're on course for the podium. ", "Vamos camino del podio. "),
-                RadioLanguage.T("Podium in Reichweite, dranbleiben. ", "Podium in hand, stay on it. ", "Podio al alcance, sigue así. "),
-                RadioLanguage.T("Top drei, genau da wollen wir sein. ", "Top three, right where we want to be. ", "Top tres, justo donde queremos estar. "),
-                RadioLanguage.T("Treppchenplatz, jetzt keine Fehler. ", "Podium spot, no mistakes now. ", "Puesto de podio, ahora sin errores. "),
-                RadioLanguage.T("Du fährst auf dem Podium, stark. ", "You're running on the podium, strong. ", "Vas en el podio, muy bien. "));
+                RadioLanguage.Get("active_race_observer.that_s_a_podium_place"),
+                RadioLanguage.Get("active_race_observer.that_puts_you_on_the_podium"),
+                RadioLanguage.Get("active_race_observer.podium_place_hold_on_to_it"),
+                RadioLanguage.Get("active_race_observer.we_re_on_course_for_the"),
+                RadioLanguage.Get("active_race_observer.podium_in_hand_stay_on_it"),
+                RadioLanguage.Get("active_race_observer.top_three_right_where_we_want"),
+                RadioLanguage.Get("active_race_observer.podium_spot_no_mistakes_now"),
+                RadioLanguage.Get("active_race_observer.you_re_running_on_the_podium"));
             if (cars < 6) return "";
             if (pos <= Math.Max(4, cars / 3)) return RadioVariants.Pick("assess-front",
-                RadioLanguage.T("Damit bist du im vorderen Feld. ", "That's the front part of the field. ", "Estás en la parte delantera. "),
-                RadioLanguage.T("Das ist vorderes Feld, gute Lage. ", "That's up near the front, good spot. ", "Es la parte delantera, buena posición. "),
-                RadioLanguage.T("Wir sind im vorderen Feld unterwegs. ", "We're running near the front. ", "Rodamos en la zona delantera. "),
-                RadioLanguage.T("Vorderes Feld, da wollen wir bleiben. ", "Front part of the field, let's stay there. ", "Zona delantera, ahí queremos quedarnos. "),
-                RadioLanguage.T("Vorne mit dabei, gut so. ", "Right up there, good. ", "Ahí delante, bien. "),
-                RadioLanguage.T("Gute Position, vorderes Feld. ", "Good position, front of the field. ", "Buena posición, parte delantera. "));
+                RadioLanguage.Get("active_race_observer.that_s_the_front_part_of"),
+                RadioLanguage.Get("active_race_observer.that_s_up_near_the_front"),
+                RadioLanguage.Get("active_race_observer.we_re_running_near_the_front"),
+                RadioLanguage.Get("active_race_observer.front_part_of_the_field_let"),
+                RadioLanguage.Get("active_race_observer.right_up_there_good"),
+                RadioLanguage.Get("active_race_observer.good_position_front_of_the_field"));
             if (pos <= cars * 2 / 3) return RadioVariants.Pick("assess-mid",
-                RadioLanguage.T("Das ist Mittelfeld, da geht noch was. ", "That's midfield, there's more to come. ", "Es zona media, aún hay margen. "),
-                RadioLanguage.T("Mittelfeld, nach vorn ist Luft. ", "Midfield, there's room to move up. ", "Zona media, hay margen para subir. "),
-                RadioLanguage.T("Wir stecken im Mittelfeld, Geduld bringt Plätze. ", "We're in the midfield, patience brings places. ", "Estamos en zona media, la paciencia da puestos. "),
-                RadioLanguage.T("Mittelfeld, hier wird viel gekämpft, bleib sauber. ", "Midfield, lots of fighting here, stay clean. ", "Zona media, aquí se pelea mucho, limpio. "),
-                RadioLanguage.T("Mitten im Feld, Augen auf beim Überholen. ", "Right in the pack, eyes open when passing. ", "En mitad del grupo, atento al adelantar. "),
-                RadioLanguage.T("Mittelfeld, Schritt für Schritt nach vorn. ", "Midfield, step by step forward. ", "Zona media, paso a paso hacia delante. "));
+                RadioLanguage.Get("active_race_observer.that_s_midfield_there_s_more"),
+                RadioLanguage.Get("active_race_observer.midfield_there_s_room_to_move"),
+                RadioLanguage.Get("active_race_observer.we_re_in_the_midfield_patience"),
+                RadioLanguage.Get("active_race_observer.midfield_lots_of_fighting_here_stay"),
+                RadioLanguage.Get("active_race_observer.right_in_the_pack_eyes_open"),
+                RadioLanguage.Get("active_race_observer.midfield_step_by_step_forward"));
             return RadioVariants.Pick("assess-back",
-                RadioLanguage.T("Wir sind im hinteren Feld, Platz für Platz nach vorn. ", "We're towards the back, one place at a time. ", "Vamos atrás, posición a posición hacia delante. "),
-                RadioLanguage.T("Hinteres Feld, wir arbeiten uns nach vorn. ", "Towards the back, we'll work our way up. ", "Zona trasera, vamos escalando. "),
-                RadioLanguage.T("Noch hinten, aber das Rennen ist nicht vorbei. ", "Still at the back, but the race isn't over. ", "Aún atrás, pero la carrera no ha terminado. "),
-                RadioLanguage.T("Hinteres Feld, jeder saubere Überholer zählt. ", "Towards the back, every clean pass counts. ", "Zona trasera, cada adelantamiento limpio cuenta. "),
-                RadioLanguage.T("Hinten, aber noch viel Rennen vor uns. ", "At the back, but plenty of race left. ", "Atrás, pero queda mucha carrera. "),
-                RadioLanguage.T("Hinteres Feld, sauber fahren, die Plätze kommen. ", "Back of the field, drive clean, places will come. ", "Zona trasera, conduce limpio, las posiciones llegarán. "));
+                RadioLanguage.Get("active_race_observer.we_re_towards_the_back_one"),
+                RadioLanguage.Get("active_race_observer.towards_the_back_we_ll_work"),
+                RadioLanguage.Get("active_race_observer.still_at_the_back_but_the"),
+                RadioLanguage.Get("active_race_observer.towards_the_back_every_clean_pass"),
+                RadioLanguage.Get("active_race_observer.at_the_back_but_plenty_of"),
+                RadioLanguage.Get("active_race_observer.back_of_the_field_drive_clean"));
         }
 
         public static string Summary(GameStateData gs, IReadOnlyList<LapRecord> laps, int start, string name)
@@ -1248,37 +1226,38 @@ namespace CrewChiefV4.AiTeam
             if (pos <= 0) return null;
             bool separate = RaceRadioLanguage.SeparateClass(gs.SessionData);
             string text = separate ? SafeName(name) + ", " + RaceRadioLanguage.RaceRanks(gs.SessionData) + ". " :
-                SafeName(name) + RadioLanguage.T(", wir liegen auf Position " + pos + ". ", ", we're running P" + pos + ". ", ", vamos P" + pos + ". ");
+                SafeName(name) + RadioLanguage.Format("active_race_observer.we_re_running_p", pos);
             text += Assess(gs.SessionData);
             int gained = start - pos, lost = pos - start;
-            if (start > pos) text += RadioLanguage.T(
-                "Seit dem Start " + gained + (gained == 1 ? " Platz" : " Plätze") + (separate ? " in deiner Klasse gewonnen. " : " gewonnen. "),
-                "We've gained " + gained + (gained == 1 ? " place" : " places") + " since the start" + (separate ? " in your class. " : ". "),
-                "Hemos ganado " + gained + (gained == 1 ? " posición" : " posiciones") + " desde la salida" + (separate ? " en tu clase. " : ". "));
-            else if (start > 0 && start < pos) text += RadioLanguage.T(lost + " Plätze hinter unserer Startposition. ",
-                lost + (lost == 1 ? " place" : " places") + " behind our starting position. ",
-                lost + (lost == 1 ? " posición" : " posiciones") + " por detrás de nuestra posición de salida. ");
+            if (start > pos) text += RadioLanguage.Format(
+                separate
+                    ? (gained == 1 ? "active_race_observer.gained_since_start_class_single" : "active_race_observer.gained_since_start_class_plural")
+                    : (gained == 1 ? "active_race_observer.gained_since_start_single" : "active_race_observer.gained_since_start_plural"),
+                gained);
+            else if (start > 0 && start < pos) text += RadioLanguage.Format(
+                lost == 1 ? "active_race_observer.lost_since_start_single" : "active_race_observer.lost_since_start_plural",
+                lost);
             var recent = (laps ?? new LapRecord[0]).Reverse().Take(3).Reverse().ToArray();
             if (recent.Length == 3 && recent.All(l => l.Valid && !l.InPitLap && l.LapTime > 20 && l.LapTime < 1200) &&
                 recent[1].LapNumber == recent[0].LapNumber + 1 && recent[2].LapNumber == recent[1].LapNumber + 1)
             {
                 float spread = recent.Max(l => l.LapTime) - recent.Min(l => l.LapTime);
                 if (spread <= Math.Max(0.6f, recent.Average(l => l.LapTime) * 0.01f))
-                    text += RadioLanguage.T("Die letzten drei sauberen Runden liegen innerhalb von ", "Last three clean laps within ", "Las últimas tres vueltas limpias están dentro de ") +
+                    text += RadioLanguage.Get("active_race_observer.last_three_clean_laps_within") +
                         RadioLanguage.Num(spread, "0.0") + RadioVariants.Pick("summary-consistent",
-                        RadioLanguage.T(" Sekunden. Weiter so.", " seconds. Keep it up.", " segundos. Sigue así."),
-                        RadioLanguage.T(" Sekunden. Sehr konstant.", " seconds. Very consistent.", " segundos. Muy constante."),
-                        RadioLanguage.T(" Sekunden. Genau so weiter.", " seconds. Exactly like that.", " segundos. Justo así."),
-                        RadioLanguage.T(" Sekunden. Schöner Rhythmus.", " seconds. Nice rhythm.", " segundos. Buen ritmo."),
-                        RadioLanguage.T(" Sekunden. Wie ein Uhrwerk.", " seconds. Like clockwork.", " segundos. Como un reloj."),
-                        RadioLanguage.T(" Sekunden. Super gleichmäßig.", " seconds. Super consistent.", " segundos. Súper regular."));
+                        RadioLanguage.Get("active_race_observer.seconds_keep_it_up"),
+                        RadioLanguage.Get("active_race_observer.seconds_very_consistent"),
+                        RadioLanguage.Get("active_race_observer.seconds_exactly_like_that"),
+                        RadioLanguage.Get("active_race_observer.seconds_nice_rhythm"),
+                        RadioLanguage.Get("active_race_observer.seconds_like_clockwork"),
+                        RadioLanguage.Get("active_race_observer.seconds_super_consistent"));
                 else text += RadioVariants.Pick("summary-inconsistent",
-                    RadioLanguage.T("Die letzten Rundenzeiten schwanken noch.", "Lap times are still inconsistent.", "Los tiempos por vuelta todavía varían."),
-                    RadioLanguage.T("Die Rundenzeiten sind noch unruhig.", "The lap times are still up and down.", "Los tiempos aún suben y bajan."),
-                    RadioLanguage.T("Bei den Zeiten fehlt noch die Konstanz.", "Consistency is still missing in the times.", "Todavía falta constancia en los tiempos."),
-                    RadioLanguage.T("Die Zeiten springen noch, Rhythmus suchen.", "The times are still jumping, find a rhythm.", "Los tiempos aún saltan, busca el ritmo."),
-                    RadioLanguage.T("Noch kein gleichmäßiger Rhythmus.", "No steady rhythm yet.", "Aún sin un ritmo regular."),
-                    RadioLanguage.T("Die Zeiten streuen noch, ruhig reinfinden.", "Times still spread out, settle in calmly.", "Los tiempos aún varían, entra en ritmo con calma."));
+                    RadioLanguage.Get("active_race_observer.lap_times_are_still_inconsistent"),
+                    RadioLanguage.Get("active_race_observer.the_lap_times_are_still_up"),
+                    RadioLanguage.Get("active_race_observer.consistency_is_still_missing_in_the"),
+                    RadioLanguage.Get("active_race_observer.the_times_are_still_jumping_find"),
+                    RadioLanguage.Get("active_race_observer.no_steady_rhythm_yet"),
+                    RadioLanguage.Get("active_race_observer.times_still_spread_out_settle_in"));
             }
             // No claim about a plan, tyre advantage, race finish or corner attack without supporting measurements.
             return text.Trim();

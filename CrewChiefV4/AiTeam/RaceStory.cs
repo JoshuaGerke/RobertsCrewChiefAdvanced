@@ -30,11 +30,11 @@ namespace CrewChiefV4.AiTeam
             if (string.IsNullOrWhiteSpace(name)) return "";
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T("An " + name + " vorbei.", "Past " + name + ".", "Has pasado a " + name + ".");
-                case 1: return RadioLanguage.T(name + " ist hinter dir.", name + " is behind you now.", name + " ya está detrás.");
-                case 2: return RadioLanguage.T("Das war " + name + ".", "That was " + name + ".", "Ese era " + name + ".");
-                case 3: return RadioLanguage.T(name + " ist abgehakt.", name + " is done.", name + ", superado.");
-                default: return RadioLanguage.T("Vorbei an " + name + ".", "Through on " + name + ".", "Adelantado " + name + ".");
+                case 0: return RadioLanguage.Format("race_story.past", name);
+                case 1: return RadioLanguage.Format("race_story.is_behind_you_now", name);
+                case 2: return RadioLanguage.Format("race_story.that_was", name);
+                case 3: return RadioLanguage.Format("race_story.is_done", name);
+                default: return RadioLanguage.Format("race_story.through_on", name);
             }
         }
 
@@ -44,11 +44,11 @@ namespace CrewChiefV4.AiTeam
             if (string.IsNullOrWhiteSpace(name)) return "";
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T("Das war " + name + ".", "That was " + name + ".", "Ese era " + name + ".");
-                case 1: return RadioLanguage.T(name + " ist vorbei.", name + " is through.", name + " ha pasado.");
-                case 2: return RadioLanguage.T(name + " hat dich erwischt.", name + " got you.", name + " te ha pillado.");
-                case 3: return RadioLanguage.T(name + " geht durch.", name + " goes through.", name + " se cuela.");
-                default: return RadioLanguage.T("Vorbei ist " + name + ".", name + " made it past.", name + " se ha ido por delante.");
+                case 0: return RadioLanguage.Format("race_story.that_was", name);
+                case 1: return RadioLanguage.Format("race_story.is_through", name);
+                case 2: return RadioLanguage.Format("race_story.got_you", name);
+                case 3: return RadioLanguage.Format("race_story.goes_through", name);
+                default: return RadioLanguage.Format("race_story.made_it_past", name);
             }
         }
 
@@ -65,21 +65,21 @@ namespace CrewChiefV4.AiTeam
             if (last.Kind == ChronicleKind.PositionLost)
                 switch (((variant % 5) + 5) % 5)
                 {
-                    case 0: return RadioLanguage.T("Revanche für Runde " + lap + ".", "Payback for lap " + lap + ".", "Venganza por la vuelta " + lap + ".");
-                    case 1: return RadioLanguage.T("Er hatte dich in Runde " + lap + " geholt, jetzt bist du wieder vorn.", "He got you on lap " + lap + ", now you're back ahead.", "Te pasó en la vuelta " + lap + ", ahora vuelves a ir delante.");
-                    case 2: return RadioLanguage.T("Zurückgeholt, was du in Runde " + lap + " verloren hast.", "That's the place from lap " + lap + " back.", "Recuperado lo que perdiste en la vuelta " + lap + ".");
-                    case 3: return RadioLanguage.T("Damit ist Runde " + lap + " ausgeglichen.", "That squares lap " + lap + ".", "Con esto queda saldada la vuelta " + lap + ".");
-                    default: return RadioLanguage.T("Die Antwort auf Runde " + lap + ".", "The answer to lap " + lap + ".", "La respuesta a la vuelta " + lap + ".");
+                    case 0: return RadioLanguage.Format("race_story.payback_for_lap", lap);
+                    case 1: return RadioLanguage.Format("race_story.he_got_you_on_lap_now", lap);
+                    case 2: return RadioLanguage.Format("race_story.that_s_the_place_from_lap", lap);
+                    case 3: return RadioLanguage.Format("race_story.that_squares_lap", lap);
+                    default: return RadioLanguage.Format("race_story.the_answer_to_lap", lap);
                 }
             if (duels.Count < 2) return "";
             int round = duels.Count + 1;
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T("Das ist euer " + round + ". Platztausch.", "That's swap number " + round + " between you two.", "Es vuestro intercambio número " + round + ".");
-                case 1: return RadioLanguage.T("Ihr zwei schenkt euch nichts, Tausch Nummer " + round + ".", "You two are giving nothing away, swap " + round + ".", "No os regaláis nada, intercambio " + round + ".");
-                case 2: return RadioLanguage.T("Schon wieder ihr beide, zum " + round + ". Mal.", "You two again, for the " + Ordinal(round) + " time.", "Otra vez vosotros dos, por " + round + "ª vez.");
-                case 3: return RadioLanguage.T("Das Duell geht weiter, Runde " + round + " für euch zwei.", "The duel goes on, round " + round + " between you.", "El duelo sigue, asalto " + round + " entre vosotros.");
-                default: return RadioLanguage.T("Platztausch Nummer " + round + " mit ihm.", "Swap number " + round + " with him.", "Intercambio número " + round + " con él.");
+                case 0: return RadioLanguage.Format("race_story.that_s_swap_number_between_you", round);
+                case 1: return RadioLanguage.Format("race_story.you_two_are_giving_nothing_away", round);
+                case 2: return RadioLanguage.Format("race_story.you_two_again_round", round);
+                case 3: return RadioLanguage.Format("race_story.the_duel_goes_on_round_between", round);
+                default: return RadioLanguage.Format("race_story.swap_number_with_him", round);
             }
         }
 
@@ -93,21 +93,21 @@ namespace CrewChiefV4.AiTeam
             if (last.Kind == ChronicleKind.PositionGained)
                 switch (((variant % 5) + 5) % 5)
                 {
-                    case 0: return RadioLanguage.T("Er holt sich den Platz aus Runde " + lap + " zurück.", "He takes back the place from lap " + lap + ".", "Recupera el puesto de la vuelta " + lap + ".");
-                    case 1: return RadioLanguage.T("Seine Antwort auf Runde " + lap + ". Bleib dran.", "His answer to lap " + lap + ". Stay with him.", "Su respuesta a la vuelta " + lap + ". Sigue pegado.");
-                    case 2: return RadioLanguage.T("Den hattest du in Runde " + lap + " schon, das geht wieder.", "You had him on lap " + lap + ", you can do it again.", "Ya lo pasaste en la vuelta " + lap + ", puedes repetirlo.");
-                    case 3: return RadioLanguage.T("Runde " + lap + " ist damit ausgeglichen, jetzt bist du dran.", "That evens out lap " + lap + ", your move now.", "Empate con la vuelta " + lap + ", ahora te toca a ti.");
-                    default: return RadioLanguage.T("Er kontert Runde " + lap + ". Ruhig, die Chance kommt.", "He's countered lap " + lap + ". Stay calm, the chance will come.", "Contraataca lo de la vuelta " + lap + ". Calma, llegará la ocasión.");
+                    case 0: return RadioLanguage.Format("race_story.he_takes_back_the_place_from", lap);
+                    case 1: return RadioLanguage.Format("race_story.his_answer_to_lap_stay_with", lap);
+                    case 2: return RadioLanguage.Format("race_story.you_had_him_on_lap_you", lap);
+                    case 3: return RadioLanguage.Format("race_story.that_evens_out_lap_your_move", lap);
+                    default: return RadioLanguage.Format("race_story.he_s_countered_lap_stay_calm", lap);
                 }
             if (duels.Count < 2) return "";
             int round = duels.Count + 1;
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T("Platztausch Nummer " + round + " mit ihm.", "Swap number " + round + " with him.", "Intercambio número " + round + " con él.");
-                case 1: return RadioLanguage.T("Ihr zwei schenkt euch nichts, das war Nummer " + round + ".", "You two give nothing away, that was number " + round + ".", "No os regaláis nada, ese fue el número " + round + ".");
-                case 2: return RadioLanguage.T("Das Duell läuft weiter, zum " + round + ". Mal.", "The duel goes on, for the " + Ordinal(round) + " time.", "El duelo sigue, por " + round + "ª vez.");
-                case 3: return RadioLanguage.T("Schon wieder er, Tausch Nummer " + round + ".", "Him again, swap number " + round + ".", "Otra vez él, intercambio " + round + ".");
-                default: return RadioLanguage.T("Euer " + round + ". Platztausch, das ist noch nicht vorbei.", "Your " + Ordinal(round) + " swap, this isn't over.", "Vuestro intercambio número " + round + ", esto no ha terminado.");
+                case 0: return RadioLanguage.Format("race_story.swap_number_with_him", round);
+                case 1: return RadioLanguage.Format("race_story.you_two_give_nothing_away_that", round);
+                case 2: return RadioLanguage.Format("race_story.duel_goes_on_round", round);
+                case 3: return RadioLanguage.Format("race_story.him_again_swap_number", round);
+                default: return RadioLanguage.Format("race_story.swap_not_over_round", round);
             }
         }
 
@@ -121,16 +121,16 @@ namespace CrewChiefV4.AiTeam
             bool passedHim = last.Kind == ChronicleKind.PositionGained;
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return passedHim ? RadioLanguage.T("Den hast du in Runde " + lap + " überholt.", "You passed him on lap " + lap + ".", "Lo adelantaste en la vuelta " + lap + ".")
-                    : RadioLanguage.T("Er hatte dich in Runde " + lap + " schon geholt.", "He already got you on lap " + lap + ".", "Ya te pasó en la vuelta " + lap + ".");
-                case 1: return passedHim ? RadioLanguage.T("Er will den Platz aus Runde " + lap + " zurück.", "He wants the place from lap " + lap + " back.", "Quiere recuperar el puesto de la vuelta " + lap + ".")
-                    : RadioLanguage.T("Derselbe wie in Runde " + lap + ", diesmal zumachen.", "Same one as lap " + lap + ", close the door this time.", "El mismo de la vuelta " + lap + ", esta vez cierra.");
-                case 2: return passedHim ? RadioLanguage.T("Seit Runde " + lap + " liegt er hinter dir, so bleibt das.", "He's been behind you since lap " + lap + ", keep it that way.", "Va detrás de ti desde la vuelta " + lap + ", que siga así.")
-                    : RadioLanguage.T("Du kennst ihn aus Runde " + lap + ", er greift wieder an.", "You know him from lap " + lap + ", he's coming again.", "Lo conoces de la vuelta " + lap + ", vuelve a atacar.");
-                case 3: return passedHim ? RadioLanguage.T("Das ist dein Gegner aus Runde " + lap + ".", "That's your rival from lap " + lap + ".", "Es tu rival de la vuelta " + lap + ".")
-                    : RadioLanguage.T("Das ist der aus Runde " + lap + ", Linie halten.", "That's the one from lap " + lap + ", hold your line.", "Es el de la vuelta " + lap + ", mantén la trazada.");
-                default: return passedHim ? RadioLanguage.T("Runde " + lap + " hat er nicht vergessen.", "He hasn't forgotten lap " + lap + ".", "No ha olvidado la vuelta " + lap + ".")
-                    : RadioLanguage.T("Wie in Runde " + lap + ", nur diesmal bist du vorbereitet.", "Like lap " + lap + ", only this time you're ready.", "Como en la vuelta " + lap + ", pero esta vez estás preparado.");
+                case 0: return passedHim ? RadioLanguage.Format("race_story.you_passed_him_on_lap", lap)
+                    : RadioLanguage.Format("race_story.he_already_got_you_on_lap", lap);
+                case 1: return passedHim ? RadioLanguage.Format("race_story.he_wants_the_place_from_lap", lap)
+                    : RadioLanguage.Format("race_story.same_one_as_lap_close_the", lap);
+                case 2: return passedHim ? RadioLanguage.Format("race_story.he_s_been_behind_you_since", lap)
+                    : RadioLanguage.Format("race_story.you_know_him_from_lap_he", lap);
+                case 3: return passedHim ? RadioLanguage.Format("race_story.that_s_your_rival_from_lap", lap)
+                    : RadioLanguage.Format("race_story.that_s_the_one_from_lap", lap);
+                default: return passedHim ? RadioLanguage.Format("race_story.he_hasn_t_forgotten_lap", lap)
+                    : RadioLanguage.Format("race_story.like_lap_only_this_time_you", lap);
             }
         }
 
@@ -156,27 +156,27 @@ namespace CrewChiefV4.AiTeam
             {
                 string who = Join(passed);
                 return Pick(variant,
-                    RadioLanguage.T("An " + who + " vorbei.", "Past " + who + ".", "Has pasado a " + who + "."),
-                    RadioLanguage.T(Cap(who) + (passed.Count == 1 ? " liegt" : " liegen") + " jetzt hinter dir.", Cap(who) + (passed.Count == 1 ? " is" : " are") + " behind you now.", Cap(who) + (passed.Count == 1 ? " va" : " van") + " ahora detrás."),
-                    RadioLanguage.T("Geschnappt: " + who + ".", "Picked off: " + who + ".", "Cazados: " + who + "."),
-                    RadioLanguage.T("Du hast " + who + " eingesammelt.", "You've picked up " + who + ".", "Te has llevado a " + who + "."),
-                    RadioLanguage.T("Überholt: " + who + ". Stark!", "Overtaken: " + who + ". Nice!", "Adelantado: " + who + ". ¡Bien!"),
-                    RadioLanguage.T("Sauber vorbei an " + who + ".", "Clean move past " + who + ".", "Adelantamiento limpio a " + who + "."),
-                    RadioLanguage.T("Gut gemacht, " + who + " ist abgehakt.", "Nice one, " + who + " dealt with.", "Bien hecho, ya tienes a " + who + " detrás."),
-                    RadioLanguage.T("Plätze gutgemacht: " + who + " liegt hinter uns.", "Places made: " + who + " behind us now.", "Posiciones ganadas: " + who + " queda atrás."));
+                    RadioLanguage.Format("race_story.past", who),
+                    RadioLanguage.Format(passed.Count == 1 ? "race_story.behind_you_now_single" : "race_story.behind_you_now_plural", Cap(who)),
+                    RadioLanguage.Format("race_story.picked_off", who),
+                    RadioLanguage.Format("race_story.you_ve_picked_up", who),
+                    RadioLanguage.Format("race_story.overtaken_nice", who),
+                    RadioLanguage.Format("race_story.clean_move_past", who),
+                    RadioLanguage.Format("race_story.nice_one_dealt_with", who),
+                    RadioLanguage.Format("race_story.places_made_behind_us_now", who));
             }
             if (lostTo.Count > 0)
             {
                 string who = Join(lostTo);
                 return Pick(variant,
-                    RadioLanguage.T(Cap(who) + (lostTo.Count == 1 ? " ist" : " sind") + " vorbeigekommen.", Cap(who) + (lostTo.Count == 1 ? " got" : " got") + " through.", Cap(who) + (lostTo.Count == 1 ? " ha pasado." : " han pasado.")),
-                    RadioLanguage.T("Vorbei " + (lostTo.Count == 1 ? "ist " : "sind ") + who + ".", who + (lostTo.Count == 1 ? " made it past." : " made it past."), "Te " + (lostTo.Count == 1 ? "ha" : "han") + " pasado " + who + "."),
-                    RadioLanguage.T("Verloren an " + who + ".", "Lost out to " + who + ".", "Perdido frente a " + who + "."),
-                    RadioLanguage.T(Cap(who) + (lostTo.Count == 1 ? " hat" : " haben") + " dich erwischt.", Cap(who) + " caught you.", Cap(who) + (lostTo.Count == 1 ? " te ha pillado." : " te han pillado.")),
-                    RadioLanguage.T("Platz verloren an " + who + ". Dranbleiben.", "Lost the place to " + who + ". Stay with it.", "Posición perdida con " + who + ". Sigue ahí."),
-                    RadioLanguage.T("Das holen wir uns von " + who + " zurück.", "We'll get that back from " + who + ".", "Eso se lo recuperamos a " + who + "."),
-                    RadioLanguage.T("Überholt worden von " + who + ". Kopf oben behalten.", "Passed by " + who + ". Keep your head up.", "Adelantamiento de " + who + ". Cabeza alta."),
-                    RadioLanguage.T("Gegenangriff vorbereiten, Platz an " + who + " verloren.", "Line up the counterattack, place lost to " + who + ".", "Prepara el contraataque, posición perdida con " + who + "."));
+                    RadioLanguage.Format(lostTo.Count == 1 ? "race_story.got_through_single" : "race_story.got_through_plural", Cap(who)),
+                    RadioLanguage.Format(lostTo.Count == 1 ? "race_story.made_it_past_list_single" : "race_story.made_it_past_list_plural", who),
+                    RadioLanguage.Format("race_story.lost_out_to", who),
+                    RadioLanguage.Format(lostTo.Count == 1 ? "race_story.caught_you_single" : "race_story.caught_you_plural", Cap(who)),
+                    RadioLanguage.Format("race_story.lost_the_place_to_stay_with", who),
+                    RadioLanguage.Format("race_story.we_ll_get_that_back_from", who),
+                    RadioLanguage.Format("race_story.passed_by_keep_your_head_up", who),
+                    RadioLanguage.Format("race_story.line_up_the_counterattack_place_lost", who));
             }
             return "";
         }
@@ -184,11 +184,9 @@ namespace CrewChiefV4.AiTeam
         private static string Join(List<string> names)
         {
             if (names.Count == 1) return names[0];
-            string and = RadioLanguage.T(" und ", " and ", " y ");
+            string and = RadioLanguage.Get("top_speed_watch.and");
             return string.Join(", ", names.Take(names.Count - 1)) + and + names[names.Count - 1];
         }
-
-        private static string Ordinal(int n) => n == 2 ? "second" : n == 3 ? "third" : n + "th";
 
         /// <summary>
         /// Bilanz der Überholmanöver auf der Strecke aus der Chronik: gewonnen, verloren und die meistgenannten Gegner. Für
@@ -213,40 +211,40 @@ namespace CrewChiefV4.AiTeam
         {
             Tally(chronicle, out int gained, out int lost, out string rival, out int swaps);
             if (gained == 0 && lost == 0) return "";
-            string g = gained == 1 ? RadioLanguage.T("ein Überholmanöver", "one pass", "un adelantamiento") :
-                gained + RadioLanguage.T(" Überholmanöver", " passes", " adelantamientos");
-            string l = lost == 1 ? RadioLanguage.T("einmal überholt worden", "passed once", "te han pasado una vez") :
-                RadioLanguage.T(lost + "-mal überholt worden", "passed " + lost + " times", "te han pasado " + lost + " veces");
+            string g = gained == 1 ? RadioLanguage.Get("race_story.one_pass") :
+                gained + RadioLanguage.Get("race_story.passes");
+            string l = lost == 1 ? RadioLanguage.Get("race_story.passed_once") :
+                RadioLanguage.Format("race_story.passed_times", lost);
             string balance;
             if (lost == 0) balance = Pick(variant,
-                RadioLanguage.T("Auf der Strecke bisher " + g + ", kein Platz hergegeben.", "On track so far " + g + ", no place given away.", "En pista llevas " + g + ", sin ceder ninguna posición."),
-                RadioLanguage.T("Bisher " + g + " auf der Strecke und keiner an dir vorbei.", "So far " + g + " on track and nobody past you.", "Hasta ahora " + g + " en pista y nadie te ha pasado."),
-                RadioLanguage.T(Cap(g) + " auf der Strecke, sauber verteidigt.", Cap(g) + " on track, defended cleanly.", Cap(g) + " en pista, defensa limpia."),
-                RadioLanguage.T("Bilanz auf der Strecke: " + g + ", nichts verloren.", "Track tally: " + g + ", nothing lost.", "Balance en pista: " + g + ", nada perdido."),
-                RadioLanguage.T("Nur nach vorn bisher: " + g + ".", "Only forwards so far: " + g + ".", "Solo hacia delante hasta ahora: " + g + "."),
-                RadioLanguage.T("Starke Bilanz: " + g + " und keiner kam vorbei.", "Strong tally: " + g + " and nobody got past.", "Gran balance: " + g + " y nadie te ha pasado."));
+                RadioLanguage.Format("race_story.on_track_so_far_no_place", g),
+                RadioLanguage.Format("race_story.so_far_on_track_and_nobody", g),
+                RadioLanguage.Format("race_story.on_track_defended_cleanly", Cap(g)),
+                RadioLanguage.Format("race_story.track_tally_nothing_lost", g),
+                RadioLanguage.Format("race_story.only_forwards_so_far", g),
+                RadioLanguage.Format("race_story.strong_tally_and_nobody_got_past", g));
             else if (gained == 0) balance = Pick(variant,
-                RadioLanguage.T("Auf der Strecke bisher " + l + ".", "On track you've been " + l + " so far.", "En pista " + l + " hasta ahora."),
-                RadioLanguage.T("Bilanz auf der Strecke: " + l + ", da holen wir uns was zurück.", "Track tally: " + l + ", we'll win some back.", "Balance en pista: " + l + ", algo recuperaremos."),
-                RadioLanguage.T("Bisher " + l + ", noch kein eigenes Manöver.", "So far " + l + ", no move of your own yet.", "Hasta ahora " + l + ", todavía sin adelantar."),
-                RadioLanguage.T("Auf der Strecke " + l + ", ruhig bleiben, die Chancen kommen.", "On track " + l + ", stay calm, chances will come.", "En pista " + l + ", calma, llegarán ocasiones."),
-                RadioLanguage.T("Bisher " + l + ". Geduld, die Gelegenheit kommt.", "So far " + l + ". Patience, the chance will come.", "Hasta ahora " + l + ". Paciencia, la ocasión llegará."),
-                RadioLanguage.T("Stand auf der Strecke: " + l + ". Wir schlagen zurück.", "Track tally: " + l + ". We'll hit back.", "En pista: " + l + ". Vamos a responder."));
+                RadioLanguage.Format("race_story.on_track_you_ve_been_so", l),
+                RadioLanguage.Format("race_story.track_tally_we_ll_win_some", l),
+                RadioLanguage.Format("race_story.so_far_no_move_of_your", l),
+                RadioLanguage.Format("race_story.on_track_stay_calm_chances_will", l),
+                RadioLanguage.Format("race_story.so_far_patience_the_chance_will", l),
+                RadioLanguage.Format("race_story.track_tally_we_ll_hit_back", l));
             else balance = Pick(variant,
-                RadioLanguage.T("Auf der Strecke " + g + ", " + l + ".", "On track " + g + ", " + l + ".", "En pista " + g + ", " + l + "."),
-                RadioLanguage.T("Bilanz auf der Strecke: " + g + " und " + l + ".", "Track tally: " + g + " and " + l + ".", "Balance en pista: " + g + " y " + l + "."),
-                RadioLanguage.T("Bisher " + g + ", dafür " + l + ".", "So far " + g + ", and " + l + ".", "Hasta ahora " + g + ", y " + l + "."),
-                RadioLanguage.T("Viel los: " + g + ", " + l + ".", "Busy race: " + g + ", " + l + ".", "Mucho movimiento: " + g + ", " + l + "."),
-                RadioLanguage.T("Hin und her: " + g + ", " + l + ".", "Back and forth: " + g + ", " + l + ".", "Ida y vuelta: " + g + ", " + l + "."),
-                RadioLanguage.T("Richtig Racing bisher: " + g + ", " + l + ".", "Proper racing so far: " + g + ", " + l + ".", "Carrera de verdad: " + g + ", " + l + "."));
+                RadioLanguage.Format("race_story.on_track", g, l),
+                RadioLanguage.Format("race_story.track_tally_and", g, l),
+                RadioLanguage.Format("race_story.so_far_and", g, l),
+                RadioLanguage.Format("race_story.busy_race", g, l),
+                RadioLanguage.Format("race_story.back_and_forth", g, l),
+                RadioLanguage.Format("race_story.proper_racing_so_far", g, l));
             if (!names || rival == null) return balance;
             return balance + " " + Pick(variant,
-                RadioLanguage.T("Dein Hauptgegner ist " + rival + ", " + swaps + " Platztausche.", "Your main rival is " + rival + ", " + swaps + " swaps.", "Tu rival principal es " + rival + ", " + swaps + " intercambios."),
-                RadioLanguage.T("Mit " + rival + " hast du " + swaps + "-mal getauscht.", "You've swapped " + swaps + " times with " + rival + ".", "Con " + rival + " has intercambiado " + swaps + " veces."),
-                RadioLanguage.T(rival + " ist dein Dauerduell, " + swaps + " Wechsel.", rival + " is your running duel, " + swaps + " swaps.", rival + " es tu duelo constante, " + swaps + " cambios."),
-                RadioLanguage.T("Das Duell mit " + rival + " zählt " + swaps + " Wechsel.", "The duel with " + rival + " stands at " + swaps + " swaps.", "El duelo con " + rival + " va por " + swaps + " cambios."),
-                RadioLanguage.T("Dein Dauerbrenner heute: " + rival + ", " + swaps + " Wechsel.", "Your running battle today: " + rival + ", " + swaps + " swaps.", "Tu batalla de hoy: " + rival + ", " + swaps + " cambios."),
-                RadioLanguage.T(rival + " und du, schon " + swaps + " Platzwechsel.", rival + " and you, " + swaps + " swaps already.", rival + " y tú, ya " + swaps + " cambios."));
+                RadioLanguage.Format("race_story.your_main_rival_is_swaps", rival, swaps),
+                RadioLanguage.Format("race_story.you_ve_swapped_times_with", rival, swaps),
+                RadioLanguage.Format("race_story.is_your_running_duel_swaps", rival, swaps),
+                RadioLanguage.Format("race_story.the_duel_with_stands_at_swaps", rival, swaps),
+                RadioLanguage.Format("race_story.your_running_battle_today_swaps", rival, swaps),
+                RadioLanguage.Format("race_story.and_you_swaps_already", rival, swaps));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);

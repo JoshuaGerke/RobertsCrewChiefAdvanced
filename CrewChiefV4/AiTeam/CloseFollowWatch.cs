@@ -72,14 +72,14 @@ namespace CrewChiefV4.AiTeam
         internal static string Text(string corner, int variant)
         {
             bool named = !string.IsNullOrWhiteSpace(corner);
-            string before = named ? RadioLanguage.T(" vor " + corner, " into " + corner, " antes de " + corner) : "";
+            string before = named ? RadioLanguage.Format("close_follow_watch.into", corner) : "";
             return RadioVariants.At(variant,
-                RadioLanguage.T("Zu dicht" + before + ", Luft lassen!", "Too close" + before + ", leave a gap!", "¡Demasiado cerca" + before + ", deja aire!"),
-                RadioLanguage.T("Abstand! Er bremst früher" + before + ".", "Gap! He brakes earlier" + before + ".", "¡Distancia! Él frena antes" + before + "."),
-                RadioLanguage.T("Halbe Wagenlänge Luft" + before + "!", "Half a car length" + before + "!", "¡Media longitud de aire" + before + "!"),
-                RadioLanguage.T("Vorsicht, nicht auffahren" + before + "!", "Careful, don't run into him" + before + "!", "¡Cuidado, no le toques" + before + "!"),
-                RadioLanguage.T("Luft lassen" + before + ", nur innen angreifen.", "Leave a gap" + before + ", attack only on the inside.", "Deja aire" + before + ", ataca solo por dentro."),
-                RadioLanguage.T("Zu nah dran" + before + ". Etwas früher bremsen.", "Too close" + before + ". Brake a bit earlier.", "Muy pegado" + before + ". Frena un poco antes."));
+                RadioLanguage.Format("close_follow_watch.too_close_leave_a_gap", before),
+                RadioLanguage.Format("close_follow_watch.gap_he_brakes_earlier", before),
+                RadioLanguage.Format("close_follow_watch.half_a_car_length", before),
+                RadioLanguage.Format("close_follow_watch.careful_don_t_run_into_him", before),
+                RadioLanguage.Format("close_follow_watch.leave_a_gap_attack_only_on", before),
+                RadioLanguage.Format("close_follow_watch.too_close_brake_a_bit_earlier", before));
         }
     }
 }

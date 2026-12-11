@@ -47,13 +47,9 @@ namespace CrewChiefV4.AiTeam
             bool presence = toSara && SaraPresence.IsMatch(q);
             bool wish = SafetyTopic.IsMatch(q) && SafetyReport.IsMatch(q);
             if (!presence && !wish) return null;
-            string head = presence ? RadioLanguage.T("Ja, Rob, ich bin da. ", "Yes, Rob, I'm here. ", "Sí, Rob, aquí estoy. ") : RadioLanguage.T("Läuft schon, Rob. ", "Already on, Rob. ", "Ya está activo, Rob. ");
-            string rule = RadioLanguage.T(
-                "Dreher, stehende oder kriechende Autos und Unfälle bis 200 Meter vor und hinter dir melde ich sofort, dazu Gelb und Safety Car.",
-                "Spins, stopped or crawling cars and crashes within 200 metres ahead and behind I call straight away, plus yellows and the safety car.",
-                "Trompos, coches parados o muy lentos y accidentes hasta 200 metros delante y detrás te los digo al momento, además de amarillas y safety car.");
-            string spotter = spotterOn ? "" : RadioLanguage.T(" Nur links und rechts sind aus, weil du den Spotter ausgeschaltet hast.",
-                " Only left and right are off, because you switched the spotter off.", " Solo izquierda y derecha están desactivados, porque apagaste el spotter.");
+            string head = presence ? RadioLanguage.Get("local_answers.yes_rob_i_m_here") : RadioLanguage.Get("local_answers.already_on_rob");
+            string rule = RadioLanguage.Get("local_answers.spins_stopped_or_crawling_cars_and");
+            string spotter = spotterOn ? "" : RadioLanguage.Get("local_answers.only_left_and_right_are_off");
             return head + rule + spotter;
         }
 
@@ -259,10 +255,9 @@ namespace CrewChiefV4.AiTeam
         {
             var parts = FuelCarry.Breakdown(gs);
             if (parts.Count < 2) return null;
-            var spoken = parts.Select(p => (p.Key == SessionType.Qualify || p.Key == SessionType.PrivateQualify ? RadioLanguage.T("Quali ", "Qualifying ", "Clasificación ") :
-                RadioLanguage.T("Training ", "Practice ", "Entrenamiento ")) + RadioLanguage.Num(p.Value.Key, "0.00") +
-                RadioLanguage.T(" über " + p.Value.Value + (p.Value.Value == 1 ? " Runde" : " Runden"), " over " + p.Value.Value + (p.Value.Value == 1 ? " lap" : " laps"),
-                    " en " + p.Value.Value + (p.Value.Value == 1 ? " vuelta" : " vueltas")));
+            var spoken = parts.Select(p => (p.Key == SessionType.Qualify || p.Key == SessionType.PrivateQualify ? RadioLanguage.Get("local_answers.qualifying") :
+                RadioLanguage.Get("local_answers.practice")) + RadioLanguage.Num(p.Value.Key, "0.00") +
+                RadioLanguage.Format(p.Value.Value == 1 ? "local_answers.over_laps_single" : "local_answers.over_laps_plural", p.Value.Value));
             return string.Join(", ", spoken) + ".";
         }
 
@@ -270,31 +265,19 @@ namespace CrewChiefV4.AiTeam
         {
             string c = RadioLanguage.Num(perLap, "0.00");
             string name = string.IsNullOrWhiteSpace(driverName) ? "Rob" : driverName.Trim();
-            string basis = laps > 0 ? RadioLanguage.T(" aus " + laps + " Runden", " from " + laps + " laps", " de " + laps + " vueltas") : "";
+            string basis = laps > 0 ? RadioLanguage.Format("local_answers.from_laps", laps) : "";
             // Rob 21.11.: „Practice und Quali zusammengerechnet“ – bei mehreren Sessions jede einzeln, dann das gemeinsame Mittel.
             string split = SessionSplit(gs);
             string text = RadioVariants.Pick("fuel-carried",
-                RadioLanguage.T("Belastbare Rennwerte haben wir noch nicht. Aus Training und Quali geschätzt etwa " + c + " Liter pro Runde" + basis + ". Verlass dich aber nicht zu sehr darauf, " + name + ".",
-                    "We don't have solid race data yet. From practice and qualifying, roughly " + c + " litres per lap" + basis + ". Don't rely on it too much, " + name + ".",
-                    "Aún no tenemos datos fiables de carrera. De libres y clasificación, unos " + c + " litros por vuelta" + basis + ". Pero no te fíes demasiado, " + name + "."),
-                RadioLanguage.T("Nur eine Schätzung, " + name + ": Training und Quali sagen rund " + c + " Liter pro Runde. Im Rennen messe ich neu.",
-                    "Just an estimate, " + name + ": practice and qualifying say about " + c + " litres per lap. I'll measure again in the race.",
-                    "Solo una estimación, " + name + ": libres y clasificación dicen unos " + c + " litros por vuelta. En carrera vuelvo a medir."),
-                RadioLanguage.T("Geschätzter Schnitt aus Training und Quali: " + c + " Liter pro Runde. Sichere Rennwerte fehlen noch, also mit Vorsicht.",
-                    "Estimated average from practice and qualifying: " + c + " litres per lap. No solid race numbers yet, so treat it with care.",
-                    "Media estimada de libres y clasificación: " + c + " litros por vuelta. Faltan datos de carrera, así que con cautela."),
-                RadioLanguage.T("Aus den Trainingsrunden ungefähr " + c + " Liter pro Runde. Im Rennen kann das abweichen, " + name + ", ich prüfe es ab der ersten Runde.",
-                    "From the practice laps about " + c + " litres per lap. It can differ in the race, " + name + ", I'll check it from the first lap.",
-                    "De las vueltas de entrenamiento, unos " + c + " litros por vuelta. En carrera puede variar, " + name + ", lo compruebo desde la primera vuelta."),
-                RadioLanguage.T("Grob " + c + " Liter pro Runde, geschätzt aus Training und Quali. Kein Messwert aus dem Rennen, also nicht zu fest darauf bauen.",
-                    "Roughly " + c + " litres per lap, estimated from practice and qualifying. Not a race measurement, so don't lean on it too hard.",
-                    "Más o menos " + c + " litros por vuelta, estimado de libres y clasificación. No es una medición de carrera, no te apoyes demasiado."));
+                RadioLanguage.Format("local_answers.we_don_t_have_solid_race", c, basis, name),
+                RadioLanguage.Format("local_answers.just_an_estimate_practice_and_qualifying", name, c),
+                RadioLanguage.Format("local_answers.estimated_average_from_practice_and_qualifying", c),
+                RadioLanguage.Format("local_answers.from_the_practice_laps_about_litres", c, name),
+                RadioLanguage.Format("local_answers.roughly_litres_per_lap_estimated_from", c));
             if (split != null) text = split + " " + text;
             float left = gs == null ? -1 : gs.FuelData.FuelLeft;
             if (gs != null && gs.FuelData.FuelUseActive && left > 0 && !float.IsNaN(left) && !float.IsInfinity(left))
-                text += " " + RadioLanguage.T("Mit " + RadioLanguage.Num(left, "0") + " Litern wären das rund " + (int)Math.Floor(left / perLap) + " Runden.",
-                    "With " + RadioLanguage.Num(left, "0") + " litres that would be about " + (int)Math.Floor(left / perLap) + " laps.",
-                    "Con " + RadioLanguage.Num(left, "0") + " litros serían unas " + (int)Math.Floor(left / perLap) + " vueltas.");
+                text += " " + RadioLanguage.Format("local_answers.with_litres_that_would_be_about", RadioLanguage.Num(left, "0"), (int)Math.Floor(left / perLap));
             return text;
         }
 
@@ -314,21 +297,15 @@ namespace CrewChiefV4.AiTeam
             bool measuredHere = memory != null && (memory.AverageFuelPerLap(out int ownLaps) > 0 && ownLaps > 0 || memory.ProvisionalFuelPerLap(gs) > 0);
             if (carried > 0 && !measuredHere) return CarriedFuelAnswer(carried, FuelCarry.Laps(gs), gs, driverName);
             if (!gs.FuelData.FuelUseActive || float.IsNaN(gs.FuelData.FuelLeft) || float.IsInfinity(gs.FuelData.FuelLeft) || gs.FuelData.FuelLeft < 0)
-                return RadioLanguage.T("Gerade kein verlässlicher Tankstand, also auch kein Verbrauch.", "No reliable fuel reading right now, so no consumption either.",
-                    "Ahora no hay nivel de combustible fiable, así que tampoco consumo.");
+                return RadioLanguage.Get("local_answers.no_reliable_fuel_reading_right_now");
             float perLap = FuelEstimate.Consumption(memory, gs, out bool provisional, out int measuredLaps);
             if (!(perLap > 0))
-                return RadioLanguage.T("Für eine Schätzung brauche ich noch ein paar hundert Meter Fahrt ab der Box.",
-                    "I need a few hundred metres of driving from the pits for an estimate.", "Necesito unos cientos de metros desde boxes para estimarlo.");
+                return RadioLanguage.Get("local_answers.i_need_a_few_hundred_metres");
             string l = RadioLanguage.Num(perLap, "0.0"), left = RadioLanguage.Num(gs.FuelData.FuelLeft, "0");
             int laps = (int)Math.Floor(gs.FuelData.FuelLeft / perLap);
             return provisional
-                ? RadioLanguage.T("Erste Schätzung: etwa " + l + " Liter pro Runde, wird mit jeder Kurve genauer. Mit " + left + " Litern reicht das für rund " + laps + " Runden.",
-                    "First estimate: about " + l + " litres per lap, getting sharper every corner. With " + left + " litres that's roughly " + laps + " laps.",
-                    "Primera estimación: unos " + l + " litros por vuelta, se afina en cada curva. Con " + left + " litros son unas " + laps + " vueltas.")
-                : RadioLanguage.T("Gemessen " + l + " Liter pro Runde. Mit " + left + " Litern reicht das für etwa " + laps + " Runden.",
-                    "Measured " + l + " litres per lap. With " + left + " litres that's about " + laps + " laps.",
-                    "Medido " + l + " litros por vuelta. Con " + left + " litros dan para unas " + laps + " vueltas.");
+                ? RadioLanguage.Format("local_answers.first_estimate_about_litres_per_lap", l, left, laps)
+                : RadioLanguage.Format("local_answers.measured_litres_per_lap_with_litres", l, left, laps);
         }
 
         private static bool Sector(float v) => !float.IsNaN(v) && !float.IsInfinity(v) && v > 1 && v < 1000;
@@ -349,8 +326,7 @@ namespace CrewChiefV4.AiTeam
             float b1 = s.PlayerBestLapSector1Time, b2 = s.PlayerBestLapSector2Time, b3 = s.PlayerBestLapSector3Time;
             float best = s.PlayerLapTimeSessionBest;
             if (!Sector(b1) || !Sector(b2) || !Sector(b3) || !(best > 10 && best < 3600))
-                return RadioLanguage.T("Für eine Hochrechnung brauche ich erst eine gültige Runde mit allen Sektorzeiten.",
-                    "I need a valid lap with all sector times before I can project.", "Necesito una vuelta válida con todos los sectores para estimar.");
+                return RadioLanguage.Get("local_answers.i_need_a_valid_lap_with");
             float predicted, theoretical;
             if (s.SectorNumber == 2 && Sector(s.LastSector1Time))
             {
@@ -363,21 +339,16 @@ namespace CrewChiefV4.AiTeam
                 theoretical = s.LastSector1Time + s.LastSector2Time + Best(s.PlayerBestSector3Time, b3);
             }
             else
-                return RadioLanguage.T("Noch im ersten Sektor, da habe ich von dieser Runde noch nichts. Nach Sektor eins kann ich hochrechnen.",
-                    "Still in sector one, nothing measured on this lap yet. After sector one I can project.",
-                    "Aún en el sector uno, nada medido de esta vuelta. Tras el sector uno puedo estimar.");
+                return RadioLanguage.Get("local_answers.still_in_sector_one_nothing_measured");
             float delta = predicted - best;
-            string verdict = Math.Abs(delta) < .05f ? RadioLanguage.T(", genau auf deiner Bestzeit", ", right on your best", ", justo en tu mejor tiempo")
-                : delta < 0 ? RadioLanguage.T(", " + RadioLanguage.Num(-delta, "0.0") + " schneller als deine Bestzeit", ", " + RadioLanguage.Num(-delta, "0.0") + " quicker than your best", ", " + RadioLanguage.Num(-delta, "0.0") + " más rápido que tu mejor")
-                : RadioLanguage.T(", " + RadioLanguage.Num(delta, "0.0") + " über deiner Bestzeit", ", " + RadioLanguage.Num(delta, "0.0") + " off your best", ", " + RadioLanguage.Num(delta, "0.0") + " por encima de tu mejor");
-            string text = RadioLanguage.T("Hochrechnung: Fährst du den Rest wie auf deiner Bestrunde, kommst du bei etwa " + LapTime(predicted) + " raus" + verdict + ".",
-                "Projection: if you drive the rest like your best lap, you'll finish around " + LapTime(predicted) + verdict + ".",
-                "Estimación: si haces el resto como en tu mejor vuelta, acabas en torno a " + LapTime(predicted) + verdict + ".");
+            string verdict = Math.Abs(delta) < .05f ? RadioLanguage.Get("local_answers.right_on_your_best")
+                : delta < 0 ? RadioLanguage.Format("local_answers.quicker_than_your_best", RadioLanguage.Num(-delta, "0.0"))
+                : RadioLanguage.Format("local_answers.off_your_best", RadioLanguage.Num(delta, "0.0"));
+            string text = RadioLanguage.Format("local_answers.projection_if_you_drive_the_rest", LapTime(predicted), verdict);
             if (theoretical < predicted - .05f)
-                text += RadioLanguage.T(" Mit deinen besten Einzelsektoren wäre " + LapTime(theoretical) + " drin.", " With your best individual sectors " + LapTime(theoretical) + " is possible.",
-                    " Con tus mejores sectores sueltos sería posible un " + LapTime(theoretical) + ".");
+                text += RadioLanguage.Format("local_answers.with_your_best_individual_sectors_is", LapTime(theoretical));
             if (!s.CurrentLapIsValid)
-                text += RadioLanguage.T(" Die Runde ist allerdings ungültig.", " The lap is invalid, though.", " Aunque la vuelta no es válida.");
+                text += RadioLanguage.Get("local_answers.the_lap_is_invalid_though");
             return text;
         }
 
@@ -395,22 +366,21 @@ namespace CrewChiefV4.AiTeam
             if (s == null || !s.SessionHasFixedTime || !(s.SessionTimeRemaining >= 0) || s.SessionTimeRemaining > 200000)
             {
                 if (s != null && !s.SessionHasFixedTime && s.SessionNumberOfLaps > 0 && s.SessionLapsRemaining > 0 && s.SessionLapsRemaining < 10000)
-                    return RadioLanguage.T("Das ist ein Rennen über Runden: noch " + s.SessionLapsRemaining + (s.SessionLapsRemaining == 1 ? " Runde." : " Runden."),
-                        "It's a lap race: " + s.SessionLapsRemaining + (s.SessionLapsRemaining == 1 ? " lap" : " laps") + " to go.",
-                        "Es una carrera por vueltas: " + (s.SessionLapsRemaining == 1 ? "queda 1 vuelta." : "quedan " + s.SessionLapsRemaining + " vueltas."));
-                return RadioLanguage.T("Die Restzeit liefert das Spiel gerade nicht sicher.", "The sim isn't giving a reliable time remaining right now.",
-                    "El simulador no da ahora un tiempo restante fiable.");
+                    return RadioLanguage.Format(
+                        s.SessionLapsRemaining == 1 ? "local_answers.lap_race_remaining_single" : "local_answers.lap_race_remaining_plural",
+                        s.SessionLapsRemaining);
+                return RadioLanguage.Get("local_answers.the_sim_isn_t_giving_a");
             }
-            return RadioLanguage.T("Noch ", "", "Quedan ") + TimeLeftText(s.SessionTimeRemaining) + RadioLanguage.T(".", " to go.", ".");
+            return RadioLanguage.Get("local_answers.msg") + TimeLeftText(s.SessionTimeRemaining) + RadioLanguage.Get("local_answers.to_go");
         }
 
         internal static string TimeLeftText(double seconds)
         {
             int total = (int)Math.Floor(Math.Max(0, seconds)), m = total / 60, sec = total % 60;
-            if (m >= 10) return m + RadioLanguage.T(" Minuten", " minutes", " minutos");
-            if (m == 0) return sec + RadioLanguage.T(" Sekunden", " seconds", " segundos");
-            string min = m == 1 ? RadioLanguage.T("eine Minute", "1 minute", "1 minuto") : m + RadioLanguage.T(" Minuten", " minutes", " minutos");
-            return sec == 0 ? min : min + RadioLanguage.T(" " + sec, " " + sec, " y " + sec);
+            if (m >= 10) return m + RadioLanguage.Get("local_answers.minutes");
+            if (m == 0) return sec + RadioLanguage.Get("active_race_observer.seconds");
+            string min = m == 1 ? RadioLanguage.Get("local_answers.1_minute") : m + RadioLanguage.Get("local_answers.minutes");
+            return sec == 0 ? min : min + RadioLanguage.Format("local_answers.msg_2", sec);
         }
 
         private static readonly HashSet<string> commonCapitalWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -450,10 +420,9 @@ namespace CrewChiefV4.AiTeam
                 trimmed == "dónde estoy" || trimmed == "donde estoy" || AnyOf(q, "qué sector", "que sector"))
             {
                 int sector = gs.SessionData.SectorNumber;
-                return gs.PitData.InPitlane ? RadioLanguage.T("Du bist in der Boxengasse.", "You're in the pit lane.", "Estás en el carril de boxes.") :
-                    sector >= 1 && sector <= 3 ? RadioLanguage.T("Du bist in Sektor ", "You're in sector ", "Estás en el sector ") + sector + "." :
-                    RadioLanguage.T("Den aktuellen Streckensektor liefert die Simulation gerade nicht sicher.", "The sim isn't giving a reliable sector right now.",
-                        "El simulador no da el sector con seguridad ahora mismo.");
+                return gs.PitData.InPitlane ? RadioLanguage.Get("local_answers.you_re_in_the_pit_lane") :
+                    sector >= 1 && sector <= 3 ? RadioLanguage.Get("local_answers.you_re_in_sector") + sector + "." :
+                    RadioLanguage.Get("local_answers.the_sim_isn_t_giving_a_2");
             }
 
             // LMU Sebring 23.11.: „Wer ist dieser Wilcox hinter mir?“ – die Sim schreibt „Willcox“, die schnelle Antwort nannte den
@@ -466,22 +435,20 @@ namespace CrewChiefV4.AiTeam
             bool lapTimeWords = AnyOf(q, "rundenzeit", "letzte runde", "lap time", "laptime", "last lap", "tiempo de vuelta", "última vuelta", "ultima vuelta");
             var named = RaceFieldTools.NamedInQuestion(question, gs);
             if (named.Count > 0 && !allowDriverNames)
-                return RadioLanguage.T("Die Namensfreigabe ist ausgeschaltet.", "Driver names are switched off.", "Los nombres de pilotos están desactivados.");
+                return RadioLanguage.Get("local_answers.driver_names_are_switched_off");
             if (named.Count > 1)
-                return RadioLanguage.T("Der Fahrername ist nicht eindeutig. Welche Startnummer meinst du?", "That name isn't unique. Which car number?",
-                    "Ese nombre no es único. ¿Qué dorsal?");
+                return RadioLanguage.Get("local_answers.that_name_isn_t_unique_which");
             if (named.Count == 1)
             {
                 var opponent = named[0];
                 if (lapTimeWords)
                     return opponent.LastLapTime > 0 && opponent.LastLapTime < 3600 ?
-                        opponent.DriverRawName + RadioLanguage.T(": letzte Runde ", ": last lap ", ": última vuelta ") + LapTime(opponent.LastLapTime) + "." :
-                        RadioLanguage.T("Für diesen Fahrer liegt noch keine Rundenzeit vor.", "No lap time for that driver yet.", "Todavía no hay tiempo de vuelta de ese piloto.");
+                        opponent.DriverRawName + RadioLanguage.Get("local_answers.last_lap") + LapTime(opponent.LastLapTime) + "." :
+                        RadioLanguage.Get("local_answers.no_lap_time_for_that_driver");
                 if (AnyOf(q, "position", "platz", "place", "posición", "posicion", "puesto"))
                     return opponent.ClassPosition > 0 ?
-                        opponent.DriverRawName + RadioLanguage.T(": Klassenposition ", ": class position ", ": posición en su clase ") + opponent.ClassPosition + "." :
-                        RadioLanguage.T("Für diesen Fahrer fehlt gerade eine verlässliche Position.", "No reliable position for that driver right now.",
-                            "Ahora mismo no tengo una posición fiable de ese piloto.");
+                        opponent.DriverRawName + RadioLanguage.Get("local_answers.class_position") + opponent.ClassPosition + "." :
+                        RadioLanguage.Get("local_answers.no_reliable_position_for_that_driver");
                 return null;
             }
             if (AnyOf(q, "sprit", "benzin", "kraftstoff", "tank", "fuel", "combustible", "gasolina", "depósito", "deposito") &&
@@ -493,20 +460,19 @@ namespace CrewChiefV4.AiTeam
                         "el de delante", "el de detrás", "el de detras")) return null;
                 if (!gs.FuelData.FuelUseActive || float.IsNaN(gs.FuelData.FuelLeft) || float.IsInfinity(gs.FuelData.FuelLeft) || gs.FuelData.FuelLeft < 0)
                 {
-                    return RadioLanguage.T("Gerade kein verlässlicher Tankstand.", "No reliable fuel reading right now.", "Ahora mismo no hay un nivel de combustible fiable.");
+                    return RadioLanguage.Get("local_answers.no_reliable_fuel_reading_right_now_2");
                 }
                 string litres = RadioLanguage.Num(gs.FuelData.FuelLeft, "0");
                 float perLap = FuelEstimate.Consumption(memory, gs, out bool provisional, out _);
                 if (perLap > 0)
                 {
                     int laps = (int)Math.Floor(gs.FuelData.FuelLeft / perLap);
-                    return RadioLanguage.T("Noch " + litres + " Liter. " + (provisional ? "Erste Schätzung: etwa " : "Das reicht für etwa ") + laps + (laps == 1 ? " Runde." : " Runden."),
-                        litres + " litres left. " + (provisional ? "First estimate: about " : "Good for about ") + laps + (laps == 1 ? " lap." : " laps."),
-                        "Quedan " + litres + " litros. " + (provisional ? "Primera estimación: unas " : "Dan para unas ") + laps + (laps == 1 ? " vuelta." : " vueltas."));
+                    string key = provisional
+                        ? (laps == 1 ? "local_answers.fuel_left_provisional_single" : "local_answers.fuel_left_provisional_plural")
+                        : (laps == 1 ? "local_answers.fuel_left_laps_single" : "local_answers.fuel_left_laps_plural");
+                    return RadioLanguage.Format(key, litres, laps);
                 }
-                return RadioLanguage.T("Noch " + litres + " Liter im Tank. Den Verbrauch hab ich noch nicht sauber gemessen.",
-                    litres + " litres in the tank. I haven't measured consumption cleanly yet.",
-                    "Quedan " + litres + " litros en el depósito. Aún no tengo bien medido el consumo.");
+                return RadioLanguage.Format("local_answers.litres_in_the_tank_i_haven", litres);
             }
 
             // LMU 18.11.: „Wie viel Zeit bleibt mir noch?“ beantwortete das Modell aus einem älteren Stand (5:18 statt 6:17).
@@ -540,25 +506,21 @@ namespace CrewChiefV4.AiTeam
                 if (session.SessionType == SessionType.Race)
                 {
                     if (AnyOf(q, "gesamt", "overall", "general"))
-                        return session.OverallPosition > 0 ? RadioLanguage.T("Gesamtplatz " + session.OverallPosition + ".", "P" + session.OverallPosition + " overall.",
-                                "Posición " + session.OverallPosition + " en la general.") :
-                            RadioLanguage.T("Deinen Gesamtplatz habe ich gerade nicht sicher.", "I don't have your overall position for sure right now.",
-                                "Ahora mismo no tengo seguro tu puesto en la general.");
+                        return session.OverallPosition > 0 ? RadioLanguage.Format("local_answers.p_overall", session.OverallPosition) :
+                            RadioLanguage.Get("local_answers.i_don_t_have_your_overall");
                     if (AnyOf(q, "klasse", "class", "clase"))
-                        return session.ClassPosition > 0 ? RadioLanguage.T("Klassenplatz " + session.ClassPosition + ".", "P" + session.ClassPosition + " in class.",
-                                "Posición " + session.ClassPosition + " en tu clase.") :
-                            RadioLanguage.T("Deinen Klassenplatz habe ich gerade nicht sicher.", "I don't have your class position for sure right now.",
-                                "Ahora mismo no tengo seguro tu puesto en la clase.");
+                        return session.ClassPosition > 0 ? RadioLanguage.Format("local_answers.p_in_class", session.ClassPosition) :
+                            RadioLanguage.Get("local_answers.i_don_t_have_your_class");
                     if (RaceRadioLanguage.SeparateClass(session)) return RaceRadioLanguage.RaceRanks(session) + ".";
                 }
                 int pos = session.ClassPosition > 0 ? session.ClassPosition : session.OverallPosition;
                 if (pos <= 0)
                 {
-                    return RadioLanguage.T("Deinen Platz hab ich gerade nicht sicher.", "I'm not sure of your position right now.", "Ahora mismo no tengo seguro tu puesto.");
+                    return RadioLanguage.Get("local_answers.i_m_not_sure_of_your");
                 }
                 int cars = gs.SessionData.NumCarsInPlayerClass;
-                return cars > 0 ? RadioLanguage.T("Platz " + pos + " von " + cars + ".", "P" + pos + " of " + cars + ".", "Posición " + pos + " de " + cars + ".") :
-                    RadioLanguage.T("Platz " + pos + ".", "P" + pos + ".", "Posición " + pos + ".");
+                return cars > 0 ? RadioLanguage.Format("local_answers.p_of", pos, cars) :
+                    RadioLanguage.Format("local_answers.p", pos);
             }
 
             if (lapTimeWords)
@@ -566,14 +528,14 @@ namespace CrewChiefV4.AiTeam
                 float last = gs.SessionData.LapTimePrevious;
                 if (float.IsNaN(last) || float.IsInfinity(last) || last <= 0 || last >= 3600)
                 {
-                    return RadioLanguage.T("Noch keine gezeitete Runde.", "No timed lap yet.", "Todavía no hay vuelta cronometrada.");
+                    return RadioLanguage.Get("local_answers.no_timed_lap_yet");
                 }
-                string answer = RadioLanguage.T("Letzte Runde ", "Last lap ", "Última vuelta ") + LapTime(last) +
-                    (gs.SessionData.PreviousLapWasValid ? "." : RadioLanguage.T(", aber ungültig.", ", but invalid.", ", pero no válida."));
+                string answer = RadioLanguage.Get("local_answers.last_lap_2") + LapTime(last) +
+                    (gs.SessionData.PreviousLapWasValid ? "." : RadioLanguage.Get("local_answers.but_invalid"));
                 float best = gs.SessionData.PlayerLapTimeSessionBest;
                 if (best > 0 && best < last - 0.05f)
                 {
-                    answer += RadioLanguage.T(" Bestzeit ", " Best ", " Mejor vuelta ") + LapTime(best) + ".";
+                    answer += RadioLanguage.Get("local_answers.best") + LapTime(best) + ".";
                 }
                 return answer;
             }
@@ -590,25 +552,22 @@ namespace CrewChiefV4.AiTeam
             bool running = race && s.SessionPhase != SessionPhase.Countdown && s.SessionPhase != SessionPhase.Gridwalk &&
                 s.SessionPhase != SessionPhase.Formation && s.SessionPhase != SessionPhase.Garage && s.SessionPhase != SessionPhase.Unavailable;
             if (race && !running && s.ClassPosition > 0)
-                return RadioLanguage.T("Du startest von Platz " + s.ClassPosition + ".", "You start from P" + s.ClassPosition + ".",
-                    "Sales desde la posición " + s.ClassPosition + ".");
+                return RadioLanguage.Format("local_answers.you_start_from_p", s.ClassPosition);
             if (race && start > 0)
             {
                 int gained = s.ClassPosition > 0 ? start - s.ClassPosition : 0;
-                string tail = gained > 0 ? RadioLanguage.T(", jetzt " + s.ClassPosition + ". Plus " + gained + ".", ", now P" + s.ClassPosition + ". Up " + gained + ".",
-                        ", ahora " + s.ClassPosition + ". Ganadas " + gained + ".")
-                    : gained < 0 ? RadioLanguage.T(", jetzt " + s.ClassPosition + ".", ", now P" + s.ClassPosition + ".", ", ahora " + s.ClassPosition + ".")
-                    : RadioLanguage.T(", und da bist du auch jetzt.", ", and that's where you are now.", ", y ahí sigues.");
-                return RadioLanguage.T("Gestartet von Platz " + start, "Started from P" + start, "Saliste desde la posición " + start) + tail;
+                string tail = gained > 0 ? RadioLanguage.Format("local_answers.now_p_up", s.ClassPosition, gained)
+                    : gained < 0 ? RadioLanguage.Format("local_answers.now_p", s.ClassPosition)
+                    : RadioLanguage.Get("local_answers.and_that_s_where_you_are");
+                return RadioLanguage.Format("local_answers.started_from_p", start) + tail;
             }
-            return RadioLanguage.T("Den Startplatz habe ich noch nicht sicher.", "I don't have the grid position for sure yet.",
-                "Todavía no tengo segura la posición de salida.");
+            return RadioLanguage.Get("local_answers.i_don_t_have_the_grid");
         }
 
         public static string LapTime(float seconds)
         {
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0 || seconds >= 86400)
-                return RadioLanguage.T("Zeit nicht verfügbar", "Time not available", "Tiempo no disponible");
+                return RadioLanguage.Get("local_answers.time_not_available");
             var culture = RadioLanguage.Culture;
             long milliseconds = (long)Math.Round((double)seconds * 1000, MidpointRounding.AwayFromZero);
             long minutes = milliseconds / 60000;

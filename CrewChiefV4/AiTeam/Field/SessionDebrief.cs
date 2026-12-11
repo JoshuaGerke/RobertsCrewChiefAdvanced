@@ -17,7 +17,7 @@ namespace CrewChiefV4.AiTeam.Field
         internal static bool PlayerDrove(FieldCarView p) =>
             p != null && (p.CompletedLaps > 0 || p.LapsTimed > 0 || !float.IsNaN(p.FastestAnyLap) || p.TopSpeed > 15f);
 
-        private static string Gap(float s) => RadioLanguage.Num(s, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
+        private static string Gap(float s) => RadioLanguage.Num(s, "0.0") + RadioLanguage.Get("active_race_observer.seconds");
 
         /// <summary>
         /// RaceRoom Hockenheim 23.11. (Rob nach dem Ziel): „Die ersten drei mit Namen, die Zeitabstände … die Höchstgeschwindigkeit auf
@@ -46,10 +46,7 @@ namespace CrewChiefV4.AiTeam.Field
                 .Select(e => e.Position).LastOrDefault();
             int place = linePlace > 0 ? linePlace : Own(p);
             var parts = new List<string>();
-            parts.Add(RadioVariants.At(vv, RadioLanguage.Pick(
-                new[] { name + ", das Rennen in Zahlen.", "So, " + name + ", die Rennbilanz.", name + ", kurz zum Rennen.", name + ", hier die Auswertung vom Rennen.", "Rennen vorbei, " + name + ". Die Bilanz.", name + ", die Zusammenfassung vom Rennen.", "Flagge ist gefallen, " + name + ". Hier der Rückblick.", name + ", lass uns kurz aufs Rennen schauen." },
-                new[] { name + ", the race in numbers.", "Right, " + name + ", race review.", name + ", quick word on the race.", name + ", here's the race debrief.", "Race over, " + name + ". The summary.", name + ", the race summary.", "Flag's dropped, " + name + ". Here's the look back.", name + ", let's take a quick look at the race." },
-                new[] { name + ", la carrera en cifras.", "Bien, " + name + ", balance de la carrera.", name + ", un momento sobre la carrera.", name + ", aquí el resumen de la carrera.", "Carrera terminada, " + name + ". El balance.", name + ", el resumen de la carrera.", "Bandera bajada, " + name + ". Aquí el repaso.", name + ", echemos un vistazo a la carrera." })));
+            parts.Add(string.Format(RadioLanguage.Culture, RadioVariants.At(vv, RadioLanguage.Pick("session_debrief.race_intro")), name));
 
             var podium = cls.Where(c => Own(c) >= 1 && Own(c) <= 3).OrderBy(Own).ToList();
             var winner = podium.FirstOrDefault(c => Own(c) == 1);
@@ -70,44 +67,44 @@ namespace CrewChiefV4.AiTeam.Field
                 {
                     if (string.IsNullOrWhiteSpace(N(c))) return null;
                     float g = gapsTrusted ? GapToWinner(c) : float.NaN;
-                    return !float.IsNaN(g) ? N(c) + RadioLanguage.T(" mit " , " at ", " a ") + Gap(g) : N(c);
+                    return !float.IsNaN(g) ? N(c) + RadioLanguage.Get("session_debrief.at") + Gap(g) : N(c);
                 }
                 if (winner.IsPlayer)
-                    parts.Add(RadioLanguage.T("Du hast gewonnen!", "You won it!", "¡Has ganado!"));
+                    parts.Add(RadioLanguage.Get("session_debrief.you_won_it"));
                 else
-                    parts.Add(RadioLanguage.T("Gewonnen hat " + N(winner) + ".", "The win went to " + N(winner) + ".", "Ganó " + N(winner) + "."));
-                var rest = podium.Where(c => Own(c) > 1).Select(c => c.IsPlayer ? RadioLanguage.T("du", "you", "tú") + (Behind(c) is string b && b.Contains(" ") ? b.Substring(b.IndexOf(' ')) : "") : Behind(c))
+                    parts.Add(RadioLanguage.Format("session_debrief.the_win_went_to", N(winner)));
+                var rest = podium.Where(c => Own(c) > 1).Select(c => c.IsPlayer ? RadioLanguage.Get("session_debrief.you") + (Behind(c) is string b && b.Contains(" ") ? b.Substring(b.IndexOf(' ')) : "") : Behind(c))
                     .Where(x => x != null).ToList();
                 if (rest.Count > 0)
-                    parts.Add(RadioLanguage.T("Dahinter " + string.Join(", dann ", rest) + ".", "Behind: " + string.Join(", then ", rest) + ".", "Detrás: " + string.Join(", luego ", rest) + "."));
+                    parts.Add(RadioLanguage.Format("session_debrief.behind_podium", string.Join(RadioLanguage.Get("session_debrief.then_sep"), rest)));
             }
 
             if (place > 0)
             {
-                string own = RadioLanguage.T("Du bist Platz " + place, "You finished P" + place, "Terminaste " + place + "º");
+                string own = RadioLanguage.Format("session_debrief.you_finished_p", place);
                 if (startPlace > 0 && startPlace != place)
                 {
                     int d = startPlace - place;
                     own += d > 0
-                        ? RadioLanguage.T(", von " + startPlace + " gestartet, " + d + (d == 1 ? " Platz" : " Plätze") + " gewonnen", ", from P" + startPlace + ", " + d + (d == 1 ? " place" : " places") + " gained", ", saliendo " + startPlace + "º, " + d + (d == 1 ? " puesto" : " puestos") + " ganados")
-                        : RadioLanguage.T(", von " + startPlace + " gestartet", ", from P" + startPlace, ", saliendo " + startPlace + "º");
+                        ? (d == 1
+                            ? RadioLanguage.Format("session_debrief.from_p_gained_single", startPlace, d)
+                            : RadioLanguage.Format("session_debrief.from_p_gained_plural", startPlace, d))
+                        : RadioLanguage.Format("session_debrief.from_p", startPlace);
                 }
-                else if (startPlace == place) own += RadioLanguage.T(", wie gestartet", ", where you started", ", donde saliste");
+                else if (startPlace == place) own += RadioLanguage.Get("session_debrief.where_you_started");
                 if (passesMade > 0 || passesLost > 0)
-                    own += RadioLanguage.T(". Auf der Strecke " + passesMade + " Überholmanöver, " + passesLost + " Mal überholt worden",
-                        ". On track " + passesMade + " passes made, passed " + passesLost + " times",
-                        ". En pista " + passesMade + " adelantamientos, te adelantaron " + passesLost + " veces");
+                    own += RadioLanguage.Format("session_debrief.on_track_passes_made_passed_times", passesMade, passesLost);
                 parts.Add(own + ".");
             }
             // LMU Sebring 23.11. (Rob): „Deine Bilanz war ziemlich schwach“ – der Boxenstopp fehlte.
             // 0.48 (LMU Paul Ricard 05.12.): „2 Boxenstopps“, einer war die Durchfahrtsstrafe. Durchfahrten zählen getrennt.
             int stops = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit && e.Detail != ChronicleRecorder.DriveThrough);
             int driveThroughs = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit && e.Detail == ChronicleRecorder.DriveThrough);
-            string stopText = stops == 0 ? null : stops == 1 ? RadioLanguage.T("Ein Boxenstopp", "One pit stop", "Una parada en boxes")
-                : RadioLanguage.T(stops + " Boxenstopps", stops + " pit stops", stops + " paradas en boxes");
-            string driveText = driveThroughs == 0 ? null : driveThroughs == 1 ? RadioLanguage.T("eine Durchfahrtsstrafe", "one drive-through", "un drive-through")
-                : RadioLanguage.T(driveThroughs + " Durchfahrtsstrafen", driveThroughs + " drive-throughs", driveThroughs + " drive-through");
-            if (stopText != null && driveText != null) parts.Add(stopText + RadioLanguage.T(", dazu ", ", plus ", ", más ") + driveText + ".");
+            string stopText = stops == 0 ? null : stops == 1 ? RadioLanguage.Get("session_debrief.one_pit_stop")
+                : RadioLanguage.Format("session_debrief.pit_stops", stops);
+            string driveText = driveThroughs == 0 ? null : driveThroughs == 1 ? RadioLanguage.Get("session_debrief.one_drive_through")
+                : RadioLanguage.Format("session_debrief.drive_throughs", driveThroughs);
+            if (stopText != null && driveText != null) parts.Add(stopText + RadioLanguage.Get("session_debrief.plus") + driveText + ".");
             else if (stopText != null) parts.Add(stopText + ".");
             else if (driveText != null) parts.Add(char.ToUpper(driveText[0]) + driveText.Substring(1) + ".");
 
@@ -120,15 +117,15 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 var top = laps[0];
                 if (top.IsPlayer)
-                    parts.Add(RadioLanguage.T("Die schnellste Rennrunde gehört dir: " + LocalAnswers.LapTime(top.BestLap) + ".", "Fastest race lap is yours: " + LocalAnswers.LapTime(top.BestLap) + ".", "La vuelta rápida es tuya: " + LocalAnswers.LapTime(top.BestLap) + "."));
+                    parts.Add(RadioLanguage.Format("session_debrief.fastest_race_lap_is_yours", LocalAnswers.LapTime(top.BestLap)));
                 else
                 {
                     if (!string.IsNullOrWhiteSpace(N(top)))
-                        parts.Add(RadioLanguage.T("Schnellste Rennrunde: " + N(top) + ", " + LocalAnswers.LapTime(top.BestLap) + ".", "Fastest race lap: " + N(top) + ", " + LocalAnswers.LapTime(top.BestLap) + ".", "Vuelta rápida: " + N(top) + ", " + LocalAnswers.LapTime(top.BestLap) + "."));
+                        parts.Add(RadioLanguage.Format("session_debrief.fastest_race_lap", N(top), LocalAnswers.LapTime(top.BestLap)));
                     if (!float.IsNaN(p.BestLap) && p.BestLap > 0)
                     {
                         int rank = laps.Count(c => !c.IsPlayer && c.BestLap < p.BestLap) + 1;
-                        parts.Add(RadioLanguage.T("Deine beste: " + LocalAnswers.LapTime(p.BestLap) + ", Rang " + rank + ".", "Your best: " + LocalAnswers.LapTime(p.BestLap) + ", P" + rank + ".", "Tu mejor: " + LocalAnswers.LapTime(p.BestLap) + ", puesto " + rank + "."));
+                        parts.Add(RadioLanguage.Format("session_debrief.your_best_p", LocalAnswers.LapTime(p.BestLap), rank));
                     }
                 }
             }
@@ -141,20 +138,18 @@ namespace CrewChiefV4.AiTeam.Field
             if (!board.FieldTrusted && board.MineFromSpeedometer && board.Mine > 36)
             {
                 string kmh = RadioLanguage.Num(board.Mine, "0");
-                parts.Add(RadioLanguage.T("Dein Höchsttempo: " + kmh + " km/h.", "Your top speed: " + kmh + " km/h.", "Tu velocidad punta: " + kmh + " km/h."));
+                parts.Add(RadioLanguage.Format("session_debrief.your_top_speed_km_h", kmh));
             }
             else if (speedRank > 0 && speeds.Count >= 3)
             {
                 string kmh = RadioLanguage.Num(board.Mine, "0");
                 var fast = speeds[0].Car;
                 if (speedRank == 1)
-                    parts.Add(RadioLanguage.T("Höchsttempo: " + kmh + " km/h, das schnellste Auto im Feld.", "Top speed: " + kmh + " km/h, fastest car in the field.", "Velocidad punta: " + kmh + " km/h, el más rápido del grupo."));
+                    parts.Add(RadioLanguage.Format("session_debrief.top_speed_km_h_fastest_car", kmh));
                 else if (!string.IsNullOrWhiteSpace(N(fast)))
                 {
                     string theirs = RadioLanguage.Num(speeds[0].Kmh, "0");
-                    parts.Add(RadioLanguage.T("Höchsttempo: du " + kmh + " km/h, Rang " + speedRank + ". Am schnellsten war " + N(fast) + " mit " + theirs + ".",
-                        "Top speed: you " + kmh + " km/h, P" + speedRank + ". Quickest was " + N(fast) + " at " + theirs + ".",
-                        "Velocidad punta: tú " + kmh + " km/h, puesto " + speedRank + ". El más rápido fue " + N(fast) + " con " + theirs + "."));
+                    parts.Add(RadioLanguage.Format("session_debrief.top_speed_you_km_h_p", kmh, speedRank, N(fast), theirs));
                 }
             }
             string story = Story(chronicle, vv);
@@ -177,10 +172,7 @@ namespace CrewChiefV4.AiTeam.Field
             if (duel != null)
             {
                 string n = duel.Name, c = duel.Count.ToString();
-                parts.Add(RadioVariants.At(vv, RadioLanguage.Pick(
-                    new[] { "Dein Zweikampf des Rennens: " + n + ", " + c + " Platzwechsel.", "Das Duell mit " + n + " war das Highlight, " + c + " Mal ging es hin und her.", n + " und du, " + c + " Platzwechsel, richtig Racing.", "Mit " + n + " hast du " + c + " Mal die Plätze getauscht, starker Kampf.", "Das Rennen hieß " + n + " gegen dich: " + c + " Platzwechsel.", "Mit " + n + " war richtig was los: " + c + " Platzwechsel.", "Hin und her mit " + n + ", " + c + " Mal. Das war Racing!", "Der große Kampf des Tages: du gegen " + n + ", " + c + " Platzwechsel." },
-                    new[] { "Your duel of the race: " + n + ", " + c + " position swaps.", "The fight with " + n + " was the highlight, " + c + " swaps back and forth.", n + " and you, " + c + " swaps, proper racing.", "You traded places with " + n + " " + c + " times, great battle.", "The race was " + n + " against you: " + c + " position swaps.", "Plenty going on with " + n + ": " + c + " position swaps.", "Back and forth with " + n + ", " + c + " times. That was racing!", "The big fight of the day: you against " + n + ", " + c + " swaps." },
-                    new[] { "Tu duelo de la carrera: " + n + ", " + c + " cambios de posición.", "La pelea con " + n + " fue lo mejor, " + c + " cambios de posición.", n + " y tú, " + c + " cambios, carreras de verdad.", "Con " + n + " te cambiaste el puesto " + c + " veces, gran pelea.", "La carrera fue " + n + " contra ti: " + c + " cambios de posición.", "Con " + n + " hubo de todo: " + c + " cambios de posición.", "Ida y vuelta con " + n + ", " + c + " veces. ¡Eso es competir!", "La gran pelea del día: tú contra " + n + ", " + c + " cambios de posición." })));
+                parts.Add(string.Format(RadioLanguage.Culture, RadioVariants.At(vv, RadioLanguage.Pick("session_debrief.duel_of_the_race")), n, c));
             }
             else
             {
@@ -188,10 +180,7 @@ namespace CrewChiefV4.AiTeam.Field
                 if (pass != null)
                 {
                     string n = pass.Subject, l = (pass.Lap + 1).ToString();
-                    parts.Add(RadioVariants.At(vv, RadioLanguage.Pick(
-                        new[] { "Starker Moment: das Manöver gegen " + n + " in Runde " + l + ".", "Gut gemacht war der Angriff auf " + n + " in Runde " + l + ".", "Hängen bleibt dein Überholmanöver an " + n + ", Runde " + l + ".", "In Runde " + l + " hast du " + n + " sauber geschnappt.", "Bester Moment: Runde " + l + ", vorbei an " + n + ".", "Schönes Manöver in Runde " + l + " gegen " + n + ".", "Runde " + l + ": " + n + " überholt, das saß.", "Erinnerung des Tages: Runde " + l + ", sauber an " + n + " vorbei." },
-                        new[] { "Strong moment: the move on " + n + " on lap " + l + ".", "Well done on the attack on " + n + " on lap " + l + ".", "What sticks is your pass on " + n + ", lap " + l + ".", "On lap " + l + " you picked off " + n + " cleanly.", "Best moment: lap " + l + ", past " + n + ".", "Nice move on lap " + l + " against " + n + ".", "Lap " + l + ": past " + n + ", that one stuck.", "Memory of the day: lap " + l + ", clean past " + n + "." },
-                        new[] { "Gran momento: la maniobra sobre " + n + " en la vuelta " + l + ".", "Bien hecho el ataque a " + n + " en la vuelta " + l + ".", "Queda tu adelantamiento a " + n + ", vuelta " + l + ".", "En la vuelta " + l + " superaste limpio a " + n + ".", "Mejor momento: vuelta " + l + ", por delante de " + n + ".", "Bonita maniobra en la vuelta " + l + " sobre " + n + ".", "Vuelta " + l + ": adelantaste a " + n + ", y bien hecho.", "Recuerdo del día: vuelta " + l + ", limpio por delante de " + n + "." })));
+                    parts.Add(string.Format(RadioLanguage.Culture, RadioVariants.At(vv, RadioLanguage.Pick("session_debrief.pass_of_the_race")), n, l));
                 }
             }
             int contacts = chronicle.Count(e => e.Kind == ChronicleKind.Contact);
@@ -199,24 +188,18 @@ namespace CrewChiefV4.AiTeam.Field
             if (contacts > 0 || penalties > 0)
             {
                 var bits = new List<string>();
-                if (contacts > 0) bits.Add(contacts + RadioLanguage.T(contacts == 1 ? " Kontakt" : " Kontakte", contacts == 1 ? " contact" : " contacts", contacts == 1 ? " contacto" : " contactos"));
-                if (penalties > 0) bits.Add(penalties + RadioLanguage.T(penalties == 1 ? " Strafe" : " Strafen", penalties == 1 ? " penalty" : " penalties", penalties == 1 ? " sanción" : " sanciones"));
-                parts.Add(RadioLanguage.T("Dazu ", "Also ", "Además, ") + string.Join(RadioLanguage.T(" und ", " and ", " y "), bits) + ".");
+                if (contacts > 0) bits.Add(RadioLanguage.Format(contacts == 1 ? "session_debrief.contact_single" : "session_debrief.contact_plural", contacts));
+                if (penalties > 0) bits.Add(RadioLanguage.Format(penalties == 1 ? "session_debrief.penalty_single" : "session_debrief.penalty_plural", penalties));
+                parts.Add(RadioLanguage.Get("session_debrief.also") + string.Join(RadioLanguage.Get("top_speed_watch.and"), bits) + ".");
             }
             return parts.Count == 0 ? null : string.Join(" ", parts);
         }
 
         /// <summary>Motivation fürs nächste Rennen nach einem guten Ergebnis (Podium oder Plätze gewonnen), acht Formulierungen.</summary>
-        internal static string[] CloseGood() => RadioLanguage.Pick(
-            new[] { "Stark gefahren. Genau so gehen wir ins nächste Rennen.", "Das war ein gutes Rennen, darauf bauen wir nächstes Mal auf.", "Mehr davon! Im nächsten Rennen holen wir uns den nächsten Schritt.", "Gute Arbeit heute. Nimm das Gefühl mit ins nächste Rennen.", "Starke Leistung. Nächstes Mal greifen wir wieder so an.", "Richtig gut heute. Das ganze Team ist stolz auf dich.", "So macht Racing Spaß! Weiter so im nächsten Rennen.", "Starkes Ergebnis. Genieß den Moment, du hast ihn dir verdient." },
-            new[] { "Strong drive. That's how we go into the next race.", "That was a good race, we build on it next time.", "More of that! Next race we take the next step.", "Good work today. Take that feeling into the next race.", "Strong performance. Next time we attack just like that.", "Really good today. The whole team is proud of you.", "That's what makes racing fun! Keep it going next race.", "Strong result. Enjoy the moment, you've earned it." },
-            new[] { "Gran carrera. Así vamos a la próxima.", "Fue una buena carrera, la próxima construimos sobre esto.", "¡Más de esto! En la próxima damos el siguiente paso.", "Buen trabajo hoy. Llévate esa sensación a la próxima carrera.", "Gran actuación. La próxima vez atacamos igual.", "Muy bien hoy. Todo el equipo está orgulloso de ti.", "¡Así da gusto competir! Sigue así en la próxima.", "Gran resultado. Disfruta el momento, te lo has ganado." });
+        internal static string[] CloseGood() => RadioLanguage.Pick("session_debrief.strong_drive_that_s_how_we");
 
         /// <summary>Motivation fürs nächste Rennen nach einem schwierigen Rennen, acht Formulierungen.</summary>
-        internal static string[] CloseTough() => RadioLanguage.Pick(
-            new[] { "Kopf hoch, im nächsten Rennen holen wir das zurück.", "Heute war es zäh, aber wir haben die Daten. Nächstes Mal sitzt es.", "Abhaken, daraus lernen, und im nächsten Rennen wieder angreifen.", "Durchgezogen bis ins Ziel, das zählt. Nächstes Mal geht mehr.", "Nicht unser Tag, aber du bist dran geblieben. Das nächste Rennen gehört uns.", "Nicht alles lief rund, aber wir wissen jetzt, woran wir arbeiten.", "Durchatmen, kurz ärgern, dann nach vorn schauen. Wir kommen wieder.", "Das Ergebnis zeigt nicht alles. Nächstes Mal passt es besser." },
-            new[] { "Chin up, we'll get it back next race.", "Tough one today, but we've got the data. Next time it clicks.", "Tick it off, learn from it, and attack again next race.", "You pushed through to the flag, that counts. More next time.", "Not our day, but you kept at it. The next race is ours.", "Not everything went right, but now we know what to work on.", "Breathe, be annoyed for a minute, then look ahead. We'll be back.", "The result doesn't tell the whole story. Next time it'll fit better." },
-            new[] { "Ánimo, en la próxima carrera lo recuperamos.", "Hoy costó, pero tenemos los datos. La próxima saldrá.", "Olvídalo, aprende de ello y a atacar en la próxima carrera.", "Llegaste hasta la bandera, eso cuenta. La próxima habrá más.", "No fue nuestro día, pero no aflojaste. La próxima carrera es nuestra.", "No todo salió bien, pero ya sabemos en qué trabajar.", "Respira, enfádate un minuto y mira adelante. Volveremos.", "El resultado no lo cuenta todo. La próxima encajará mejor." });
+        internal static string[] CloseTough() => RadioLanguage.Pick("session_debrief.chin_up_we_ll_get_it");
 
         internal static string Compose(FieldView v, string driverName, float fuelPerLap, int fuelLaps, int variant, float ownValidBest = float.NaN,
             SessionBestMemory remembered = null, float speedometerKmh = float.NaN, float ownAnyBest = float.NaN)
@@ -227,16 +210,8 @@ namespace CrewChiefV4.AiTeam.Field
             bool quali = v.Session == FieldSession.Qualify;
             string name = string.IsNullOrWhiteSpace(driverName) ? "Rob" : driverName.Trim();
             var parts = new List<string>();
-            string[] intro = quali
-                ? RadioLanguage.Pick(
-                    new[] { name + ", kurz zur Quali.", name + ", die Quali in Zahlen.", "So, " + name + ", Quali-Bilanz.", name + ", hier die Auswertung der Quali.", name + ", schauen wir auf die Quali.", name + ", Quali ist vorbei, hier die Zahlen.", "So, " + name + ", der Blick auf die Zeitenjagd.", name + ", kurzer Rückblick auf die Quali." },
-                    new[] { name + ", quick word on qualifying.", name + ", qualifying in numbers.", "Right, " + name + ", qualifying review.", name + ", here's the qualifying debrief.", name + ", let's look at qualifying.", name + ", qualifying's done, here are the numbers.", "Right, " + name + ", a look at the time attack.", name + ", short look back at qualifying." },
-                    new[] { name + ", un momento sobre la clasificación.", name + ", la clasificación en cifras.", "Bien, " + name + ", balance de la clasificación.", name + ", aquí el resumen de la clasificación.", name + ", veamos la clasificación.", name + ", se acabó la clasificación, aquí los números.", "Bien, " + name + ", un vistazo a la caza de tiempos.", name + ", breve repaso de la clasificación." })
-                : RadioLanguage.Pick(
-                    new[] { "Sehr gut, " + name + ", das Training ist durch.", name + ", kurze Bilanz vom Training.", name + ", das Training in Zahlen.", "So, " + name + ", was wir aus dem Training mitnehmen.", name + ", Training beendet, hier die Auswertung.", name + ", Trainingsende. Das nehmen wir mit.", "Gut gearbeitet, " + name + ". Hier die Trainingsbilanz.", name + ", kurzer Rückblick aufs Training." },
-                    new[] { "Good job, " + name + ", practice is done.", name + ", quick practice review.", name + ", practice in numbers.", "Right, " + name + ", what we take from practice.", name + ", practice over, here's the debrief.", name + ", end of practice. Here's what we take away.", "Good work, " + name + ". Here's the practice summary.", name + ", short look back at practice." },
-                    new[] { "Muy bien, " + name + ", se acabó el entrenamiento.", name + ", balance rápido del entrenamiento.", name + ", el entrenamiento en cifras.", "Bien, " + name + ", lo que nos llevamos del entrenamiento.", name + ", entrenamiento terminado, aquí el resumen.", name + ", fin del entrenamiento. Esto es lo que nos llevamos.", "Buen trabajo, " + name + ". Aquí el balance del entrenamiento.", name + ", breve repaso del entrenamiento." });
-            parts.Add(RadioVariants.At(vv, intro));
+            string[] intro = RadioLanguage.Pick(quali ? "session_debrief.quali_intro" : "session_debrief.practice_intro");
+            parts.Add(string.Format(RadioLanguage.Culture, RadioVariants.At(vv, intro), name));
 
             bool valid = !float.IsNaN(p.BestLap);
             float mine = valid ? p.BestLap : p.FastestAnyLap;
@@ -254,7 +229,7 @@ namespace CrewChiefV4.AiTeam.Field
             // 2:02,988 gemeldet. Beim Bilanzzeitpunkt hatte iRacing die Bestzeiten schon gelöscht. Die Zeitenliste ergänzt jetzt, was die
             // Crew in dieser Session gesehen hat; ein Rang 1 ist nur möglich, wenn keine gesehene Zeit schneller war.
             var timed = remembered != null ? remembered.Timesheet(v, true) : FieldFacts.Timesheet(v, true);
-            string inClass = multi ? RadioLanguage.T(" in deiner Klasse", " in your class", " en tu clase") : "";
+            string inClass = multi ? RadioLanguage.Get("active_race_observer.in_your_class") : "";
             // Mantorp 22.11.: eine gestrichene „Runde“ von 28 s war ein Rundenstück und hieß dann „gültig Rang 1“. Eine gestrichene Zeit
             // zählt nur, wenn sie eine ganze Runde sein kann: nicht unter der Streckenlänge bei Höchstschnitt und nicht 10 % unter der Feldbestzeit.
             if (!valid && !float.IsNaN(mine) && (!FieldPicture.PlausibleLap(mine, v.TrackLength) || timed.Count > 0 && mine < timed[0].BestLap * .9f))
@@ -273,27 +248,24 @@ namespace CrewChiefV4.AiTeam.Field
                 if (measuredOnly)
                 {
                     rank = 0;
-                    parts.Add(RadioLanguage.T("Deine schnellste gemessene Runde: " + t + ".", "Your fastest measured lap: " + t + ".", "Tu vuelta más rápida medida: " + t + "."));
+                    parts.Add(RadioLanguage.Format("session_debrief.your_fastest_measured_lap", t));
                 }
                 else if (rank <= 0)
-                    parts.Add(valid ? RadioLanguage.T("Deine Bestzeit: " + t + ".", "Your best: " + t + ".", "Tu mejor vuelta: " + t + ".")
-                        : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen.", "Your fastest lap was " + t + ", deleted unfortunately.",
-                            "Tu vuelta más rápida fue " + t + ", anulada por desgracia."));
+                    parts.Add(valid ? RadioLanguage.Format("session_debrief.your_best", t)
+                        : RadioLanguage.Format("session_debrief.your_fastest_lap_was_deleted_unfortunately", t));
                 else parts.Add(valid
-                    ? RadioLanguage.T("Deine Bestzeit: " + t + ", das ist Rang " + rank + inClass + ".", "Your best: " + t + ", that's P" + rank + inClass + ".", "Tu mejor vuelta: " + t + ", puesto " + rank + inClass + ".")
-                    : RadioLanguage.T("Deine schnellste Runde war " + t + ", leider gestrichen. Gültig wäre das Rang " + rank + inClass + " gewesen.",
-                        "Your fastest lap was " + t + ", deleted unfortunately. Valid, that would have been P" + rank + inClass + ".",
-                        "Tu vuelta más rápida fue " + t + ", anulada por desgracia. Válida habría sido el puesto " + rank + inClass + "."));
+                    ? RadioLanguage.Format("session_debrief.your_best_that_s_p", t, rank, inClass)
+                    : RadioLanguage.Format("session_debrief.your_fastest_lap_was_deleted_unfortunately_2", t, rank, inClass));
                 if (othersTimed && timed.Count > 0 && rank > 1)
                 {
                     var gaps = new List<string>();
-                    gaps.Add(RadioLanguage.T(Gap(mine - timed[0].BestLap) + " auf die Spitze", Gap(mine - timed[0].BestLap) + " to the top", Gap(mine - timed[0].BestLap) + " a la cabeza"));
-                    if (rank > 3 && timed.Count >= 3) gaps.Add(RadioLanguage.T(Gap(mine - timed[2].BestLap) + " auf Platz 3", Gap(mine - timed[2].BestLap) + " to P3", Gap(mine - timed[2].BestLap) + " al tercero"));
-                    if (rank > 5 && timed.Count >= 5) gaps.Add(RadioLanguage.T(Gap(mine - timed[4].BestLap) + " auf die Top 5", Gap(mine - timed[4].BestLap) + " to the top five", Gap(mine - timed[4].BestLap) + " al top cinco"));
-                    parts.Add(RadioLanguage.T("Rückstand: ", "Gap: ", "Diferencia: ") + string.Join(", ", gaps) + ".");
+                    gaps.Add(RadioLanguage.Format("session_debrief.to_the_top", Gap(mine - timed[0].BestLap)));
+                    if (rank > 3 && timed.Count >= 3) gaps.Add(RadioLanguage.Format("session_debrief.to_p3", Gap(mine - timed[2].BestLap)));
+                    if (rank > 5 && timed.Count >= 5) gaps.Add(RadioLanguage.Format("session_debrief.to_the_top_five", Gap(mine - timed[4].BestLap)));
+                    parts.Add(RadioLanguage.Get("session_debrief.gap") + string.Join(", ", gaps) + ".");
                 }
             }
-            else parts.Add(RadioLanguage.T("Eine gezeitete Runde hatten wir nicht.", "We didn't get a timed lap.", "No tuvimos vuelta cronometrada."));
+            else parts.Add(RadioLanguage.Get("session_debrief.we_didn_t_get_a_timed"));
 
             // Topspeed im Mehrklassenfeld nur gegen die eigene Klasse (Laguna 27.11.: „nur Rang 10“ gegen schnellere Klassen).
             // Arbeitsmappe 0.51, A1: Robs Wert vom Tacho; ein Rang nur, wenn das Lagebild bei Rob selbst stimmt.
@@ -305,30 +277,20 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 string kmh = RadioLanguage.Num(board.Mine, "0");
                 if (speedRank <= 3)
-                    parts.Add(RadioLanguage.T("Auf der Geraden bist du stark: " + kmh + " km/h, Rang " + speedRank + " im Feld. Die Zeit liegt also in den Kurven und beim Anbremsen.",
-                        "You're strong on the straights: " + kmh + " km/h, P" + speedRank + " in the field. So the time is in the corners and the braking.",
-                        "En recta vas fuerte: " + kmh + " km/h, el " + speedRank + " del grupo. El tiempo está en las curvas y las frenadas."));
+                    parts.Add(RadioLanguage.Format("session_debrief.you_re_strong_on_the_straights", kmh, speedRank));
                 else if (speedRank > fastest.Count * 2 / 3)
-                    parts.Add(RadioLanguage.T("Auf der Geraden fehlt Tempo: " + kmh + " km/h, nur Rang " + speedRank + ". Am Kurvenausgang früher ans Gas.",
-                        "Short on top speed: " + kmh + " km/h, only P" + speedRank + ". Get on the throttle earlier on corner exit.",
-                        "Falta velocidad punta: " + kmh + " km/h, solo el " + speedRank + ". Acelera antes a la salida de las curvas."));
+                    parts.Add(RadioLanguage.Format("session_debrief.short_on_top_speed_km_h", kmh, speedRank));
             }
             if (fuelPerLap > 0 && fuelLaps > 0)
             {
                 string l = RadioLanguage.Num(fuelPerLap, "0.0");
                 parts.Add(fuelLaps >= 3
-                    ? RadioLanguage.T("Verbrauch " + l + " Liter pro Runde, über " + fuelLaps + " Runden gemessen.", "Fuel " + l + " litres a lap, measured over " + fuelLaps + " laps.", "Consumo " + l + " litros por vuelta, medido en " + fuelLaps + " vueltas.")
-                    : RadioLanguage.T("Verbrauch ca. " + l + " Liter pro Runde, nur grob, dafür waren es zu wenige Runden.", "Fuel roughly " + l + " litres a lap, only a rough figure from few laps.", "Consumo aprox. " + l + " litros por vuelta, solo orientativo con pocas vueltas."));
+                    ? RadioLanguage.Format("session_debrief.fuel_litres_a_lap_measured_over", l, fuelLaps)
+                    : RadioLanguage.Format("session_debrief.fuel_roughly_litres_a_lap_only", l));
             }
             string[] close = quali
-                ? RadioLanguage.Pick(
-                    new[] { "Jetzt das Rennen: sauber starten, dann angreifen.", "Fürs Rennen gilt: erste Runde überleben, dann Plätze holen.", "Im Rennen zählt die Konstanz. Wir gehen das ruhig an.", "Startplatz ist gesetzt, jetzt machen wir im Rennen das Beste draus.", "Kopf frei, fürs Rennen sind wir bereit.", "Jetzt zählt der Sonntag: ruhig starten, clever fahren.", "Gute Ausgangslage. Im Rennen spielen wir unsere Karten aus.", "Startplatz steht. Im Rennen geht es um Geduld und saubere Runden." },
-                    new[] { "Now the race: clean start, then attack.", "For the race: survive lap one, then pick up places.", "In the race consistency counts. We'll take it calmly.", "The grid slot is set, now we make the most of the race.", "Clear your head, we're ready for the race.", "Now it's race time: calm start, smart driving.", "Good starting point. In the race we play our cards.", "Grid slot's done. The race is about patience and clean laps." },
-                    new[] { "Ahora la carrera: salida limpia y luego a atacar.", "En carrera: sobrevive a la primera vuelta y luego gana puestos.", "En carrera cuenta la constancia. Lo haremos con calma.", "La posición está hecha, ahora a sacar lo mejor en carrera.", "Cabeza despejada, estamos listos para la carrera.", "Ahora toca la carrera: salida tranquila, conducción inteligente.", "Buen punto de partida. En carrera jugamos nuestras cartas.", "La posición está hecha. La carrera va de paciencia y vueltas limpias." })
-                : RadioLanguage.Pick(
-                    new[] { "Setz in der nächsten Session um, was wir trainiert haben.", "Das nehmen wir mit in die nächste Session.", "Gute Basis. Jetzt daraus Zeit machen.", "Weiter so, in der nächsten Session legen wir nach.", "Wir haben unsere Daten, jetzt geht's ans Umsetzen.", "Gute Arbeit, in der nächsten Session feilen wir weiter.", "Wir sind auf einem guten Weg. Jetzt die guten Runden aneinanderreihen.", "Nützliche Session. Nächstes Mal holen wir die letzten Zehntel." },
-                    new[] { "Put what we practised into the next session.", "We take that into the next session.", "Good base. Now turn it into lap time.", "Keep it up, next session we push on.", "We've got our data, now let's put it to work.", "Good work, we keep polishing it next session.", "We're on the right track. Now string the good laps together.", "Useful session. Next time we hunt the last tenths." },
-                    new[] { "Aplica en la próxima sesión lo que hemos entrenado.", "Esto nos lo llevamos a la próxima sesión.", "Buena base. Ahora a convertirlo en tiempo.", "Así se hace, en la próxima sesión apretamos más.", "Tenemos los datos, ahora toca aplicarlos.", "Buen trabajo, lo seguimos puliendo en la próxima sesión.", "Vamos por buen camino. Ahora a encadenar vueltas buenas.", "Sesión útil. En la próxima buscamos las últimas décimas." });
+                ? RadioLanguage.Pick("session_debrief.now_the_race_clean_start_then")
+                : RadioLanguage.Pick("session_debrief.put_what_we_practised_into_the");
             parts.Add(RadioVariants.At(vv + 1, close));
             return string.Join(" ", parts);
         }

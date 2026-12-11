@@ -22,6 +22,17 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     public static class TeamRouter
     {
+        private static volatile string customBen = "Ben", customMik = "Mik", customSara = "Sara";
+
+        public static void SetCustomNames(string ben, string mik, string sara)
+        {
+            customBen = string.IsNullOrWhiteSpace(ben) ? "Ben" : ben.Trim();
+            customMik = string.IsNullOrWhiteSpace(mik) ? "Mik" : mik.Trim();
+            customSara = string.IsNullOrWhiteSpace(sara) ? "Sara" : sara.Trim();
+        }
+
+        public static void ResetCustomNames() => SetCustomNames("Ben", "Mik", "Sara");
+
         private static readonly Dictionary<TeamMember, string[]> names = new Dictionary<TeamMember, string[]>
         {
             { TeamMember.Ben, new[] { "ben", "benn", "bän", "benny", "ben's" } },
@@ -52,7 +63,10 @@ namespace CrewChiefV4.AiTeam
             "front left", "front right", "rear left", "rear right",
             "combustible", "gasolina", "consumo", "litro", "neumátic", "neumatic", "goma", "desgaste", "presión de", "presion de", "temperatura",
             "aceite", "motor", "caja de cambios", "daño", "freno", "subviraje", "sobreviraje", "tracción", "traccion",
-            "carga aerodin", "alerón", "aleron", "diferencial", "muelle", "amortiguador", "telemetría", "telemetria" };
+            "carga aerodin", "alerón", "aleron", "diferencial", "muelle", "amortiguador", "telemetría", "telemetria",
+            "combustível", "combustivel", "tanque", "pneu", "borracha", "pressão", "pressao", "óleo", "oleo", "água", "agua", "câmbio", "cambio", "dano", "danos",
+            "freio", "freios", "subesterço", "sobresterço", "tração", "tracao", "asa", "aerodinâm", "mola", "amortecedor",
+            "dianteiro esquerdo", "dianteiro direito", "traseiro esquerdo", "traseiro direito" };
 
         /// <summary>Gehört die Frage zu Miks Themen (Sprit, Verbrauch, Reifen, Technik, Schaden)?</summary>
         internal static bool MikTopic(string text)
@@ -69,10 +83,16 @@ namespace CrewChiefV4.AiTeam
             if (words.Length > 1 && text.StartsWith(words[0] + ",", StringComparison.Ordinal) &&
                 firstWordOnly.TryGetValue(words[0].ToLowerInvariant(), out TeamMember heard))
                 return new RoutedRequest { Member = heard, Question = StripLeadingName(text, words[0]), AddressedByName = true };
-            // Name in den ersten drei Wörtern ("Ben, …", "Hey Mik …", "Okay Sara …")
+            // Check custom member names first, then default names/aliases in the first three words.
             for (int i = 0; i < Math.Min(3, words.Length); i++)
             {
                 string w = words[i].ToLowerInvariant();
+                if (string.Equals(w, customBen.ToLowerInvariant(), StringComparison.Ordinal))
+                    return new RoutedRequest { Member = TeamMember.Ben, Question = StripLeadingName(text, words[i]), AddressedByName = true };
+                if (string.Equals(w, customMik.ToLowerInvariant(), StringComparison.Ordinal))
+                    return new RoutedRequest { Member = TeamMember.Mik, Question = StripLeadingName(text, words[i]), AddressedByName = true };
+                if (string.Equals(w, customSara.ToLowerInvariant(), StringComparison.Ordinal))
+                    return new RoutedRequest { Member = TeamMember.Sara, Question = StripLeadingName(text, words[i]), AddressedByName = true };
                 foreach (var entry in names)
                 {
                     if (entry.Value.Contains(w))
@@ -156,7 +176,8 @@ namespace CrewChiefV4.AiTeam
         private static readonly Regex notAboutSides = new Regex(
             @"reifen|druck|temperatur|brems|flügel|felge|schaden|aufhängung|setup|kurve|vorne|hinten|\bbox|strecke|sprit|tank|motor|" +
             @"\btyre|\btire|pressure|brake|\bwing|\brim\b|damage|suspension|corner|\bfront|\brear|\bpit\b|track|fuel|engine|" +
-            @"neumátic|neumatic|\bgoma|presión|presion|\bfren[oa]|alerón|aleron|llanta|daño|suspensi|curva|delante|detrás|detras|pista|combustible|gasolina",
+            @"neumátic|neumatic|\bgoma|presión|presion|\bfren[oa]|alerón|aleron|llanta|daño|suspensi|curva|delante|detrás|detras|pista|combustible|gasolina|" +
+            @"pneu|freio|câmbio|cambio|dano|asa|combustível|combustivel|tanque|dianteir|traseir",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         // Englisch "left" heißt oft "übrig" ("laps left"), "right" oft "richtig"/"sofort" – das sind keine Seitenfragen.
@@ -170,23 +191,23 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Fragt der Fahrer nach links? Deutsch, Englisch und Spanisch gleichzeitig.</summary>
         internal static bool AsksLeft(string text)
         {
-            return HasWord(text, "links") || HasWord(text, "izquierda") || HasWord(text, "left") && !leftNotSide.IsMatch(text ?? "");
+            return HasWord(text, "links") || HasWord(text, "izquierda") || HasWord(text, "esquerda") || HasWord(text, "left") && !leftNotSide.IsMatch(text ?? "");
         }
 
-        /// <summary>Fragt der Fahrer nach rechts? Deutsch, Englisch und Spanisch gleichzeitig.</summary>
+        /// <summary>Fragt der Fahrer nach rechts? Deutsch, Englisch, Spanisch und Portugiesisch gleichzeitig.</summary>
         internal static bool AsksRight(string text)
         {
-            return HasWord(text, "rechts") || HasWord(text, "derecha") || HasWord(text, "right") && !rightNotSide.IsMatch(text ?? "");
+            return HasWord(text, "rechts") || HasWord(text, "derecha") || HasWord(text, "direita") || HasWord(text, "right") && !rightNotSide.IsMatch(text ?? "");
         }
 
         public static bool IsSideQuestion(string text)
         {
             if (HasWord(text, "neben") || Regex.IsMatch(text ?? "", @"\büberlapp\w*\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ||
-                Regex.IsMatch(text ?? "", @"\b(beside|alongside|next to (me|us)|overlap\w*|solap\w*|al lado|a mi lado|a nuestro lado)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                Regex.IsMatch(text ?? "", @"\b(beside|alongside|next to (me|us)|overlap\w*|solap\w*|al lado|a mi lado|a nuestro lado|ao lado|do meu lado)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
                 return true;
             }
-            return (AsksLeft(text) || AsksRight(text) || HasWord(text, "frei") || HasWord(text, "clear") || HasWord(text, "libre")) && !notAboutSides.IsMatch(text ?? "");
+            return (AsksLeft(text) || AsksRight(text) || HasWord(text, "frei") || HasWord(text, "clear") || HasWord(text, "libre") || HasWord(text, "livre")) && !notAboutSides.IsMatch(text ?? "");
         }
 
         private static string StripLeadingName(string text, string nameWord)
@@ -204,9 +225,9 @@ namespace CrewChiefV4.AiTeam
         {
             switch (member)
             {
-                case TeamMember.Mik: return "Mik";
-                case TeamMember.Sara: return "Sara";
-                default: return "Ben";
+                case TeamMember.Mik: return customMik;
+                case TeamMember.Sara: return customSara;
+                default: return customBen;
             }
         }
     }

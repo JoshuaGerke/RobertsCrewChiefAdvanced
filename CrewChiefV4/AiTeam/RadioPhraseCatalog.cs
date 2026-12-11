@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -74,17 +75,8 @@ namespace CrewChiefV4.AiTeam
     public sealed class RadioPhraseCatalog
     {
         // Satzanfänge, die nach vorangestelltem Namen klein geschrieben werden (keine Substantive, keine Namen).
-        private static readonly HashSet<string> LowerableStarts = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "Du", "Wir", "Das", "Der", "Die", "Den", "Dem", "Ein", "Eine", "Einen", "Jetzt", "Und", "Noch", "Wieder", "Gut", "Sauber", "Sauberer",
-            "Stark", "Starker", "Neue", "Neuer", "Nach", "In", "Ja", "Jawohl", "Sehr", "Deine", "Dein", "Da", "Von", "Mit", "Schnellste", "Persönliche",
-            "Letzte", "Letzter", "Letztes", "Erste", "Erster", "Zwei", "Drei", "Kleiner", "Kleine", "Nur", "Bleib", "Halt",
-            "Last", "Final", "First", "Just", "Stay", "Keep", "Última", "Último", "Primera", "Primer", "Solo", "Sigue", "Mantén",
-            "You", "We", "The", "A", "And", "Another", "New", "Nice", "Good", "Great", "Strong", "Back", "Fastest", "Your", "That", "Now", "One", "Clean", "Yes",
-            "Has", "Hemos", "Otra", "Otro", "Un", "Una", "El", "La", "Los", "Nueva", "Nuevo", "Bien", "Buen", "Buena", "Muy", "Ya", "Ahora", "Tu",
-            "Verbessert", "Auch", "Zweimal", "Im", "Lila", "Schnellster", "Improved", "Found", "Personal", "Sector", "Two", "Purple", "Quickest",
-            "Mejoras", "Mejor", "También", "Y", "En", "Dos", "Morado"
-        };
+        private static readonly Lazy<HashSet<string>> LowerableStarts = new Lazy<HashSet<string>>(() =>
+            new HashSet<string>(RadioLanguage.Languages.SelectMany(l => l.LowerableStarts), StringComparer.Ordinal));
 
         /// <summary>Spricht den Fahrer mit Namen an („Rob, …“). Nur bekannte Satzanfänge werden klein geschrieben; Substantive und Namen bleiben.</summary>
         internal static string Address(string line, string name)
@@ -93,7 +85,7 @@ namespace CrewChiefV4.AiTeam
             if (name.Length == 0 || string.IsNullOrEmpty(line) || line.StartsWith(name + ",", StringComparison.Ordinal)) return line;
             int end = 0;
             while (end < line.Length && char.IsLetter(line[end])) end++;
-            string rest = end > 0 && LowerableStarts.Contains(line.Substring(0, end)) ? char.ToLower(line[0], RadioLanguage.Culture) + line.Substring(1) : line;
+            string rest = end > 0 && LowerableStarts.Value.Contains(line.Substring(0, end)) ? char.ToLower(line[0], RadioLanguage.Culture) + line.Substring(1) : line;
             return name + ", " + rest;
         }
 
@@ -129,35 +121,47 @@ namespace CrewChiefV4.AiTeam
             ["gap-rear-close"] = "|opponent rival target", ["gap-rear-increasing"] = "|opponent rival target",
             ["gap-rear-decreasing"] = "|opponent rival target", ["gap-rear-steady"] = "|opponent rival target"
         };
-        private static readonly Lazy<RadioPhraseCatalog> Stock = new Lazy<RadioPhraseCatalog>(() => LoadStock(RadioLanguage.German));
-        private static readonly Lazy<RadioPhraseCatalog> StockEn = new Lazy<RadioPhraseCatalog>(() => LoadStock(RadioLanguage.English));
-        private static readonly Lazy<RadioPhraseCatalog> StockEs = new Lazy<RadioPhraseCatalog>(() => LoadStock(RadioLanguage.Spanish));
-        private static RadioPhraseCatalog current, currentEn, currentEs;
+        private static readonly ConcurrentDictionary<string, RadioPhraseCatalog> StockCatalogs =
+            new ConcurrentDictionary<string, RadioPhraseCatalog>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, RadioPhraseCatalog> ActiveCatalogs =
+            new ConcurrentDictionary<string, RadioPhraseCatalog>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, bool> InvalidFlags =
+            new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string[]> groups;
         /// <summary>Katalog der aktuellen Funksprache.</summary>
-        public static RadioPhraseCatalog Current => RadioLanguage.Pick(
-            Volatile.Read(ref current) ?? Stock.Value,
-            Volatile.Read(ref currentEn) ?? StockEn.Value,
-            Volatile.Read(ref currentEs) ?? StockEs.Value);
+        public static RadioPhraseCatalog Current => For(RadioLanguage.Current);
         public static string EditablePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FileName);
         public static bool UsingCustomFile { get; private set; }
-        private static volatile bool invalidDe, invalidEn, invalidEs;
         /// <summary>Die Vorlagendatei der aktuellen Funksprache war unlesbar; es gelten die eingebauten Standards.</summary>
-        public static bool CustomFileInvalid => RadioLanguage.Pick(invalidDe, invalidEn, invalidEs);
+        public static bool CustomFileInvalid => InvalidFlags.TryGetValue(RadioLanguage.Current, out bool invalid) && invalid;
 
         private RadioPhraseCatalog(Dictionary<string, string[]> groups) { this.groups = groups; }
+
+        private static RadioPhraseCatalog For(string language)
+        {
+            if (ActiveCatalogs.TryGetValue(language, out var active)) return active;
+            return StockFor(language);
+        }
+
+        private static RadioPhraseCatalog StockFor(string language)
+        {
+            return StockCatalogs.GetOrAdd(language, lang =>
+                LoadStock(lang) ?? LoadStock(RadioLanguage.FallbackCode) ?? LoadStock(RadioLanguage.DefaultCode));
+        }
 
         private static RadioPhraseCatalog LoadStock(string language)
         {
             using (var stream = typeof(RadioPhraseCatalog).Assembly.GetManifestResourceStream("RRCA." + FileNameFor(language)))
-            using (var reader = new StreamReader(stream)) return Parse(reader, null);
+            {
+                if (stream == null) return null;
+                using (var reader = new StreamReader(stream)) return Parse(reader, null);
+            }
         }
 
         internal static void LoadForApplication()
         {
-            Volatile.Write(ref current, LoadWithOverride(RadioLanguage.German, Stock.Value));
-            Volatile.Write(ref currentEn, LoadWithOverride(RadioLanguage.English, StockEn.Value));
-            Volatile.Write(ref currentEs, LoadWithOverride(RadioLanguage.Spanish, StockEs.Value));
+            foreach (var lang in RadioLanguage.Languages)
+                ActiveCatalogs[lang.Code] = LoadWithOverride(lang.Code, StockFor(lang.Code));
         }
 
         // Eine bearbeitete Katalogdatei neben der exe ersetzt einzelne Gruppen ihrer Sprache
@@ -177,15 +181,13 @@ namespace CrewChiefV4.AiTeam
                 }
                 catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException || e is JsonException)
                 {
-                    if (language == RadioLanguage.German) invalidDe = true;
-                    else if (language == RadioLanguage.English) invalidEn = true;
-                    else if (language == RadioLanguage.Spanish) invalidEs = true;
+                    InvalidFlags[language] = true;
                 }
             }
             return loaded;
         }
 
-        public static RadioPhraseCatalog ParseOverrides(TextReader reader) => Parse(reader, Stock.Value);
+        public static RadioPhraseCatalog ParseOverrides(TextReader reader) => Parse(reader, StockFor(RadioLanguage.DefaultCode));
 
         private static RadioPhraseCatalog Parse(TextReader reader, RadioPhraseCatalog defaults)
         {
@@ -265,21 +267,21 @@ namespace CrewChiefV4.AiTeam
         {
             switch (situation)
             {
-                case "pass": return Format("pass-repeat", variant, "7") + RadioLanguage.T(" Du bist knapp hinter Müller.", " You're right behind Miller.", " Estás justo detrás de Molina.");
-                case "gap": return Format("gap-front-decreasing", variant, Rival, Rival, Rival) + RadioLanguage.T(" Nach vorn 0,8 Sekunden.", " Gap ahead 0.8 seconds.", " Por delante 0,8 segundos.");
+                case "pass": return Format("pass-repeat", variant, "7") + RadioLanguage.Get("radio_phrase_catalog.you_re_right_behind_miller");
+                case "gap": return Format("gap-front-decreasing", variant, Rival, Rival, Rival) + RadioLanguage.Get("radio_phrase_catalog.gap_ahead_0_8_seconds");
                 case "pit": return Format("pit-rival", variant, Rival);
                 case "pit-gain": return Format("pit-gain", variant, Rival, "7");
                 case "fuel": return Format("fuel-range", variant, "18", "8");
                 case "pace-front-faster": return Format("pace-front-faster", variant, RadioLanguage.Num(0.4, "0.0"), Rival);
-                case "lap-best": return Format("lap-best", variant, RadioLanguage.T("2:06,073", "2:06.073", "2:06,073"));
-                case "finish": return RadioLanguage.T("Im Ziel. Platz 3. ", "Chequered flag. P3. ", "Bandera a cuadros. Tercero. ") + Format("finish-podium", variant);
+                case "lap-best": return Format("lap-best", variant, RadioLanguage.Get("radio_phrase_catalog.2_06_073"));
+                case "finish": return RadioLanguage.Get("radio_phrase_catalog.chequered_flag_p3") + Format("finish-podium", variant);
                 case "race-disqualified": return Format("race-disqualified", variant, LapWatch.DriverAddress(driverName));
                 case "pass-first": return Format("pass-first", variant, "7", SafeRivalName(driverName));
                 default: return null;
             }
         }
 
-        private static string Rival => RadioLanguage.T("Müller", "Miller", "Molina");
+        private static string Rival => RadioLanguage.Get("radio_phrase_catalog.miller");
 
         public string Format(string group, int variant, params string[] values)
         {

@@ -648,18 +648,12 @@ namespace CrewChiefV4.AiTeam
         {
             string l = Number(perLap), r = ((int)Math.Floor(laps)).ToString(RadioLanguage.Culture);
             return Of(variant,
-                RadioLanguage.T("Grob geschätzt " + l + " Liter pro Runde, das wird mit jeder Kurve genauer.",
-                    "Rough estimate " + l + " litres a lap, it sharpens every corner.", "Estimación aproximada: " + l + " litros por vuelta, se afina en cada curva."),
-                RadioLanguage.T("Hochgerechnet etwa " + l + " Liter pro Runde, noch eine Schätzung.",
-                    "Projected about " + l + " litres a lap, still an estimate.", "Proyectado unos " + l + " litros por vuelta, aún es una estimación."),
-                RadioLanguage.T("Erste Schätzung: rund " + l + " Liter pro Runde, reicht damit für etwa " + r + " Runden.",
-                    "First estimate: around " + l + " litres a lap, good for about " + r + " laps.", "Primera estimación: unos " + l + " litros por vuelta, da para unas " + r + " vueltas."),
-                RadioLanguage.T("Nach den bisherigen Metern geschätzt " + l + " Liter pro Runde, gemessen ist es noch nicht.",
-                    "Going by the distance so far, an estimated " + l + " litres a lap, not measured yet.", "Por los metros recorridos, estimados " + l + " litros por vuelta, aún sin medir."),
-                RadioLanguage.T("Vorläufig etwa " + l + " Liter pro Runde. Die echte Messung kommt nach der ersten vollen Runde.",
-                    "Provisionally about " + l + " litres a lap. The real figure comes after the first full lap.", "Provisionalmente unos " + l + " litros por vuelta. La medida real llega tras la primera vuelta completa."),
-                RadioLanguage.T("Schätzwert: " + l + " Liter pro Runde, das wären rund " + r + " Runden. Noch nicht gemessen.",
-                    "Estimate: " + l + " litres a lap, roughly " + r + " laps. Not measured yet.", "Estimación: " + l + " litros por vuelta, unas " + r + " vueltas. Aún sin medir."));
+                RadioLanguage.Format("ai_radio_schedule.rough_estimate_litres_a_lap_it", l),
+                RadioLanguage.Format("ai_radio_schedule.projected_about_litres_a_lap_still", l),
+                RadioLanguage.Format("ai_radio_schedule.first_estimate_around_litres_a_lap", l, r),
+                RadioLanguage.Format("ai_radio_schedule.going_by_the_distance_so_far", l),
+                RadioLanguage.Format("ai_radio_schedule.provisionally_about_litres_a_lap_the", l),
+                RadioLanguage.Format("ai_radio_schedule.estimate_litres_a_lap_roughly_laps", l, r));
         }
         private static string FuelGroup(RaceDataContext ctx) =>
             Good(ctx.Memory?.AverageFuelPerLap() ?? -1, .1, 100) ? "fuel-range" : "fuel-tank";
@@ -723,10 +717,8 @@ namespace CrewChiefV4.AiTeam
             string lap = LocalAnswers.LapTime(gone.BestLap);
             string who = names && !string.IsNullOrWhiteSpace(gone.Name) ? RadioPhraseCatalog.SafeRivalName(gone.Name) : "";
             if (string.IsNullOrWhiteSpace(who))
-                return text + " " + RadioLanguage.T("Ein Fahrer mit " + lap + " war schneller, ist aber nicht mehr in der Session.",
-                    "A driver with " + lap + " was quicker but has left the session.", "Un piloto con " + lap + " fue más rápido, pero ya no está en la sesión.");
-            return text + " " + RadioLanguage.T(who + " war mit " + lap + " schneller, ist aber nicht mehr in der Session.",
-                who + " was quicker with " + lap + " but has left the session.", who + " fue más rápido con " + lap + ", pero ya no está en la sesión.");
+                return text + " " + RadioLanguage.Format("ai_radio_schedule.a_driver_with_was_quicker_but", lap);
+            return text + " " + RadioLanguage.Format("ai_radio_schedule.was_quicker_with_but_has_left", who, lap);
         }
 
         private static string Capitalize(string s) { return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
@@ -756,37 +748,27 @@ namespace CrewChiefV4.AiTeam
             }
             if (water && e.EngineWaterTemp >= .9f * waterLimit)
                 issues.Add(e.EngineWaterTemp > waterLimit
-                    ? RadioLanguage.T("Wasser " + Number(e.EngineWaterTemp) + " Grad, über der Grenze von " + Math.Round(waterLimit),
-                        "water " + Number(e.EngineWaterTemp) + " degrees, above the " + Math.Round(waterLimit) + " limit",
-                        "agua " + Number(e.EngineWaterTemp) + " grados, por encima del límite de " + Math.Round(waterLimit))
-                    : RadioLanguage.T("Wasser " + Number(e.EngineWaterTemp) + " Grad, nah an der Grenze von " + Math.Round(waterLimit),
-                        "water " + Number(e.EngineWaterTemp) + " degrees, close to the " + Math.Round(waterLimit) + " limit",
-                        "agua " + Number(e.EngineWaterTemp) + " grados, cerca del límite de " + Math.Round(waterLimit)));
+                    ? RadioLanguage.Format("ai_radio_schedule.water_degrees_above_the_limit", Number(e.EngineWaterTemp), Math.Round(waterLimit))
+                    : RadioLanguage.Format("ai_radio_schedule.water_degrees_close_to_the_limit", Number(e.EngineWaterTemp), Math.Round(waterLimit)));
             if (oil && e.EngineOilTemp >= .9f * oilLimit)
                 issues.Add(e.EngineOilTemp > oilLimit
-                    ? RadioLanguage.T("Öl " + Number(e.EngineOilTemp) + " Grad, über der Grenze von " + Math.Round(oilLimit),
-                        "oil " + Number(e.EngineOilTemp) + " degrees, above the " + Math.Round(oilLimit) + " limit",
-                        "aceite " + Number(e.EngineOilTemp) + " grados, por encima del límite de " + Math.Round(oilLimit))
-                    : RadioLanguage.T("Öl " + Number(e.EngineOilTemp) + " Grad, nah an der Grenze von " + Math.Round(oilLimit),
-                        "oil " + Number(e.EngineOilTemp) + " degrees, close to the " + Math.Round(oilLimit) + " limit",
-                        "aceite " + Number(e.EngineOilTemp) + " grados, cerca del límite de " + Math.Round(oilLimit)));
+                    ? RadioLanguage.Format("ai_radio_schedule.oil_degrees_above_the_limit", Number(e.EngineOilTemp), Math.Round(oilLimit))
+                    : RadioLanguage.Format("ai_radio_schedule.oil_degrees_close_to_the_limit", Number(e.EngineOilTemp), Math.Round(oilLimit)));
             float[] brakes = { t.LeftFrontBrakeTemp, t.RightFrontBrakeTemp, t.LeftRearBrakeTemp, t.RightRearBrakeTemp };
             float hot = cls != null ? cls.maxHotBrakeTemp : -1;
             bool brakesKnown = hot > 0 && brakes.All(b => Good(b, 1, 1500));
             if (brakesKnown && brakes.Max() > hot)
-                issues.Add(RadioLanguage.T("Bremsen sehr heiß, bis " + Math.Round(brakes.Max()) + " Grad", "brakes very hot, up to " + Math.Round(brakes.Max()) + " degrees",
-                    "frenos muy calientes, hasta " + Math.Round(brakes.Max()) + " grados"));
+                issues.Add(RadioLanguage.Format("ai_radio_schedule.brakes_very_hot_up_to_degrees", Math.Round(brakes.Max())));
             if (issues.Count > 0) return Capitalize(string.Join(". ", issues.Select(Capitalize))) + ".";
             if (damageQuiet) return ""; // nichts Neues: kein Bericht (und kein „alles in Ordnung“ bei offenem Schaden)
-            string what = brakesKnown ? RadioLanguage.T("Motor und Bremsen", "engine and brakes", "motor y frenos") : RadioLanguage.T("Motor", "engine", "motor");
+            string what = brakesKnown ? RadioLanguage.Get("ai_radio_schedule.engine_and_brakes") : RadioLanguage.Get("ai_radio_schedule.engine");
             switch (((variant % 5) + 5) % 5)
             {
-                case 3: return RadioLanguage.T("Alles stabil am Auto, keine Auffälligkeiten.", "All stable on the car, nothing unusual.", "Todo estable en el coche, nada raro.");
-                case 4: return RadioLanguage.T("Kurzer Blick auf die Technik: nichts Auffälliges, alles im Rahmen.", "Quick look at the systems: nothing unusual, all within range.", "Vistazo técnico: nada fuera de lo normal, todo en rango.");
-                case 1: return RadioLanguage.T("Technik-Check: alles im grünen Bereich.", "Tech check: everything in the green.", "Chequeo técnico: todo en verde.");
-                case 2: return RadioLanguage.T("Vom Auto gibt's nichts zu melden: kein Schaden, Temperaturen passen.", "Nothing to report on the car: no damage, temperatures fine.", "Nada que reportar del coche: sin daños, temperaturas bien.");
-                default: return RadioLanguage.T("Auto ist in Ordnung: kein nennenswerter Schaden, " + what + " im grünen Bereich.",
-                    "Car is fine: no significant damage, " + what + " in the green.", "El coche está bien: sin daños relevantes, " + what + " en verde.");
+                case 3: return RadioLanguage.Get("ai_radio_schedule.all_stable_on_the_car_nothing");
+                case 4: return RadioLanguage.Get("ai_radio_schedule.quick_look_at_the_systems_nothing");
+                case 1: return RadioLanguage.Get("ai_radio_schedule.tech_check_everything_in_the_green");
+                case 2: return RadioLanguage.Get("ai_radio_schedule.nothing_to_report_on_the_car");
+                default: return RadioLanguage.Format("ai_radio_schedule.car_is_fine_no_significant_damage", what);
             }
         }
 
@@ -797,17 +779,17 @@ namespace CrewChiefV4.AiTeam
             var e=gs.EngineData;
             bool water = Good(e.EngineWaterTemp,1,200), oil = Good(e.EngineOilTemp,1,250);
             if (brief && water && oil)
-                parts.Add(RadioLanguage.T("Wasser ", "Water ", "Agua ") + Math.Round(e.EngineWaterTemp) + RadioLanguage.T(", Öl ", ", oil ", ", aceite ") + Math.Round(e.EngineOilTemp) + RadioLanguage.T(" Grad.", " degrees.", " grados."));
+                parts.Add(RadioLanguage.Get("ai_radio_schedule.water") + Math.Round(e.EngineWaterTemp) + RadioLanguage.Get("ai_radio_schedule.oil") + Math.Round(e.EngineOilTemp) + RadioLanguage.Get("ai_radio_schedule.degrees"));
             else
             {
-                if(water)parts.Add(RadioLanguage.T("Wasser ", "Water ", "Agua ")+Number(e.EngineWaterTemp)+RadioLanguage.T(" Grad.", " degrees.", " grados."));
-                if(oil)parts.Add(RadioLanguage.T("Öl ", "Oil ", "Aceite ")+Number(e.EngineOilTemp)+RadioLanguage.T(" Grad.", " degrees.", " grados."));
+                if(water)parts.Add(RadioLanguage.Get("ai_radio_schedule.water")+Number(e.EngineWaterTemp)+RadioLanguage.Get("ai_radio_schedule.degrees"));
+                if(oil)parts.Add(RadioLanguage.Get("ai_radio_schedule.oil_2")+Number(e.EngineOilTemp)+RadioLanguage.Get("ai_radio_schedule.degrees"));
             }
             var t=gs.TyreData;float[] brakes={t.LeftFrontBrakeTemp,t.RightFrontBrakeTemp,t.LeftRearBrakeTemp,t.RightRearBrakeTemp};
-            if(brakes.All(b=>Good(b,1,1500)))parts.Add(brief ? RadioLanguage.T("Bremsen bis ", "Brakes up to ", "Frenos hasta ") + Math.Round(brakes.Max()) + RadioLanguage.T(" Grad.", " degrees.", " grados.") :
-                RadioLanguage.T("Höchste Bremstemperatur ", "Peak brake temperature ", "Temperatura máxima de frenos ")+Number(brakes.Max())+RadioLanguage.T(" Grad.", " degrees.", " grados."));
+            if(brakes.All(b=>Good(b,1,1500)))parts.Add(brief ? RadioLanguage.Get("ai_radio_schedule.brakes_up_to") + Math.Round(brakes.Max()) + RadioLanguage.Get("ai_radio_schedule.degrees") :
+                RadioLanguage.Get("ai_radio_schedule.peak_brake_temperature")+Number(brakes.Max())+RadioLanguage.Get("ai_radio_schedule.degrees"));
             if(t.TyreWearActive && (!brief || parts.Count == 0)) { float[] wear={t.FrontLeftPercentWear,t.FrontRightPercentWear,t.RearLeftPercentWear,t.RearRightPercentWear};
-                if(wear.All(w=>Good(w,0,100)))parts.Add(RadioLanguage.T("Höchster Reifenverschleiß ", "Highest tyre wear ", "Desgaste máximo de neumáticos ")+Number(wear.Max())+RadioLanguage.T(" Prozent.", " percent.", " por ciento.")); }
+                if(wear.All(w=>Good(w,0,100)))parts.Add(RadioLanguage.Get("ai_radio_schedule.highest_tyre_wear")+Number(wear.Max())+RadioLanguage.Get("ai_radio_schedule.percent")); }
             return parts.Count>0?string.Join(" ",parts):null;
         }
 
@@ -815,18 +797,12 @@ namespace CrewChiefV4.AiTeam
         internal static string FrozenNotice(SimChannel c, string litres)
         {
             if (c == SimChannel.Fuel)
-                return RadioLanguage.T("Der Tank steht seit über einer Minute Fahrt bei " + litres + " Litern. Verbrauch ist hier offenbar aus, zum Sprit melde ich mich erst wieder, wenn er sich bewegt.",
-                    "Fuel has been stuck at " + litres + " litres for over a minute of driving. Consumption seems to be off here, I'll only report fuel again once it moves.",
-                    "El depósito lleva más de un minuto en " + litres + " litros. El consumo parece desactivado, no volveré a hablar de combustible hasta que se mueva.");
+                return RadioLanguage.Format("ai_radio_schedule.fuel_has_been_stuck_at_litres", litres);
             // iRacing MX-5 28.11.: iRacing meldet Verschleiß nur beim Boxenstopp – „offenbar aus“ war falsch.
             if (Game.gameType == GameType.IRACING)
                 // IR3: Auch die Temperaturen misst iRacing nur beim Halt; dort sagt Mik das Reifenbild.
-                return RadioLanguage.T("iRacing misst Reifenverschleiß und Temperaturen erst beim Halt in der Box. Dann sage ich dir das Reifenbild, bis dahin gehe ich nach den Rundenzeiten.",
-                    "iRacing only measures tyre wear and temperatures when you stop in the box. I'll give you the tyre picture then, until then I go by lap times.",
-                    "iRacing solo mide el desgaste y las temperaturas al parar en boxes. Te daré el estado de los neumáticos entonces; hasta ahí me guío por los tiempos.");
-            return RadioLanguage.T("Die Reifen zeigen keinen Verschleiß. Der ist hier offenbar aus, dazu melde ich mich erst wieder, wenn sich etwas tut.",
-                "The tyres show no wear. It seems to be off here, I'll only report tyres again once something changes.",
-                "Los neumáticos no muestran desgaste. Parece desactivado, no volveré a hablar de ellos hasta que cambie algo.");
+                return RadioLanguage.Get("ai_radio_schedule.iracing_only_measures_tyre_wear_and");
+            return RadioLanguage.Get("ai_radio_schedule.the_tyres_show_no_wear_it");
         }
 
         /// <summary>
@@ -911,30 +887,23 @@ namespace CrewChiefV4.AiTeam
                     string qualifyingName = ctx.SendDriverNames && op.CanUseName ? RadioPhraseCatalog.SafeRivalName(op.DriverRawName) : "";
                     string lap = LocalAnswers.LapTime(op.CurrentBestLapTime), diff = Number(difference);
                     bool named = qualifyingName.Length > 0;
-                    string who = named ? qualifyingName : (ahead ? RadioLanguage.T("Der Nächste vor dir", "The next car ahead", "El siguiente por delante") : RadioLanguage.T("Der Nächste hinter dir", "The next car behind", "El siguiente por detrás"));
+                    string who = named ? qualifyingName : (ahead ? RadioLanguage.Get("ai_radio_schedule.the_next_car_ahead") : RadioLanguage.Get("ai_radio_schedule.the_next_car_behind"));
                     return Of(variant / 2,
-                        (!named ? RadioLanguage.T("In der Zeitenliste " + (ahead ? "vor" : "hinter") + " dir: ",
-                            (ahead ? "Ahead of you" : "Behind you") + " on the timesheet: ",
-                            (ahead ? "Por delante" : "Por detrás") + " en la tabla de tiempos: ") : qualifyingName + ": ") + lap +
-                        RadioLanguage.T(". Die Bestzeiten liegen ", ". Best laps are ", ". Los mejores tiempos están a ") + diff +
-                        RadioLanguage.T(" Sekunden auseinander.", " seconds apart.", " segundos."),
-                        who + RadioLanguage.T(" steht bei " + lap + ", " + diff + " Sekunden " + (ahead ? "schneller" : "langsamer") + " als du.",
-                            " is on " + lap + ", " + diff + " seconds " + (ahead ? "quicker" : "slower") + " than you.",
-                            " marca " + lap + ", " + diff + " segundos más " + (ahead ? "rápido" : "lento") + " que tú."),
-                        RadioLanguage.T("Zeitenliste: ", "Timesheet: ", "Tabla de tiempos: ") + who + RadioLanguage.T(" mit ", " with ", " con ") + lap +
-                            RadioLanguage.T(", Abstand " + diff + " Sekunden.", ", gap " + diff + " seconds.", ", diferencia " + diff + " segundos."),
-                        ahead ? RadioLanguage.T("Bis zum Nächsten vor dir in der Zeitenliste fehlen " + diff + " Sekunden" + (named ? ", " + qualifyingName : "") + " mit " + lap + ".",
-                                "You're " + diff + " seconds off the next car up the timesheet" + (named ? ", " + qualifyingName : "") + " on " + lap + ".",
-                                "Te faltan " + diff + " segundos para el siguiente en la tabla" + (named ? ", " + qualifyingName : "") + ", con " + lap + ".")
-                              : RadioLanguage.T("Dein Polster nach hinten in der Zeitenliste: " + diff + " Sekunden" + (named ? " auf " + qualifyingName : "") + ", " + lap + ".",
-                                "Your cushion behind on the timesheet: " + diff + " seconds" + (named ? " to " + qualifyingName : "") + ", " + lap + ".",
-                                "Tu margen por detrás en la tabla: " + diff + " segundos" + (named ? " sobre " + qualifyingName : "") + ", " + lap + "."));
+                        (!named ? RadioLanguage.Get(ahead ? "ai_radio_schedule.timesheet_ahead_prefix" : "ai_radio_schedule.timesheet_behind_prefix") : qualifyingName + ": ") + lap +
+                        RadioLanguage.Get("ai_radio_schedule.best_laps_are") + diff +
+                        RadioLanguage.Get("ai_radio_schedule.seconds_apart"),
+                        RadioLanguage.Format(ahead ? "ai_radio_schedule.timesheet_quicker_than_you" : "ai_radio_schedule.timesheet_slower_than_you", who, lap, diff),
+                        RadioLanguage.Get("ai_radio_schedule.timesheet") + who + RadioLanguage.Get("ai_radio_schedule.with") + lap +
+                            RadioLanguage.Format("ai_radio_schedule.gap_seconds", diff),
+                        ahead ? RadioLanguage.Format("ai_radio_schedule.you_re_seconds_off_the_next", diff, (named ? ", " + qualifyingName : ""), lap)
+                              : (named ? RadioLanguage.Format("ai_radio_schedule.cushion_behind_named", diff, qualifyingName, lap)
+                                       : RadioLanguage.Format("ai_radio_schedule.cushion_behind_unnamed", diff, lap)));
                 }
                 var measurement = RaceDataTools.ReadGap(ctx, op, ahead);
                 float gap = measurement.Seconds;
                 if (op == null || !op.IsActive || !measurement.IsRaceGap || !Good(gap, 0.05, MaxRelevantGap)) return null;
                 string name = ctx.SendDriverNames && op.CanUseName ? RadioPhraseCatalog.SafeRivalName(op.DriverRawName) : "";
-                string duration = (measurement.IsEstimated ? RadioLanguage.T("ungefähr ", "about ", "unos ") : "") + Number(gap) + RadioLanguage.T(" Sekunden", " seconds", " segundos");
+                string duration = (measurement.IsEstimated ? RadioLanguage.Get("ai_radio_schedule.about") : "") + Number(gap) + RadioLanguage.Get("active_race_observer.seconds");
                 bool separate = RaceRadioLanguage.SeparateClass(gs.SessionData);
                 // 0.50 (Suzuka 06.12.): Schlussrunde, 16 von 17 Vorfallpunkten – kein „nächstes Ziel“ mehr, sondern heimbringen.
                 if (ahead && RaceGoal.BringHome(gs.SessionData, gap))
@@ -947,17 +916,17 @@ namespace CrewChiefV4.AiTeam
             {
                 var c = gs.Conditions.LatestConditions; if (c == null) return null;
                 var parts = new List<string>();
-                if (Good(c.AmbientTemperature, -30, 60)) parts.Add(RadioLanguage.T("Luft ", "air ", "aire ") + Number(c.AmbientTemperature) + RadioLanguage.T(" Grad", " degrees", " grados"));
-                if (Good(c.TrackTemperature, -30, 85)) parts.Add(RadioLanguage.T("Strecke ", "track ", "pista ") + Number(c.TrackTemperature) + RadioLanguage.T(" Grad", " degrees", " grados"));
-                if (Good(c.RainDensity, .01, 1)) parts.Add(RadioLanguage.T("Regen wird gemeldet", "rain reported", "se informa de lluvia"));
+                if (Good(c.AmbientTemperature, -30, 60)) parts.Add(RadioLanguage.Get("ai_radio_schedule.air") + Number(c.AmbientTemperature) + RadioLanguage.Get("ai_radio_schedule.degrees_2"));
+                if (Good(c.TrackTemperature, -30, 85)) parts.Add(RadioLanguage.Get("ai_radio_schedule.track") + Number(c.TrackTemperature) + RadioLanguage.Get("ai_radio_schedule.degrees_2"));
+                if (Good(c.RainDensity, .01, 1)) parts.Add(RadioLanguage.Get("ai_radio_schedule.rain_reported"));
                 if (parts.Count == 0) return null;
                 string w = string.Join(", ", parts);
-                return Of(variant, Capitalize(w + "."), RadioLanguage.T("Wetter-Update: ", "Weather update: ", "Parte del tiempo: ") + w + ".",
-                    RadioLanguage.T("Zu den Bedingungen: ", "Conditions: ", "Condiciones: ") + w + ".", RadioLanguage.T("Kurz zum Wetter – ", "Quick weather note – ", "Apunte del tiempo: ") + w + ".",
-                    RadioLanguage.T("Bedingungen aktuell: ", "Current conditions: ", "Condiciones ahora: ") + w + ".",
-                    RadioLanguage.T("Wetterlage: ", "Weather picture: ", "Situación meteorológica: ") + w + ".",
-                    RadioLanguage.T("Info vom Wetterradar: ", "From the weather radar: ", "Del radar meteorológico: ") + w + ".",
-                    RadioLanguage.T("Stand der Dinge draußen: ", "Out there right now: ", "Ahí fuera ahora mismo: ") + w + ".");
+                return Of(variant, Capitalize(w + "."), RadioLanguage.Get("ai_radio_schedule.weather_update") + w + ".",
+                    RadioLanguage.Get("ai_radio_schedule.conditions") + w + ".", RadioLanguage.Get("ai_radio_schedule.quick_weather_note") + w + ".",
+                    RadioLanguage.Get("ai_radio_schedule.current_conditions") + w + ".",
+                    RadioLanguage.Get("ai_radio_schedule.weather_picture") + w + ".",
+                    RadioLanguage.Get("ai_radio_schedule.from_the_weather_radar") + w + ".",
+                    RadioLanguage.Get("ai_radio_schedule.out_there_right_now") + w + ".");
             }
             if (topic == "fuel")
             {
@@ -977,9 +946,7 @@ namespace CrewChiefV4.AiTeam
                     var basis = FuelEstimate.Basis.None;
                     float estimate = ctx.Memory == null ? -1 : FuelEstimate.Consumption(ctx.Memory, gs, out bool _, out int _, out basis);
                     if (basis == FuelEstimate.Basis.Carried && Good(estimate, .1, 100))
-                        return tank + RadioLanguage.T(" Aus Training und Quali gemessen: " + Number(estimate) + " Liter pro Runde, reicht für etwa " + ((int)Math.Floor(gs.FuelData.FuelLeft / estimate)) + " Runden.",
-                            " Measured in practice and qualifying: " + Number(estimate) + " litres a lap, good for about " + ((int)Math.Floor(gs.FuelData.FuelLeft / estimate)) + " laps.",
-                            " Medido en libres y clasificación: " + Number(estimate) + " litros por vuelta, da para unas " + ((int)Math.Floor(gs.FuelData.FuelLeft / estimate)) + " vueltas.");
+                        return tank + RadioLanguage.Format("ai_radio_schedule.measured_in_practice_and_qualifying_litres", Number(estimate), ((int)Math.Floor(gs.FuelData.FuelLeft / estimate)));
                     return Good(estimate, .1, 100) && basis == FuelEstimate.Basis.Projected ? tank + " " + FuelEstimateLine(estimate, gs.FuelData.FuelLeft / estimate, variant) : tank;
                 }
                 // 0.49 (Rob 06.12., iRacing Road America, 15-Minuten-Rennen): „Noch 77,8 Liter, das reicht für etwa 78,2 Runden“ bei elf
@@ -988,10 +955,10 @@ namespace CrewChiefV4.AiTeam
                 var outlook = FuelEstimate.From(ctx);
                 float range = gs.FuelData.FuelLeft / perLap;
                 if (PlentyOfFuel(range, outlook) && VirtualEnergyWatch.Current.Level < 0)
-                    return Of(variant, RadioLanguage.T("Sprit ist kein Thema, das reicht locker bis ins Ziel.", "Fuel is no issue, plenty to the finish.", "El combustible no es problema, llegamos de sobra."),
-                        RadioLanguage.T("Beim Sprit alles entspannt, reicht weit über das Rennende.", "Fuel is relaxed, well beyond the end of the race.", "Combustible tranquilo, sobra para el final."),
-                        RadioLanguage.T("Sprit reicht dicke bis ins Ziel, voll fahren.", "Plenty of fuel to the flag, push.", "Combustible de sobra hasta meta, a fondo."),
-                        RadioLanguage.T("Tank ist mehr als genug fürs Rennen, Sprit sparen ist kein Thema.", "More than enough fuel for the race, no saving needed.", "Hay combustible de sobra para la carrera, no hace falta ahorrar."));
+                    return Of(variant, RadioLanguage.Get("ai_radio_schedule.fuel_is_no_issue_plenty_to"),
+                        RadioLanguage.Get("ai_radio_schedule.fuel_is_relaxed_well_beyond_the"),
+                        RadioLanguage.Get("ai_radio_schedule.plenty_of_fuel_to_the_flag"),
+                        RadioLanguage.Get("ai_radio_schedule.more_than_enough_fuel_for_the"));
                 string laps = ((int)Math.Floor(range)).ToString(RadioLanguage.Culture);
                 template=catalog.ReferenceFor("fuel-range",variant);
                 string verdict = outlook?.Verdict();
@@ -1030,15 +997,15 @@ namespace CrewChiefV4.AiTeam
                     laps.Max(l => l.LapTime) - laps.Min(l => l.LapTime) > 4) return null;
                 string avg = LocalAnswers.LapTime(laps.Average(l => l.LapTime)), spread = Number(laps.Max(l => l.LapTime) - laps.Min(l => l.LapTime));
                 return Of(variant,
-                    RadioLanguage.T("Die letzten drei sauberen Runden im Mittel ", "Last three clean laps average ", "Media de las últimas tres vueltas limpias: ") + avg +
-                    RadioLanguage.T(". Die Runden liegen innerhalb von ", ". All within ", ". Todas dentro de ") + spread + RadioLanguage.T(" Sekunden.", " seconds.", " segundos."),
-                    RadioLanguage.T("Dein Schnitt über drei saubere Runden: " + avg + ", Spanne " + spread + " Sekunden.", "Your average over three clean laps: " + avg + ", spread " + spread + " seconds.", "Tu media en tres vueltas limpias: " + avg + ", margen de " + spread + " segundos."),
-                    RadioLanguage.T("Konstanz-Check: " + spread + " Sekunden zwischen schnellster und langsamster der letzten drei Runden, Schnitt " + avg + ".", "Consistency check: " + spread + " seconds between your fastest and slowest of the last three, average " + avg + ".", "Control de constancia: " + spread + " segundos entre la más rápida y la más lenta de las tres últimas, media " + avg + "."),
-                    RadioLanguage.T("Rundenzeiten zuletzt im Mittel " + avg + ", alle drei innerhalb von " + spread + " Sekunden.", "Recent laps average " + avg + ", all three within " + spread + " seconds.", "Últimas vueltas de media " + avg + ", las tres dentro de " + spread + " segundos."),
-                    RadioLanguage.T("Tempo-Check: " + avg + " im Schnitt der letzten drei Runden, Spanne " + spread + " Sekunden.", "Pace check: " + avg + " average over the last three, spread " + spread + " seconds.", "Ritmo: " + avg + " de media en las tres últimas, margen de " + spread + " segundos."),
-                    RadioLanguage.T("Schöner Rhythmus. " + avg + " im Schnitt, nur " + spread + " Sekunden Streuung.", "Nice rhythm. " + avg + " average, only " + spread + " seconds of spread.", "Buen ritmo. " + avg + " de media, solo " + spread + " segundos de diferencia."),
-                    RadioLanguage.T("Drei Runden am Stück sauber: Mittel " + avg + ", Spanne " + spread + ".", "Three clean in a row: average " + avg + ", spread " + spread + ".", "Tres limpias seguidas: media " + avg + ", margen " + spread + "."),
-                    RadioLanguage.T("Zum Tempo: " + avg + " über die letzten drei, Unterschied " + spread + " Sekunden.", "On pace: " + avg + " over the last three, " + spread + " seconds between them.", "Sobre el ritmo: " + avg + " en las tres últimas, " + spread + " segundos entre ellas."));
+                    RadioLanguage.Get("ai_radio_schedule.last_three_clean_laps_average") + avg +
+                    RadioLanguage.Get("ai_radio_schedule.all_within") + spread + RadioLanguage.Get("ai_radio_schedule.seconds"),
+                    RadioLanguage.Format("ai_radio_schedule.your_average_over_three_clean_laps", avg, spread),
+                    RadioLanguage.Format("ai_radio_schedule.consistency_check_seconds_between_your_fastest", spread, avg),
+                    RadioLanguage.Format("ai_radio_schedule.recent_laps_average_all_three_within", avg, spread),
+                    RadioLanguage.Format("ai_radio_schedule.pace_check_average_over_the_last", avg, spread),
+                    RadioLanguage.Format("ai_radio_schedule.nice_rhythm_average_only_seconds_of", avg, spread),
+                    RadioLanguage.Format("ai_radio_schedule.three_clean_in_a_row_average", avg, spread),
+                    RadioLanguage.Format("ai_radio_schedule.on_pace_over_the_last_three", avg, spread));
             }
             if (topic == "status") {
                 if (gs.SessionData.SessionType == SessionType.Race)
@@ -1047,37 +1014,22 @@ namespace CrewChiefV4.AiTeam
                     if (session.ClassPosition <= 0) return null;
                     string rank = RaceRadioLanguage.Rank(session, session.ClassPosition);
                     if (RaceRadioLanguage.SeparateClass(session) && session.OverallPosition > 0 && session.OverallPosition != session.ClassPosition)
-                        rank += RadioLanguage.T(", gesamt Platz " + session.OverallPosition, ", P" + session.OverallPosition + " overall", ", P" + session.OverallPosition + " en la general");
+                        rank += RadioLanguage.Format("ai_radio_schedule.p_overall", session.OverallPosition);
                     int start = RaceStartLatch.Position(session);
                     int change = start > 0 ? start - session.ClassPosition : 0;
                     if (change == 0) { string progress = Compose("progress", ctx); return string.IsNullOrEmpty(progress) ? rank + "." : rank + ". " + progress; }
                     int count = Math.Abs(change);
                     bool gained = change > 0;
+                    bool one = count == 1;
                     return Of(variant,
-                        rank + RadioLanguage.T(". Seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + (gained ? " gutgemacht." : " verloren."),
-                            ". " + count + (count == 1 ? " place " : " places ") + (gained ? "gained" : "lost") + " since the start.",
-                            ". " + count + (count == 1 ? " posición " : " posiciones ") + (gained ? (count == 1 ? "ganada" : "ganadas") : (count == 1 ? "perdida" : "perdidas")) + " desde la salida."),
-                        RadioLanguage.T("Stand: " + rank + ", " + count + (count == 1 ? " Platz " : " Plätze ") + (gained ? "besser als am Start." : "hinter deinem Startplatz."),
-                            "Status: " + rank + ", " + count + (count == 1 ? " place " : " places ") + (gained ? "up on the start." : "down on the start."),
-                            "Situación: " + rank + ", " + count + (count == 1 ? " puesto " : " puestos ") + (gained ? "mejor que en la salida." : "por detrás de tu posición de salida.")),
-                        RadioLanguage.T("Zwischenstand " + rank + ". Gegenüber dem Start " + (gained ? "plus " : "minus ") + count + ".",
-                            "Running order: " + rank + ". Versus the start " + (gained ? "plus " : "minus ") + count + ".",
-                            "Clasificación: " + rank + ". Respecto a la salida, " + (gained ? "más " : "menos ") + count + "."),
-                        rank + RadioLanguage.T(gained ? " – seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + " nach vorn gefahren." : " – seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + " abgegeben.",
-                            gained ? " – you've moved up " + count + " since the start." : " – " + count + " given away since the start.",
-                            gained ? ": has remontado " + count + " desde la salida." : ": has cedido " + count + " desde la salida."),
-                        RadioLanguage.T("Du liegst " + rank + ". " + (gained ? "Gestartet bist du " + count + (count == 1 ? " Platz" : " Plätze") + " weiter hinten." : "Gestartet bist du " + count + (count == 1 ? " Platz" : " Plätze") + " weiter vorn."),
-                            "You're running " + rank + ". " + (gained ? "You started " + count + " further back." : "You started " + count + " further up."),
-                            "Vas " + rank + ". " + (gained ? "Saliste " + count + (count == 1 ? " puesto" : " puestos") + " más atrás." : "Saliste " + count + (count == 1 ? " puesto" : " puestos") + " más adelante.")),
-                        rank + RadioLanguage.T(gained ? ". Bilanz seit dem Start: " + count + " nach vorn. Weiter so." : ". Bilanz seit dem Start: " + count + " verloren. " + (RaceRhythm.PlentyLeftNow ? "Ruhig bleiben, das Rennen ist lang." : "Jede Runde zählt, dranbleiben."),
-                            gained ? ". Tally since the start: up " + count + ". Keep it going." : ". Tally since the start: down " + count + ". " + (RaceRhythm.PlentyLeftNow ? "Stay calm, long way to go." : "Every lap counts, stay on it."),
-                            gained ? ". Balance desde la salida: " + count + " arriba. Sigue así." : ". Balance desde la salida: " + count + " abajo. " + (RaceRhythm.PlentyLeftNow ? "Calma, queda carrera." : "Cada vuelta cuenta, sigue ahí.")),
-                        RadioLanguage.T("Positionscheck: " + rank + ", " + (gained ? count + " gewonnen" : count + " abgegeben") + " seit der Startampel.",
-                            "Position check: " + rank + ", " + (gained ? count + " gained" : count + " dropped") + " since the lights.",
-                            "Control de posición: " + rank + ", " + (gained ? count + " " + (count == 1 ? "ganada" : "ganadas") : count + " " + (count == 1 ? "perdida" : "perdidas")) + " desde el semáforo."),
-                        RadioLanguage.T(gained ? "Gut gemacht: " + count + (count == 1 ? " Platz" : " Plätze") + " gewonnen, jetzt " + rank + "." : rank + " im Moment, " + count + " hinter dem Startplatz. Da geht noch was.",
-                            gained ? "Good work: " + count + " gained, now " + rank + "." : rank + " for now, " + count + " behind where you started. There's more in it.",
-                            gained ? "Bien hecho: " + count + " ganadas, ahora " + rank + "." : rank + " por ahora, " + count + " detrás de tu salida. Aún hay margen."));
+                        RadioLanguage.Format(gained ? (one ? "ai_radio_schedule.pos_since_start_gained_single" : "ai_radio_schedule.pos_since_start_gained_plural") : (one ? "ai_radio_schedule.pos_since_start_lost_single" : "ai_radio_schedule.pos_since_start_lost_plural"), rank, count),
+                        RadioLanguage.Format(gained ? (one ? "ai_radio_schedule.pos_status_gained_single" : "ai_radio_schedule.pos_status_gained_plural") : (one ? "ai_radio_schedule.pos_status_lost_single" : "ai_radio_schedule.pos_status_lost_plural"), rank, count),
+                        RadioLanguage.Format(gained ? "ai_radio_schedule.pos_running_order_gained" : "ai_radio_schedule.pos_running_order_lost", rank, count),
+                        RadioLanguage.Format(gained ? (one ? "ai_radio_schedule.pos_moved_up_single" : "ai_radio_schedule.pos_moved_up_plural") : (one ? "ai_radio_schedule.pos_given_away_single" : "ai_radio_schedule.pos_given_away_plural"), rank, count),
+                        RadioLanguage.Format(gained ? (one ? "ai_radio_schedule.pos_running_started_back_single" : "ai_radio_schedule.pos_running_started_back_plural") : (one ? "ai_radio_schedule.pos_running_started_up_single" : "ai_radio_schedule.pos_running_started_up_plural"), rank, count),
+                        RadioLanguage.Format(gained ? "ai_radio_schedule.pos_tally_gained" : (RaceRhythm.PlentyLeftNow ? "ai_radio_schedule.pos_tally_lost_long" : "ai_radio_schedule.pos_tally_lost_short"), rank, count),
+                        RadioLanguage.Format(gained ? (one ? "ai_radio_schedule.pos_check_gained_single" : "ai_radio_schedule.pos_check_gained_plural") : (one ? "ai_radio_schedule.pos_check_lost_single" : "ai_radio_schedule.pos_check_lost_plural"), rank, count),
+                        RadioLanguage.Format(gained ? (one ? "ai_radio_schedule.good_work_gained_single" : "ai_radio_schedule.good_work_gained_plural") : "ai_radio_schedule.behind_where_started", count, rank));
                 }
                 var s=gs.SessionData;
                 if (!Good(s.PlayerLapTimeSessionBest,10,3600)) return null;
@@ -1095,18 +1047,18 @@ namespace CrewChiefV4.AiTeam
                 }
                 // iRacing Navarra 28.11. (N1): „Bestzeit bisher 1:54,562, damit Platz 1000“ – der Platzhalter ohne Zeitenliste.
                 bool pos = Field.FieldFacts.RealPlace(place); string p = place.ToString(RadioLanguage.Culture);
-                string de = inClass ? "Klassenplatz " : "Platz ", tail = inClass ? RadioLanguage.T("", " in class", " en tu clase") : "";
+                string rankLabel = pos ? RadioLanguage.Format(inClass ? "ai_radio_schedule.timesheet_rank_class" : "ai_radio_schedule.timesheet_rank_overall", p) : "";
                 return WithDeparted(gone, ctx.SendDriverNames, Of(variant,
-                    RadioLanguage.T("Deine bisherige Bestzeit: ", "Your best time so far: ", "Tu mejor tiempo hasta ahora: ") + best + "." +
-                        (pos ? RadioLanguage.T(" Aktuell "+de+p+" in der Zeitenliste.", " Currently P"+p+tail+" on the timesheet.", " Ahora mismo P"+p+tail+" en la tabla de tiempos.") : ""),
-                    RadioLanguage.T("Bestzeit bisher " + best + (pos ? ", damit " + de + p : "") + ".", "Best so far " + best + (pos ? ", that's P" + p + tail : "") + ".", "Mejor tiempo hasta ahora " + best + (pos ? ", eso es P" + p + tail : "") + "."),
-                    pos ? RadioLanguage.T("Zeitenliste: " + de + p + " mit " + best + ".", "Timesheet: P" + p + tail + " with " + best + ".", "Tabla de tiempos: P" + p + tail + " con " + best + ".")
-                        : RadioLanguage.T("Deine Marke: " + best + ".", "Your benchmark: " + best + ".", "Tu marca: " + best + "."),
-                    RadioLanguage.T("Deine Marke steht bei " + best + (pos ? " – das ist " + de + p : "") + ".", "Your mark stands at " + best + (pos ? " – that's P" + p + tail : "") + ".", "Tu marca está en " + best + (pos ? ": eso es P" + p + tail : "") + "."),
-                    RadioLanguage.T("Schnellste Runde von dir heute: " + best + (pos ? ", " + de + p : "") + ".", "Your quickest lap today: " + best + (pos ? ", P" + p + tail : "") + ".", "Tu vuelta más rápida hoy: " + best + (pos ? ", P" + p + tail : "") + "."),
-                    RadioLanguage.T("Referenzzeit " + best + "." + (pos ? " Reicht im Moment für " + de + p + "." : ""), "Reference time " + best + "." + (pos ? " Good for P" + p + tail + " right now." : ""), "Tiempo de referencia " + best + "." + (pos ? " Ahora mismo vale P" + p + tail + "." : "")),
-                    RadioLanguage.T((pos ? de + p + " mit deiner " : "Deine Bestzeit: ") + best + ".", (pos ? "P" + p + tail + " with your " : "Your best: ") + best + ".", (pos ? "P" + p + tail + " con tu " : "Tu mejor: ") + best + "."),
-                    RadioLanguage.T("Kurz zur Zeitenliste: " + best + " ist deine Beste" + (pos ? ", " + de + p : "") + ".", "Quick timesheet note: " + best + " is your best" + (pos ? ", P" + p + tail : "") + ".", "Apunte de tiempos: " + best + " es tu mejor" + (pos ? ", P" + p + tail : "") + ".")));
+                    RadioLanguage.Get("ai_radio_schedule.your_best_time_so_far") + best + "." +
+                        (pos ? RadioLanguage.Format("ai_radio_schedule.timesheet_currently_pos", rankLabel) : ""),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.best_so_far_pos", best, rankLabel) : RadioLanguage.Format("ai_radio_schedule.best_so_far_nopos", best),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.timesheet_pos_with_best", rankLabel, best)
+                        : RadioLanguage.Format("ai_radio_schedule.your_benchmark", best),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.your_mark_stands_pos", best, rankLabel) : RadioLanguage.Format("ai_radio_schedule.your_mark_stands_nopos", best),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.quickest_lap_today_pos", best, rankLabel) : RadioLanguage.Format("ai_radio_schedule.quickest_lap_today_nopos", best),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.reference_time_pos", best, rankLabel) : RadioLanguage.Format("ai_radio_schedule.reference_time_nopos", best),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.pos_with_your_best", rankLabel, best) : RadioLanguage.Format("ai_radio_schedule.your_best_only", best),
+                    pos ? RadioLanguage.Format("ai_radio_schedule.quick_timesheet_note_pos", best, rankLabel) : RadioLanguage.Format("ai_radio_schedule.quick_timesheet_note_nopos", best)));
             }
             if (topic == "vehicle") { string check = VehicleCheck(gs, variant); return check == "" ? null : check ?? VehicleReport(gs, brief: true); }
             if (topic == "progress") {
@@ -1118,17 +1070,18 @@ namespace CrewChiefV4.AiTeam
                     DateTime clock = ctx.NowUtc != default(DateTime) ? ctx.NowUtc : DateTime.UtcNow;
                     if (!TimeLeftWatch.MentionAllowed(clock)) return null; // gezählt wird beim Abspielen (TimeLeftWatch.NoteSpoken)
                     double minutes=Math.Floor(s.SessionTimeRemaining/60);
-                    string m=minutes+(minutes==1?" Minute":" Minuten"), me=minutes+(minutes==1?" minute":" minutes"), ms=minutes+(minutes==1?" minuto":" minutos");
+                    bool oneMin=minutes==1;
+                    string minStr=minutes.ToString(RadioLanguage.Culture);
                     // Funkfeuer 30.11.: „Noch etwa # Minuten auf der Uhr.“ fiel in den Logs 40-mal wörtlich gleich. Acht Fassungen, zufällig.
                     return Of(variant,
-                        RadioLanguage.T("Noch etwa "+m+" auf der Uhr.", "About "+me+" left on the clock.", "Quedan unos "+ms+" en el reloj."),
-                        RadioLanguage.T("Uhr läuft: noch "+m+".", "Clock check: "+me+" to go.", "Reloj: quedan "+ms+"."),
-                        RadioLanguage.T("Noch "+m+" in dieser Sitzung.", me+" left in this session.", "Quedan "+ms+" en esta sesión."),
-                        RadioLanguage.T("Restzeit: "+m+".", "Time remaining: "+me+".", "Tiempo restante: "+ms+"."),
-                        RadioLanguage.T(m+" bleiben dir noch.", me+" still to use.", "Te quedan "+ms+"."),
-                        RadioLanguage.T("Blick auf die Uhr: "+m+" noch.", "Eye on the clock: "+me+" left.", "Mirando el reloj: quedan "+ms+"."),
-                        RadioLanguage.T("Es bleiben "+m+". Gut einteilen.", me+" remaining. Use them well.", "Quedan "+ms+". Aprovéchalos bien."),
-                        RadioLanguage.T("Zeitcheck: noch "+m+" zu fahren.", "Time check: "+me+" still to run.", "Control de tiempo: quedan "+ms+" por rodar."));
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_left_clock_single" : "ai_radio_schedule.time_left_clock_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_clock_check_single" : "ai_radio_schedule.time_clock_check_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_left_session_single" : "ai_radio_schedule.time_left_session_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_remaining_single" : "ai_radio_schedule.time_remaining_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_still_to_use_single" : "ai_radio_schedule.time_still_to_use_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_eye_on_clock_single" : "ai_radio_schedule.time_eye_on_clock_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_use_well_single" : "ai_radio_schedule.time_use_well_plural", minStr),
+                        RadioLanguage.Format(oneMin ? "ai_radio_schedule.time_check_to_run_single" : "ai_radio_schedule.time_check_to_run_plural", minStr));
                 }
                 if(!s.SessionHasFixedTime && s.SessionNumberOfLaps>0 && s.SessionLapsRemaining>0 && s.SessionLapsRemaining<10000)
                 {
@@ -1137,42 +1090,42 @@ namespace CrewChiefV4.AiTeam
                     int n=Math.Min(s.SessionNumberOfLaps-Math.Max(0,s.CompletedLaps)-1, s.SessionLapsRemaining);
                     if(n<0) return null;
                     if(n==0) return Of(variant,
-                        RadioLanguage.T("Das ist die letzte Runde.", "This is the last lap.", "Es la última vuelta."),
-                        RadioLanguage.T("Letzte Runde läuft.", "Final lap running.", "Vuelta final en curso."),
-                        RadioLanguage.T("Letzte Runde! Jetzt sauber nach Hause.", "Last lap! Bring it home clean.", "¡Última vuelta! Llévalo a casa limpio."),
-                        RadioLanguage.T("Das ist sie, die letzte Runde.", "This is it, final lap.", "Ya está, última vuelta."),
-                        RadioLanguage.T("Letzte Runde. Konzentriert bleiben bis zur Flagge.", "Final lap. Stay focused to the flag.", "Última vuelta. Concentrado hasta la bandera."),
-                        RadioLanguage.T("Eine noch, die letzte. Gib alles, aber bleib auf der Strecke.", "One more, the last one. Give it everything, but keep it on the track.", "Una más, la última. Dalo todo, pero sin salirte."),
-                        RadioLanguage.T("Letzte Runde läuft. Keine Fehler jetzt.", "Last lap underway. No mistakes now.", "Última vuelta en marcha. Sin errores ahora."),
-                        RadioLanguage.T("Letzte Runde. Bring ihn heim.", "Last lap, bring it home.", "Última vuelta, tráelo a casa."));
+                        RadioLanguage.Get("ai_radio_schedule.this_is_the_last_lap"),
+                        RadioLanguage.Get("ai_radio_schedule.final_lap_running"),
+                        RadioLanguage.Get("ai_radio_schedule.last_lap_bring_it_home_clean"),
+                        RadioLanguage.Get("ai_radio_schedule.this_is_it_final_lap"),
+                        RadioLanguage.Get("ai_radio_schedule.final_lap_stay_focused_to_the"),
+                        RadioLanguage.Get("ai_radio_schedule.one_more_the_last_one_give"),
+                        RadioLanguage.Get("ai_radio_schedule.last_lap_underway_no_mistakes_now"),
+                        RadioLanguage.Get("ai_radio_schedule.last_lap_bring_it_home"));
                     bool one=n==1;
                     return Of(variant,
-                        RadioLanguage.T("Nach dieser Runde noch "+n+".", "After this one, "+n+" more.", "Después de esta, "+(one?"queda 1.":"quedan "+n+".")),
-                        RadioLanguage.T("Nach dieser noch "+n+(one?" Runde":" Runden")+" bis zur Flagge.", n+(one?" more lap":" more laps")+" after this one to the flag.", (one?"1 vuelta más":n+" vueltas más")+" después de esta hasta la bandera."),
-                        RadioLanguage.T("Rundenstand: diese und noch "+n+".", "Lap count: this one and "+n+" more.", "Vueltas: esta y "+n+" más."),
-                        RadioLanguage.T("Diese Runde, dann noch "+n+(one?" Runde":" Runden")+" zu fahren.", "This lap, then "+n+(one?" lap":" laps")+" still to run.", "Esta vuelta y luego "+(one?"queda 1":"quedan "+n)+" por rodar."),
-                        RadioLanguage.T("Noch "+n+(one?" Runde":" Runden")+" nach dieser.", n+(one?" lap":" laps")+" left after this.", (one?"Queda 1 vuelta":"Quedan "+n+" vueltas")+" después de esta."),
-                        RadioLanguage.T("Rundenzähler: nach dieser noch "+n+".", "Lap counter: "+n+" after this one.", "Contador: "+n+" después de esta."),
-                        RadioLanguage.T("Diese hier und "+n+(one?" weitere":" weitere")+". Dranbleiben.", "This one and "+n+" more. Stay with it.", "Esta y "+n+" más. Sigue ahí."),
-                        RadioLanguage.T("Zur Info: "+n+(one?" Runde":" Runden")+" kommen nach dieser noch.", "For info: "+n+(one?" lap":" laps")+" to come after this one.", "Para que lo sepas: "+(one?"queda 1 vuelta":"quedan "+n+" vueltas")+" tras esta."));
+                        RadioLanguage.Format(one ? "ai_radio_schedule.laps_after_this_more_single" : "ai_radio_schedule.laps_after_this_more_plural", n),
+                        RadioLanguage.Format(one ? "ai_radio_schedule.laps_after_this_flag_single" : "ai_radio_schedule.laps_after_this_flag_plural", n),
+                        RadioLanguage.Format("ai_radio_schedule.lap_count_this_one_and_more", n),
+                        RadioLanguage.Format(one ? "ai_radio_schedule.laps_this_then_to_run_single" : "ai_radio_schedule.laps_this_then_to_run_plural", n),
+                        RadioLanguage.Format(one ? "ai_radio_schedule.laps_left_after_this_single" : "ai_radio_schedule.laps_left_after_this_plural", n),
+                        RadioLanguage.Format("ai_radio_schedule.lap_counter_after_this_one", n),
+                        RadioLanguage.Format(one ? "ai_radio_schedule.laps_this_one_and_more_stay_single" : "ai_radio_schedule.laps_this_one_and_more_stay_plural", n),
+                        RadioLanguage.Format(one ? "ai_radio_schedule.laps_for_info_after_this_single" : "ai_radio_schedule.laps_for_info_after_this_plural", n));
                 }
                 return null;
             }
             if(topic == "stint") {
                 if(ctx.Memory==null)return null;
                 float fuel=ctx.Memory.AverageFuelPerLap();var wear=ctx.Memory.AverageWearPerLap();var parts=new List<string>();
-                if(Good(fuel,.1,100))parts.Add(RadioLanguage.T("Gemessener Verbrauch ", "Measured consumption ", "Consumo medido ")+Number(fuel)+RadioLanguage.T(" Liter pro Runde", " litres per lap", " litros por vuelta"));
-                if(wear!=null && wear.Length==4 && wear.All(w=>Good(w,0,100)) && wear.Max()>=0.1)parts.Add(RadioLanguage.T("Der Reifen mit dem höchsten Verschleiß verliert ", "Most worn tyre loses ", "El neumático más gastado pierde ") + Number(wear.Max()) + RadioLanguage.T(" Prozentpunkte pro Runde", " percentage points per lap", " puntos porcentuales por vuelta"));
+                if(Good(fuel,.1,100))parts.Add(RadioLanguage.Get("ai_radio_schedule.measured_consumption")+Number(fuel)+RadioLanguage.Get("ai_radio_schedule.litres_per_lap"));
+                if(wear!=null && wear.Length==4 && wear.All(w=>Good(w,0,100)) && wear.Max()>=0.1)parts.Add(RadioLanguage.Get("ai_radio_schedule.most_worn_tyre_loses") + Number(wear.Max()) + RadioLanguage.Get("ai_radio_schedule.percentage_points_per_lap"));
                 if(parts.Count==0)return null;
                 string joined=string.Join(". ",parts)+".";
                 string lower=char.ToLower(joined[0], RadioLanguage.Culture)+joined.Substring(1);
-                return Of(variant, joined, RadioLanguage.T("Stint-Zwischenstand: ","Stint update: ","Resumen del stint: ")+lower,
-                    RadioLanguage.T("Aus dem Stint bisher: ","From the stint so far: ","Del stint hasta ahora: ")+lower,
-                    RadioLanguage.T("Zahlen zum Stint – ","Stint numbers – ","Datos del stint: ")+lower,
-                    RadioLanguage.T("Kurzer Stint-Check: ","Quick stint check: ","Repaso rápido del stint: ")+lower,
-                    RadioLanguage.T("Aus den Daten: ","From the data: ","Según los datos: ")+lower,
-                    RadioLanguage.T("Stint-Bilanz bis hier: ","Stint tally so far: ","Balance del stint hasta aquí: ")+lower,
-                    RadioLanguage.T("Telemetrie zum Stint: ","Stint telemetry: ","Telemetría del stint: ")+lower);
+                return Of(variant, joined, RadioLanguage.Get("ai_radio_schedule.stint_update")+lower,
+                    RadioLanguage.Get("ai_radio_schedule.from_the_stint_so_far")+lower,
+                    RadioLanguage.Get("ai_radio_schedule.stint_numbers")+lower,
+                    RadioLanguage.Get("ai_radio_schedule.quick_stint_check")+lower,
+                    RadioLanguage.Get("ai_radio_schedule.from_the_data")+lower,
+                    RadioLanguage.Get("ai_radio_schedule.stint_tally_so_far")+lower,
+                    RadioLanguage.Get("ai_radio_schedule.stint_telemetry")+lower);
             }
             return null;
         }
@@ -1206,52 +1159,39 @@ namespace CrewChiefV4.AiTeam
         internal string ChangeText(WeatherReading old, int variant)
         {
             if (Rain != old.Rain)
-                return Rain ? AiRadioSchedule.Of(variant, RadioLanguage.T("Es wird Regen gemeldet. Vorsicht, die Strecke verliert Grip.", "Rain is being reported. Careful, the track is losing grip.", "Se informa de lluvia. Cuidado, la pista pierde agarre."),
-                        RadioLanguage.T("Regen kommt. Bremspunkte etwas früher, der Grip lässt nach.", "Rain's arriving. Brake a bit earlier, grip is dropping.", "Llega la lluvia. Frena algo antes, el agarre baja."),
-                        RadioLanguage.T("Achtung, Regen gemeldet. Weiße Linien und Randsteine meiden.", "Heads up, rain reported. Stay off white lines and kerbs.", "Atención, lluvia. Evita líneas blancas y pianos."),
-                        RadioLanguage.T("Es fängt an zu regnen. Ruhig bleiben, sanft mit den Pedalen.", "It's starting to rain. Stay calm, smooth on the pedals.", "Empieza a llover. Tranquilo, suave con los pedales."),
-                        RadioLanguage.T("Regen gemeldet. Sanft lenken, sanft Gas geben.", "Rain reported. Gentle steering, gentle throttle.", "Lluvia. Suave con el volante y el gas."),
-                        RadioLanguage.T("Die ersten Tropfen sind da. Die Strecke wird schnell rutschig.", "First drops are here. Track will get slippery fast.", "Caen las primeras gotas. La pista se pondrá resbaladiza pronto."),
-                        RadioLanguage.T("Regen setzt ein. Mehr Abstand halten, die Bremswege werden länger.", "Rain setting in. Leave more room, braking distances get longer.", "Empieza la lluvia. Deja más espacio, las frenadas se alargan."),
-                        RadioLanguage.T("Achtung, es regnet. Erst mal Gefühl für den Grip holen.", "Careful, it's raining. Feel out the grip first.", "Cuidado, llueve. Primero tantea el agarre."))
-                    : AiRadioSchedule.Of(variant, RadioLanguage.T("Kein Regen mehr gemeldet. Die Strecke trocknet ab.", "No more rain reported. The track is drying.", "Ya no se informa de lluvia. La pista se está secando."),
-                        RadioLanguage.T("Der Regen hat aufgehört. Die Ideallinie wird zuerst trocken.", "Rain has stopped. The racing line will dry first.", "Ha parado de llover. La trazada se secará primero."),
-                        RadioLanguage.T("Kein Regen mehr. Grip kommt Runde für Runde zurück.", "No more rain. Grip will come back lap by lap.", "Ya no llueve. El agarre volverá vuelta a vuelta."),
-                        RadioLanguage.T("Trocken von oben. Abseits der Linie bleibt es noch eine Weile rutschig.", "Dry from above now. Off-line stays slippery for a while.", "Ya no cae agua. Fuera de la trazada seguirá resbaladizo un rato."),
-                        RadioLanguage.T("Regen vorbei. Die Linie wird schneller, Runde für Runde.", "Rain's over. The line gets quicker every lap.", "Se acabó la lluvia. La trazada irá más rápida cada vuelta."),
-                        RadioLanguage.T("Es hat aufgehört zu regnen. Auf trockene Stellen achten.", "It's stopped raining. Look for the dry patches.", "Ha dejado de llover. Busca las zonas secas."),
-                        RadioLanguage.T("Kein Regen mehr. Die Strecke kommt langsam zurück.", "Rain's gone. The track is slowly coming back.", "Sin lluvia ya. La pista vuelve poco a poco."),
-                        RadioLanguage.T("Regen hat nachgelassen. Grip baut sich wieder auf, nicht zu früh übertreiben.", "Rain has eased. Grip is building, don't push too early.", "La lluvia ha cesado. El agarre vuelve, no te pases antes de tiempo."));
+                return Rain ? AiRadioSchedule.Of(variant, RadioLanguage.Get("ai_radio_schedule.rain_is_being_reported_careful_the"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_s_arriving_brake_a_bit"),
+                        RadioLanguage.Get("ai_radio_schedule.heads_up_rain_reported_stay_off"),
+                        RadioLanguage.Get("ai_radio_schedule.it_s_starting_to_rain_stay"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_reported_gentle_steering_gentle_throttle"),
+                        RadioLanguage.Get("ai_radio_schedule.first_drops_are_here_track_will"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_setting_in_leave_more_room"),
+                        RadioLanguage.Get("ai_radio_schedule.careful_it_s_raining_feel_out"))
+                    : AiRadioSchedule.Of(variant, RadioLanguage.Get("ai_radio_schedule.no_more_rain_reported_the_track"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_has_stopped_the_racing_line"),
+                        RadioLanguage.Get("ai_radio_schedule.no_more_rain_grip_will_come"),
+                        RadioLanguage.Get("ai_radio_schedule.dry_from_above_now_off_line"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_s_over_the_line_gets"),
+                        RadioLanguage.Get("ai_radio_schedule.it_s_stopped_raining_look_for"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_s_gone_the_track_is"),
+                        RadioLanguage.Get("ai_radio_schedule.rain_has_eased_grip_is_building"));
             if (float.IsNaN(Track) || float.IsNaN(old.Track)) return null;
             float d = Track - old.Track;
             if (Math.Abs(d) < 1.5f) return null;
             string delta = N(Math.Abs(d));
+            string track = N(Track);
             bool warmer = d > 0;
             return AiRadioSchedule.Of(variant,
-                RadioLanguage.T("Die Strecke ist " + delta + " Grad " + (warmer ? "wärmer" : "kühler") + " geworden, jetzt " + N(Track) + " Grad.",
-                    "The track has got " + delta + " degrees " + (warmer ? "warmer" : "cooler") + ", now " + N(Track) + " degrees.",
-                    "La pista está " + delta + " grados más " + (warmer ? "caliente" : "fría") + ", ahora " + N(Track) + " grados."),
-                RadioLanguage.T("Streckentemperatur " + (warmer ? "steigt" : "fällt") + ": " + N(Track) + " Grad, " + delta + " " + (warmer ? "mehr" : "weniger") + " als vorhin.",
-                    "Track temperature " + (warmer ? "rising" : "dropping") + ": " + N(Track) + " degrees, " + delta + " " + (warmer ? "more" : "less") + " than before.",
-                    "Temperatura de pista " + (warmer ? "subiendo" : "bajando") + ": " + N(Track) + " grados, " + delta + " " + (warmer ? "más" : "menos") + " que antes."),
-                RadioLanguage.T("Info zur Strecke: jetzt " + N(Track) + " Grad" + (float.IsNaN(Air) ? "" : ", Luft " + N(Air)) + ". " + (warmer ? "Die Reifen werden schneller warm." : "Die Reifen brauchen etwas länger auf Temperatur."),
-                    "Track info: now " + N(Track) + " degrees" + (float.IsNaN(Air) ? "" : ", air " + N(Air)) + ". " + (warmer ? "Tyres will warm up quicker." : "Tyres need a little longer to come in."),
-                    "Info de pista: ahora " + N(Track) + " grados" + (float.IsNaN(Air) ? "" : ", aire " + N(Air)) + ". " + (warmer ? "Los neumáticos se calentarán antes." : "Los neumáticos tardan algo más en coger temperatura.")),
-                RadioLanguage.T("Asphalt jetzt " + N(Track) + " Grad, " + (warmer ? "plus " : "minus ") + delta + ". " + (warmer ? "Auf den Reifendruck achten." : "Die Reifen kühlen schneller ab."),
-                    "Tarmac now " + N(Track) + " degrees, " + (warmer ? "up " : "down ") + delta + ". " + (warmer ? "Keep an eye on tyre pressures." : "Tyres will cool faster."),
-                    "Asfalto ahora a " + N(Track) + " grados, " + (warmer ? "sube " : "baja ") + delta + ". " + (warmer ? "Ojo a las presiones." : "Los neumáticos se enfriarán antes.")),
-                RadioLanguage.T("Temperatur-Update Strecke: " + N(Track) + " Grad, " + (warmer ? "wärmer" : "kühler") + " um " + delta + ".",
-                    "Track temp update: " + N(Track) + " degrees, " + (warmer ? "warmer" : "cooler") + " by " + delta + ".",
-                    "Actualización de temperatura de pista: " + N(Track) + " grados, " + delta + " más " + (warmer ? "caliente" : "fría") + "."),
-                RadioLanguage.T("Asphalt " + (warmer ? "heizt sich auf" : "kühlt ab") + ", jetzt " + N(Track) + " Grad. " + (warmer ? "Hinten kann es etwas mehr rutschen." : "Bremsen und Reifen etwas sanfter."),
-                    "Tarmac " + (warmer ? "heating up" : "cooling down") + ", now " + N(Track) + " degrees. " + (warmer ? "Rear may slide a bit more." : "Be a touch gentler on brakes and tyres."),
-                    "El asfalto se " + (warmer ? "calienta" : "enfría") + ", ahora " + N(Track) + " grados. " + (warmer ? "Puede deslizar algo más atrás." : "Algo más suave con frenos y neumáticos.")),
-                RadioLanguage.T((warmer ? "Es wird wärmer" : "Es kühlt ab") + " draußen: Strecke " + N(Track) + " Grad, " + delta + " Grad Unterschied.",
-                    (warmer ? "It's warming up" : "It's cooling off") + " out there: track " + N(Track) + " degrees, " + delta + " degrees change.",
-                    (warmer ? "Hace más calor" : "Refresca") + " ahí fuera: pista a " + N(Track) + " grados, " + delta + " grados de cambio."),
-                RadioLanguage.T("Strecke jetzt " + N(Track) + " Grad. " + (warmer ? "Der Grip kann etwas nachlassen." : "Der Grip kann etwas zulegen, wenn die Reifen warm bleiben."),
-                    "Track now " + N(Track) + " degrees. " + (warmer ? "Grip may fade a little." : "Grip may pick up if you keep the tyres warm."),
-                    "Pista ahora a " + N(Track) + " grados. " + (warmer ? "El agarre puede caer un poco." : "El agarre puede mejorar si mantienes los neumáticos calientes.")));
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_1_warmer" : "ai_radio_schedule.weather_track_change_1_cooler", delta, track),
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_2_warmer" : "ai_radio_schedule.weather_track_change_2_cooler", track, delta),
+                float.IsNaN(Air)
+                    ? RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_3_warmer_noair" : "ai_radio_schedule.weather_track_change_3_cooler_noair", track)
+                    : RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_3_warmer_air" : "ai_radio_schedule.weather_track_change_3_cooler_air", track, N(Air)),
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_4_warmer" : "ai_radio_schedule.weather_track_change_4_cooler", track, delta),
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_5_warmer" : "ai_radio_schedule.weather_track_change_5_cooler", track, delta),
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_6_warmer" : "ai_radio_schedule.weather_track_change_6_cooler", track),
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_7_warmer" : "ai_radio_schedule.weather_track_change_7_cooler", track, delta),
+                RadioLanguage.Format(warmer ? "ai_radio_schedule.weather_track_change_8_warmer" : "ai_radio_schedule.weather_track_change_8_cooler", track));
         }
     }
 }

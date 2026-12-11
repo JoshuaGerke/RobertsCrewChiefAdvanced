@@ -56,15 +56,12 @@ namespace CrewChiefV4.AiTeam
             string n = string.IsNullOrWhiteSpace(name) ? "" : name;
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T((n.Length > 0 ? n + ", gleich" : "Gleich") + " geht's raus: weiße Linie an der Ausfahrt nicht überfahren und auf den Verkehr achten.",
-                    (n.Length > 0 ? n + ", heading" : "Heading") + " out now: don't cross the white line at the exit and watch the traffic.",
-                    (n.Length > 0 ? n + ", salimos" : "Salimos") + ": no pises la línea blanca de la salida y atento al tráfico.");
-                case 1: return RadioLanguage.T("Boxenausfahrt: bleib hinter der weißen Linie und schau nach dem Verkehr.",
-                    "Pit exit: stay behind the white line and check the traffic.", "Salida de boxes: quédate tras la línea blanca y mira el tráfico.");
-                case 2: return RadioLanguage.T("Achtung beim Rausfahren: weiße Linie respektieren, Verkehr von hinten im Blick behalten.",
-                    "Careful on the way out: respect the white line, keep an eye on traffic from behind.", "Cuidado al salir: respeta la línea blanca, vigila el tráfico por detrás.");
-                default: return RadioLanguage.T("Raus aus der Box: Linie nicht kreuzen, ruhig einfädeln.", "Out of the pits: don't cross the line, merge calmly.",
-                    "Fuera de boxes: no cruces la línea, incorpórate con calma.");
+                case 0: return n.Length > 0
+                    ? RadioLanguage.Format("pit_stop_timer.heading_out_named", n)
+                    : RadioLanguage.Get("pit_stop_timer.heading_out_no_name");
+                case 1: return RadioLanguage.Get("pit_stop_timer.pit_exit_stay_behind_the_white");
+                case 2: return RadioLanguage.Get("pit_stop_timer.careful_on_the_way_out_respect");
+                default: return RadioLanguage.Get("pit_stop_timer.out_of_the_pits_don_t");
             }
         }
 
@@ -173,8 +170,8 @@ namespace CrewChiefV4.AiTeam
         {
             string text = Text(m, variant++);
             if (m.FuelAdded > 0)
-                text += RadioLanguage.T(" Nachgetankt: rund ", " Refuelled: about ", " Repostado: unos ") + RadioLanguage.Num(m.FuelAdded, "0") +
-                    RadioLanguage.T(" Liter.", " litres.", " litros.");
+                text += RadioLanguage.Get("pit_stop_timer.refuelled_about") + RadioLanguage.Num(m.FuelAdded, "0") +
+                    RadioLanguage.Get("pit_stop_timer.litres");
             var c = new ObservedRaceCall
             {
                 Topic = "pit-stop-time", Text = text, Evidence = "measured_own_pit_lane_visit", Member = TeamMember.Ben, Priority = 4,
@@ -190,24 +187,14 @@ namespace CrewChiefV4.AiTeam
         {
             string total = N(m.TotalSeconds);
             if (!m.Stopped)
-                return RadioLanguage.T("Durch die Boxengasse in " + total + " Sekunden, ohne Halt.",
-                    "Through the pit lane in " + total + " seconds, no stop.",
-                    "Por el pit lane en " + total + " segundos, sin parar.");
+                return RadioLanguage.Format("pit_stop_timer.through_the_pit_lane_in_seconds", total);
             string a = N(m.EntrySeconds), b = N(m.StationarySeconds), c = N(m.ExitSeconds);
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T("Boxenstopp gemessen: Einfahrt " + a + ", Stand " + b + ", Ausfahrt " + c + " Sekunden. Gesamt " + total + ".",
-                    "Pit stop timed: in " + a + ", stationary " + b + ", out " + c + " seconds. Total " + total + ".",
-                    "Parada medida: entrada " + a + ", parado " + b + ", salida " + c + " segundos. Total " + total + ".");
-                case 1: return RadioLanguage.T(b + " Sekunden gestanden, insgesamt " + total + " in der Boxengasse. Rein " + a + ", raus " + c + ".",
-                    b + " seconds stationary, " + total + " in the pit lane overall. In " + a + ", out " + c + ".",
-                    b + " segundos parado, " + total + " en el pit lane en total. Entrada " + a + ", salida " + c + ".");
-                case 2: return RadioLanguage.T("Box erledigt. Stand " + b + " Sekunden, Boxengasse gesamt " + total + ".",
-                    "Stop done. Stationary " + b + " seconds, pit lane total " + total + ".",
-                    "Parada hecha. Parado " + b + " segundos, pit lane total " + total + ".");
-                default: return RadioLanguage.T("Deine Boxenzeiten: rein " + a + ", stehen " + b + ", raus " + c + " Sekunden.",
-                    "Your pit times: in " + a + ", stationary " + b + ", out " + c + " seconds.",
-                    "Tus tiempos de boxes: entrada " + a + ", parado " + b + ", salida " + c + " segundos.");
+                case 0: return RadioLanguage.Format("pit_stop_timer.pit_stop_timed_in_stationary_out", a, b, c, total);
+                case 1: return RadioLanguage.Format("pit_stop_timer.seconds_stationary_in_the_pit_lane", b, total, a, c);
+                case 2: return RadioLanguage.Format("pit_stop_timer.stop_done_stationary_seconds_pit_lane", b, total);
+                default: return RadioLanguage.Format("pit_stop_timer.your_pit_times_in_stationary_out", a, b, c);
             }
         }
 

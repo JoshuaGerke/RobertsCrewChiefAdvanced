@@ -72,11 +72,11 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Aufbauender Einstieg für einen Fahrtechnik-Hinweis, wenn es gerade nicht läuft (Rob 18.11.: Kritik bleibt, nur menschlicher).</summary>
         internal static string Softener() => RadioVariants.Pick("coaching-soft",
-            RadioLanguage.T("Kopf hoch, das wird. Eine Sache noch:", "Chin up, it's coming. Just one thing:", "Ánimo, ya llegará. Solo una cosa:"),
-            RadioLanguage.T("Ganz ruhig, nur ein Punkt:", "Easy now, just one point:", "Tranquilo, solo un detalle:"),
-            RadioLanguage.T("Kein Stress, ein Tipp für dich:", "No stress, one tip for you:", "Sin estrés, un consejo:"),
-            RadioLanguage.T("Du bist gleich wieder drin. Achte mal hierauf:", "You'll be back in it soon. Watch this:", "Enseguida vuelves a estar dentro. Fíjate en esto:"),
-            RadioLanguage.T("Durchatmen, eine Kleinigkeit:", "Breathe, one small thing:", "Respira, un pequeño detalle:"));
+            RadioLanguage.Get("driver_mood.chin_up_it_s_coming_just"),
+            RadioLanguage.Get("driver_mood.easy_now_just_one_point"),
+            RadioLanguage.Get("driver_mood.no_stress_one_tip_for_you"),
+            RadioLanguage.Get("driver_mood.you_ll_be_back_in_it"),
+            RadioLanguage.Get("driver_mood.breathe_one_small_thing"));
 
         /// <summary>Fahrtechnik-Kritik und Kurven-Coaching, deren Timing der Stimmung folgt.</summary>
         internal static bool IsCoaching(string topic) =>

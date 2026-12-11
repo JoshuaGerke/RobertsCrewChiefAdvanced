@@ -4,7 +4,7 @@
 
 [![Descargas](https://img.shields.io/github/downloads/JoshuaGerke/RobertsCrewChiefAdvanced/total?label=Descargas&color=b9ef35)](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/releases/latest)
 
-[English](README.md) · [Deutsch](README_DE.md) · **Español**
+[English](README.md) · [Deutsch](README_DE.md) · **Español** · [Português (Brasil)](README_PT.md)
 
 > **Novedades de Alpha 0.53 – Tiempo real en la radio: tu duelo primero, sin diferencias viejas, frases más rápidas.**
 >
@@ -33,7 +33,7 @@ RRCA es una extensión gratuita y no oficial para [Crew Chief V4](https://gitlab
 
 Pulsas un botón del volante, preguntas con palabras normales y el equipo responde con los datos en directo de tu simulador. Si el simulador no ofrece un dato, el equipo lo dice en lugar de inventarlo.
 
-> **Versión de prueba.** El equipo habla **español, inglés o alemán**, tú eliges. La ventana del programa está en los mismos tres idiomas y se adapta al idioma de Windows. Los mensajes pueden ser incorrectos, llegar tarde o faltar. Solo para simuladores de carreras.
+> **Versión de prueba.** El equipo habla **español, inglés, alemán o portugués (Brasil)**, tú eliges, y puedes personalizar los nombres de los miembros del equipo (Ben, Mik, Sara) en **Equipo y voces**. La ventana del programa está en los mismos cuatro idiomas y se adapta al idioma de Windows. Los mensajes pueden ser incorrectos, llegar tarde o faltar. Solo para simuladores de carreras.
 
 > **Simuladores.** RRCA está mejor ajustado para **iRacing**, **Automobilista 2**, **RaceRoom** y **Le Mans Ultimate**. Con estos simuladores probamos cada versión en carreras reales. **Assetto Corsa EVO** es compatible, pero aún está menos probado. Los demás simuladores compatibles con Crew Chief también funcionan, pero todavía están menos pulidos.
 
@@ -237,7 +237,13 @@ El grabador de diagnóstico está limitado a 128 MB por grabación y 512 MB en t
 
 ### Tus propias frases de radio
 
-Las frases fijas de Ben y Mik están junto al EXE, un archivo por idioma de radio: `Rennfunk.de.json`, `Rennfunk.en.json` y `Rennfunk.es.json`. Puedes cambiar grupos sueltos con RRCA cerrado, de 1 a 16 versiones por grupo. Los marcadores como `{position}` o `{opponent}` deben quedarse. Si un archivo no es válido o pasa de 64 KB, se usan las frases integradas, y la prueba de radio en **Equipo y voces** → **Probar mensajes con el coche parado** lo indica. Una actualización sobrescribe estos archivos, así que guarda antes una copia de tus cambios.
+Las frases fijas de Ben y Mik están junto al EXE, un archivo por idioma de radio: `Rennfunk.de.json`, `Rennfunk.en.json`, `Rennfunk.es.json` y `Rennfunk.pt.json`. Puedes cambiar grupos sueltos con RRCA cerrado, de 1 a 16 versiones por grupo. Los marcadores como `{position}` o `{opponent}` deben quedarse. Si un archivo no es válido o pasa de 64 KB, se usan las frases integradas, y la prueba de radio en **Equipo y voces** → **Probar mensajes con el coche parado** lo indica. Una actualización sobrescribe estos archivos, así que guarda antes una copia de tus cambios.
+
+### Añadir un nuevo idioma
+
+Los idiomas están basados en datos y no requieren editar código C# ni JavaScript:
+- Registra los metadatos del idioma en `CrewChiefV4/AiTeam/languages.json` y `CrewChiefV4/AiTeam/ui/i18n/languages.json`.
+- Añade `CrewChiefV4/AiTeam/Lang/<code>.json`, `CrewChiefV4/AiTeam/ui/i18n/<code>.json` y `CrewChiefV4/AiTeam/Rennfunk.<code>.json` (tomando `en.json` como plantilla; las claves que falten usan inglés por defecto).
 
 ### Compilarlo tú mismo
 

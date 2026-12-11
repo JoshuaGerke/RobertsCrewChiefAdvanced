@@ -28,30 +28,27 @@ namespace CrewChiefV4.AiTeam
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             string u = raw.ToUpperInvariant();
-            if (u.Contains("HARD")) return RadioLanguage.T("harten Reifen", "hard tyres", "neumáticos duros");
-            if (u.Contains("MEDIUM")) return RadioLanguage.T("mittleren Reifen", "medium tyres", "neumáticos medios");
-            if (u.Contains("SOFT")) return RadioLanguage.T("weichen Reifen", "soft tyres", "neumáticos blandos");
-            if (u.Contains("INTER")) return RadioLanguage.T("Intermediates", "intermediates", "intermedios");
-            if (u.Contains("WET") || u.Contains("RAIN")) return RadioLanguage.T("Regenreifen", "wet tyres", "neumáticos de lluvia");
+            if (u.Contains("HARD")) return RadioLanguage.Get("personal_best_watch.hard_tyres");
+            if (u.Contains("MEDIUM")) return RadioLanguage.Get("personal_best_watch.medium_tyres");
+            if (u.Contains("SOFT")) return RadioLanguage.Get("personal_best_watch.soft_tyres");
+            if (u.Contains("INTER")) return RadioLanguage.Get("personal_best_watch.intermediates");
+            if (u.Contains("WET") || u.Contains("RAIN")) return RadioLanguage.Get("personal_best_watch.wet_tyres");
             if (raw.Contains("_") || System.Text.RegularExpressions.Regex.IsMatch(raw, @"\d{3,}")) return null;
-            return RadioLanguage.T("Reifen " + raw, raw + " tyres", "neumáticos " + raw);
+            return RadioLanguage.Format("personal_best_watch.tyres", raw);
         }
 
         /// <summary>„gefahren mit 30 Litern, Soft, 27 Grad Strecke und 30 Grad Luft“ – nur was gespeichert ist.</summary>
-        internal static string Conditions(PersonalBest pb)
+        internal static string Conditions(PersonalBest pb, bool shortPrefix = false)
         {
             var parts = new System.Collections.Generic.List<string>();
-            if (pb.FuelAtStart >= 0) parts.Add(RadioLanguage.T(RadioLanguage.Num(pb.FuelAtStart, "0") + " Litern Sprit", RadioLanguage.Num(pb.FuelAtStart, "0") + " litres",
-                RadioLanguage.Num(pb.FuelAtStart, "0") + " litros"));
+            if (pb.FuelAtStart >= 0) parts.Add(RadioLanguage.Format("personal_best_watch.litres", RadioLanguage.Num(pb.FuelAtStart, "0")));
             string compound = SpokenCompound(pb.Compound);
             if (compound != null) parts.Add(compound);
-            if (PersonalBest.Finite(pb.TrackC)) parts.Add(RadioLanguage.T(RadioLanguage.Num(pb.TrackC, "0") + " Grad Strecke", RadioLanguage.Num(pb.TrackC, "0") + " degrees track",
-                RadioLanguage.Num(pb.TrackC, "0") + " grados de pista"));
-            if (PersonalBest.Finite(pb.AirC)) parts.Add(RadioLanguage.T(RadioLanguage.Num(pb.AirC, "0") + " Grad Luft", RadioLanguage.Num(pb.AirC, "0") + " degrees air",
-                RadioLanguage.Num(pb.AirC, "0") + " grados de aire"));
+            if (PersonalBest.Finite(pb.TrackC)) parts.Add(RadioLanguage.Format("personal_best_watch.degrees_track", RadioLanguage.Num(pb.TrackC, "0")));
+            if (PersonalBest.Finite(pb.AirC)) parts.Add(RadioLanguage.Format("personal_best_watch.degrees_air", RadioLanguage.Num(pb.AirC, "0")));
             if (parts.Count == 0) return "";
-            string joined = parts.Count == 1 ? parts[0] : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + RadioLanguage.T(" und ", " and ", " y ") + parts[parts.Count - 1];
-            return RadioLanguage.T(", gefahren mit ", ", set with ", ", marcado con ") + joined;
+            string joined = parts.Count == 1 ? parts[0] : string.Join(", ", parts.GetRange(0, parts.Count - 1)) + RadioLanguage.Get("top_speed_watch.and") + parts[parts.Count - 1];
+            return RadioLanguage.Get(shortPrefix ? "personal_best_watch.with" : "personal_best_watch.set_with") + joined;
         }
 
         /// <summary>Vergleich mit heute: nur deutliche, gemessene Unterschiede.</summary>
@@ -61,40 +58,30 @@ namespace CrewChiefV4.AiTeam
             if (pb.FuelAtStart >= 0 && fuelNow >= 0)
             {
                 float d = fuelNow - pb.FuelAtStart;
-                if (d <= -5) parts.Add(RadioLanguage.T("Heute bist du leichter unterwegs, das hilft.", "You're lighter today, that helps.", "Hoy vas más ligero, eso ayuda."));
-                else if (d >= 5) parts.Add(RadioLanguage.T("Heute hast du rund " + RadioLanguage.Num(d, "0") + " Liter mehr an Bord.", "You've got about " + RadioLanguage.Num(d, "0") + " litres more on board today.",
-                    "Hoy llevas unos " + RadioLanguage.Num(d, "0") + " litros más."));
+                if (d <= -5) parts.Add(RadioLanguage.Get("personal_best_watch.you_re_lighter_today_that_helps"));
+                else if (d >= 5) parts.Add(RadioLanguage.Format("personal_best_watch.you_ve_got_about_litres_more", RadioLanguage.Num(d, "0")));
             }
             if (PersonalBest.Finite(pb.TrackC) && trackNow > -30 && trackNow < 90)
             {
                 float d = trackNow - pb.TrackC;
-                if (d >= 4) parts.Add(RadioLanguage.T("Die Strecke ist heute " + RadioLanguage.Num(d, "0") + " Grad wärmer, das kann Grip kosten.",
-                    "The track is " + RadioLanguage.Num(d, "0") + " degrees warmer today, that can cost grip.", "La pista está " + RadioLanguage.Num(d, "0") + " grados más caliente, puede costar agarre."));
-                else if (d <= -4) parts.Add(RadioLanguage.T("Die Strecke ist heute " + RadioLanguage.Num(-d, "0") + " Grad kühler.",
-                    "The track is " + RadioLanguage.Num(-d, "0") + " degrees cooler today.", "La pista está " + RadioLanguage.Num(-d, "0") + " grados más fresca."));
+                if (d >= 4) parts.Add(RadioLanguage.Format("personal_best_watch.the_track_is_degrees_warmer_today", RadioLanguage.Num(d, "0")));
+                else if (d <= -4) parts.Add(RadioLanguage.Format("personal_best_watch.the_track_is_degrees_cooler_today", RadioLanguage.Num(-d, "0")));
             }
             return string.Join(" ", parts);
         }
-
-        private static readonly string[] EndDe = { "Da ist noch etwas drin.", "Triff die Kurven sauber, dann kommt die Zeit.", "Das schaffst du.",
-            "Erst Rhythmus finden, dann angreifen.", "Saubere Runden, die Zeit kommt von allein.", "Heute holen wir uns die Marke." };
-        private static readonly string[] EndEn = { "There's still something in it.", "Hit your corners cleanly and the time will come.", "You can do it.",
-            "Find your rhythm first, then attack.", "Clean laps and the time comes by itself.", "Today we go after that mark." };
-        private static readonly string[] EndEs = { "Aún hay margen.", "Clava las curvas y el tiempo llegará.", "Tú puedes.",
-            "Primero el ritmo, luego atacar.", "Vueltas limpias y el tiempo llega solo.", "Hoy vamos a por esa marca." };
 
         /// <summary>„vor 3 Monaten“, „vor 2 Wochen“, „letzte Woche“, „vor ein paar Tagen“ – aus dem gespeicherten Datum.</summary>
         internal static string Ago(DateTime then, DateTime now)
         {
             if (then == DateTime.MinValue || then > now) return "";
             double days = (now - then).TotalDays;
-            if (days < 2) return RadioLanguage.T("gerade erst", "just recently", "hace muy poco");
-            if (days < 7) return RadioLanguage.T("vor ein paar Tagen", "a few days ago", "hace unos días");
-            if (days < 14) return RadioLanguage.T("letzte Woche", "last week", "la semana pasada");
-            if (days < 60) return RadioLanguage.T("vor " + (int)(days / 7) + " Wochen", (int)(days / 7) + " weeks ago", "hace " + (int)(days / 7) + " semanas");
-            if (days < 365) return RadioLanguage.T("vor " + (int)(days / 30) + " Monaten", (int)(days / 30) + " months ago", "hace " + (int)(days / 30) + " meses");
+            if (days < 2) return RadioLanguage.Get("personal_best_watch.just_recently");
+            if (days < 7) return RadioLanguage.Get("personal_best_watch.a_few_days_ago");
+            if (days < 14) return RadioLanguage.Get("personal_best_watch.last_week");
+            if (days < 60) return RadioLanguage.Format("personal_best_watch.weeks_ago", (int)(days / 7));
+            if (days < 365) return RadioLanguage.Format("personal_best_watch.months_ago", (int)(days / 30));
             int years = (int)(days / 365);
-            return years == 1 ? RadioLanguage.T("vor einem Jahr", "a year ago", "hace un año") : RadioLanguage.T("vor " + years + " Jahren", years + " years ago", "hace " + years + " años");
+            return years == 1 ? RadioLanguage.Get("personal_best_watch.a_year_ago") : RadioLanguage.Format("personal_best_watch.years_ago", years);
         }
 
         internal static string Briefing(PersonalBest pb, float fuelNow, float trackNow, string name, int variant)
@@ -105,46 +92,26 @@ namespace CrewChiefV4.AiTeam
             if (((variant % 3) + 3) % 3 == 2 && ago.Length > 0)
             {
                 string compareToday = Compare(pb, fuelNow, trackNow);
-                return RadioLanguage.T(n + ago + " bist du hier schon mal eine " + Time(pb.LapSeconds) + " gefahren" + Conditions(pb).Replace(", gefahren mit ", ", mit ") +
-                        ". Danach richten wir uns. Ich schaue auf deine Sektoren und sage dir, wo du gegenüber dieser Runde verlierst." + (compareToday.Length > 0 ? " " + compareToday : "") + " Auf geht's!",
-                    n + ago + " you did a " + Time(pb.LapSeconds) + " here" + Conditions(pb).Replace(", set with ", ", with ") +
-                        ". That's our reference. I'll watch your sectors and tell you where you lose against that lap." + (compareToday.Length > 0 ? " " + compareToday : "") + " Let's go!",
-                    n + ago + " hiciste aquí un " + Time(pb.LapSeconds) + Conditions(pb).Replace(", marcado con ", ", con ") +
-                        ". Esa es la referencia. Vigilo tus sectores y te digo dónde pierdes frente a esa vuelta." + (compareToday.Length > 0 ? " " + compareToday : "") + " ¡Vamos!");
+                return RadioLanguage.Format("personal_best_watch.briefing_ago",
+                    n, ago, Time(pb.LapSeconds), Conditions(pb, true),
+                    compareToday.Length > 0 ? " " + compareToday : "");
             }
             // Rob 23.11.: Der Vergleich aus der Datenbank am Anfang der Session, immer mit mehreren Formulierungen.
             // Rob 25.11.: „Deine absolute Bestzeit hier auf der Strecke liegt bisher bei …“ – Zeit, Sprit, Strecke und Luft, dann
             // „Das ist deine Referenz.“ Vier Fassungen zur Abwechslung; fehlende Werte werden weggelassen, nie geraten.
             string t = Time(pb.LapSeconds);
             string opening = RadioVariants.Pick("pb-brief-opening",
-                RadioLanguage.T(n + "deine absolute Bestzeit hier auf der Strecke liegt bisher bei " + t, n + "your absolute best on this track so far is a " + t,
-                    n + "tu mejor tiempo absoluto en esta pista hasta ahora es un " + t),
-                RadioLanguage.T(n + "deine schnellste Runde hier mit diesem Auto war bisher eine " + t, n + "your fastest lap here in this car so far is a " + t,
-                    n + "tu vuelta más rápida aquí con este coche hasta ahora es un " + t),
-                RadioLanguage.T(n + "zur Orientierung: Deine Bestmarke auf dieser Strecke steht bei " + t, n + "for reference: your benchmark on this track stands at " + t,
-                    n + "como orientación: tu marca en este circuito está en " + t),
-                RadioLanguage.T(n + "aus unserer Datenbank: Deine Allzeit-Bestzeit hier ist eine " + t, n + "from our database: your all-time best here is a " + t,
-                    n + "según nuestra base de datos, tu mejor tiempo de siempre aquí es un " + t));
+                RadioLanguage.Format("personal_best_watch.your_absolute_best_on_this_track", n, t),
+                RadioLanguage.Format("personal_best_watch.your_fastest_lap_here_in_this", n, t),
+                RadioLanguage.Format("personal_best_watch.for_reference_your_benchmark_on_this", n, t),
+                RadioLanguage.Format("personal_best_watch.from_our_database_your_all_time", n, t));
             if (n.Length == 0) opening = char.ToUpperInvariant(opening[0]) + opening.Substring(1);
-            var reference = RadioLanguage.Pick(RefDe, RefEn, RefEs);
+            var reference = RadioLanguage.Pick("personal_best_watch.briefing_ref");
             string compare = Compare(pb, fuelNow, trackNow);
-            var end = RadioLanguage.Pick(EndDe, EndEn, EndEs);
+            var end = RadioLanguage.Pick("personal_best_watch.briefing_end");
             return opening + Conditions(pb) + ". " + reference[((variant % reference.Length) + reference.Length) % reference.Length] +
                 (compare.Length > 0 ? " " + compare : "") + " " + end[((variant % end.Length) + end.Length) % end.Length];
         }
-
-        private static readonly string[] RefDe = { "Das ist deine Referenz.", "Daran messen wir uns heute.", "Das ist die Marke für heute.", "Danach richten wir uns.",
-            "Die gilt es heute zu schlagen.",
-            "Das ist die Zeit, auf die wir hinarbeiten."
-        };
-        private static readonly string[] RefEn = { "That's your reference.", "That's what we measure against today.", "That's the mark for today.", "That's our yardstick.",
-            "That's the one to beat today.",
-            "That's the time we're working towards."
-        };
-        private static readonly string[] RefEs = { "Esa es tu referencia.", "Con eso nos medimos hoy.", "Esa es la marca de hoy.", "Eso es lo que tomamos como guía.",
-            "Esa es la que hay que batir hoy.",
-            "Ese es el tiempo al que apuntamos."
-        };
 
         internal static string Record(float now, PersonalBest previous, string name, int variant)
         {
@@ -153,21 +120,11 @@ namespace CrewChiefV4.AiTeam
             string who = n.Length > 0 ? n.TrimEnd(',', ' ') : "Rob";
             switch (((variant % 5) + 5) % 5)
             {
-                case 3: return RadioLanguage.T("Allzeit-Bestzeit! " + Time(now) + " – " + gain + " schneller als je zuvor hier. Das ist eine Ansage, " + who + ".",
-                    "All-time best! " + Time(now) + " – " + gain + " quicker than ever before here. That's a statement, " + who + ".",
-                    "¡Mejor tiempo de siempre! " + Time(now) + ": " + gain + " más rápido que nunca aquí. Eso es un aviso, " + who + ".");
-                case 4: return RadioLanguage.T("Rekordrunde, " + who + ": " + Time(now) + ". Die alte Marke von " + Time(previous.LapSeconds) + " ist Geschichte.",
-                    "Record lap, " + who + ": " + Time(now) + ". The old mark of " + Time(previous.LapSeconds) + " is history.",
-                    "Vuelta récord, " + who + ": " + Time(now) + ". La marca anterior de " + Time(previous.LapSeconds) + " es historia.");
-                case 0: return RadioLanguage.T(n + "das ist deine schnellste Runde überhaupt hier! " + Time(now) + ", " + gain + " besser als die alte Marke.",
-                    n + "that's your fastest lap ever here! " + Time(now) + ", " + gain + " better than the old mark.",
-                    n + "¡tu vuelta más rápida aquí! " + Time(now) + ", " + gain + " mejor que la marca anterior.");
-                case 1: return RadioLanguage.T("Neuer Allzeit-Rekord für dich auf dieser Strecke: " + Time(now) + ". Stark, " + (n.Length > 0 ? n.TrimEnd(',', ' ') : "Rob") + "!",
-                    "New all-time record for you on this track: " + Time(now) + ". Great job, " + (n.Length > 0 ? n.TrimEnd(',', ' ') : "Rob") + "!",
-                    "Nuevo récord personal en esta pista: " + Time(now) + ". ¡Muy bien, " + (n.Length > 0 ? n.TrimEnd(',', ' ') : "Rob") + "!");
-                default: return RadioLanguage.T("Persönliche Bestmarke geknackt! " + Time(now) + ", alte Zeit war " + Time(previous.LapSeconds) + ".",
-                    "Personal benchmark broken! " + Time(now) + ", old time was " + Time(previous.LapSeconds) + ".",
-                    "¡Marca personal batida! " + Time(now) + ", la anterior era " + Time(previous.LapSeconds) + ".");
+                case 3: return RadioLanguage.Format("personal_best_watch.all_time_best_quicker_than_ever", Time(now), gain, who);
+                case 4: return RadioLanguage.Format("personal_best_watch.record_lap_the_old_mark_of", who, Time(now), Time(previous.LapSeconds));
+                case 0: return RadioLanguage.Format("personal_best_watch.that_s_your_fastest_lap_ever", n, Time(now), gain);
+                case 1: return RadioLanguage.Format("personal_best_watch.new_all_time_record_for_you", Time(now), (n.Length > 0 ? n.TrimEnd(',', ' ') : "Rob"));
+                default: return RadioLanguage.Format("personal_best_watch.personal_benchmark_broken_old_time_was", Time(now), Time(previous.LapSeconds));
             }
         }
 
@@ -182,18 +139,10 @@ namespace CrewChiefV4.AiTeam
             string who = string.IsNullOrWhiteSpace(name) ? "Rob" : name;
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T("Das war zugleich deine Allzeit-Bestmarke hier, " + gain + " schneller als bei allen Fahrten davor.",
-                    "That's also your all-time best here, " + gain + " quicker than any run before.",
-                    "Además es tu mejor marca de siempre aquí, " + gain + " más rápido que en cualquier tanda anterior.");
-                case 1: return RadioLanguage.T("Und nicht nur heute: Die Runde ist dein bester Wert auf dieser Strecke überhaupt, " + gain + " unter der alten Marke.",
-                    "And not just today: that lap is your best ever on this track, " + gain + " under the old mark.",
-                    "Y no solo hoy: esa vuelta es lo mejor que has hecho en esta pista, " + gain + " por debajo de la marca anterior.");
-                case 2: return RadioLanguage.T("Kleiner Nachtrag, " + who + ": Damit ist auch dein Streckenrekord gefallen, " + gain + " schneller als die alte Zeit.",
-                    "Quick add-on, " + who + ": that also beats your track record, " + gain + " faster than the old time.",
-                    "Un apunte, " + who + ": con eso también cae tu récord en esta pista, " + gain + " más rápido que el tiempo anterior.");
-                default: return RadioLanguage.T("Die alte Bestmarke aus früheren Fahrten ist damit Geschichte, " + gain + " schneller.",
-                    "The old benchmark from earlier runs is history, " + gain + " faster.",
-                    "La marca anterior de otras tandas ya es historia, " + gain + " más rápido.");
+                case 0: return RadioLanguage.Format("personal_best_watch.that_s_also_your_all_time", gain);
+                case 1: return RadioLanguage.Format("personal_best_watch.and_not_just_today_that_lap", gain);
+                case 2: return RadioLanguage.Format("personal_best_watch.quick_add_on_that_also_beats", who, gain);
+                default: return RadioLanguage.Format("personal_best_watch.the_old_benchmark_from_earlier_runs", gain);
             }
         }
 
@@ -202,21 +151,11 @@ namespace CrewChiefV4.AiTeam
             string d = loss < 1 ? RadioLanguage.Num(loss, "0.00") : GermanRadioText.Interval(loss);
             switch (((variant % 5) + 5) % 5)
             {
-                case 3: return RadioLanguage.T("Vergleich mit deiner Bestrunde: In Sektor " + sector + " bleiben " + d + " liegen. Da schauen wir hin.",
-                    "Compared with your best lap: " + d + " left in sector " + sector + ". That's where we look.",
-                    "Comparado con tu mejor vuelta: en el sector " + sector + " se quedan " + d + ". Ahí miramos.");
-                case 4: return RadioLanguage.T("Sektor " + sector + " kostet dich gerade " + d + " auf deine Bestmarke. Ruhig rein, sauber raus.",
-                    "Sector " + sector + " is costing you " + d + " to your benchmark. Calm in, clean out.",
-                    "El sector " + sector + " te cuesta " + d + " frente a tu referencia. Tranquilo al entrar, limpio al salir.");
-                case 0: return RadioLanguage.T("Gegenüber deiner gespeicherten Bestrunde verlierst du in Sektor " + sector + " " + d + ". Da liegt die Zeit.",
-                    "Against your stored best lap you're losing " + d + " in sector " + sector + ". That's where the time is.",
-                    "Frente a tu mejor vuelta guardada pierdes " + d + " en el sector " + sector + ". Ahí está el tiempo.");
-                case 1: return RadioLanguage.T("Sektor " + sector + " ist der Knackpunkt: " + d + " langsamer als auf deiner Bestrunde. Triff dort die Kurven sauber.",
-                    "Sector " + sector + " is the key: " + d + " slower than on your best lap. Hit the corners cleanly there.",
-                    "El sector " + sector + " es la clave: " + d + " más lento que en tu mejor vuelta. Clava las curvas ahí.");
-                default: return RadioLanguage.T("Die meiste Zeit auf deine Bestmarke fehlt in Sektor " + sector + ", " + d + ". Den holen wir uns.",
-                    "Most of the time to your benchmark is in sector " + sector + ", " + d + ". Let's get it.",
-                    "La mayor parte del tiempo respecto a tu referencia está en el sector " + sector + ", " + d + ". Vamos a por él.");
+                case 3: return RadioLanguage.Format("personal_best_watch.compared_with_your_best_lap_left", sector, d);
+                case 4: return RadioLanguage.Format("personal_best_watch.sector_is_costing_you_to_your", sector, d);
+                case 0: return RadioLanguage.Format("personal_best_watch.against_your_stored_best_lap_you", sector, d);
+                case 1: return RadioLanguage.Format("personal_best_watch.sector_is_the_key_slower_than", sector, d);
+                default: return RadioLanguage.Format("personal_best_watch.most_of_the_time_to_your", sector, d);
             }
         }
 
@@ -225,16 +164,11 @@ namespace CrewChiefV4.AiTeam
             string d = RadioLanguage.Num(now - pb.LapSeconds, "0.000");
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T("Nur " + d + " hinter deiner Allzeit-Bestzeit hier. Die Marke wackelt.", "Only " + d + " off your all-time best here. That mark is wobbling.",
-                    "Solo " + d + " de tu mejor tiempo histórico aquí. Esa marca tiembla.");
-                case 1: return RadioLanguage.T(d + " fehlen auf deine beste Runde überhaupt hier. Da geht was.", d + " short of your best lap ever here. There's more in it.",
-                    "Te faltan " + d + " para tu mejor vuelta aquí. Hay opciones.");
-                case 2: return RadioLanguage.T("Ganz knapp: " + d + " an deinem Rekord vorbei. Die nächste kann es sein.", "So close: " + d + " off your record. The next one could be it.",
-                    "Muy cerca: a " + d + " de tu récord. La próxima puede ser.");
-                case 3: return RadioLanguage.T("Deine Allzeit-Marke ist in Reichweite, nur noch " + d + ".", "Your all-time mark is within reach, just " + d + " away.",
-                    "Tu mejor marca está a tiro, solo " + d + ".");
-                default: return RadioLanguage.T("Das war " + d + " von deinem Streckenrekord entfernt. Dranbleiben!", "That was " + d + " from your track record. Keep at it!",
-                    "Eso fue a " + d + " de tu récord en esta pista. ¡Sigue así!");
+                case 0: return RadioLanguage.Format("personal_best_watch.only_off_your_all_time_best", d);
+                case 1: return RadioLanguage.Format("personal_best_watch.short_of_your_best_lap_ever", d);
+                case 2: return RadioLanguage.Format("personal_best_watch.so_close_off_your_record_the", d);
+                case 3: return RadioLanguage.Format("personal_best_watch.your_all_time_mark_is_within", d);
+                default: return RadioLanguage.Format("personal_best_watch.that_was_from_your_track_record", d);
             }
         }
 

@@ -146,39 +146,29 @@ namespace CrewChiefV4.AiTeam
         internal static string AttackText(string name, int sector, float delta, int variant)
         {
             string r = GapTrendWatch.Rate(delta), n = sector.ToString(RadioLanguage.Culture);
-            string who = name.Length > 0 ? name : RadioLanguage.T("dem Vordermann", "the car ahead", "el de delante");
-            string Who = name.Length > 0 ? name : RadioLanguage.T("Der Vordermann", "The car ahead", "El de delante");
+            string who = name.Length > 0 ? name : RadioLanguage.Get("backmarker_watch.the_car_ahead");
+            string Who = name.Length > 0 ? name : RadioLanguage.Get("battle_sector_watch.the_car_ahead");
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T("In Sektor " + n + " bist du " + r + " schneller als " + (name.Length > 0 ? name : "der Vordermann") + ". Da kannst du angreifen.",
-                    "In sector " + n + " you're " + r + " quicker than " + who + ". That's where you can attack.", "En el sector " + n + " eres " + r + " más rápido que " + who + ". Ahí puedes atacar.");
-                case 1: return RadioLanguage.T(Who + " verliert " + r + " auf dich in Sektor " + n + ". Dort Druck machen.",
-                    Who + " loses " + r + " to you in sector " + n + ". Put the pressure on there.", Who + " pierde " + r + " contigo en el sector " + n + ". Aprieta ahí.");
-                case 2: return RadioLanguage.T("Dein Angriffspunkt ist Sektor " + n + ", dort hast du " + r + " Vorteil.",
-                    "Your attack point is sector " + n + ", you've got " + r + " there.", "Tu punto de ataque es el sector " + n + ", ahí tienes " + r + " de ventaja.");
-                case 3: return RadioLanguage.T("Sektor " + n + " gehört dir, " + r + " schneller. Bau dort den Angriff auf.",
-                    "Sector " + n + " is yours, " + r + " quicker. Set up the move there.", "El sector " + n + " es tuyo, " + r + " más rápido. Prepara el ataque ahí.");
-                default: return RadioLanguage.T("Info: " + r + " Vorteil in Sektor " + n + " gegenüber " + who + ". Bleib dran und schlag dort zu.",
-                    "Info: " + r + " advantage in sector " + n + " over " + who + ". Stay close and strike there.", "Info: " + r + " de ventaja en el sector " + n + " sobre " + who + ". Mantente cerca y ataca ahí.");
+                case 0: return RadioLanguage.Format("battle_sector_watch.attack_sector", n, r, who);
+                case 1: return RadioLanguage.Format("battle_sector_watch.loses_to_you_in_sector_put", Who, r, n);
+                case 2: return RadioLanguage.Format("battle_sector_watch.your_attack_point_is_sector_you", n, r);
+                case 3: return RadioLanguage.Format("battle_sector_watch.sector_is_yours_quicker_set_up", n, r);
+                default: return RadioLanguage.Format("battle_sector_watch.info_advantage_in_sector_over_stay", r, n, who);
             }
         }
 
         internal static string DefendText(string name, int sector, float delta, int variant)
         {
             string r = GapTrendWatch.Rate(delta), n = sector.ToString(RadioLanguage.Culture);
-            string Who = name.Length > 0 ? name : RadioLanguage.T("Der Hintermann", "The car behind", "El de detrás");
+            string Who = name.Length > 0 ? name : RadioLanguage.Get("battle_sector_watch.the_car_behind");
             switch (((variant % 5) + 5) % 5)
             {
-                case 0: return RadioLanguage.T(Who + " ist " + r + " schneller in Sektor " + n + ". Dort die Linie sauber halten.",
-                    Who + " is " + r + " quicker in sector " + n + ". Keep your line tidy there.", Who + " es " + r + " más rápido en el sector " + n + ". Mantén la trazada limpia ahí.");
-                case 1: return RadioLanguage.T("Achtung Sektor " + n + ": da holt " + Lower(Who) + " " + r + ". Gute Ausfahrten, keine Lücke lassen.",
-                    "Watch sector " + n + ": " + Lower(Who) + " gains " + r + " there. Good exits, don't leave a gap.", "Ojo al sector " + n + ": ahí " + Lower(Who) + " gana " + r + ". Buenas salidas, no dejes hueco.");
-                case 2: return RadioLanguage.T("Verteidigen musst du in Sektor " + n + ", dort ist er " + r + " stärker.",
-                    "Sector " + n + " is where you defend, he's " + r + " stronger there.", "Tienes que defender en el sector " + n + ", ahí es " + r + " más fuerte.");
-                case 3: return RadioLanguage.T(Who + " kommt in Sektor " + n + " näher, " + r + " pro Runde. Innen zumachen, sauber raus.",
-                    Who + " closes in sector " + n + ", " + r + " a lap. Cover the inside, clean exit.", Who + " se acerca en el sector " + n + ", " + r + " por vuelta. Cierra el interior, salida limpia.");
-                default: return RadioLanguage.T("Info nach hinten: Sektor " + n + " ist seine Stärke, " + r + ". Dort keine Fehler.",
-                    "Info behind: sector " + n + " is his strength, " + r + ". No mistakes there.", "Info de atrás: el sector " + n + " es su fuerte, " + r + ". Sin errores ahí.");
+                case 0: return RadioLanguage.Format("battle_sector_watch.is_quicker_in_sector_keep_your", Who, r, n);
+                case 1: return RadioLanguage.Format("battle_sector_watch.watch_sector_gains_there_good_exits", n, Lower(Who), r);
+                case 2: return RadioLanguage.Format("battle_sector_watch.sector_is_where_you_defend_he", n, r);
+                case 3: return RadioLanguage.Format("battle_sector_watch.closes_in_sector_a_lap_cover", Who, n, r);
+                default: return RadioLanguage.Format("battle_sector_watch.info_behind_sector_is_his_strength", n, r);
             }
         }
 

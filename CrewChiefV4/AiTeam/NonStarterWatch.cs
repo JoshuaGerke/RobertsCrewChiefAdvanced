@@ -38,19 +38,19 @@ namespace CrewChiefV4.AiTeam
         {
             string count = running > 1 ? running.ToString(RadioLanguage.Culture) : null;
             string tail = count == null ? "" : " " + RadioVariants.At(variant,
-                RadioLanguage.T("Im Rennen sind damit " + count + " Autos.", "That makes " + count + " cars in the race.", "Así que hay " + count + " coches en carrera."),
-                RadioLanguage.T("Es fahren also " + count + " Autos.", "So " + count + " cars are racing.", "Corren " + count + " coches."),
-                RadioLanguage.T("Damit sind " + count + " Autos unterwegs.", "So " + count + " cars are out there.", "Así que hay " + count + " coches en pista."),
-                RadioLanguage.T("Das Feld hat also " + count + " Autos.", "The field is " + count + " cars.", "El pelotón es de " + count + " coches."));
+                RadioLanguage.Format("non_starter_watch.that_makes_cars_in_the_race", count),
+                RadioLanguage.Format("non_starter_watch.so_cars_are_racing", count),
+                RadioLanguage.Format("non_starter_watch.so_cars_are_out_there", count),
+                RadioLanguage.Format("non_starter_watch.the_field_is_cars", count));
             if (names.Count == 0) return null;
             string list = names.Count == 1 ? names[0] :
-                string.Join(", ", names.Take(names.Count - 1)) + RadioLanguage.T(" und ", " and ", " y ") + names[names.Count - 1];
+                string.Join(", ", names.Take(names.Count - 1)) + RadioLanguage.Get("top_speed_watch.and") + names[names.Count - 1];
             bool one = names.Count == 1;
             return RadioVariants.At(variant,
-                RadioLanguage.T("Nicht gestartet: " + list + ".", "Did not start: " + list + ".", "No salieron: " + list + "."),
-                RadioLanguage.T(list + (one ? " ist" : " sind") + " nicht gestartet.", list + " didn't start.", list + (one ? " no salió." : " no salieron.")),
-                RadioLanguage.T("Zur Info: " + list + (one ? " ist" : " sind") + " gar nicht losgefahren.", "For info: " + list + " never got going.", "Para que lo sepas: " + list + (one ? " no llegó a salir." : " no llegaron a salir.")),
-                RadioLanguage.T("Am Start gefehlt " + (one ? "hat " : "haben ") + list + ".", "Missing from the start: " + list + ".", "Faltaron en la salida: " + list + ".")) + tail;
+                RadioLanguage.Format("non_starter_watch.did_not_start", list),
+                RadioLanguage.Format(one ? "non_starter_watch.did_not_start_alt1_single" : "non_starter_watch.did_not_start_alt1_plural", list),
+                RadioLanguage.Format(one ? "non_starter_watch.did_not_start_alt2_single" : "non_starter_watch.did_not_start_alt2_plural", list),
+                RadioLanguage.Format(one ? "non_starter_watch.did_not_start_alt3_single" : "non_starter_watch.did_not_start_alt3_plural", list)) + tail;
         }
 
         internal void Observe(GameStateData gs, bool names, DateTime now)
@@ -71,10 +71,8 @@ namespace CrewChiefV4.AiTeam
             int running = gs.OpponentData.Values.Count(o => o != null && o.IsActive) + 1 - dns.Count;
             var spoken = names ? dns.Where(o => o.CanUseName).Select(o => RadioPhraseCatalog.SafeRivalName(o.DriverRawName)).Where(n => !string.IsNullOrWhiteSpace(n)).ToList() : new List<string>();
             string text = spoken.Count == dns.Count ? Compose(spoken, running, dns.Count) :
-                RadioLanguage.T((dns.Count == 1 ? "Ein Fahrer ist" : dns.Count + " Fahrer sind") + " nicht gestartet.",
-                    (dns.Count == 1 ? "One driver" : dns.Count + " drivers") + " did not start.",
-                    (dns.Count == 1 ? "Un piloto no salió." : dns.Count + " pilotos no salieron.")) +
-                (running > 1 ? RadioLanguage.T(" Im Rennen sind " + running + " Autos.", " " + running + " cars in the race.", " Hay " + running + " coches en carrera.") : "");
+                (dns.Count == 1 ? RadioLanguage.Get("non_starter_watch.one_driver_did_not_start") : RadioLanguage.Format("non_starter_watch.drivers_did_not_start", dns.Count)) +
+                (running > 1 ? RadioLanguage.Format("non_starter_watch.cars_in_the_race", running) : "");
             call = new ObservedRaceCall
             {
                 Topic = "field-dns", Text = text, Member = TeamMember.Ben, Priority = 3, Position = -1,

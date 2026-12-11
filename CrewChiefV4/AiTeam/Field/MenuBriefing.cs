@@ -39,18 +39,18 @@ namespace CrewChiefV4.AiTeam.Field
         {
             switch (s)
             {
-                case FieldSession.Practice: return RadioLanguage.T("Training", "practice", "entrenamiento");
-                case FieldSession.Qualify: return RadioLanguage.T("Qualifying", "qualifying", "clasificación");
-                case FieldSession.Warmup: return RadioLanguage.T("Warm-up", "warm-up", "warm-up");
-                case FieldSession.Race: return RadioLanguage.T("Rennen", "race", "carrera");
+                case FieldSession.Practice: return RadioLanguage.Get("ai_team_service.practice");
+                case FieldSession.Qualify: return RadioLanguage.Get("ai_team_service.qualifying");
+                case FieldSession.Warmup: return RadioLanguage.Get("menu_briefing.warm_up");
+                case FieldSession.Race: return RadioLanguage.Get("menu_briefing.race");
                 default: return null;
             }
         }
 
-        private static string Minutes(int m) => m == 1 ? RadioLanguage.T("eine Minute", "one minute", "un minuto") :
-            RadioLanguage.T(m + " Minuten", m + " minutes", m + " minutos");
-        private static string Laps(int l) => l == 1 ? RadioLanguage.T("eine Runde", "one lap", "una vuelta") :
-            RadioLanguage.T(l + " Runden", l + " laps", l + " vueltas");
+        private static string Minutes(int m) => m == 1 ? RadioLanguage.Get("menu_briefing.one_minute") :
+            RadioLanguage.Format("menu_briefing.minutes", m);
+        private static string Laps(int l) => l == 1 ? RadioLanguage.Get("menu_briefing.one_lap") :
+            RadioLanguage.Format("menu_briefing.laps", l);
 
         /// <summary>Länge der laufenden Session als gesprochener Ausdruck, null = unbekannt.</summary>
         internal static string Length(FieldView v)
@@ -78,49 +78,30 @@ namespace CrewChiefV4.AiTeam.Field
             if (!Ready(v)) return null;
             string session = SessionName(v.Session);
             if (session == null) return null;
-            string name = string.IsNullOrWhiteSpace(driverName) ? RadioLanguage.T("Fahrer", "driver", "piloto") : driverName.Trim();
+            string name = string.IsNullOrWhiteSpace(driverName) ? RadioLanguage.Get("ai_team_service.driver") : driverName.Trim();
             string track = SessionGreetingDirector.SpokenTrack(v.Track);
             int vv = Math.Abs(variant) % Variants;
-            string[] intro = RadioLanguage.Pick(
-                new[] { name + ", heute sind wir in " + track + ".", "Hallo " + name + ", " + speakerName + " hier. Wir sind in " + track + ".",
-                        name + ", willkommen in " + track + ".", "Okay " + name + ", heute geht es nach " + track + ".", name + ", der Funk steht. Heute " + track + ".",
-                        "Servus " + name + ", " + speakerName + " am Funk. Heute fahren wir " + track + ".", name + ", schön, dass du da bist. Heute wartet " + track + ".", "Guten Tag " + name + ", die Crew ist bereit. Ziel heute: " + track + "." },
-                new[] { name + ", today we're at " + track + ".", "Hello " + name + ", " + speakerName + " here. We're at " + track + ".",
-                        name + ", welcome to " + track + ".", "Okay " + name + ", " + track + " today.", name + ", radio's up. Today it's " + track + ".",
-                        "Hey " + name + ", " + speakerName + " on the radio. Today we're driving " + track + ".", name + ", good to have you. " + track + " is waiting today.", "Hello " + name + ", the crew is ready. Today's target: " + track + "." },
-                new[] { name + ", hoy estamos en " + track + ".", "Hola " + name + ", aquí " + speakerName + ". Estamos en " + track + ".",
-                        name + ", bienvenido a " + track + ".", "Vale " + name + ", hoy toca " + track + ".", name + ", la radio funciona. Hoy, " + track + ".",
-                        "Hola " + name + ", " + speakerName + " en la radio. Hoy rodamos en " + track + ".", name + ", qué bien tenerte aquí. Hoy nos espera " + track + ".", "Buenas, " + name + ", el equipo está listo. Objetivo de hoy: " + track + "." });
-            var parts = new List<string> { RadioVariants.At(vv, intro) };
+            string[] intro = RadioLanguage.Pick("menu_briefing.intro");
+            var parts = new List<string> { string.Format(RadioLanguage.Culture, RadioVariants.At(vv, intro), name, track, speakerName) };
             string temps = Temperatures(v);
             if (temps != null) parts.Add(temps);
             int field = FieldSize(v);
-            if (field > 1) parts.Add(RadioLanguage.T(field + " Fahrer im Feld.", field + " drivers in the field.", field + " pilotos inscritos."));
+            if (field > 1) parts.Add(RadioLanguage.Format("menu_briefing.drivers_in_the_field", field));
             string len = Length(v);
             string now = len == null
-                ? RadioLanguage.T("Jetzt steht das " + session + " an.", "Up now: " + session + ".", "Ahora toca " + session + ".")
-                : RadioLanguage.T("Vor uns liegen " + len + " " + session + ".", "Ahead of us: " + len + " of " + session + ".", "Por delante: " + len + " de " + session + ".");
+                ? RadioLanguage.Format("menu_briefing.up_now", session)
+                : RadioLanguage.Format("menu_briefing.ahead_of_us_of", len, session);
             if (v.Session == FieldSession.Race && len != null)
-                now = RadioLanguage.T("Das Rennen geht über " + len + ".", "The race runs for " + len + ".", "La carrera dura " + len + ".");
+                now = RadioLanguage.Format("menu_briefing.the_race_runs_for", len);
             parts.Add(now);
             var races = Races(v);
             string next = Next(v);
             if (next != null) parts.Add(next);
             else if (v.Session != FieldSession.Race && races.Count == 1)
-                parts.Add(RadioLanguage.T("Danach das Rennen über " + races[0] + ".", "Then the race, " + races[0] + ".", "Después, la carrera de " + races[0] + "."));
+                parts.Add(RadioLanguage.Format("menu_briefing.then_the_race", races[0]));
             else if (v.Session != FieldSession.Race && races.Count > 1)
-                parts.Add(RadioLanguage.T(races.Count + " Rennen danach: " + Join(races, "und") + ".", races.Count + " races after that: " + Join(races, "and") + ".",
-                    races.Count + " carreras después: " + Join(races, "y") + "."));
-            string[] close = RadioLanguage.Pick(
-                new[] { "Dann starten wir mal unser Programm. Viel Erfolg, leg los!", "Wir arbeiten unser Programm Schritt für Schritt ab. Viel Erfolg!",
-                        "Wir sind bereit, wenn du es bist. Leg los!", "Ruhig reinfinden, dann angreifen. Wir begleiten dich.", "Alles bereit. Viel Erfolg, wir sind am Funk.",
-                        "Auf geht's! Wir freuen uns auf die Session.", "Konzentriert rein, wir haben alles im Blick. Viel Spaß!", "Die Crew steht. Hol das Beste raus!" },
-                new[] { "Then let's start our programme. Good luck, go for it!", "We'll work through the programme step by step. Good luck!",
-                        "We're ready when you are. Off you go!", "Settle in, then attack. We're with you.", "All set. Good luck, we're on the radio.",
-                        "Let's go! We're looking forward to this session.", "Head in, we've got everything covered. Enjoy it!", "The crew is ready. Get the most out of it!" },
-                new[] { "Pues empezamos nuestro programa. ¡Suerte, adelante!", "Vamos paso a paso con el programa. ¡Suerte!",
-                        "Estamos listos cuando tú lo estés. ¡Adelante!", "Entra con calma y luego ataca. Estamos contigo.", "Todo listo. Suerte, estamos en la radio.",
-                        "¡Vamos! Con ganas de esta sesión.", "Concentración, nosotros lo vigilamos todo. ¡Disfrútalo!", "El equipo está listo. ¡Saca lo mejor!" });
+                parts.Add(RadioLanguage.Format("menu_briefing.races_after_that", races.Count, Join(races, RadioLanguage.Get("menu_briefing.and"))));
+            string[] close = RadioLanguage.Pick("menu_briefing.then_let_s_start_our_programme");
             parts.Add(RadioVariants.At(vv + 2, close));
             return string.Join(" ", parts);
         }
@@ -131,9 +112,9 @@ namespace CrewChiefV4.AiTeam.Field
             bool air = !float.IsNaN(v.AirTempC), track = !float.IsNaN(v.TrackTempC);
             if (!air && !track) return null;
             string a = air ? RadioLanguage.Num(Math.Round(v.AirTempC), "0") : null, t = track ? RadioLanguage.Num(Math.Round(v.TrackTempC), "0") : null;
-            if (air && track) return RadioLanguage.T("Luft " + a + " Grad, Strecke " + t + " Grad.", "Air " + a + " degrees, track " + t + ".", "Aire a " + a + " grados, pista a " + t + ".");
-            return air ? RadioLanguage.T("Luft " + a + " Grad.", "Air " + a + " degrees.", "Aire a " + a + " grados.")
-                : RadioLanguage.T("Strecke " + t + " Grad.", "Track " + t + " degrees.", "Pista a " + t + " grados.");
+            if (air && track) return RadioLanguage.Format("menu_briefing.air_degrees_track", a, t);
+            return air ? RadioLanguage.Format("menu_briefing.air_degrees", a)
+                : RadioLanguage.Format("menu_briefing.track_degrees", t);
         }
 
         /// <summary>Der weitere Ablauf, wenn die Sim alle Sessions meldet (iRacing): „Danach Qualifying über 10 Minuten und das Rennen über 20 Minuten.“</summary>
@@ -146,12 +127,12 @@ namespace CrewChiefV4.AiTeam.Field
                 string name = SessionName(u.Session);
                 if (name == null) continue;
                 string len = u.Minutes > 0 ? Minutes(u.Minutes) : u.Laps > 0 ? Laps(u.Laps) : null;
-                string article = u.Session == FieldSession.Race ? RadioLanguage.T("das ", "the ", "la ") : "";
-                items.Add(len == null ? article + name : RadioLanguage.T(article + name + " über " + len, article + name + " over " + len, article + name + " de " + len));
+                string article = u.Session == FieldSession.Race ? RadioLanguage.Get("menu_briefing.the") : "";
+                items.Add(len == null ? article + name : RadioLanguage.Format("menu_briefing.over", article, name, len));
             }
             if (items.Count == 0) return null;
-            string joined = Join(items, RadioLanguage.T("und", "and", "y"));
-            return RadioLanguage.T("Danach " + joined + ".", "Then " + joined + ".", "Después, " + joined + ".");
+            string joined = Join(items, RadioLanguage.Get("menu_briefing.and"));
+            return RadioLanguage.Format("menu_briefing.then", joined);
         }
 
         private static string Join(List<string> items, string and) =>

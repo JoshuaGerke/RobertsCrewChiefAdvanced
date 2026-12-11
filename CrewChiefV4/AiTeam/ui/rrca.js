@@ -74,7 +74,7 @@
 
   function updateGreetingPreview() {
     const name = $('[data-setting=driverNickname]').value.trim() || $('[data-setting=driverName]').value.trim();
-    $('#rrca-greeting-preview').textContent = name ? I.pick('Beispiel: „Hallo '+name+', willkommen in …“ · Strecke und Session kommen aus der Simulation.', 'Example (German radio): “Hallo '+name+', willkommen in …” · Track and session come from the sim.', 'Ejemplo (radio en alemán): «Hallo '+name+', willkommen in …» · Circuito y sesión proceden del simulador.') : t('Trage deinen Fahrernamen ein.');
+    $('#rrca-greeting-preview').textContent = name ? t('Beispiel: „Hallo {name}, willkommen in …“ · Strecke und Session kommen aus der Simulation.').replace('{name}', name) : t('Trage deinen Fahrernamen ein.');
   }
   ['driverName', 'driverNickname'].forEach(key => $('[data-setting=' + key + ']').addEventListener('input', updateGreetingPreview));
 
@@ -84,7 +84,7 @@
       const channel = i.dataset.audioLevel;
       if (document.activeElement !== i && !i.dataset.dragging) i.value = levels[channel];
       $('#rrca-' + channel + '-value').textContent = i.value + ' %';
-      i.setAttribute('aria-valuetext', i.value + I.pick(' Prozent',' percent',' por ciento'));
+      i.setAttribute('aria-valuetext', i.value + ' ' + t('Prozent'));
     });
   }
   $$('[data-audio-level]').forEach(i => {
@@ -133,6 +133,14 @@
       }
       i.value = v == null ? '' : v;
     });
+    const crewNames = {
+      ben: (d.settings.nameBen || 'Ben').trim() || 'Ben',
+      mik: (d.settings.nameMik || 'Mik').trim() || 'Mik',
+      sara: (d.settings.nameSara || 'Sara').trim() || 'Sara'
+    };
+    for (const [key, label] of Object.entries(crewNames)) {
+      $$(`[data-crew-name="${key}"]`).forEach(el => { el.textContent = label.toUpperCase(); });
+    }
     updateGreetingPreview();
     buildSchedule(d.topics);
     initialized = true;
@@ -179,19 +187,19 @@
 
   // 0.52: Verbrauchskachel – heute, Monat, ElevenLabs-Rest bis zum Abrechnungstag (unter 10 % mit Warnung).
   function applyUsage(u) {
-    const lang = I.language === 'de' ? 'de-DE' : I.language === 'es' ? 'es-ES' : 'en-GB';
+    const lang = I.culture;
     const n = v => Number(v || 0).toLocaleString(lang), usd = v => Number(v || 0).toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const line = (de, en, es, p) => I.pick(de, en, es) + ': ' + n(p.elChars) + ' ' + I.pick('Zeichen', 'characters', 'caracteres') + ' (≈ ' + n(p.elCredits) + ' Credits' +
-      (p.elSaved > 0 ? ', ' + n(p.elSaved) + ' ' + I.pick('gespart', 'saved', 'ahorrados') : '') + ') · OpenRouter ' + n(p.orTokens) + ' Tokens' + (p.orUsd > 0 ? ', $' + usd(p.orUsd) : '');
-    $('#rrca-usage-today').textContent = line('Heute', 'Today', 'Hoy', u.today || {});
-    $('#rrca-usage-month').textContent = line('Monat', 'Month', 'Mes', u.month || {});
+    const line = (label, p) => t(label) + ': ' + n(p.elChars) + ' ' + t('Zeichen') + ' (≈ ' + n(p.elCredits) + ' Credits' +
+      (p.elSaved > 0 ? ', ' + n(p.elSaved) + ' ' + t('gespart') : '') + ') · OpenRouter ' + n(p.orTokens) + ' Tokens' + (p.orUsd > 0 ? ', $' + usd(p.orUsd) : '');
+    $('#rrca-usage-today').textContent = line('Heute', u.today || {});
+    $('#rrca-usage-month').textContent = line('Monat', u.month || {});
     const left = $('#rrca-usage-left'), warn = $('#rrca-usage-warn');
     if (u.limit > 0) {
-      left.textContent = I.pick('ElevenLabs übrig', 'ElevenLabs left', 'ElevenLabs restante') + ': ' + n(u.left) + ' / ' + n(u.limit) + ' ' + I.pick('Zeichen', 'characters', 'caracteres') +
-        (u.reset ? ' ' + I.pick('bis', 'until', 'hasta') + ' ' + u.reset : '');
-      warn.textContent = I.pick('ElevenLabs: weniger als 10 % der Zeichen übrig.', 'ElevenLabs: less than 10 % of characters left.', 'ElevenLabs: queda menos del 10 % de los caracteres.');
+      left.textContent = t('ElevenLabs übrig') + ': ' + n(u.left) + ' / ' + n(u.limit) + ' ' + t('Zeichen') +
+        (u.reset ? ' ' + t('bis') + ' ' + u.reset : '');
+      warn.textContent = t('ElevenLabs: weniger als 10 % der Zeichen übrig.');
       warn.hidden = !u.low;
-    } else { left.textContent = I.pick('ElevenLabs-Abo: noch nicht abgefragt.', 'ElevenLabs plan: not checked yet.', 'Plan de ElevenLabs: aún sin consultar.'); warn.hidden = true; }
+    } else { left.textContent = t('ElevenLabs-Abo: noch nicht abgefragt.'); warn.hidden = true; }
   }
 
   function applyLive(d) {
@@ -345,7 +353,7 @@
       else if (d.type === 'voices') fillVoices(d.list, d.current);
       else if (d.type === 'notice') notify(d.text);
       else if (d.type === 'document') I.openDocument(d.title,d.text);
-      else if (d.type === 'update') { const b = $('#rrca-update'); b.dataset.version = d.version; b.textContent = I.pick('Update auf ', 'Install update ', 'Actualizar a ') + d.version; b.hidden = false; if (d.ask) setTimeout(() => b.click(), 600); document.addEventListener('rrca-language-changed', () => { b.textContent = I.pick('Update auf ', 'Install update ', 'Actualizar a ') + b.dataset.version; }); }
+      else if (d.type === 'update') { const b = $('#rrca-update'); b.dataset.version = d.version; b.textContent = t('Update auf') + ' ' + d.version; b.hidden = false; if (d.ask) setTimeout(() => b.click(), 600); document.addEventListener('rrca-language-changed', () => { b.textContent = t('Update auf') + ' ' + b.dataset.version; }); }
     });
   } else {
     notify('Diese Seite läuft nur im RRCA-Fenster von Crew Chief.');
