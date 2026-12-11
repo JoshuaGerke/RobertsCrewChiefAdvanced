@@ -64,7 +64,7 @@ namespace CrewChiefV4.AiTeam
         private readonly ConcurrentQueue<NativeFieldFact> incoming=new ConcurrentQueue<NativeFieldFact>();
         private readonly List<ObservedRaceCall> pending=new List<ObservedRaceCall>();
         private readonly Dictionary<string,DateTime> seen=new Dictionary<string,DateTime>();
-        private DateTime lastRadio=DateTime.MinValue;
+        private DateTime lastRadio=DateTime.MinValue, lastRecordRadio=DateTime.MinValue;
         private readonly RadioVariantCursor pitVariants = new RadioVariantCursor();
         /// <summary>Schnellste Runde eines Gegners: darf einen Zweikampf, Gelb oder die Startrunde abwarten. RaceRoom Salzburg 24.11.:
         /// Rethemeiers erste Bestzeit wartete in der Startrunde und verfiel nach 25 s (Rob: „wieder eine Bestzeit und ihr meldet sie
@@ -103,7 +103,7 @@ namespace CrewChiefV4.AiTeam
         }
         public void Capture(NativeFieldFact fact)
         {if(fact==null)return;incoming.Enqueue(fact);NativeFieldFact unused;while(incoming.Count>32)incoming.TryDequeue(out unused);}
-        public void Reset(){NativeFieldFact f;while(incoming.TryDequeue(out f)){}pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();seen.Clear();departing.Clear();ResetLapEvidence();lastRadio=DateTime.MinValue;spokenPit=null;spokenPitUtc=DateTime.MinValue;}
+        public void Reset(){NativeFieldFact f;while(incoming.TryDequeue(out f)){}pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();seen.Clear();departing.Clear();ResetLapEvidence();lastRadio=DateTime.MinValue;lastRecordRadio=DateTime.MinValue;spokenPit=null;spokenPitUtc=DateTime.MinValue;}
 
         // AC 20.11.: „Server verlassen ohne Namen.“ Crew Chief meldet Abgänge in AC gar nicht (keine Ausfallliste im Adapter);
         // ein Gegner, der im laufenden Rennen aus den Daten verschwindet oder inaktiv wird, ist nach 3 s bestätigt weg.
@@ -591,6 +591,8 @@ namespace CrewChiefV4.AiTeam
                 if(call.DeliveryStartedUtc!=DateTime.MinValue)
                 {
                     lastRadio=call.DeliveryStartedUtc;
+                    if (call.Topic == "field-fastest" || call.Topic == "field-fastest-overall")
+                        lastRecordRadio = call.DeliveryStartedUtc;
                     if (bundled.TryGetValue(call, out var spoken))
                         foreach (var m in spoken)
                             LiveDiagnostics.Decision(m.Key.Topic, call.ConsumedOnly ? "suppressed" : "delivered",
@@ -611,6 +613,7 @@ namespace CrewChiefV4.AiTeam
             {
                 if (!call.CanReserve(now)) continue;
                 bool record = call.Topic == "field-fastest" || call.Topic == "field-fastest-overall";
+                if (record && lastRecordRadio != DateTime.MinValue && now - lastRecordRadio < TimeSpan.FromSeconds(45)) continue;
                 if (now-lastRadio<TimeSpan.FromSeconds(record || SaraNews(call.Topic) ? 3 : 8)) continue;
                 if (TryBundle(call, gs, now)) { if (call.TryReserve(now)) return call; continue; }
                 if (pitFacts.TryGetValue(call, out var pit))

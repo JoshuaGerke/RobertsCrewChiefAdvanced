@@ -990,10 +990,12 @@ namespace CrewChiefV4.AiTeam
                     Task.Run(() => SpeakAsync(resumeMember, resumed, true, CancellationToken.None, _ => true, true, 4, observedTopic: "resume"));
                 }
             }
+            double raceMinutes = AutoRadioPlan.RaceMinutes(current);
+            bool sprintRace = current.SessionData.SessionType == SessionType.Race && raceMinutes > 0 && raceMinutes <= 12;
             if (raceCall == null) raceCall = TakeSessionBriefing(current, now);
             if (raceCall == null) raceCall = qualifyingResults.Take(current,now,Spotter().HasOverlap || queueBusy || currentRequest != null,settings.IsMemberEnabled(TeamMember.Ben));
             if (raceCall == null) raceCall = qualiFuel.Take(current,now,Spotter().HasOverlap || queueBusy || currentRequest != null,settings.IsMemberEnabled(TeamMember.Ben));
-            if (raceCall == null)
+            if (raceCall == null && !sprintRace)
                 raceCall = raceSummary.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning ||
                     !AllowsRadioNow(false), settings.IsMemberEnabled(TeamMember.Ben)); // keine Bremszone, keine Kurvenlast
             // Überrundungen sind Verkehr und laufen auch bei „Spotter aus“ weiter (Rob 01.12.).
@@ -1018,7 +1020,7 @@ namespace CrewChiefV4.AiTeam
             if (raceCall == null)
                 raceCall = timeLeft.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null,
                     settings.IsMemberEnabled(TeamMember.Ben));
-            if (raceCall == null && settings.RadioMode != AiRadioMode.MINIMAL)
+            if (raceCall == null && !sprintRace && settings.RadioMode != AiRadioMode.MINIMAL)
                 raceCall = insights.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning,
                     settings.IsMemberEnabled(TeamMember.Ben));
             if (raceCall == null && settings.RadioMode != AiRadioMode.MINIMAL)
@@ -1034,7 +1036,7 @@ namespace CrewChiefV4.AiTeam
                 raceCall = strategyWatch.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning ||
                     sessionLaps.HotLap(current) || !AllowsRadioNow(false), settings.IsMemberEnabled(TeamMember.Ben), settings.IsMemberEnabled(TeamMember.Mik));
             // Rob 23.11.: Topspeed des direkten Gegners und ab und zu der Klassenspitze.
-            if (raceCall == null)
+            if (raceCall == null && !sprintRace)
                 raceCall = topSpeed.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning ||
                     !AllowsRadioNow(false, true), settings.IsMemberEnabled(TeamMember.Ben));
             if (routineDue && raceCall == null && !proactiveRunning && settings.RadioMode != AiRadioMode.MINIMAL &&
@@ -2657,6 +2659,16 @@ namespace CrewChiefV4.AiTeam
         private readonly StartHazardNames startNames = new StartHazardNames();
         private DateTime lastSafetyCallUtc = DateTime.MinValue;
         private DateTime lastPitLimitCallUtc = DateTime.MinValue;
+        private DateTime lastBenNonUrgentUtc = DateTime.MinValue;
+        private static readonly TimeSpan BenNonUrgentCooldown = TimeSpan.FromSeconds(15);
+
+        private static bool IsBenEssentialTopic(string topic)
+        {
+            if (string.IsNullOrEmpty(topic)) return false;
+            return topic == "greeting" || topic == "race-start" || topic == "last-lap" || topic == "race-end" ||
+                topic == "session-debrief" || topic == "race-disqualified" || topic == "time-left" ||
+                topic.StartsWith("pit-", StringComparison.Ordinal) || topic.StartsWith("warning-", StringComparison.Ordinal);
+        }
         private volatile string spokenGreetingField, spokenGreetingTrack;
         private DateTime spokenGreetingUtc = DateTime.MinValue;
 
@@ -3184,6 +3196,15 @@ namespace CrewChiefV4.AiTeam
                     return;
                 }
                 radioSchedule.Arbiter.Note(call.Topic, tier, call.DetectedUtc == DateTime.MinValue || call.DetectedUtc > at ? at : call.DetectedUtc, at);
+                if (call.Member == TeamMember.Ben && call.Priority < 7 && !IsBenEssentialTopic(call.Topic))
+                {
+                    if (lastBenNonUrgentUtc != DateTime.MinValue && at >= lastBenNonUrgentUtc && at - lastBenNonUrgentUtc < BenNonUrgentCooldown)
+                    {
+                        call.HoldBack(at, TimeSpan.FromSeconds(3), "ben_chatter_cooldown");
+                        return;
+                    }
+                    lastBenNonUrgentUtc = at;
+                }
                 if (start) startNames.Note(call.OpponentNameClip, at);
                 if (RadioDirectorPolicy.Classify(call.Topic) == RadioRank.Safety) lastSafetyCallUtc = at;
                 if (call.Topic == "pit-limit") lastPitLimitCallUtc = at;

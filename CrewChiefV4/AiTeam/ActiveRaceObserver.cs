@@ -926,7 +926,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         public ObservedRaceCall Take(GameStateData gs, DateTime now, bool overlap, bool busy, bool minimal,
-            int summarySeconds, IReadOnlyList<LapRecord> laps, string driverName, int positionCooldownSeconds = 3, int quietSeconds = 12)
+            int summarySeconds, IReadOnlyList<LapRecord> laps, string driverName, int positionCooldownSeconds = 15, int quietSeconds = 12)
         {
             RememberSpokenPitGain();
             foreach (var delivered in pending.Where(c => c.DeliveryStartedUtc != DateTime.MinValue).ToArray())
