@@ -32,7 +32,13 @@ namespace CrewChiefV4.AiTeam
             if (full.Count > 0) return full;
             var abbreviated = field.Where(c => Abbreviations(Name(c)).Contains(normalized)).ToList();
             if (abbreviated.Count > 0) return abbreviated;
-            return field.Where(c => normalized.Length >= 3 && Name(c).EndsWith(" " + normalized, StringComparison.Ordinal)).ToList();
+            var bySurname = field.Where(c => normalized.Length >= 3 && Name(c).EndsWith(" " + normalized, StringComparison.Ordinal)).ToList();
+            if (bySurname.Count > 0) return bySurname;
+            return field.Where(c => {
+                if (normalized.Length < 3) return false;
+                var words = Name(c).Split(' ');
+                return words.Length >= 2 && words[0] == normalized;
+            }).ToList();
         }
 
         public static List<OpponentData> InQuestion(string question, IEnumerable<OpponentData> cars)
@@ -43,7 +49,12 @@ namespace CrewChiefV4.AiTeam
             if (full.Count > 0) return full;
             var abbreviated = field.Where(c => Abbreviations(Name(c)).Any(a => q.Contains(" " + a + " "))).ToList();
             if (abbreviated.Count > 0) return abbreviated;
-            return field.Where(c => { string surname = Name(c).Split(' ').Last(); return surname.Length >= 3 && q.Contains(" " + surname + " "); }).ToList();
+            var bySurname = field.Where(c => { string surname = Name(c).Split(' ').Last(); return surname.Length >= 3 && q.Contains(" " + surname + " "); }).ToList();
+            if (bySurname.Count > 0) return bySurname;
+            return field.Where(c => {
+                var words = Name(c).Split(' ');
+                return words.Length >= 2 && words[0].Length >= 3 && q.Contains(" " + words[0] + " ");
+            }).ToList();
         }
 
         private static string SoundKey(string value) => value.Replace("ff", "f").Replace("v", "f");

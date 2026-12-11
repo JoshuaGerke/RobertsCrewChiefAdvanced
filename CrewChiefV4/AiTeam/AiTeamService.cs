@@ -2163,7 +2163,15 @@ namespace CrewChiefV4.AiTeam
                 // 0.52 (iRacing Montreal 08.12.): „Wer hat denn aktuell die schnellste Zeit gefahren?“ ohne Werkzeug – Ben nannte eine
                 // 2:51 (Boxenrunde) statt der Feldbestzeit 1:45,860. Fragen nach Zeitenliste und Bestzeiten anderer brauchen das Lagebild.
                 "schnellste", "bestzeit", "zeitenliste", "wer hat", "fastest", "best time", "best lap", "timesheet", "who has", "who's",
-                "más rápid", "mas rapid", "mejor tiempo", "mejor vuelta", "tabla de tiempos", "quien" };
+                "más rápid", "mas rapid", "mejor tiempo", "mejor vuelta", "tabla de tiempos", "quien",
+                // Tyre/brake details, top speed/slipstream, track limits/lapping, and race chronicle/event queries.
+                "verschleiß", "verschleiss", "wear", "desgaste", "reifendruck", "luftdruck", "pressure", "presión", "presion",
+                "bremstemp", "brake temp", "frenos", "lockup", "blockier",
+                "top speed", "topspeed", "höchstgeschwindigkeit", "hoechstgeschwindigkeit", "spitzengeschwindigkeit", "velocidad punta",
+                "windschatten", "slipstream", "in the tow",
+                "track limit", "tracklimit", "track-limit", "offtrack", "off-track", "blue flag", "blaue flagge", "bandera azul",
+                "überrund", "ueberrund", "lapping",
+                "was ist passiert", "what happened", "qué pasó", "que paso", "passed me", "überholt", "ueberholt", "overtook" };
             return markers.Any(m => q.Contains(m)) || gs != null && RaceFieldTools.NamedInQuestion(question, gs).Count > 0;
         }
 
