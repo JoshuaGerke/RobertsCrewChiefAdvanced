@@ -98,17 +98,32 @@ namespace CrewChiefV4.AiTeam
             call = new ObservedRaceCall
             {
                 Topic = topic, Text = text, Evidence = evidence, Member = member, Priority = priority, Position = -1,
-                SessionId = gs.SessionData.SessionId, SessionType = gs.SessionData.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(40),
+                SessionId = gs.SessionData.SessionId, SessionType = gs.SessionData.SessionType, DetectedUtc = now,
+                ExpiresUtc = topic == "insight-dirty-tyres" ? now + DirtyTyresLifetime : now.AddSeconds(40),
                 AdditionalValidity = live => !live.PitData.InPitlane && !live.FlagData.isLocalYellow
             };
             LiveDiagnostics.Decision(topic, "detected", evidence, text, call.EventId);
         }
+
+        /// <summary>
+        /// 0.53 (iRacing Donington 11.12., Training): „Alle vier Räder waren draußen … die nächsten zwei Kurven etwas vorsichtiger“
+        /// kam 30 s nach dem Ausritt, ein erster Dreck-Hinweis gar nicht – beide warteten, bis die gezeitete Runde vorbei war. Nach
+        /// einem Ausritt mit allen Rädern ist die Runde ohnehin hin; der Hinweis gilt für die nächsten Kurven und wartet nicht auf
+        /// das Rundenende. Er lebt nur <see cref="DirtyTyresLifetime"/>, danach ist er überholt.
+        /// </summary>
+        internal bool UrgentTip => call != null && call.Topic == "insight-dirty-tyres";
+        internal static readonly TimeSpan DirtyTyresLifetime = TimeSpan.FromSeconds(15);
 
         /// <summary>Wer die wartende Meldung spricht (für die Abfrage, ob dieses Crew-Mitglied aktiv ist).</summary>
         internal TeamMember PendingMember => call?.Member ?? TeamMember.Mik;
 
         internal ObservedRaceCall Take(GameStateData gs, DateTime now, bool busy)
         {
+            if (call != null && call.DeliveryStartedUtc == DateTime.MinValue && !call.IsValid(gs, now) && !call.ExpiryLogged)
+            {
+                call.ExpiryLogged = true;
+                LiveDiagnostics.Decision(call.Topic, "suppressed", now > call.ExpiresUtc ? "expired" : "no_longer_valid", call.Evidence, call.EventId);
+            }
             if (call != null && (!call.IsValid(gs, now) || call.DeliveryStartedUtc != DateTime.MinValue)) return null;
             if (busy || call == null) return null;
             return call.TryReserve(now) ? call : null;

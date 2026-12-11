@@ -2,7 +2,8 @@ param(
     [string]$OutDir = "dist/RobertsCrewChiefAdvanced",
     [string]$Configuration = "Release",
     [switch]$PublicDistribution,
-    [string]$Version = "v0.9-alpha3"
+    [string]$Version = "v0.9-alpha3",
+    [switch]$NoBuild
 )
 # Stellt das Programmverzeichnis so zusammen wie der Original-Installer (CrewChiefV4_installer.wixproj, BeforeBuild):
 # Build-Ausgabe plus Datenordner und Standarddateien, die Crew Chief neben der exe erwartet.
@@ -12,6 +13,25 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $root 'CrewChiefV4'
 $bin = Join-Path $src "bin/$Configuration"
+# 0.53.2 (Donington 11.12.): Die Testpakete 0.53 und 0.53.1 enthielten die Release-exe vom 10.12. (Stand 0.52), weil dieses Skript
+# nur kopierte und zuletzt nur Debug gebaut worden war. Es baut die exe jetzt selbst und bricht ab, wenn sie älter als der Commit ist.
+if (-not $NoBuild) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    $msbuild = if (Test-Path -LiteralPath $vswhere) { & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1 } else { $null }
+    if (-not $msbuild) { $msbuild = (Get-Command msbuild.exe -ErrorAction SilentlyContinue).Source }
+    if (-not $msbuild) { throw 'MSBuild nicht gefunden; mit -NoBuild nur nach eigenem Build paketieren' }
+    & $msbuild (Join-Path $src 'CrewChiefV4.csproj') "-p:Configuration=$Configuration" -v:m -nologo | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Build ($Configuration) fehlgeschlagen" }
+}
+$builtExe = Join-Path $bin 'CrewChiefV4.exe'
+$commitSeconds = (& git -C $root log -1 --format=%ct).Trim()
+if ($LASTEXITCODE -ne 0 -or $commitSeconds -notmatch '^[0-9]+$') { throw 'Commitzeit nicht ermittelbar' }
+$commitTime = [DateTimeOffset]::FromUnixTimeSeconds([long]$commitSeconds).UtcDateTime
+if (-not (Test-Path -LiteralPath $builtExe) -or (Get-Item -LiteralPath $builtExe).LastWriteTimeUtc -lt $commitTime) {
+    throw "CrewChiefV4.exe ($Configuration) ist älter als der letzte Commit – erst bauen, sonst landet alter Code im Paket"
+}
+$dirtySource = @(& git -C $root status --porcelain -- CrewChiefV4 | Where-Object { $_ -match '\.(cs|csproj|resx|json)$' })
+if ($dirtySource.Count -gt 0) { throw "Nicht eingecheckte Quelländerungen; das Paket soll genau dem Commit entsprechen: $($dirtySource -join ', ')" }
 
 $OutDir = [IO.Path]::GetFullPath($OutDir)
 if (Test-Path -LiteralPath $OutDir) { throw "Ziel existiert bereits; zum Schutz vorhandener Dateien einen neuen Paketordner angeben: $OutDir" }

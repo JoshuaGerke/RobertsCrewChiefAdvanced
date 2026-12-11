@@ -149,6 +149,7 @@
     <Compile Include="AiTeam\FieldSourceTests.cs" />
     <Compile Include="AiTeam\Rrca052LeMansTests.cs" />
     <Compile Include="AiTeam\Rrca053RealtimeTests.cs" />
+    <Compile Include="AiTeam\Rrca0532DoningtonTests.cs" />
     <Compile Include="AiTeam\LmuRaceFindingsTests.cs" />
     <Compile Include="AiTeam\FuelProjectionTests.cs" />
     <Compile Include="AiTeam\PitAndFieldFindingsTests.cs" />
