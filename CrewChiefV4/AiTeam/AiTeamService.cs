@@ -383,7 +383,7 @@ namespace CrewChiefV4.AiTeam
                 (current.SessionData.SessionPhase == SessionPhase.Green || current.SessionData.SessionPhase == SessionPhase.FullCourseYellow))
                 return;
             SessionGreenTracker.Observe(current);
-            RaceStartLatch.Observe(current.SessionData);
+            RaceStartLatch.Observe(current.SessionData, current.PitData.InPitlane);
             int session = current.SessionData.SessionId;
             bool newSession = session != Memory.SessionId || (previous != null && previous.SessionData.SessionType != current.SessionData.SessionType) ||
                 (current.SessionData.IsNewSession && previous != null && !previous.SessionData.IsNewSession);
@@ -1391,7 +1391,10 @@ namespace CrewChiefV4.AiTeam
             if (wav == null)
             {
                 utterances.Resolved(Volatile.Read(ref pressSequence), false);
-                Status("Funkspruch zu kurz, ignoriert.");
+                // Donington 11.12.: Taste 1,4–4,2 s gehalten, trotzdem „zu kurz“ – das Mikrofon lieferte keinen Ton. Dann das Gerät nennen.
+                Status(duration > TimeSpan.FromSeconds(0.8)
+                    ? "Kein Ton vom Mikrofon „" + recorder.DeviceLabel + "“. Unter Team & Stimmen das richtige Mikrofon wählen."
+                    : "Funkspruch zu kurz, ignoriert.");
                 return;
             }
             DateTime releasedUtc = DateTime.UtcNow;
@@ -3310,7 +3313,7 @@ namespace CrewChiefV4.AiTeam
                     if (context != null && FreshFacts.NeedsRefresh(call, DateTime.UtcNow))
                     {
                         FreshFacts.MakeRefreshable(call);
-                        LiveDiagnostics.Decision(call.Topic, "refreshed", "gap_report_older_than_8s", call.Text, call.EventId);
+                        LiveDiagnostics.Decision(call.Topic, "refreshed", FreshFacts.RefreshReason(call), call.Text, call.EventId);
                     }
                     if (!call.RefreshBeforeSpeak(context)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "tactical_facts_no_longer_current"); return; }
                     float spokenGap = call.SpokenGapS;

@@ -1209,6 +1209,15 @@ namespace CrewChiefV4.iRacing
                                     shared.Telemetry.AirTemp, currentOpponentSpeed, previousOpponentSpeed, driver.Live.GameTimeWhenLastCrossedSFLine, driver.Live.IsNewLap || insertOpponentStartLap,
                                     driver.Car.CarClassId, driver.Car.CarId, currentGameState.TimingData, currentGameState.carClass, shared.SessionData.IsTeamRacing, shared.Telemetry.Precipitation > 0);
 
+                        // RRCA 0.53.2 (iRacing Donington 11.12.): Rob kam zum Ende des Qualifyings dazu. Sieben Fahrer hatten Zeiten, die Crew
+                        // sagte „noch keine gewerteten Zeiten“ – Bestzeiten entstanden nur aus selbst beobachteten Runden. Die Ergebnisliste
+                        // von iRacing liefert die beste Runde jedes Fahrers; sie füllt eine fehlende Bestzeit.
+                        if (currentOpponentData.CurrentBestLapTime <= 0 && driver.CurrentResults != null && !driver.CurrentResults.IsEmpty &&
+                            driver.CurrentResults.FastestTime > 1 && driver.CurrentResults.FastestTime < 3600)
+                        {
+                            currentOpponentData.CurrentBestLapTime = driver.CurrentResults.FastestTime;
+                        }
+
                         //allow gaps in qual and prac, delta here is not on track delta but diff on fastest time 
                         if (currentGameState.SessionData.SessionType != SessionType.Race)
                         {

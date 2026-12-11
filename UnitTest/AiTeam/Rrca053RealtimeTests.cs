@@ -174,7 +174,10 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(behind.CanRefresh);
             Assert.IsTrue(FreshFacts.NeedsRefresh(behind, T));
             Assert.IsFalse(FreshFacts.NeedsRefresh(Call("behind", 1, "x", 5, "configured_interval_current_measurements"), T), "frisch genug");
-            Assert.IsFalse(FreshFacts.NeedsRefresh(Call("tyres", 1, "x", 53, "configured_interval_current_measurements"), T), "nur Abstände");
+            // 0.53.2 (Donington 11.12.): auch Reifen/Technik werden nach 15 s Wartezeit frisch gebildet, Positionsmeldungen nicht.
+            Assert.IsTrue(FreshFacts.NeedsRefresh(Call("tyres", 1, "x", 53, "configured_interval_current_measurements"), T), "Routine nach 15 s");
+            Assert.IsFalse(FreshFacts.NeedsRefresh(Call("tyres", 1, "x", 10, "configured_interval_current_measurements"), T), "Routine frisch genug");
+            Assert.IsFalse(FreshFacts.NeedsRefresh(Call("position", 3, "x", 53, "stable_rank_cause_unknown"), T), "keine Routine");
             FreshFacts.MakeRefreshable(behind);
             Assert.IsTrue(behind.CanRefresh, "frischt vor dem Sprechen mit denselben Formulierungen und mitgesagten Berichten auf");
             Assert.IsFalse(FreshFacts.NeedsRefresh(behind, T));

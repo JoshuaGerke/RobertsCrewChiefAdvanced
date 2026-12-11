@@ -85,7 +85,10 @@ namespace CrewChiefV4.AiTeam.Field
             if (place > 0)
             {
                 string own = RadioLanguage.T("Du bist Platz " + place, "You finished P" + place, "Terminaste " + place + "º");
-                if (startPlace > 0 && startPlace != place)
+                // 0.53.2 (Donington 11.12.): „von 5 gestartet“ nach einem Start aus der Boxengasse.
+                if (RaceStartLatch.LastRaceFromPitlane)
+                    own += RadioLanguage.T(", aus der Boxengasse gestartet", ", from a pit lane start", ", saliendo desde boxes");
+                else if (startPlace > 0 && startPlace != place)
                 {
                     int d = startPlace - place;
                     own += d > 0

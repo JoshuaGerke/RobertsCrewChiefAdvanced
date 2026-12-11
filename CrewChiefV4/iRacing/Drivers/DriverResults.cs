@@ -12,6 +12,7 @@ namespace CrewChiefV4.iRacing
         {
             this.IsEmpty = true;
             this.LastTime = -1;
+            this.FastestTime = -1;
             this.QualifyingPosition = -1;
             this.ClassQualifyingPosition = -1;
 
@@ -23,6 +24,8 @@ namespace CrewChiefV4.iRacing
         public int QualifyingPosition { get; set; }
         public int ClassQualifyingPosition { get; set; }
         public float  LastTime { get; set; }        
+        /// <summary>Beste Runde laut iRacing-Ergebnisliste (-1 = keine).</summary>
+        public float FastestTime { get; set; }
         public int Incidents { get; set; }
         public string OutReason { get; set; }
         public int LapsComplete { get; set; }
@@ -41,6 +44,7 @@ namespace CrewChiefV4.iRacing
             this.Position = position;
             this.ClassPosition = Parser.ParseInt(ParseRaceResultsYaml(sessionInfo, sessionnumber, position, "ClassPosition")) + 1;
             this.LastTime = Parser.ParseFloat(ParseRaceResultsYaml(sessionInfo, sessionnumber, position, "LastTime"));
+            this.FastestTime = Parser.ParseFloat(ParseRaceResultsYaml(sessionInfo, sessionnumber, position, "FastestTime"));
             this.Incidents = Parser.ParseInt(ParseRaceResultsYaml(sessionInfo, sessionnumber, position, "Incidents"));
             this.OutReasonId = (ReasonOutId)Parser.ParseInt(ParseRaceResultsYaml(sessionInfo, sessionnumber, position, "ReasonOutId"));
             this.OutReason = ParseRaceResultsYaml(sessionInfo, sessionnumber, position, "ReasonOutStr");

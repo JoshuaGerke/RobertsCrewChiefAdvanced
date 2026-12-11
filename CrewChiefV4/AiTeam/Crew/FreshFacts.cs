@@ -14,6 +14,12 @@ namespace CrewChiefV4.AiTeam
     {
         /// <summary>Ab diesem Alter wird der Abstandsbericht neu berechnet.</summary>
         internal static readonly TimeSpan RefreshAfter = TimeSpan.FromSeconds(8);
+        /// <summary>
+        /// 0.53.2 (iRacing Donington 11.12.): Der Reifen- und Technikbericht wurde vor einem Einschlag (16 g, Meatball) gebildet und
+        /// 61 s später als „Auto ist in Ordnung: kein nennenswerter Schaden“ gesprochen. Wartende Routineberichte werden ab diesem Alter
+        /// mit frischen Werten neu gebildet.
+        /// </summary>
+        internal static readonly TimeSpan RoutineRefreshAfter = TimeSpan.FromSeconds(15);
         /// <summary>Ab diesem Alter entfällt eine sonstige Ansage mit einem Abstand in Sekunden.</summary>
         internal static readonly TimeSpan GapMaxAge = TimeSpan.FromSeconds(12);
 
@@ -32,14 +38,24 @@ namespace CrewChiefV4.AiTeam
         internal static bool RefreshableGapReport(ObservedRaceCall call) =>
             call != null && RaceMind.RoutineReport(call) && !call.RaceStatus && (call.Topic == "ahead" || call.Topic == "behind");
 
+        /// <summary>Routineberichte, die <see cref="AiRadioSchedule.Compose(string, RaceDataContext, int)"/> jederzeit frisch bilden kann.</summary>
+        internal static bool RefreshableRoutine(ObservedRaceCall call) =>
+            call != null && RaceMind.RoutineReport(call) && !call.RaceStatus &&
+            (call.Topic == "tyres" || call.Topic == "vehicle" || call.Topic == "fuel" || call.Topic == "weather" ||
+             call.Topic == "pace" || call.Topic == "progress" || call.Topic == "stint");
+
         /// <summary>Wie alt sind die Zahlen dieser Ansage, wenn sie jetzt gesprochen würde?</summary>
         internal static TimeSpan Age(ObservedRaceCall call, DateTime now) =>
             call == null || call.DetectedUtc == default(DateTime) || now < call.DetectedUtc ? TimeSpan.Zero : now - call.DetectedUtc;
 
         /// <summary>Der Abstandsbericht wartet zu lange: vor dem Sprechen mit frischen Werten (und denselben Formulierungen) neu bauen.</summary>
         internal static bool NeedsRefresh(ObservedRaceCall call, DateTime now) =>
-            RefreshableGapReport(call) && !call.CanRefresh && call.SessionType == CrewChiefV4.GameState.SessionType.Race &&
-            Age(call, now) > RefreshAfter;
+            call != null && !call.CanRefresh && call.SessionType == CrewChiefV4.GameState.SessionType.Race &&
+            (RefreshableGapReport(call) && Age(call, now) > RefreshAfter || RefreshableRoutine(call) && Age(call, now) > RoutineRefreshAfter);
+
+        /// <summary>Grund für die Diagnose beim Auffrischen.</summary>
+        internal static string RefreshReason(ObservedRaceCall call) =>
+            RefreshableGapReport(call) ? "gap_report_older_than_8s" : "routine_older_than_15s";
 
         /// <summary>Macht den Abstandsbericht auffrischbar; das Auffrischen selbst (mit mitgesagten Berichten) übernimmt die Meldung.</summary>
         internal static void MakeRefreshable(ObservedRaceCall call)

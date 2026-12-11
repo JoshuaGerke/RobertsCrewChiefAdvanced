@@ -1143,6 +1143,24 @@ namespace CrewChiefV4.AiTeam
             int pos = s.ClassPosition, gained = start - pos;
             string rank = RaceRadioLanguage.Rank(s, pos), n = SafeName(name);
             int v = ((variant % 5) + 5) % 5;
+            // 0.53.2 (Donington 11.12.): Start aus der Boxengasse ist kein „nicht idealer Start“.
+            if (RaceStartLatch.FromPitlane(s))
+            {
+                if (gained > 0) return RadioLanguage.T(v % 2 == 0
+                        ? "Aus der Boxengasse los und schon " + (gained == 1 ? "einen" : gained.ToString()) + " eingesammelt, " + n + ". " + rank + ", weiter so."
+                        : "Boxengassenstart, und du machst Boden gut: " + rank + ". Sauber weiter, " + n + ".",
+                    v % 2 == 0 ? "Pit lane start and already " + gained + " picked up, " + n + ". " + rank + ", keep going." : "Pit lane start and you're gaining: " + rank + ". Keep it clean, " + n + ".",
+                    v % 2 == 0 ? "Salida desde boxes y ya " + gained + " recuperados, " + n + ". " + rank + ", sigue así." : "Salida desde boxes y ganando terreno: " + rank + ". Limpio, " + n + ".");
+                switch (v % 3)
+                {
+                    case 0: return RadioLanguage.T("Start aus der Boxengasse, " + n + ", " + rank + ". Jetzt Runde für Runde nach vorn.",
+                        "Pit lane start, " + n + ", " + rank + ". Now we work forward lap by lap.", "Salida desde boxes, " + n + ", " + rank + ". Ahora vuelta a vuelta hacia delante.");
+                    case 1: return RadioLanguage.T(n + ", aus der Box hinten rein, " + rank + ". Ruhig bleiben, die Chancen kommen.",
+                        n + ", out of the pits at the back, " + rank + ". Stay calm, chances will come.", n + ", desde boxes al final, " + rank + ". Tranquilo, llegarán las ocasiones.");
+                    default: return RadioLanguage.T("Wir kommen von ganz hinten, " + n + ": Boxengassenstart, " + rank + ". Sauber aufholen.",
+                        "We're coming from the back, " + n + ": pit lane start, " + rank + ". Clean progress now.", "Venimos desde atrás, " + n + ": salida desde boxes, " + rank + ". A remontar limpio.");
+                }
+            }
             if (v == 3)
             {
                 if (gained > 0) return RadioLanguage.T("Sehr gut, " + n + "! " + (gained == 1 ? "Einer" : gained.ToString()) + " mehr nach dem Start, " + rank + ". Jetzt Ruhe reinbringen.",
