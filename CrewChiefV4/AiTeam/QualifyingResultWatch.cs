@@ -110,14 +110,14 @@ namespace CrewChiefV4.AiTeam
             int variant = useTemplate ? variants.Select(group, RadioPhraseCatalog.Current.Count(group)) : 0;
             string text=final && !officialFinish
                 ? AiPersonas.CleanForRadio(driver ?? "Rob", 40, false) + RadioVariants.Pick("quali-done",
-                        RadioLanguage.T(", deine Quali ist durch. ", ", your qualifying is done. ", ", tu clasificación ha terminado. "),
-                        RadioLanguage.T(", Quali abgeschlossen. ", ", qualifying complete. ", ", clasificación completada. "),
-                        RadioLanguage.T(", das war's mit der Quali. ", ", that's qualifying done. ", ", se acabó la clasificación. "),
-                        RadioLanguage.T(", Quali ist vorbei. ", ", qualifying is over. ", ", terminó la clasificación. "),
-                        RadioLanguage.T(", die Quali ist geschafft. ", ", qualifying is done and dusted. ", ", clasificación terminada. "),
-                        RadioLanguage.T(", Ende der Zeitenjagd. ", ", that's the end of the time hunt. ", ", fin de la caza de tiempos. ")) +
-                    (position > 0 ? RadioLanguage.T("Du stehst aktuell auf ", "You're currently ", "Ahora mismo vas ") + RaceRadioLanguage.Rank(s, position) + "." :
-                        RadioLanguage.T("Die Platzierung steht noch aus.", "The result isn't in yet.", "La posición aún no está confirmada."))
+                        RadioLanguage.Get("qualifying_result_watch.your_qualifying_is_done"),
+                        RadioLanguage.Get("qualifying_result_watch.qualifying_complete"),
+                        RadioLanguage.Get("qualifying_result_watch.that_s_qualifying_done"),
+                        RadioLanguage.Get("qualifying_result_watch.qualifying_is_over"),
+                        RadioLanguage.Get("qualifying_result_watch.qualifying_is_done_and_dusted"),
+                        RadioLanguage.Get("qualifying_result_watch.that_s_the_end_of_the")) +
+                    (position > 0 ? RadioLanguage.Get("qualifying_result_watch.you_re_currently") + RaceRadioLanguage.Rank(s, position) + "." :
+                        RadioLanguage.Get("qualifying_result_watch.the_result_isn_t_in_yet"))
                 : Compose(driver,position,final,variant,separateClass);
             pending=new ObservedRaceCall {Topic="qualifying-result",Text=text,Member=TeamMember.Ben,Priority=4,
                 Position=position>0?position:-1,SessionId=s.SessionId,SessionType=s.SessionType,
@@ -137,22 +137,22 @@ namespace CrewChiefV4.AiTeam
             string name=AiPersonas.CleanForRadio(driver??"Rob",40,false);
             if(string.IsNullOrWhiteSpace(name))name="Rob";
             string prefix=name+", "+(final?RadioVariants.Pick("quali-final",
-                    RadioLanguage.T("Quali beendet. ","qualifying is over. ","la clasificación ha terminado. "),
-                    RadioLanguage.T("Quali abgeschlossen. ","qualifying complete. ","clasificación completada. "),
-                    RadioLanguage.T("die Quali ist durch. ","qualifying is done. ","la clasificación ha acabado. "),
-                    RadioLanguage.T("Ende der Quali. ","end of qualifying. ","fin de la clasificación. "),
-                    RadioLanguage.T("Zeitenjagd vorbei. ", "time attack's over. ", "se acabó la caza de tiempos. "),
-                    RadioLanguage.T("die Quali ist zu Ende. ", "qualifying has finished. ", "la clasificación ha terminado. ")):
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_is_over_2"),
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_complete_2"),
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_is_done"),
+                    RadioLanguage.Get("qualifying_result_watch.end_of_qualifying"),
+                    RadioLanguage.Get("qualifying_result_watch.time_attack_s_over"),
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_has_finished")):
                 RadioVariants.Pick("quali-time-up",
-                    RadioLanguage.T("die Quali-Zeit ist vorbei. ","qualifying time is up. ","se acabó el tiempo de clasificación. "),
-                    RadioLanguage.T("die Uhr der Quali ist abgelaufen. ","the qualifying clock has run out. ","el reloj de la clasificación ha llegado a cero. "),
-                    RadioLanguage.T("Quali-Zeit abgelaufen. ","qualifying time has expired. ","tiempo de clasificación agotado. "),
-                    RadioLanguage.T("keine Zeit mehr auf der Quali-Uhr. ","no time left on the qualifying clock. ","no queda tiempo en la clasificación. "),
-                    RadioLanguage.T("die Quali-Uhr ist durch. ", "the clock has stopped on qualifying. ", "el reloj de clasificación se ha parado. "),
-                    RadioLanguage.T("Quali-Zeit zu Ende. ", "qualifying time's over. ", "tiempo de clasificación terminado. ")));
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_time_is_up"),
+                    RadioLanguage.Get("qualifying_result_watch.the_qualifying_clock_has_run_out"),
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_time_has_expired"),
+                    RadioLanguage.Get("qualifying_result_watch.no_time_left_on_the_qualifying"),
+                    RadioLanguage.Get("qualifying_result_watch.the_clock_has_stopped_on_qualifying"),
+                    RadioLanguage.Get("qualifying_result_watch.qualifying_time_s_over")));
             string group=Group(position,final);
             return prefix+(group=="quali-unknown"?RadioPhraseCatalog.Current.Format(group,variant):
-                RadioPhraseCatalog.Current.Format(group,variant,position+(separateClass?RadioLanguage.T(" in deiner Klasse"," in class"," en tu clase"):"")));
+                RadioPhraseCatalog.Current.Format(group,variant,position+(separateClass?RadioLanguage.Get("qualifying_result_watch.in_class"):"")));
         }
     }
 }

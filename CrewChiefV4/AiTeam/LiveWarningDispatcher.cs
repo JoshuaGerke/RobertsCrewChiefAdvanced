@@ -11,106 +11,10 @@ namespace CrewChiefV4.AiTeam
     /// A warning is acknowledged at playback start, never at recognition or enqueue.</summary>
     public sealed class LiveWarningDispatcher
     {
-        private static readonly string[] OilPhrasesDe={
-            "Die Öltemperatur ist zu hoch. Schone den Motor und prüfe die Anzeige.",
-            "Vorsicht, das Motoröl ist zu heiß. Nimm Belastung aus dem Motor.",
-            "Achtung, zu hohe Öltemperatur. Schone den Motor.",
-            "Öltemperatur im roten Bereich. Kurz rausnehmen, Windschatten meiden.",
-            "Das Öl wird zu heiß. Früher schalten, den Motor entlasten.",
-            "Achtung Motoröl: zu heiß. Ein paar Kurven ruhiger."
-        };
-        private static readonly string[] OilPhrasesEn={
-            "Oil temperature is too high. Look after the engine and check the gauge.",
-            "Careful, the engine oil is too hot. Take some load off the engine.",
-            "Watch out, oil temperature too high. Look after the engine.",
-            "Oil temperature in the red. Ease off and stay out of the slipstream.",
-            "Oil is getting too hot. Shift earlier, take load off the engine.",
-            "Engine oil warning: too hot. A few calmer corners."
-        };
-        private static readonly string[] OilPhrasesEs={
-            "La temperatura del aceite es demasiado alta. Cuida el motor y revisa el indicador.",
-            "Cuidado, el aceite del motor está demasiado caliente. Quítale carga al motor.",
-            "Atención, temperatura de aceite demasiado alta. Cuida el motor.",
-            "Temperatura de aceite en rojo. Afloja y sal del rebufo.",
-            "El aceite se calienta demasiado. Cambia antes y alivia el motor.",
-            "Aviso de aceite: demasiado caliente. Unas curvas más tranquilas."
-        };
-        public static string[] OilPhrases => RadioLanguage.Pick(OilPhrasesDe,OilPhrasesEn,OilPhrasesEs);
-        private static readonly string[] WaterPhrasesDe={
-            "Die Wassertemperatur ist zu hoch. Schone den Motor und prüfe die Kühlung.",
-            "Vorsicht, das Kühlwasser ist zu heiß. Nimm Belastung aus dem Motor.",
-            "Achtung, zu hohe Wassertemperatur. Schone den Motor.",
-            "Wasser im roten Bereich. Raus aus dem Windschatten, freie Luft suchen.",
-            "Das Kühlwasser wird zu heiß. Kurz Druck rausnehmen.",
-            "Achtung Kühlung: Wassertemperatur zu hoch. Früher schalten."
-        };
-        private static readonly string[] WaterPhrasesEn={
-            "Water temperature is too high. Look after the engine and check the cooling.",
-            "Careful, the coolant is too hot. Take some load off the engine.",
-            "Watch out, water temperature too high. Look after the engine.",
-            "Water in the red. Get out of the tow, find clean air.",
-            "Coolant is getting too hot. Ease off for a moment.",
-            "Cooling warning: water too hot. Shift earlier."
-        };
-        private static readonly string[] WaterPhrasesEs={
-            "La temperatura del agua es demasiado alta. Cuida el motor y revisa la refrigeración.",
-            "Cuidado, el refrigerante está demasiado caliente. Quítale carga al motor.",
-            "Atención, temperatura de agua demasiado alta. Cuida el motor.",
-            "Agua en rojo. Sal del rebufo, busca aire limpio.",
-            "El refrigerante se calienta demasiado. Afloja un momento.",
-            "Aviso de refrigeración: agua demasiado caliente. Cambia antes."
-        };
-        public static string[] WaterPhrases => RadioLanguage.Pick(WaterPhrasesDe,WaterPhrasesEn,WaterPhrasesEs);
-        private static readonly string[] BothPhrasesDe={
-            "Öl und Kühlwasser sind zu heiß. Schone den Motor und prüfe die Kühlung.",
-            "Vorsicht, Öl- und Wassertemperatur sind zu hoch. Nimm Belastung aus dem Motor.",
-            "Öl und Wasser im roten Bereich. Freie Luft suchen, Motor schonen.",
-            "Motor wird zu heiß, Öl und Wasser. Früher schalten, raus aus dem Windschatten.",
-            "Achtung, beide Temperaturen zu hoch. Ein paar Runden Tempo raus.",
-            "Kühlung am Limit: Öl und Wasser zu heiß. Ruhiger fahren, bis es fällt."
-        };
-        private static readonly string[] BothPhrasesEn={
-            "Oil and coolant are too hot. Look after the engine and check the cooling.",
-            "Careful, oil and water temperatures are too high. Take some load off the engine.",
-            "Oil and water in the red. Find clean air, look after the engine.",
-            "Engine is running too hot, oil and water. Shift earlier, out of the tow.",
-            "Careful, both temperatures too high. Back off for a few laps.",
-            "Cooling at the limit: oil and water too hot. Drive calmer until it drops."
-        };
-        private static readonly string[] BothPhrasesEs={
-            "El aceite y el refrigerante están demasiado calientes. Cuida el motor y revisa la refrigeración.",
-            "Cuidado, las temperaturas de aceite y agua son demasiado altas. Quítale carga al motor.",
-            "Aceite y agua en rojo. Busca aire limpio, cuida el motor.",
-            "El motor va demasiado caliente, aceite y agua. Cambia antes, sal del rebufo.",
-            "Cuidado, ambas temperaturas demasiado altas. Afloja unas vueltas.",
-            "Refrigeración al límite: aceite y agua demasiado calientes. Más tranquilo hasta que bajen."
-        };
-        public static string[] BothPhrases => RadioLanguage.Pick(BothPhrasesDe,BothPhrasesEn,BothPhrasesEs);
-        private static readonly string[] LimitPhrasesDe={
-            "Tracklimit-Vorwarnung. Lass etwas mehr Platz zum Streckenrand.",
-            "Die Rennleitung warnt wegen Tracklimits. Bleib sauber innerhalb der Strecke.",
-            "Pass auf die Limits auf. Das ist eine Vorwarnung.",
-            "Tracklimits: Das war die Verwarnung. Ab jetzt Reserve.",
-            "Die Rennleitung hat dich auf dem Zettel. Sauber bleiben.",
-            "Verwarnung wegen Limits. Lieber einen Meter innen bleiben."
-        };
-        private static readonly string[] LimitPhrasesEn={
-            "Track limits warning. Give yourself a bit more margin to the edge.",
-            "Race control is warning about track limits. Keep it clean inside the lines.",
-            "Watch the limits. That's a warning.",
-            "Track limits: that was the warning. Leave margin from now on.",
-            "Race control has you on their list. Keep it clean.",
-            "Warning for track limits. Better stay a metre inside."
-        };
-        private static readonly string[] LimitPhrasesEs={
-            "Aviso de límites de pista. Deja algo más de margen al borde.",
-            "Dirección de carrera avisa por límites de pista. Mantente limpio dentro de la pista.",
-            "Cuidado con los límites. Es un aviso previo.",
-            "Límites de pista: ese fue el aviso. A partir de ahora, margen.",
-            "Dirección de carrera te tiene anotado. Mantente limpio.",
-            "Aviso por límites. Mejor quédate un metro por dentro."
-        };
-        public static string[] LimitPhrases => RadioLanguage.Pick(LimitPhrasesDe,LimitPhrasesEn,LimitPhrasesEs);
+        public static string[] OilPhrases => RadioLanguage.Pick("live_warning_dispatcher.oil_phrases");
+        public static string[] WaterPhrases => RadioLanguage.Pick("live_warning_dispatcher.water_phrases");
+        public static string[] BothPhrases => RadioLanguage.Pick("live_warning_dispatcher.both_phrases");
+        public static string[] LimitPhrases => RadioLanguage.Pick("live_warning_dispatcher.limit_phrases");
         public static IEnumerable<string> MikPhrases {get{return OilPhrases.Concat(WaterPhrases).Concat(BothPhrases).Concat(LimitPhrases);}}
         private sealed class Native
         {
@@ -220,29 +124,29 @@ namespace CrewChiefV4.AiTeam
         {
             switch(f)
             {
-                case "cold_tyres_all_round":return RadioLanguage.T("Reifen rundum noch kalt, erst aufwärmen","tyres still cold all round, warm them up first","neumáticos aún fríos, caliéntalos primero");
-                case "cold_front_tyres":return RadioLanguage.T("Vorderreifen noch kalt","front tyres still cold","delanteros aún fríos");
-                case "cold_rear_tyres":return RadioLanguage.T("Hinterreifen noch kalt","rear tyres still cold","traseros aún fríos");
-                case "cold_left_tyres":return RadioLanguage.T("linke Reifen noch kalt","left tyres still cold","neumáticos izquierdos aún fríos");
-                case "cold_right_tyres":return RadioLanguage.T("rechte Reifen noch kalt","right tyres still cold","neumáticos derechos aún fríos");
-                case "hot_tyres_all_round":return RadioLanguage.T("Reifen rundum zu heiß, etwas schonen","tyres too hot all round, ease off a bit","neumáticos demasiado calientes, cuídalos un poco");
-                case "hot_front_tyres":return RadioLanguage.T("Vorderreifen zu heiß","front tyres too hot","delanteros demasiado calientes");
-                case "hot_rear_tyres":return RadioLanguage.T("Hinterreifen zu heiß","rear tyres too hot","traseros demasiado calientes");
-                case "hot_left_tyres":return RadioLanguage.T("linke Reifen zu heiß","left tyres too hot","neumáticos izquierdos demasiado calientes");
-                case "hot_right_tyres":return RadioLanguage.T("rechte Reifen zu heiß","right tyres too hot","neumáticos derechos demasiado calientes");
-                case "hot_left_front_tyre":return RadioLanguage.T("Reifen vorne links zu heiß","front left too hot","delantero izquierdo demasiado caliente");
-                case "hot_right_front_tyre":return RadioLanguage.T("Reifen vorne rechts zu heiß","front right too hot","delantero derecho demasiado caliente");
-                case "hot_left_rear_tyre":return RadioLanguage.T("Reifen hinten links zu heiß","rear left too hot","trasero izquierdo demasiado caliente");
-                case "hot_right_rear_tyre":return RadioLanguage.T("Reifen hinten rechts zu heiß","rear right too hot","trasero derecho demasiado caliente");
-                case "good_tyre_temps":return RadioLanguage.T("Reifen im Fenster","tyres in the window","neumáticos en ventana");
-                case "cold_brakes_all_round":return RadioLanguage.T("Bremsen noch kalt","brakes still cold","frenos aún fríos");
-                case "cold_front_brakes":return RadioLanguage.T("Vorderbremsen noch kalt","front brakes still cold","frenos delanteros aún fríos");
-                case "cold_rear_brakes":return RadioLanguage.T("Hinterbremsen noch kalt","rear brakes still cold","frenos traseros aún fríos");
-                case "hot_front_brakes":return RadioLanguage.T("Vorderbremsen heiß","front brakes hot","frenos delanteros calientes");
-                case "hot_rear_brakes":return RadioLanguage.T("Hinterbremsen heiß","rear brakes hot","frenos traseros calientes");
-                case "hot_brakes_all_round":return RadioLanguage.T("Bremsen rundum heiß","brakes hot all round","frenos calientes");
-                case "cooking_brakes_all_round":return RadioLanguage.T("Bremsen überhitzen, früher lupfen","brakes overheating, lift earlier","frenos sobrecalentados, levanta antes");
-                case "good_brake_temps":return RadioLanguage.T("Bremsen im Fenster","brakes in the window","frenos en ventana");
+                case "cold_tyres_all_round":return RadioLanguage.Get("live_warning_dispatcher.tyres_still_cold_all_round_warm");
+                case "cold_front_tyres":return RadioLanguage.Get("live_warning_dispatcher.front_tyres_still_cold");
+                case "cold_rear_tyres":return RadioLanguage.Get("live_warning_dispatcher.rear_tyres_still_cold");
+                case "cold_left_tyres":return RadioLanguage.Get("live_warning_dispatcher.left_tyres_still_cold");
+                case "cold_right_tyres":return RadioLanguage.Get("live_warning_dispatcher.right_tyres_still_cold");
+                case "hot_tyres_all_round":return RadioLanguage.Get("live_warning_dispatcher.tyres_too_hot_all_round_ease");
+                case "hot_front_tyres":return RadioLanguage.Get("live_warning_dispatcher.front_tyres_too_hot");
+                case "hot_rear_tyres":return RadioLanguage.Get("live_warning_dispatcher.rear_tyres_too_hot");
+                case "hot_left_tyres":return RadioLanguage.Get("live_warning_dispatcher.left_tyres_too_hot");
+                case "hot_right_tyres":return RadioLanguage.Get("live_warning_dispatcher.right_tyres_too_hot");
+                case "hot_left_front_tyre":return RadioLanguage.Get("live_warning_dispatcher.front_left_too_hot");
+                case "hot_right_front_tyre":return RadioLanguage.Get("live_warning_dispatcher.front_right_too_hot");
+                case "hot_left_rear_tyre":return RadioLanguage.Get("live_warning_dispatcher.rear_left_too_hot");
+                case "hot_right_rear_tyre":return RadioLanguage.Get("live_warning_dispatcher.rear_right_too_hot");
+                case "good_tyre_temps":return RadioLanguage.Get("live_warning_dispatcher.tyres_in_the_window");
+                case "cold_brakes_all_round":return RadioLanguage.Get("live_warning_dispatcher.brakes_still_cold");
+                case "cold_front_brakes":return RadioLanguage.Get("live_warning_dispatcher.front_brakes_still_cold");
+                case "cold_rear_brakes":return RadioLanguage.Get("live_warning_dispatcher.rear_brakes_still_cold");
+                case "hot_front_brakes":return RadioLanguage.Get("live_warning_dispatcher.front_brakes_hot");
+                case "hot_rear_brakes":return RadioLanguage.Get("live_warning_dispatcher.rear_brakes_hot");
+                case "hot_brakes_all_round":return RadioLanguage.Get("live_warning_dispatcher.brakes_hot_all_round");
+                case "cooking_brakes_all_round":return RadioLanguage.Get("live_warning_dispatcher.brakes_overheating_lift_earlier");
+                case "good_brake_temps":return RadioLanguage.Get("live_warning_dispatcher.brakes_in_the_window");
                 default:return null;
             }
         }
@@ -360,7 +264,7 @@ namespace CrewChiefV4.AiTeam
                         {LiveDiagnostics.Decision(NativeRaceControl.Topic(kind),"suppressed","same_penalty_already_announced");continue;}
                         NativeRaceControl.LastBlackUtc=now;
                         if(text!=null && now>=PitLaneWatch.LastSpeedWarningUtc && now-PitLaneWatch.LastSpeedWarningUtc<TimeSpan.FromSeconds(30))
-                            text+=RadioLanguage.T(" Vermutlich wegen zu hohem Tempo in der Boxengasse."," Probably for speeding in the pit lane."," Probablemente por exceso de velocidad en boxes.");
+                            text+=RadioLanguage.Get("live_warning_dispatcher.probably_for_speeding_in_the_pit");
                     }
                     if(kind.StartsWith("pen-warn:kick",StringComparison.Ordinal))NativeRaceControl.LastKickWarnUtc=now;
                     // 0.52 (iRacing Le Mans 09.12., Training): „Strafe nicht vergessen, noch drei Runden“ und 2 s später „eine Strafe, die Art
@@ -498,9 +402,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         internal static string Reply(int command) => command > 0
-            ? RadioLanguage.T("Verstanden, Öl und Wasser melde ich in dieser Session nicht mehr. Nur wenn es noch deutlich heißer wird, sage ich Bescheid.",
-                "Copy, no more oil and water calls this session. Only if it gets a lot hotter will I tell you.",
-                "Entendido, no más avisos de aceite y agua en esta sesión. Solo si sube mucho más te aviso.")
-            : RadioLanguage.T("Verstanden, Öl- und Wassertemperatur melde ich wieder.", "Copy, oil and water temperature calls are back on.", "Entendido, vuelvo a avisar de aceite y agua.");
+            ? RadioLanguage.Get("live_warning_dispatcher.copy_no_more_oil_and_water")
+            : RadioLanguage.Get("live_warning_dispatcher.copy_oil_and_water_temperature_calls");
     }
 }

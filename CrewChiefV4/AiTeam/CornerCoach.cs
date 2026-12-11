@@ -193,7 +193,9 @@ namespace CrewChiefV4.AiTeam
             {
                 corners = (definitions ?? Enumerable.Empty<CornerDefinition>())
                     .Where(c => c.Start >= 0 && c.End >= 0 && c.Start != c.End && (c.End > c.Start || (length > 0 && c.Start < length && c.End < length)))
-                    .OrderBy(c => c.Start).ToList();
+                    .OrderBy(c => c.Start)
+                    .Select((c, idx) => new CornerDefinition { Name = FriendlyName(c.Name, idx), Start = c.Start, End = c.End })
+                    .ToList();
                 trackLength = length;
                 laps.Clear();
                 trackers.Clear();
@@ -550,19 +552,19 @@ namespace CrewChiefV4.AiTeam
             return relPrev < 0 && overshoot >= 0 && overshoot < 25f;
         }
 
-        private static readonly Regex turnPattern = new Regex(@"^(turn|t|corner|kurve)[_ ]?(\d+)$", RegexOptions.IgnoreCase);
+        private static readonly Regex turnPattern = new Regex(@"^(turn|t|corner|kurve|curva)[_ ]?(\d+)$", RegexOptions.IgnoreCase);
 
         /// <summary>Crew-Chief-Kurvennamen ("turn6", "la_source") funktauglich machen.</summary>
         public static string FriendlyName(string raw, int index)
         {
             if (string.IsNullOrWhiteSpace(raw))
             {
-                return RadioLanguage.T("Kurve ", "Turn ", "Curva ") + (index + 1);
+                return RadioLanguage.Get("corner_coach.turn") + (index + 1);
             }
             var m = turnPattern.Match(raw.Trim());
             if (m.Success)
             {
-                return RadioLanguage.T("Kurve ", "Turn ", "Curva ") + int.Parse(m.Groups[2].Value);
+                return RadioLanguage.Get("corner_coach.turn") + int.Parse(m.Groups[2].Value);
             }
             var words = raw.Replace('_', ' ').Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return string.Join(" ", words.Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
@@ -589,7 +591,7 @@ namespace CrewChiefV4.AiTeam
                 }
                 if (idx < 0) return null;
                 watchedCorner = idx;
-                return corners[idx].Name;
+                return FriendlyName(corners[idx].Name, idx);
             }
         }
 
@@ -604,8 +606,9 @@ namespace CrewChiefV4.AiTeam
                 float rel = Wrap(distanceRoundTrack - c.Start);
                 if (rel >= -60f && rel <= length)
                 {
+                    int idx = watchedCorner;
                     watchedCorner = -1;
-                    return c.Name;
+                    return FriendlyName(c.Name, idx);
                 }
                 return null;
             }

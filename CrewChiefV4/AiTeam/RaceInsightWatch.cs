@@ -270,24 +270,18 @@ namespace CrewChiefV4.AiTeam
         internal static string BattleAhead(string driver, string first, string second, float between, float toSecond, float rate, int variant)
         {
             string n = string.IsNullOrWhiteSpace(driver) ? null : driver;
-            string pair = first != null && second != null ? first + RadioLanguage.T(" und ", " and ", " y ") + second
-                : RadioLanguage.T("die beiden Autos", "the two cars", "los dos coches");
+            string pair = first != null && second != null ? first + RadioLanguage.Get("top_speed_watch.and") + second
+                : RadioLanguage.Get("race_insight_watch.the_two_cars");
             string Pair() => char.ToUpper(pair[0], RadioLanguage.Culture) + pair.Substring(1);
-            string closing = rate > 0 ? RadioLanguage.T(" Du holst " + GapTrendWatch.Rate(rate) + " pro Runde auf.", " You're gaining " + GapTrendWatch.Rate(rate) + " a lap.", " Recortas " + GapTrendWatch.Rate(rate) + " por vuelta.") : "";
+            string closing = rate > 0 ? RadioLanguage.Format("race_insight_watch.you_re_gaining_a_lap", GapTrendWatch.Rate(rate)) : "";
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T((n != null ? n + ", vor" : "Vor") + " dir kämpfen " + pair + ", nur " + Sec(between) + " auseinander. Die halten sich gegenseitig auf." + closing,
-                    (n != null ? n + ", " + pair : Pair()) + " are fighting ahead of you, only " + Sec(between) + " apart. They're holding each other up." + closing,
-                    (n != null ? n + ", " + pair : Pair()) + " pelean delante de ti, a solo " + Sec(between) + ". Se están frenando entre ellos." + closing);
-                case 1: return RadioLanguage.T(Pair() + " liefern sich einen Zweikampf, " + Sec(between) + " Abstand. Du bist " + Sec(toSecond) + " dahinter – das ist deine Chance." + closing,
-                    Pair() + " are in a battle, " + Sec(between) + " apart. You're " + Sec(toSecond) + " behind – that's your chance." + closing,
-                    Pair() + " están en plena lucha, a " + Sec(between) + ". Tú estás a " + Sec(toSecond) + ", es tu oportunidad." + closing);
-                case 2: return RadioLanguage.T("Da vorne wird gekämpft: " + pair + ", " + Sec(between) + " auseinander. Ruhig ranfahren, die schenken sich nichts." + closing,
-                    "There's a fight up ahead: " + pair + ", " + Sec(between) + " apart. Close in calmly, they're not giving an inch." + closing,
-                    "Hay pelea delante: " + pair + ", a " + Sec(between) + ". Acércate con calma, no se regalan nada." + closing);
-                default: return RadioLanguage.T("Augen auf" + (n != null ? ", " + n : "") + ": " + pair + " sind im Clinch. Wenn einer einen Fehler macht, bist du da." + closing,
-                    "Eyes open" + (n != null ? ", " + n : "") + ": " + pair + " are locked together. If one of them slips up, you're there." + closing,
-                    "Atento" + (n != null ? ", " + n : "") + ": " + pair + " van pegados. Si uno falla, ahí estás tú." + closing);
+                case 0: return n != null
+                    ? RadioLanguage.Format("race_insight_watch.battle_ahead_v0_named", n, pair, Sec(between), closing)
+                    : RadioLanguage.Format("race_insight_watch.battle_ahead_v0_unnamed", pair, Pair(), Sec(between), closing);
+                case 1: return RadioLanguage.Format("race_insight_watch.are_in_a_battle_apart_you", Pair(), Sec(between), Sec(toSecond), closing);
+                case 2: return RadioLanguage.Format("race_insight_watch.there_s_a_fight_up_ahead", pair, Sec(between), closing);
+                default: return RadioLanguage.Format("race_insight_watch.eyes_open_are_locked_together_if", (n != null ? ", " + n : ""), pair, closing);
             }
         }
 
@@ -295,23 +289,15 @@ namespace CrewChiefV4.AiTeam
         {
             string n = string.IsNullOrWhiteSpace(driver) ? null : driver;
             bool lead = target == 1;
-            string what = lead ? RadioLanguage.T("die Führung", "the lead", "el liderato") : RadioLanguage.T("das Podium", "the podium", "el podio");
+            string what = lead ? RadioLanguage.Get("race_insight_watch.the_lead") : RadioLanguage.Get("race_insight_watch.the_podium");
             string What = char.ToUpper(what[0], RadioLanguage.Culture) + what.Substring(1);
-            string closing = rate > 0 ? RadioLanguage.T(", und du holst " + GapTrendWatch.Rate(rate) + " pro Runde auf", ", and you're gaining " + GapTrendWatch.Rate(rate) + " a lap", ", y recortas " + GapTrendWatch.Rate(rate) + " por vuelta") : "";
+            string closing = rate > 0 ? RadioLanguage.Format("race_insight_watch.and_you_re_gaining_a_lap", GapTrendWatch.Rate(rate)) : "";
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T(What + " ist nur " + Sec(gap) + " entfernt" + closing + ". Bleib dran" + (n != null ? ", " + n : "") + "!",
-                    What + " is only " + Sec(gap) + " away" + closing + ". Stay with it" + (n != null ? ", " + n : "") + "!",
-                    (lead ? "El liderato" : "El podio") + " está a solo " + Sec(gap) + closing + ". ¡No lo sueltes" + (n != null ? ", " + n : "") + "!");
-                case 1: return RadioLanguage.T((n != null ? n + ", " : "") + Sec(gap) + " bis " + (lead ? "zur Führung" : "zum Podium") + closing + ". Jetzt zählt jede Kurve.",
-                    (n != null ? n + ", " : "") + Sec(gap) + " to " + what + closing + ". Every corner counts now.",
-                    (n != null ? n + ", " : "") + Sec(gap) + " hasta " + (lead ? "el liderato" : "el podio") + closing + ". Ahora cuenta cada curva.");
-                case 3: return RadioLanguage.T((n != null ? n + ", " : "") + Sec(gap) + " trennen dich von " + (lead ? "der Spitze" : "Platz drei") + closing + ". Geduldig bleiben, die Chance kommt.",
-                    (n != null ? n + ", " : "") + Sec(gap) + " between you and " + (lead ? "the lead" : "P3") + closing + ". Stay patient, the chance will come.",
-                    (n != null ? n + ", " : "") + Sec(gap) + " te separan " + (lead ? "del liderato" : "del tercer puesto") + closing + ". Paciencia, la ocasión llegará.");
-                default: return RadioLanguage.T("Da vorne wartet " + what + ": " + Sec(gap) + closing + ". Sauber bleiben, Druck aufbauen.",
-                    What + " is right there: " + Sec(gap) + closing + ". Stay clean, build the pressure.",
-                    "Ahí delante está " + what + ": " + Sec(gap) + closing + ". Limpio y metiendo presión.");
+                case 0: return RadioLanguage.Format("race_insight_watch.target_v0", What, Sec(gap), closing, n != null ? ", " + n : "");
+                case 1: return RadioLanguage.Format(lead ? "race_insight_watch.target_v1_lead" : "race_insight_watch.target_v1_podium", n != null ? n + ", " : "", Sec(gap), closing);
+                case 3: return RadioLanguage.Format(lead ? "race_insight_watch.target_v3_lead" : "race_insight_watch.target_v3_podium", n != null ? n + ", " : "", Sec(gap), closing);
+                default: return RadioLanguage.Format("race_insight_watch.target_default", what, What, Sec(gap), closing);
             }
         }
 
@@ -321,18 +307,12 @@ namespace CrewChiefV4.AiTeam
             string l = laps.ToString(RadioLanguage.Culture);
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T((n != null ? n + ", du" : "Du") + " warst die letzten " + l + " Runden der Schnellste in deiner Klasse. Stark!",
-                    (n != null ? n + ", you" : "You") + " were the quickest in your class for the last " + l + " laps. Great stuff!",
-                    (n != null ? n + ", has" : "Has") + " sido el más rápido de tu clase en las últimas " + l + " vueltas. ¡Genial!");
-                case 1: return RadioLanguage.T("Niemand in deiner Klasse ist gerade schneller als du – " + l + " Runden in Folge. Genau so weiter.",
-                    "Nobody in your class is quicker than you right now – " + l + " laps in a row. Keep doing exactly that.",
-                    "Ahora mismo nadie de tu clase va más rápido que tú: " + l + " vueltas seguidas. Sigue exactamente así.");
-                case 2: return RadioLanguage.T("Bestes Tempo im Feld" + (n != null ? ", " + n : "") + ". " + l + " Runden lang die schnellste Zeit der Klasse.",
-                    "Best pace in the field" + (n != null ? ", " + n : "") + ". Fastest lap in class for " + l + " laps.",
-                    "El mejor ritmo del grupo" + (n != null ? ", " + n : "") + ". La vuelta más rápida de la clase durante " + l + " vueltas.");
-                default: return RadioLanguage.T("Das Tempo stimmt: " + l + " Runden hintereinander die Schnellste deiner Klasse. Das zahlt sich aus.",
-                    "The pace is right: fastest in your class " + l + " laps running. That's paying off.",
-                    "El ritmo es bueno: el más rápido de tu clase " + l + " vueltas seguidas. Eso se nota.");
+                case 0: return n != null
+                    ? RadioLanguage.Format("race_insight_watch.fastest_v0_named", n, l)
+                    : RadioLanguage.Format("race_insight_watch.fastest_v0_unnamed", l);
+                case 1: return RadioLanguage.Format("race_insight_watch.nobody_in_your_class_is_quicker", l);
+                case 2: return RadioLanguage.Format("race_insight_watch.best_pace_in_the_field_fastest", (n != null ? ", " + n : ""), l);
+                default: return RadioLanguage.Format("race_insight_watch.the_pace_is_right_fastest_in", l);
             }
         }
 
@@ -341,7 +321,7 @@ namespace CrewChiefV4.AiTeam
         {
             if (names == null || names.Count == 0) return "";
             if (names.Count == 1) return names[0];
-            return string.Join(", ", names.Take(names.Count - 1)) + RadioLanguage.T(" und ", " and ", " y ") + names[names.Count - 1];
+            return string.Join(", ", names.Take(names.Count - 1)) + RadioLanguage.Get("top_speed_watch.and") + names[names.Count - 1];
         }
 
         internal static string StopsAheadText(string driver, IList<string> who, IList<string> turned, float pitLoss, int variant)
@@ -352,26 +332,14 @@ namespace CrewChiefV4.AiTeam
             string calc = "";
             if (pitLoss > 0 && turned != null)
                 calc = turned.Count == 0
-                    ? RadioLanguage.T(" Der Vorsprung ist aber größer als unser Boxenverlust von etwa " + l + " – die bleiben auch danach vorn.",
-                        " But the margin is bigger than our pit loss of about " + l + " – they stay ahead even after stopping.",
-                        " Pero la ventaja es mayor que nuestra pérdida en boxes de unos " + l + ": seguirán delante después de parar.")
-                    : RadioLanguage.T(" Mit unserem gemessenen Boxenverlust von etwa " + l + " liegst du nach dem Stopp rechnerisch vor " + List(turned) + ".",
-                        " With our measured pit loss of about " + l + ", on paper you'll be ahead of " + List(turned) + " after the stop.",
-                        " Con nuestra pérdida medida en boxes de unos " + l + ", sobre el papel quedas por delante de " + List(turned) + " tras su parada.");
+                    ? RadioLanguage.Format("race_insight_watch.but_the_margin_is_bigger_than", l)
+                    : RadioLanguage.Format("race_insight_watch.with_our_measured_pit_loss_of", l, List(turned));
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T("Zur Einordnung" + (n != null ? ", " + n : "") + ": " + list + " vor dir " + (many ? "haben" : "hat") + " einmal weniger gestoppt als du." + calc,
-                    "For context" + (n != null ? ", " + n : "") + ": " + list + " ahead of you " + (many ? "have" : "has") + " stopped once less than you." + calc,
-                    "Para que lo sepas" + (n != null ? ", " + n : "") + ": " + list + " delante de ti " + (many ? "han" : "ha") + " parado una vez menos que tú." + calc);
-                case 1: return RadioLanguage.T("Die Reihenfolge vorne täuscht: " + list + " " + (many ? "müssen" : "muss") + ", wenn die Stoppzahl gleich sein soll, noch an die Box." + calc,
-                    "The order ahead is misleading: " + list + " still " + (many ? "have" : "has") + " a stop to make if the stop count evens out." + calc,
-                    "El orden de delante engaña: " + list + " aún " + (many ? "tienen" : "tiene") + " que parar si el número de paradas se iguala." + calc);
-                case 3: return RadioLanguage.T("Strategie-Blick" + (n != null ? ", " + n : "") + ": " + list + " " + (many ? "haben" : "hat") + " noch einen Stopp weniger auf dem Konto." + calc,
-                    "Strategy check" + (n != null ? ", " + n : "") + ": " + list + " " + (many ? "have" : "has") + " one stop fewer so far." + calc,
-                    "Vistazo a la estrategia" + (n != null ? ", " + n : "") + ": " + list + " " + (many ? "llevan" : "lleva") + " una parada menos." + calc);
-                default: return RadioLanguage.T("Stopp-Bilanz: Du warst schon öfter drin als " + list + "." + calc + " Bleib auf deinem Tempo.",
-                    "Stop count: you've been in more often than " + list + "." + calc + " Stick to your pace.",
-                    "Cuenta de paradas: has entrado más veces que " + list + "." + calc + " Mantén tu ritmo.");
+                case 0: return RadioLanguage.Format(many ? "race_insight_watch.stops_ahead_v0_plural" : "race_insight_watch.stops_ahead_v0_single", n != null ? ", " + n : "", list, calc);
+                case 1: return RadioLanguage.Format(many ? "race_insight_watch.stops_ahead_v1_plural" : "race_insight_watch.stops_ahead_v1_single", list, calc);
+                case 3: return RadioLanguage.Format(many ? "race_insight_watch.stops_ahead_v3_plural" : "race_insight_watch.stops_ahead_v3_single", n != null ? ", " + n : "", list, calc);
+                default: return RadioLanguage.Format("race_insight_watch.stop_count_you_ve_been_in", list, calc);
             }
         }
 
@@ -383,50 +351,32 @@ namespace CrewChiefV4.AiTeam
             string calc = "";
             if (pitLoss > 0 && turned != null)
                 calc = turned.Count == 0
-                    ? RadioLanguage.T(" Dein Polster ist größer als unser Boxenverlust von etwa " + l + " – nach deinem Stopp bleibst du rechnerisch vorn.",
-                        " Your cushion is bigger than our pit loss of about " + l + " – on paper you stay ahead after your stop.",
-                        " Tu colchón es mayor que nuestra pérdida en boxes de unos " + l + ": sobre el papel sigues delante tras tu parada.")
-                    : RadioLanguage.T(" Mit etwa " + l + " Boxenverlust liegt " + List(turned) + " nach deinem Stopp rechnerisch vor dir.",
-                        " With about " + l + " of pit loss, " + List(turned) + " would be ahead of you after your stop on paper.",
-                        " Con unos " + l + " de pérdida en boxes, " + List(turned) + " quedaría delante tras tu parada, sobre el papel.");
+                    ? RadioLanguage.Format("race_insight_watch.your_cushion_is_bigger_than_our", l)
+                    : RadioLanguage.Format("race_insight_watch.with_about_of_pit_loss_would", l, List(turned));
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T("Achtung" + (n != null ? ", " + n : "") + ": " + list + " hinter dir " + (many ? "haben" : "hat") + " schon einmal mehr gestoppt als du." + calc,
-                    "Heads up" + (n != null ? ", " + n : "") + ": " + list + " behind you " + (many ? "have" : "has") + " already stopped once more than you." + calc,
-                    "Atención" + (n != null ? ", " + n : "") + ": " + list + " detrás de ti ya " + (many ? "han" : "ha") + " parado una vez más que tú." + calc);
-                case 1: return RadioLanguage.T("Der Abstand nach hinten täuscht: " + list + " " + (many ? "haben" : "hat") + " den Stopp schon hinter sich, du noch nicht." + calc,
-                    "The gap behind is misleading: " + list + " " + (many ? "have" : "has") + " already made the stop, you haven't." + calc,
-                    "La distancia por detrás engaña: " + list + " ya " + (many ? "han" : "ha") + " hecho la parada, tú todavía no." + calc);
-                case 3: return RadioLanguage.T("Strategie-Blick" + (n != null ? ", " + n : "") + ": " + list + " hinter dir " + (many ? "sind" : "ist") + " schon einmal öfter rein." + calc,
-                    "Strategy check" + (n != null ? ", " + n : "") + ": " + list + " behind you " + (many ? "have" : "has") + " already pitted once more." + calc,
-                    "Vistazo a la estrategia" + (n != null ? ", " + n : "") + ": " + list + " detrás de ti ya " + (many ? "han" : "ha") + " parado una vez más." + calc);
-                default: return RadioLanguage.T("Blick auf die Stopps: " + list + " war schon öfter an der Box als du." + calc,
-                    "Watch the stops: " + list + (many ? " have" : " has") + " pitted more often than you." + calc,
-                    "Ojo a las paradas: " + list + (many ? " han" : " ha") + " entrado en boxes más veces que tú." + calc);
+                case 0: return RadioLanguage.Format(many ? "race_insight_watch.stops_behind_v0_plural" : "race_insight_watch.stops_behind_v0_single", n != null ? ", " + n : "", list, calc);
+                case 1: return RadioLanguage.Format(many ? "race_insight_watch.stops_behind_v1_plural" : "race_insight_watch.stops_behind_v1_single", list, calc);
+                case 3: return RadioLanguage.Format(many ? "race_insight_watch.stops_behind_v3_plural" : "race_insight_watch.stops_behind_v3_single", n != null ? ", " + n : "", list, calc);
+                default: return RadioLanguage.Format(many ? "race_insight_watch.stops_behind_default_plural" : "race_insight_watch.stops_behind_default_single", list, calc);
             }
         }
 
         internal static string FreeAirText(string driver, float ahead, float behind, int variant)
         {
             string n = string.IsNullOrWhiteSpace(driver) ? null : driver;
-            string front = ahead > 0 ? RadioLanguage.T("vorne " + Sec(ahead) + ", ", Sec(ahead) + " ahead, ", "delante " + Sec(ahead) + ", ") : "";
-            string rear = RadioLanguage.T("hinten " + Sec(behind), Sec(behind) + " behind", "detrás " + Sec(behind));
+            string front = ahead > 0 ? RadioLanguage.Format("race_insight_watch.ahead", Sec(ahead)) : "";
+            string rear = RadioLanguage.Format("focus_brief_watch.behind", Sec(behind));
             string gaps = front + rear;
             string Gaps() => char.ToUpper(gaps[0], RadioLanguage.Culture) + gaps.Substring(1);
             switch (((variant % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T((n != null ? n + ", du" : "Du") + " fährst gerade allein: " + gaps + ". Gute Gelegenheit, Reifen und Sprit zu schonen.",
-                    (n != null ? n + ", you're" : "You're") + " running on your own: " + gaps + ". Good chance to look after tyres and fuel.",
-                    (n != null ? n + ", vas" : "Vas") + " solo: " + gaps + ". Buena ocasión para cuidar neumáticos y combustible.");
-                case 1: return RadioLanguage.T("Freie Fahrt. " + Gaps() + ". Saubere Runden, nichts riskieren.",
-                    "Clear track. " + Gaps() + ". Clean laps, no risks.",
-                    "Pista libre. " + Gaps() + ". Vueltas limpias, sin riesgos.");
-                case 2: return RadioLanguage.T("Ruhige Phase: " + gaps + ". Nutz sie, um deinen Rhythmus zu festigen.",
-                    "Quiet phase: " + gaps + ". Use it to settle your rhythm.",
-                    "Fase tranquila: " + gaps + ". Aprovéchala para asentar tu ritmo.");
-                default: return RadioLanguage.T("Viel Luft um dich herum, " + gaps + ". Hier gewinnst du am meisten mit gleichmäßigen Runden.",
-                    "Plenty of space around you, " + gaps + ". Consistent laps gain you the most here.",
-                    "Mucho espacio a tu alrededor, " + gaps + ". Aquí lo que más ganas son vueltas constantes.");
+                case 0: return n != null
+                    ? RadioLanguage.Format("race_insight_watch.free_air_v0_named", n, gaps)
+                    : RadioLanguage.Format("race_insight_watch.free_air_v0_unnamed", gaps);
+                case 1: return RadioLanguage.Format("race_insight_watch.clear_track_clean_laps_no_risks", Gaps());
+                case 2: return RadioLanguage.Format("race_insight_watch.quiet_phase_use_it_to_settle", gaps);
+                default: return RadioLanguage.Format("race_insight_watch.plenty_of_space_around_you_consistent", gaps);
             }
         }
     }

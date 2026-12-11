@@ -109,10 +109,7 @@ namespace CrewChiefV4.AiTeam
 
         internal static string LeadIn(int v)
         {
-            string[] lines = RadioLanguage.Pick(
-                new[] { "Noch mal von eben: ", "Kurz nachgereicht: ", "Noch kurz dazu: ", "Zurück zu eben: ", "Was ich sagen wollte: " },
-                new[] { "Again from before: ", "Quickly catching up: ", "One more thing on that: ", "Back to that: ", "What I wanted to say: " },
-                new[] { "Lo de antes otra vez: ", "Lo completo rápido: ", "Una cosa más sobre eso: ", "Volviendo a lo de antes: ", "Lo que quería decir: " });
+            string[] lines = RadioLanguage.Pick("interrupted_radio.again_from_before");
             return lines[Math.Abs(v) % lines.Length];
         }
     }

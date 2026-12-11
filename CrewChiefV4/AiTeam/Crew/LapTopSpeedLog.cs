@@ -136,32 +136,24 @@ namespace CrewChiefV4.AiTeam
             {
                 var top = valid.OrderByDescending(l => l.Kmh).First();
                 return RadioVariants.At(variant,
-                    RadioLanguage.T("Dein Höchsttempo: " + Kmh(top.Kmh) + " km/h in Runde " + top.Number + ", im Windschatten.",
-                        "Your top speed: " + Kmh(top.Kmh) + " km/h on lap " + top.Number + ", in the tow.",
-                        "Tu punta: " + Kmh(top.Kmh) + " km/h en la vuelta " + top.Number + ", en rebufo."),
-                    RadioLanguage.T(Kmh(top.Kmh) + " km/h Spitze in Runde " + top.Number + ", das war mit Windschatten.",
-                        Kmh(top.Kmh) + " km/h peak on lap " + top.Number + ", that was with a tow.",
-                        Kmh(top.Kmh) + " km/h de punta en la vuelta " + top.Number + ", con rebufo."));
+                    RadioLanguage.Format("lap_top_speed_log.your_top_speed_km_h_on", Kmh(top.Kmh), top.Number),
+                    RadioLanguage.Format("lap_top_speed_log.km_h_peak_on_lap_that", Kmh(top.Kmh), top.Number));
             }
             var lastFree = free.Last();
             var bestFree = free.OrderByDescending(l => l.Kmh).First();
             var bestDraft = draft.OrderByDescending(l => l.Kmh).FirstOrDefault();
             string freeText = Kmh(lastFree.Kmh), bestFreeText = Kmh(bestFree.Kmh);
             string draftPart = bestDraft != null && bestDraft.Kmh > lastFree.Kmh + 1
-                ? RadioLanguage.T(", im Windschatten bis " + Kmh(bestDraft.Kmh), ", up to " + Kmh(bestDraft.Kmh) + " in the tow", ", hasta " + Kmh(bestDraft.Kmh) + " en rebufo")
+                ? RadioLanguage.Format("lap_top_speed_log.up_to_in_the_tow", Kmh(bestDraft.Kmh))
                 : "";
-            string draftSentence = draftPart.Length == 0 ? "" : RadioLanguage.T(" Im Windschatten bis " + Kmh(bestDraft.Kmh) + ".", " In the tow up to " + Kmh(bestDraft.Kmh) + ".", " Con rebufo hasta " + Kmh(bestDraft.Kmh) + ".");
+            string draftSentence = draftPart.Length == 0 ? "" : RadioLanguage.Format("lap_top_speed_log.in_the_tow_up_to", Kmh(bestDraft.Kmh));
             bool steady = Math.Abs(bestFree.Kmh - lastFree.Kmh) < 2f;
             return RadioVariants.At(variant,
-                RadioLanguage.T("In freier Fahrt zuletzt " + freeText + " km/h in Runde " + lastFree.Number + draftPart + ".",
-                    "In free air last time " + freeText + " km/h on lap " + lastFree.Number + draftPart + ".",
-                    "Sin rebufo, la última " + freeText + " km/h en la vuelta " + lastFree.Number + draftPart + "."),
-                RadioLanguage.T("Dein Tempo ohne Windschatten: " + freeText + " km/h" + (steady ? ", konstant." : ", bester Wert " + bestFreeText + ".") + draftSentence,
-                    "Your speed without a tow: " + freeText + " km/h" + (steady ? ", consistent." : ", best " + bestFreeText + ".") + draftSentence,
-                    "Tu velocidad sin rebufo: " + freeText + " km/h" + (steady ? ", constante." : ", mejor " + bestFreeText + ".") + draftSentence),
-                RadioLanguage.T("Runde " + lastFree.Number + ": " + freeText + " km/h ohne Windschatten" + draftPart + ".",
-                    "Lap " + lastFree.Number + ": " + freeText + " km/h without a tow" + draftPart + ".",
-                    "Vuelta " + lastFree.Number + ": " + freeText + " km/h sin rebufo" + draftPart + "."));
+                RadioLanguage.Format("lap_top_speed_log.in_free_air_last_time_km", freeText, lastFree.Number, draftPart),
+                steady
+                    ? RadioLanguage.Format("lap_top_speed_log.your_speed_without_a_tow_steady", freeText, draftSentence)
+                    : RadioLanguage.Format("lap_top_speed_log.your_speed_without_a_tow_best", freeText, bestFreeText, draftSentence),
+                RadioLanguage.Format("lap_top_speed_log.lap_km_h_without_a_tow", lastFree.Number, freeText, draftPart));
         }
     }
 }

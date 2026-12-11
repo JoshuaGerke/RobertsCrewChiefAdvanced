@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace CrewChiefV4.AiTeam
 {
@@ -44,6 +45,9 @@ namespace CrewChiefV4.AiTeam
         public string DriverNickname = "";
         // Ohne geladenes Profil Deutsch (Tests, Altprofile); das Profil liefert standardmäßig "auto" = Windows-Sprache
         public string RadioLanguageSetting = RadioLanguage.German;
+        public string NameBen = "Ben";
+        public string NameMik = "Mik";
+        public string NameSara = "Sara";
         public string RadioName { get { return string.IsNullOrWhiteSpace(DriverNickname) ? DriverName : DriverNickname.Trim(); } }
         public string PttKey = "";
         public string Microphone = "";
@@ -72,6 +76,9 @@ namespace CrewChiefV4.AiTeam
             s.ReasoningEffort = Get(() => u.getString("ai_team_reasoning_effort"), s.ReasoningEffort);
             s.SttModel = GetString(() => u.getString("ai_team_stt_model"), s.SttModel);
             s.RadioLanguageSetting = GetString(() => u.getString("ai_team_radio_language"), s.RadioLanguageSetting);
+            s.NameBen = CleanMemberName(GetString(() => u.getString("ai_team_name_ben"), s.NameBen), "Ben");
+            s.NameMik = CleanMemberName(GetString(() => u.getString("ai_team_name_mik"), s.NameMik), "Mik");
+            s.NameSara = CleanMemberName(GetString(() => u.getString("ai_team_name_sara"), s.NameSara), "Sara");
             s.TtsModel = GetString(() => u.getString("ai_team_tts_model"), s.TtsModel);
             s.TtsProvider = GetEnum(() => u.getString("ai_team_tts_provider_listprop"), s.TtsProvider);
             s.ElevenLabsModel = GetString(() => u.getString("ai_team_elevenlabs_model"), s.ElevenLabsModel);
@@ -131,6 +138,12 @@ namespace CrewChiefV4.AiTeam
                 case TeamMember.Sara: return WindowsVoiceSara;
                 default: return WindowsVoiceBen;
             }
+        }
+
+        private static string CleanMemberName(string value, string fallback)
+        {
+            string trimmed = new string((value ?? "").Where(c => !char.IsControl(c)).Take(40).ToArray()).Trim();
+            return trimmed.Length > 0 ? trimmed : fallback;
         }
 
         private static T Get<T>(Func<T> getter, T fallback)

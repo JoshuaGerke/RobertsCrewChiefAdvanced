@@ -189,11 +189,11 @@ namespace CrewChiefV4.AiTeam
         {
             if (!Finite(PerLap) || PerLap <= 0 || !Finite(AdditionalWithoutReserve)) return null;
             if (AdditionalWithoutReserve + ReserveLitres <= 0)
-                return EstimatedFromTime ? RadioLanguage.T("Nach aktueller Pace reicht das bis ins Ziel.", "At the current pace that gets us to the finish.", "Al ritmo actual llegamos a meta.")
-                    : RadioLanguage.T("Das reicht bis ins Ziel.", "That gets us to the finish.", "Con eso llegamos a meta.");
+                return EstimatedFromTime ? RadioLanguage.Get("fuel_watch.at_the_current_pace_that_gets")
+                    : RadioLanguage.Get("fuel_watch.that_gets_us_to_the_finish");
             if (AdditionalWithoutReserve <= 0)
-                return RadioLanguage.T("Bis ins Ziel wird es knapp.", "It's going to be tight to the finish.", "Hasta meta va a ir justo.");
-            return RadioLanguage.T("So reicht es nicht bis ins Ziel.", "That won't get us to the finish.", "Así no llegamos a meta.");
+                return RadioLanguage.Get("fuel_watch.it_s_going_to_be_tight");
+            return RadioLanguage.Get("fuel_watch.that_won_t_get_us_to");
         }
     }
     /// <summary>
@@ -253,10 +253,10 @@ namespace CrewChiefV4.AiTeam
                     if (provisionalConsumption) return null;
                     warned = false;
                     return RadioVariants.Pick("fuel-ok-again",
-                        RadioLanguage.T("Sprit passt jetzt wieder bis ins Ziel, weiter so.", "Fuel is good to the finish again, keep it up.", "El combustible vuelve a llegar hasta meta, sigue así."),
-                        RadioLanguage.T("Entwarnung beim Sprit: Es reicht bis ins Ziel.", "All clear on fuel: we make the finish.", "Tranquilo con el combustible: llegamos a meta."),
-                        RadioLanguage.T("Spritrechnung geht wieder auf. Normal weiterfahren.", "Fuel numbers add up again. Drive normally.", "Las cuentas del combustible vuelven a cuadrar. Conduce normal."),
-                        RadioLanguage.T("Gute Nachricht: Der Sprit reicht wieder.", "Good news: fuel is enough again.", "Buenas noticias: el combustible vuelve a llegar."));
+                        RadioLanguage.Get("fuel_watch.fuel_is_good_to_the_finish"),
+                        RadioLanguage.Get("fuel_watch.all_clear_on_fuel_we_make"),
+                        RadioLanguage.Get("fuel_watch.fuel_numbers_add_up_again_drive"),
+                        RadioLanguage.Get("fuel_watch.good_news_fuel_is_enough_again"));
                 }
                 return null;
             }
@@ -278,59 +278,45 @@ namespace CrewChiefV4.AiTeam
             if (provisionalConsumption)
                 return bareDeficit > 0
                     ? RadioVariants.Pick("fuel-provisional-short",
-                        RadioLanguage.T("Erste Hochrechnung: Bis ins Ziel könnte der Sprit knapp werden. Ich prüfe das weiter.", "First estimate: fuel could get tight to the finish. I'll keep checking.", "Primera estimación: el combustible podría ir justo hasta meta. Lo sigo vigilando."),
-                        RadioLanguage.T("Vorläufig gerechnet wird der Sprit eng. Genauer wird's nach ein paar Runden.", "Provisionally, fuel looks tight. It gets more precise after a few laps.", "Cálculo provisional: el combustible va justo. Será más preciso en unas vueltas."),
-                        RadioLanguage.T("Grobe Schätzung: Sprit könnte nicht ganz reichen. Ich behalte das im Auge.", "Rough estimate: fuel might not quite make it. I'm watching it.", "Estimación aproximada: puede que no llegue del todo. Lo vigilo."),
-                        RadioLanguage.T("Noch geschätzt, aber der Sprit sieht knapp aus. Wir messen weiter.", "Still an estimate, but fuel looks tight. We keep measuring.", "Aún es estimación, pero el combustible pinta justo. Seguimos midiendo."))
+                        RadioLanguage.Get("fuel_watch.first_estimate_fuel_could_get_tight"),
+                        RadioLanguage.Get("fuel_watch.provisionally_fuel_looks_tight_it_gets"),
+                        RadioLanguage.Get("fuel_watch.rough_estimate_fuel_might_not_quite"),
+                        RadioLanguage.Get("fuel_watch.still_an_estimate_but_fuel_looks"))
                     : RadioVariants.Pick("fuel-provisional-reserve",
-                        RadioLanguage.T("Erste Hochrechnung: Der Sprit könnte reichen, aber die Reserve ist knapp.", "First estimate: fuel might be enough, but the reserve is tight.", "Primera estimación: el combustible podría llegar, pero la reserva va justa."),
-                        RadioLanguage.T("Vorläufig reicht es, nur die Reserve ist dünn.", "Provisionally it's enough, just a thin reserve.", "Provisionalmente llega, pero con poca reserva."),
-                        RadioLanguage.T("Grobe Schätzung: Es reicht, aber ohne viel Luft.", "Rough estimate: it's enough, but without much margin.", "Estimación aproximada: llega, pero sin mucho margen."),
-                        RadioLanguage.T("Noch geschätzt: bis ins Ziel ja, Reserve knapp.", "Still estimated: to the finish yes, reserve tight.", "Aún estimado: hasta meta sí, reserva justa."));
+                        RadioLanguage.Get("fuel_watch.first_estimate_fuel_might_be_enough"),
+                        RadioLanguage.Get("fuel_watch.provisionally_it_s_enough_just_a"),
+                        RadioLanguage.Get("fuel_watch.rough_estimate_it_s_enough_but"),
+                        RadioLanguage.Get("fuel_watch.still_estimated_to_the_finish_yes"));
 
             if (bareDeficit <= 0)
-                return RadioLanguage.T("Sprit reicht rechnerisch bis ins Ziel. Für unsere Reserve fehlen " + Litres(deficit) + ".",
-                    "On paper the fuel reaches the finish. We're " + Litres(deficit) + " short of our reserve.",
-                    "En teoría el combustible llega a meta. Para nuestra reserva faltan " + Litres(deficit) + ".");
+                return RadioLanguage.Format("fuel_watch.on_paper_the_fuel_reaches_the", Litres(deficit));
 
             float savePerLap = deficit / Math.Max(1f, lapsRemaining);
-            string distance = estimatedFromTime ? "nach aktueller Pace" : "bis ins Ziel";
-            string text = RadioLanguage.T(
-                (estimatedFromTime ? "Nach aktueller Rechnung wird der Sprit knapp. " : "So kommen wir " + distance + " nicht durch: ") +
-                    "Ohne Reserve fehlen etwa " + Litres(bareDeficit) + ". ",
-                (estimatedFromTime ? "On current numbers, fuel is getting tight. " : "We won't make it to the finish like this: ") +
-                    "Without reserve we're about " + Litres(bareDeficit) + " short. ",
-                (estimatedFromTime ? "Según el cálculo actual, el combustible va justo. " : "Así no llegamos a meta: ") +
-                    "Sin reserva faltan unos " + Litres(bareDeficit) + ". ");
+            string text = RadioLanguage.Format(
+                estimatedFromTime ? "fuel_watch.short_on_current_numbers" : "fuel_watch.short_to_finish",
+                Litres(bareDeficit));
             // mehr als ~8 % sparen ist kaum realistisch, dann lieber stoppen
             if (savePerLap <= perLap * 0.08f)
             {
                 savingTarget = perLap - savePerLap;
-                text += RadioLanguage.T("Wir brauchen rund " + Litres(savePerLap) + " Einsparung pro Runde. Windschatten nutzen, früher vom Gas, in die Kurven rollen lassen und etwas früher schalten.",
-                    "We need to save around " + Litres(savePerLap) + " per lap. Use the slipstream, lift earlier, coast into the corners and shift a bit earlier.",
-                    "Necesitamos ahorrar unos " + Litres(savePerLap) + " por vuelta. Aprovecha el rebufo, levanta antes, deja rodar en las curvas y cambia un poco antes.");
+                text += RadioLanguage.Format("fuel_watch.we_need_to_save_around_per", Litres(savePerLap));
             }
             else if (refuellingAllowed)
             {
                 text += estimatedFromTime
-                    ? RadioLanguage.T("Stell dich auf einen Tankstopp ein. Die Restdistanz ist geschätzt.", "Expect a fuel stop. The remaining distance is an estimate.",
-                        "Prepárate para una parada a repostar. La distancia restante es una estimación.")
-                    : RadioLanguage.T("Mit Sparen allein ist das nicht realistisch, wir brauchen einen Tankstopp.", "Saving alone won't do it, we need a fuel stop.",
-                        "Solo ahorrando no es realista, necesitamos una parada a repostar.");
+                    ? RadioLanguage.Get("fuel_watch.expect_a_fuel_stop_the_remaining")
+                    : RadioLanguage.Get("fuel_watch.saving_alone_won_t_do_it");
             }
             else
             {
-                text += RadioLanguage.T("Nachtanken ist nicht erlaubt. Das Sparziel liegt über acht Prozent je Runde; " +
-                    "damit ist das Ziel nach aktueller Rechnung nicht abgesichert.",
-                    "Refuelling isn't allowed. The saving target is over eight percent per lap, so on current numbers the finish isn't secured.",
-                    "No se permite repostar. El objetivo de ahorro supera el ocho por ciento por vuelta; con el cálculo actual, la llegada a meta no está asegurada.");
+                text += RadioLanguage.Get("fuel_watch.refuelling_isn_t_allowed_the_saving");
             }
             return text;
         }
 
         internal static string Litres(float litres)
         {
-            string unit = RadioLanguage.T(" Liter", " litres", " litros");
+            string unit = RadioLanguage.Get("fuel_watch.litres");
             return litres < 1 ? RadioLanguage.Num(litres, "0.00") + unit : RadioLanguage.Num(litres, litres < 10 ? "0.0" : "0") + unit;
         }
     }

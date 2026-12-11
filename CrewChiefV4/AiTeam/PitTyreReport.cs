@@ -62,9 +62,9 @@ namespace CrewChiefV4.AiTeam
             return false;
         }
 
-        private static string Corner(int i) => i == 0 ? RadioLanguage.T("vorne links", "front left", "delantera izquierda") :
-            i == 1 ? RadioLanguage.T("vorne rechts", "front right", "delantera derecha") :
-            i == 2 ? RadioLanguage.T("hinten links", "rear left", "trasera izquierda") : RadioLanguage.T("hinten rechts", "rear right", "trasera derecha");
+        private static string Corner(int i) => i == 0 ? RadioLanguage.Get("driving_dynamics_watch.front_left") :
+            i == 1 ? RadioLanguage.Get("driving_dynamics_watch.front_right") :
+            i == 2 ? RadioLanguage.Get("driving_dynamics_watch.rear_left") : RadioLanguage.Get("driving_dynamics_watch.rear_right");
 
         private static string Capital(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
 
@@ -85,21 +85,21 @@ namespace CrewChiefV4.AiTeam
                 {
                     best = i; score = Math.Abs(centre);
                     text = centre > 0
-                        ? RadioLanguage.T(": Mitte heißer als die Flanken, deutet auf zu viel Druck.", ": centre hotter than the edges, points to too much pressure.", ": el centro más caliente que los bordes, apunta a demasiada presión.")
-                        : RadioLanguage.T(": Mitte kühler als die Flanken, deutet auf zu wenig Druck.", ": centre cooler than the edges, points to too little pressure.", ": el centro más frío que los bordes, apunta a poca presión.");
+                        ? RadioLanguage.Get("pit_tyre_report.centre_hotter_than_the_edges_points")
+                        : RadioLanguage.Get("pit_tyre_report.centre_cooler_than_the_edges_points");
                 }
                 if (camber >= 12 && camber - 8 > score)
                 {
                     best = i; score = camber - 8;
-                    text = RadioLanguage.T(": innen deutlich heißer als außen, viel Sturz.", ": inside much hotter than outside, lots of camber.", ": el interior mucho más caliente que el exterior, mucha caída.");
+                    text = RadioLanguage.Get("pit_tyre_report.inside_much_hotter_than_outside_lots");
                 }
                 else if (camber <= -4 && -camber > score)
                 {
                     best = i; score = -camber;
-                    text = RadioLanguage.T(": außen heißer als innen, eher zu wenig Sturz.", ": outside hotter than inside, rather too little camber.", ": el exterior más caliente que el interior, más bien poca caída.");
+                    text = RadioLanguage.Get("pit_tyre_report.outside_hotter_than_inside_rather_too");
                 }
             }
-            return best < 0 ? RadioLanguage.T("Die Verteilung innen, Mitte, außen ist unauffällig.", "Inside, middle and outside look even.", "Interior, centro y exterior se ven equilibrados.")
+            return best < 0 ? RadioLanguage.Get("pit_tyre_report.inside_middle_and_outside_look_even")
                 : Capital(Corner(best)) + text;
         }
 
@@ -108,11 +108,9 @@ namespace CrewChiefV4.AiTeam
             if (r.Wear.Any(w => float.IsNaN(w) || w < 0 || w > 100)) return null;
             int most = 0;
             for (int i = 1; i < 4; i++) if (r.Wear[i] > r.Wear[most]) most = i;
-            if (r.Wear[most] < 1) return RadioLanguage.T("Verschleiß kaum messbar.", "Wear barely measurable.", "Desgaste apenas medible.");
+            if (r.Wear[most] < 1) return RadioLanguage.Get("pit_tyre_report.wear_barely_measurable");
             int left = (int)Math.Round(100 - r.Wear[most]);
-            return RadioLanguage.T("Am meisten abgebaut hat " + Corner(most) + ", noch " + left + " Prozent.",
-                "Most worn is " + Corner(most) + ", " + left + " percent left.",
-                "La más gastada es la " + Corner(most) + ", queda un " + left + " por ciento.");
+            return RadioLanguage.Format("pit_tyre_report.most_worn_is_percent_left", Corner(most), left);
         }
 
         /// <summary>Zwei bis drei kurze Sätze für Mik; null, wenn die Werte nicht plausibel sind.</summary>
@@ -121,9 +119,9 @@ namespace CrewChiefV4.AiTeam
             if (!Plausible(r)) return null;
             int front = (int)Math.Round(Average(r, 0, 1)), rear = (int)Math.Round(Average(r, 2, 3));
             string head = RadioVariants.At(variant,
-                RadioLanguage.T("Reifenbild vom Halt: vorn im Schnitt " + front + " Grad, hinten " + rear + ". ", "Tyre picture from the stop: fronts average " + front + " degrees, rears " + rear + ". ", "Neumáticos en la parada: delante una media de " + front + " grados, detrás " + rear + ". "),
-                RadioLanguage.T("Reifencheck aus der Box: vorn " + front + ", hinten " + rear + " Grad. ", "Tyre check from the box: fronts " + front + ", rears " + rear + " degrees. ", "Control de neumáticos en boxes: delante " + front + ", detrás " + rear + " grados. "),
-                RadioLanguage.T("Die Reifen beim Stopp: vorn " + front + " Grad, hinten " + rear + ". ", "Tyres at the stop: fronts " + front + " degrees, rears " + rear + ". ", "Los neumáticos en la parada: delante " + front + " grados, detrás " + rear + ". "));
+                RadioLanguage.Format("pit_tyre_report.tyre_picture_from_the_stop_fronts", front, rear),
+                RadioLanguage.Format("pit_tyre_report.tyre_check_from_the_box_fronts", front, rear),
+                RadioLanguage.Format("pit_tyre_report.tyres_at_the_stop_fronts_degrees", front, rear));
             string wear = WearLine(r);
             return head + Distribution(r) + (wear == null ? "" : " " + wear);
         }

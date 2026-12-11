@@ -44,25 +44,25 @@ namespace CrewChiefV4.AiTeam
             double delta = report.Values[0] - previous.Values[0];
             if (double.IsNaN(delta) || Math.Abs(delta) < report.Thresholds[0]) return null;
             if (topic == "pace") return delta < 0 ? RadioVariants.Pick("memory-pace-faster",
-                RadioLanguage.T("Der Schnitt ist schneller als beim letzten Bericht.", "Average pace is quicker than at the last report.", "El ritmo medio es más rápido que en el último informe."),
-                RadioLanguage.T("Seit dem letzten Bericht bist du im Schnitt schneller.", "Since the last report you're quicker on average.", "Desde el último informe vas más rápido de media."),
-                RadioLanguage.T("Der Schnitt hat sich verbessert.", "The average has improved.", "La media ha mejorado."),
-                RadioLanguage.T("Im Mittel schneller als zuletzt, gut so.", "Quicker on average than last time, good.", "De media más rápido que antes, bien.")) :
+                RadioLanguage.Get("stint_radio_memory.average_pace_is_quicker_than_at"),
+                RadioLanguage.Get("stint_radio_memory.since_the_last_report_you_re"),
+                RadioLanguage.Get("stint_radio_memory.the_average_has_improved"),
+                RadioLanguage.Get("stint_radio_memory.quicker_on_average_than_last_time")) :
                 RadioVariants.Pick("memory-pace-slower",
-                RadioLanguage.T("Der Schnitt ist langsamer als beim letzten Bericht.", "Average pace is slower than at the last report.", "El ritmo medio es más lento que en el último informe."),
-                RadioLanguage.T("Seit dem letzten Bericht bist du im Schnitt langsamer.", "Since the last report you're slower on average.", "Desde el último informe vas más lento de media."),
-                RadioLanguage.T("Der Schnitt ist etwas abgefallen.", "The average has dropped off a bit.", "La media ha caído un poco."),
-                RadioLanguage.T("Im Mittel langsamer als zuletzt.", "Slower on average than last time.", "De media más lento que antes."));
+                RadioLanguage.Get("stint_radio_memory.average_pace_is_slower_than_at"),
+                RadioLanguage.Get("stint_radio_memory.since_the_last_report_you_re_2"),
+                RadioLanguage.Get("stint_radio_memory.the_average_has_dropped_off_a"),
+                RadioLanguage.Get("stint_radio_memory.slower_on_average_than_last_time"));
             if (topic == "stint") return delta < 0 ? RadioVariants.Pick("memory-fuel-less",
-                RadioLanguage.T("Pro Runde verbrauchen wir weniger.", "We're using less fuel per lap.", "Gastamos menos por vuelta."),
-                RadioLanguage.T("Der Verbrauch pro Runde ist gesunken.", "Fuel use per lap has come down.", "El consumo por vuelta ha bajado."),
-                RadioLanguage.T("Wir brauchen jetzt weniger Sprit pro Runde.", "We need less fuel per lap now.", "Ahora necesitamos menos combustible por vuelta."),
-                RadioLanguage.T("Weniger Verbrauch pro Runde als zuletzt.", "Less fuel per lap than last time.", "Menos consumo por vuelta que antes.")) :
+                RadioLanguage.Get("stint_radio_memory.we_re_using_less_fuel_per"),
+                RadioLanguage.Get("stint_radio_memory.fuel_use_per_lap_has_come"),
+                RadioLanguage.Get("stint_radio_memory.we_need_less_fuel_per_lap"),
+                RadioLanguage.Get("stint_radio_memory.less_fuel_per_lap_than_last")) :
                 RadioVariants.Pick("memory-fuel-more",
-                RadioLanguage.T("Der Verbrauch pro Runde ist gestiegen.", "Fuel use per lap has gone up.", "El consumo por vuelta ha subido."),
-                RadioLanguage.T("Pro Runde verbrauchen wir mehr.", "We're using more fuel per lap.", "Gastamos más por vuelta."),
-                RadioLanguage.T("Wir brauchen jetzt mehr Sprit pro Runde.", "We need more fuel per lap now.", "Ahora necesitamos más combustible por vuelta."),
-                RadioLanguage.T("Mehr Verbrauch pro Runde als zuletzt.", "More fuel per lap than last time.", "Más consumo por vuelta que antes."));
+                RadioLanguage.Get("stint_radio_memory.fuel_use_per_lap_has_gone"),
+                RadioLanguage.Get("stint_radio_memory.we_re_using_more_fuel_per"),
+                RadioLanguage.Get("stint_radio_memory.we_need_more_fuel_per_lap"),
+                RadioLanguage.Get("stint_radio_memory.more_fuel_per_lap_than_last"));
             return null;
         }
 

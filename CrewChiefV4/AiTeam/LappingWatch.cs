@@ -56,44 +56,24 @@ namespace CrewChiefV4.AiTeam
             bool named = !string.IsNullOrWhiteSpace(name);
             if (leader)
             {
-                string who = named ? RadioLanguage.T("der Führende, " + name + ",", "the leader, " + name + ",", "el líder, " + name + ",")
-                    : RadioLanguage.T("der Führende", "the leader", "el líder");
+                string who = named ? RadioLanguage.Format("lapping_watch.the_leader", name)
+                    : RadioLanguage.Get("lapping_watch.the_leader_2");
                 string Who = Cap(who);
                 return RadioVariants.At(variant,
-                    RadioLanguage.T("Achtung, " + who + " kommt von hinten, " + gap + " hinter dir. Er überrundet dich gleich, Linie halten und auf der Geraden Platz lassen.",
-                        "Heads up, " + who + " is coming from behind, " + gap + " back. He'll lap you shortly, hold your line and give him room on the straight.",
-                        "Atento, " + who + " viene por detrás, a " + gap + ". Te dobla enseguida, mantén la línea y déjale sitio en la recta."),
-                    RadioLanguage.T("Gleich kommt Blau: " + who + " ist " + gap + " hinter dir und will vorbei. Berechenbar fahren.",
-                        "Blue flag coming: " + who + " is " + gap + " behind and wants through. Stay predictable.",
-                        "Viene la azul: " + who + " está a " + gap + " y quiere pasar. Sé predecible."),
-                    RadioLanguage.T(Who + " sitzt dir " + gap + " im Nacken, er ist eine Runde vor dir. Keine Tür zumachen, sauber vorbeilassen.",
-                        Who + " is " + gap + " on your tail, a lap ahead. Don't close the door, let him by cleanly.",
-                        Cap(who) + " está a " + gap + " detrás, con una vuelta de ventaja. No cierres la puerta, déjale pasar limpio."),
-                    RadioLanguage.T("Kurz zur Info: " + who + " überrundet dich gleich, " + gap + " hinter dir. Linie halten, nicht ausweichen.",
-                        "Quick one: " + who + " is about to lap you, " + gap + " behind. Hold your line, don't jink.",
-                        "Un aviso: " + who + " te va a doblar, a " + gap + ". Mantén la línea, sin movimientos raros."),
-                    RadioLanguage.T(Who + " kommt zum Überrunden, " + gap + " hinter dir. Lass ihn ziehen, dein Rennen läuft gegen die anderen.",
-                        Who + " is coming through to lap you, " + gap + " back. Let him go, your race is with the others.",
-                        Cap(who) + " llega para doblarte, a " + gap + ". Déjale ir, tu carrera es con los demás."));
+                    RadioLanguage.Format("lapping_watch.heads_up_is_coming_from_behind", who, gap),
+                    RadioLanguage.Format("lapping_watch.blue_flag_coming_is_behind_and", who, gap),
+                    RadioLanguage.Format("lapping_watch.leader_on_tail", Who, gap),
+                    RadioLanguage.Format("lapping_watch.quick_one_is_about_to_lap", who, gap),
+                    RadioLanguage.Format("lapping_watch.leader_coming_to_lap", Who, gap));
             }
-            string car = named ? name : RadioLanguage.T("ein Wagen eine Runde vor dir", "a car a lap ahead", "un coche con una vuelta de ventaja");
+            string car = named ? name : RadioLanguage.Get("lapping_watch.a_car_a_lap_ahead");
             string Car = Cap(car);
             return RadioVariants.At(variant,
-                RadioLanguage.T(Car + (named ? " ist eine Runde vor dir und" : "") + " kommt von hinten, " + gap + ". Er überrundet dich gleich, Linie halten.",
-                    Car + (named ? " is a lap up and" : "") + " is coming from behind, " + gap + ". He'll lap you shortly, hold your line.",
-                    Car + (named ? " tiene una vuelta de ventaja y" : "") + " viene por detrás, a " + gap + ". Te dobla enseguida, mantén la línea."),
-                RadioLanguage.T("Gleich blaue Flagge: " + car + ", " + gap + " hinter dir" + (named ? ", eine Runde vor." : "."),
-                    "Blue flag coming: " + car + ", " + gap + " behind" + (named ? ", a lap up." : "."),
-                    "Viene la azul: " + car + ", a " + gap + (named ? ", con una vuelta de ventaja." : ".")),
-                RadioLanguage.T("Überrundung kommt: " + car + " ist " + gap + " hinter dir. Kein Zweikampf, sonst verlieren wir nur Zeit.",
-                    "Lapping car coming: " + car + " is " + gap + " behind. No fight, it only costs us time.",
-                    "Te van a doblar: " + car + " está a " + gap + ". Sin pelea, solo perderíamos tiempo."),
-                RadioLanguage.T(Car + " will überrunden, " + gap + " hinter dir. Auf der Geraden Platz lassen.",
-                    Car + " wants to lap you, " + gap + " back. Give him room on the straight.",
-                    Car + " quiere doblarte, a " + gap + ". Déjale sitio en la recta."),
-                RadioLanguage.T("Von hinten kommt " + car + " zum Überrunden, " + gap + ". Linie halten, sauber vorbeilassen.",
-                    "From behind, " + car + " is coming to lap you, " + gap + ". Hold your line, let him by cleanly.",
-                    "Por detrás llega " + car + " para doblarte, a " + gap + ". Mantén la línea y déjale pasar limpio."));
+                RadioLanguage.Format(named ? "lapping_watch.car_lap_up_behind_named" : "lapping_watch.car_lap_up_behind_unnamed", Car, gap),
+                RadioLanguage.Format(named ? "lapping_watch.blue_flag_coming_named" : "lapping_watch.blue_flag_coming_unnamed", car, gap),
+                RadioLanguage.Format("lapping_watch.lapping_car_coming_is_behind_no", car, gap),
+                RadioLanguage.Format("lapping_watch.wants_to_lap_you_back_give", Car, gap),
+                RadioLanguage.Format("lapping_watch.from_behind_is_coming_to_lap", car, gap));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);

@@ -473,6 +473,9 @@ namespace CrewChiefV4.AiTeam
                     ["timeout"] = s.TimeoutSeconds,
                     ["driverName"] = s.DriverName,
                     ["driverNickname"] = s.DriverNickname,
+                    ["nameBen"] = s.NameBen,
+                    ["nameMik"] = s.NameMik,
+                    ["nameSara"] = s.NameSara,
                 },
                 ["topics"] = new JArray(AiRadioPreferences.Options.Select(o => new JObject
                 {
@@ -675,10 +678,14 @@ namespace CrewChiefV4.AiTeam
             u.setProperty("ai_team_max_calls_per_session", Math.Max(0, Int(v["callLimit"], 300)));
             u.setProperty("ai_team_timeout_seconds", Math.Max(3, Math.Min(60, Int(v["timeout"], 12))));
             string radioLanguage = ((string)v["radioLanguage"] ?? RadioLanguage.Auto).Trim().ToLowerInvariant();
-            if (radioLanguage == RadioLanguage.Auto || radioLanguage == RadioLanguage.German || radioLanguage == RadioLanguage.English || radioLanguage == RadioLanguage.Spanish)
+            if (radioLanguage == RadioLanguage.Auto || RadioLanguage.Find(radioLanguage) != null)
                 u.setProperty("ai_team_radio_language", radioLanguage);
             u.setProperty("ai_team_driver_name", fullName);
             u.setProperty("ai_team_driver_nickname", nickname);
+            u.setProperty("ai_team_name_ben", CleanMemberSetting((string)v["nameBen"], "Ben"));
+            u.setProperty("ai_team_name_mik", CleanMemberSetting((string)v["nameMik"], "Mik"));
+            u.setProperty("ai_team_name_sara", CleanMemberSetting((string)v["nameSara"], "Sara"));
+            u.saveUserSettings();
             prefs.Save();
             service.ReloadSettings();
             Post(BuildInit());
@@ -808,12 +815,18 @@ namespace CrewChiefV4.AiTeam
                 t.Exception == null ? "Rennfunkprobe: " + sample + fileStatus : "Sprachprobe fehlgeschlagen."));
         }
 
+        private static string CleanMemberSetting(string value, string fallback)
+        {
+            string trimmed = new string((value ?? "").Where(c => !char.IsControl(c)).Take(40).ToArray()).Trim();
+            return trimmed.Length > 0 ? trimmed : fallback;
+        }
+
         private void TestVoice(TeamMember member)
         {
-            string text = member == TeamMember.Ben ? "Ben hier. Ich hab die Strategie im Blick und melde mich, wenn sich was ergibt."
-                : member == TeamMember.Sara ? "Sara hier. Ich hab die Seiten im Blick."
-                : "Mik hier. Funk steht, ich hab das Auto im Blick.";
-            Run(service.SpeakAsync(member, text, true, CancellationToken.None).ContinueWith(t => t.Exception == null ? null : t.Exception.GetBaseException().Message));
+            string key = member == TeamMember.Ben ? "rrca_form.test_voice_ben"
+                : member == TeamMember.Sara ? "rrca_form.test_voice_sara"
+                : "rrca_form.test_voice_mik";
+            Run(service.SpeakAsync(member, RadioLanguage.Format(key, TeamRouter.DisplayName(member)), true, CancellationToken.None).ContinueWith(t => t.Exception == null ? null : t.Exception.GetBaseException().Message));
         }
 
         private static JArray RecordSims() =>

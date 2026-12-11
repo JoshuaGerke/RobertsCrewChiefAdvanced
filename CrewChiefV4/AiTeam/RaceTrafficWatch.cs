@@ -39,49 +39,10 @@ namespace CrewChiefV4.AiTeam
     /// Side/clear calls remain exclusively with the existing Sara spotter.</summary>
     public sealed class RaceTrafficWatch
     {
-        private static readonly string[] StoppedPhrasesDe = {
-            "Vorsicht, stehendes Fahrzeug voraus.", "Achtung, vor dir steht ein Wagen.", "Stehender Wagen voraus, bleib aufmerksam.",
-            "Wagen steht auf der Strecke voraus. Weite Linie, Tempo raus.",
-            "Vorsicht, liegengebliebenes Auto voraus.",
-            "Achtung, da vorne steht einer. Rechtzeitig ausweichen."
-        };
-        private static readonly string[] StoppedPhrasesEn = {
-            "Careful, stopped car ahead.", "Watch out, there's a car stopped ahead of you.", "Stationary car ahead, stay alert.",
-            "Car stopped on track ahead. Go wide, ease off.",
-            "Careful, stranded car ahead.",
-            "Heads up, someone's stopped ahead. Move over in time."
-        };
-        private static readonly string[] StoppedPhrasesEs = {
-            "Cuidado, vehículo parado delante.", "Atención, hay un coche parado delante de ti.", "Coche detenido delante, mantente atento.",
-            "Coche parado en pista delante. Abre la trazada y afloja.",
-            "Cuidado, coche averiado delante.",
-            "Atención, hay uno parado delante. Esquiva a tiempo."
-        };
-        public static string[] StoppedPhrases => RadioLanguage.Pick(StoppedPhrasesDe, StoppedPhrasesEn, StoppedPhrasesEs);
+        public static string[] StoppedPhrases => RadioLanguage.Pick("race_traffic_watch.stopped_phrases");
         // Rennen 20.11. (Sebring): „Vor mir hat sich einer gedreht und ist stehen geblieben. Es kam gar nichts.“ Der Wagen fiel
         // in 4 s von 66 auf 13 m/s, 30–80 m vor Rob; die Prüfung „deutlich langsamer als hier üblich“ griff erst, als er schon vorbei war.
-        private static readonly string[] SpinPhrasesDe = {
-            "Achtung, Dreher vor dir!", "Vorsicht, vorne dreht sich einer!", "Achtung, das Auto vor dir hat sich gedreht!",
-            "Dreher voraus, Augen auf!", "Vorsicht, da vorne ist einer abgeflogen!",
-            "Dreher direkt vor dir, Vorsicht!",
-            "Achtung, da steht einer quer!",
-            "Vorsicht, Auto dreht sich, Platz lassen!"
-        };
-        private static readonly string[] SpinPhrasesEn = {
-            "Careful, spin ahead!", "Watch out, car spinning in front!", "Heads up, the car ahead has spun!",
-            "Spin ahead, eyes up!", "Careful, someone's gone off ahead!",
-            "Spin right in front, careful!",
-            "Watch it, car sideways ahead!",
-            "Careful, car spinning, give it room!"
-        };
-        private static readonly string[] SpinPhrasesEs = {
-            "¡Cuidado, trompo delante!", "¡Atención, un coche está trompeando delante!", "¡Ojo, el coche de delante ha hecho un trompo!",
-            "¡Trompo delante, atento!", "¡Cuidado, alguien se ha salido delante!",
-            "¡Trompo justo delante, cuidado!",
-            "¡Ojo, coche cruzado delante!",
-            "¡Cuidado, coche girando, déjale espacio!"
-        };
-        public static string[] SpinPhrases => RadioLanguage.Pick(SpinPhrasesDe, SpinPhrasesEn, SpinPhrasesEs);
+        public static string[] SpinPhrases => RadioLanguage.Pick("race_traffic_watch.spin_phrases");
 
         /// <summary>
         /// Plötzlicher Einbruch: in den letzten 3 s um mindestens 20 m/s auf höchstens 60 % gefallen und weniger als halb so schnell
@@ -175,94 +136,12 @@ namespace CrewChiefV4.AiTeam
             return c.LapDistanceM.HasValue && reference.TryGetValue((int)(c.LapDistanceM.Value / 100), out normal) &&
                 normal.Lap < gs.SessionData.CompletedLaps && now >= normal.Utc && now - normal.Utc < TimeSpan.FromMinutes(10) ? normal.Speed : (float?)null;
         }
-        private static readonly string[] SlowPhrasesDe = {
-            "Achtung, sehr langsames Fahrzeug voraus.", "Vor dir fährt ein Wagen deutlich langsamer. Bleib aufmerksam.",
-            "Vorsicht, langsamer Verkehr direkt voraus.", "Pass auf, der Wagen vor dir ist sehr langsam.",
-            "Achtung voraus, du läufst auf einen sehr langsamen Wagen auf.",
-            "Langsamer Wagen vorne, früh darauf einstellen.",
-            "Achtung, da vorne schleicht einer.",
-            "Vorsicht, Auto mit sehr wenig Tempo vor dir."
-        };
-        private static readonly string[] SlowPhrasesEn = {
-            "Watch out, very slow car ahead.", "Car ahead is going much slower. Stay alert.",
-            "Careful, slow traffic right ahead.",
-            "Watch out, the car ahead is very slow.",
-            "Heads up ahead, you're closing on a very slow car.",
-            "Slow car up front, get ready early.",
-            "Heads up, someone's crawling ahead.",
-            "Careful, car with very little speed in front."
-        };
-        private static readonly string[] SlowPhrasesEs = {
-            "Atención, vehículo muy lento delante.", "Delante va un coche mucho más lento. Mantente atento.",
-            "Cuidado, tráfico lento justo delante.",
-            "Ojo, el coche de delante va muy lento.",
-            "Atención delante, te acercas a un coche muy lento.",
-            "Coche lento delante, prepárate con tiempo.",
-            "Atención, hay uno que va muy despacio delante.",
-            "Cuidado, coche con muy poca velocidad delante."
-        };
-        public static string[] SlowPhrases => RadioLanguage.Pick(SlowPhrasesDe, SlowPhrasesEn, SlowPhrasesEs);
-        private static readonly string[] RearPhrasesDe = {
-            "Schnelleres Fahrzeug von hinten. Bleib berechenbar.", "Von hinten kommt schneller Verkehr. Behalte deine Linie bei.",
-            "Ein schnellerer Wagen läuft von hinten auf. Bleib berechenbar.",
-            "Schneller Verkehr kommt näher. Bleib auf einer berechenbaren Linie.",
-            "Achte auf den Spiegel, ein schnellerer Wagen kommt von hinten.",
-            "Von hinten kommt einer mit mehr Tempo. Ruhig auf deiner Linie bleiben."
-        };
-        private static readonly string[] RearPhrasesEn = {
-            "Faster car from behind. Stay predictable.", "Fast traffic coming from behind. Hold your line.",
-            "A faster car is closing from behind. Stay predictable.",
-            "Fast traffic closing. Keep your line steady.",
-            "Check your mirrors, quicker car coming from behind.",
-            "Someone with more pace is coming. Stay calm on your line."
-        };
-        private static readonly string[] RearPhrasesEs = {
-            "Coche más rápido por detrás. Sé predecible.", "Llega tráfico rápido por detrás. Mantén tu trazada.",
-            "Un coche más rápido se acerca por detrás. Sé predecible.",
-            "Tráfico rápido acercándose. Mantén una trazada predecible.",
-            "Mira los espejos, viene un coche más rápido por detrás.",
-            "Viene alguien con más ritmo. Tranquilo en tu trazada."
-        };
-        public static string[] RearPhrases => RadioLanguage.Pick(RearPhrasesDe, RearPhrasesEn, RearPhrasesEs);
-        private static readonly string[] RearGroupPhrasesDe = {
-            "Mehrere schnellere Fahrzeuge kommen von hinten. Bleib berechenbar.",
-            "Schnellere Gruppe von hinten. Behalte deine Linie bei.",
-            "Da kommt ein ganzer Pulk von hinten. Linie halten, sie suchen sich ihren Weg.",
-            "Mehrere schnelle Autos im Spiegel. Berechenbar bleiben, nicht ausweichen.",
-            "Schnellere Klasse kommt in der Gruppe. Ruhig weiterfahren, die gehen vorbei.",
-            "Ein ganzer Zug schneller Autos von hinten. Berechenbar bleiben.",
-            "Mehrere kommen von hinten. Linie halten, kein abruptes Bremsen.",
-            "Gruppe im Spiegel. Lass sie in Ruhe vorbei."
-        };
-        private static readonly string[] RearGroupPhrasesEn = {
-            "Several faster cars coming from behind. Stay predictable.",
-            "Faster group from behind. Hold your line.",
-            "A whole bunch coming from behind. Hold your line, they'll find a way.",
-            "Several quick cars in the mirrors. Stay predictable, don't dodge.",
-            "Faster class arriving as a group. Keep driving, they'll go by.",
-            "A train of faster cars from behind. Stay predictable.",
-            "Several coming from behind. Hold your line, no sudden braking.",
-            "Group in the mirrors. Let them by calmly."
-        };
-        private static readonly string[] RearGroupPhrasesEs = {
-            "Llegan varios coches más rápidos por detrás. Sé predecible.",
-            "Grupo más rápido por detrás. Mantén tu trazada.",
-            "Llega un grupo entero por detrás. Mantén la trazada, ellos buscarán hueco.",
-            "Varios coches rápidos en los espejos. Sé predecible, no te apartes.",
-            "La clase más rápida llega en grupo. Sigue rodando, ya pasarán.",
-            "Un tren de coches más rápidos por detrás. Sé predecible.",
-            "Vienen varios por detrás. Mantén la trazada, sin frenazos.",
-            "Grupo en los espejos. Déjalos pasar con calma."
-        };
-        public static string[] RearGroupPhrases => RadioLanguage.Pick(RearGroupPhrasesDe, RearGroupPhrasesEn, RearGroupPhrasesEs);
-        public static string DistancePhrase(int metres,bool stopped) => RadioLanguage.T(
-            "Vorsicht, in etwa "+metres+" Metern "+(stopped?"steht ein Fahrzeug.":"ein sehr langsames Fahrzeug."),
-            "Careful, "+(stopped?"stopped car":"very slow car")+" in about "+metres+" metres.",
-            "Cuidado, a unos "+metres+" metros hay un coche "+(stopped?"parado.":"muy lento."));
-        internal static string SectionPhrase(string section) => RadioLanguage.T(
-            "Achtung, Gefahr voraus. Abschnitt " + section + ".",
-            "Careful, hazard ahead. Section " + section + ".",
-            "Cuidado, peligro delante. Tramo " + section + ".");
+        public static string[] SlowPhrases => RadioLanguage.Pick("race_traffic_watch.slow_phrases");
+        public static string[] RearPhrases => RadioLanguage.Pick("race_traffic_watch.rear_phrases");
+        public static string[] RearGroupPhrases => RadioLanguage.Pick("race_traffic_watch.rear_group_phrases");
+        public static string DistancePhrase(int metres, bool stopped) =>
+            RadioLanguage.Format(stopped ? "race_traffic_watch.distance_stopped" : "race_traffic_watch.distance_slow", metres);
+        internal static string SectionPhrase(string section) => RadioLanguage.Format("race_traffic_watch.careful_hazard_ahead_section", section);
 
         internal static IEnumerable<string> SectionPhrases(TrackDefinition track, double startingDistance)
         {
@@ -350,28 +229,7 @@ namespace CrewChiefV4.AiTeam
             rear || classAhead ? 7 : reminder ? 6 : spin || stopped && gapM <= UrgentStoppedM ? CrewSpeechPolicy.InterruptAnswerPriority : 7;
         private readonly Dictionary<string,DateTime> spinFirst = new Dictionary<string,DateTime>();
         private readonly Dictionary<string,Parked> parked = new Dictionary<string,Parked>();
-        private static readonly string[] StillThereDe = { "Der stehende Wagen ist noch an derselben Stelle.", "Das Auto steht immer noch da, gleiche Stelle.",
-            "Der Wagen steht weiter dort. Gleiche Stelle wie eben.",
-            "Unverändert: Das Auto steht noch auf der Strecke.",
-            "Denk dran, der stehende Wagen ist noch da.",
-            "Vorsicht, gleiche Stelle: Das Auto steht weiterhin.",
-            "Der Wagen von vorhin steht immer noch dort."
-        };
-        private static readonly string[] StillThereEn = { "The stopped car is still in the same place.", "That car is still stopped, same spot.",
-            "That car is still there. Same place as before.",
-            "Unchanged: the car is still on track.",
-            "Remember, the stopped car is still there.",
-            "Careful, same spot: that car is still stopped.",
-            "The car from before is still parked there."
-        };
-        private static readonly string[] StillThereEs = { "El coche parado sigue en el mismo sitio.", "Ese coche sigue parado, mismo lugar.",
-            "Ese coche sigue ahí. En el mismo sitio.",
-            "Sin cambios: el coche sigue en pista.",
-            "Recuerda, el coche parado sigue ahí.",
-            "Cuidado, mismo sitio: ese coche sigue parado.",
-            "El coche de antes sigue parado allí."
-        };
-        public static string[] StillTherePhrases => RadioLanguage.Pick(StillThereDe, StillThereEn, StillThereEs);
+        public static string[] StillTherePhrases => RadioLanguage.Pick("race_traffic_watch.still_there_phrases");
         private TrackAwareness tracks;
         private ObservedRaceCall pending;
         private string pendingKey, track;
@@ -707,7 +565,7 @@ namespace CrewChiefV4.AiTeam
                 (seen.MotionSinceUtc == default(DateTime) || now < seen.MotionSinceUtc ? "" : ";since_ms=" + (int)(now - seen.MotionSinceUtc).TotalMilliseconds);
         }
 
-        internal static string NameClipText(string name) => RadioLanguage.T("Das ist ", "That's ", "Es ") + name + ".";
+        internal static string NameClipText(string name) => RadioLanguage.Get("race_traffic_watch.that_s") + name + ".";
 
         private PreparedRadioDetail HazardDetail(GameStateData gs,DateTime now,string key,int id,bool stopped)
         {

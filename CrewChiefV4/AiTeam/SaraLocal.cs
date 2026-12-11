@@ -11,8 +11,7 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     public static class SaraLocal
     {
-        public static string NoDataAnswer => RadioLanguage.T("Dafür hab ich gerade keine sicheren Spotterdaten. Selbst schauen.",
-            "No reliable spotter data right now. Check yourself.", "Ahora mismo no tengo datos fiables del spotter. Compruébalo tú.");
+        public static string NoDataAnswer => RadioLanguage.Get("sara_local.no_reliable_spotter_data_right_now");
 
         /// <summary>Alle festen Spotter-Antworten in der aktuellen Funksprache (für vorbereitete Clips).</summary>
         public static string[] PreparedPhrases => new[] { Clear(true) + ".", Clear(false) + ".", Cars(1, true) + ".", Cars(1, false) + ".",
@@ -42,7 +41,7 @@ namespace CrewChiefV4.AiTeam
                 }
                 if (spotter.CarsLeft > 0 && spotter.CarsRight > 0)
                 {
-                    return RadioLanguage.T("Du bist eingeklemmt, links und rechts je einer.", "You're three-wide, one on each side.", "Estás encajonado, uno a cada lado.");
+                    return RadioLanguage.Get("sara_local.you_re_three_wide_one_on");
                 }
                 if (spotter.CarsLeft > 0)
                 {
@@ -58,15 +57,16 @@ namespace CrewChiefV4.AiTeam
             return null;
         }
 
-        private static string AllClear => RadioLanguage.T("Frei, keiner neben dir.", "Clear, nobody alongside.", "Libre, no hay nadie a tu lado.");
+        private static string AllClear => RadioLanguage.Get("sara_local.clear_nobody_alongside");
 
         /// <summary>"Noch einer links" usw., ohne Satzpunkt.</summary>
         private static string Cars(int cars, bool left)
         {
             bool two = cars >= 2;
-            return RadioLanguage.T((two ? "Noch zwei" : "Noch einer") + (left ? " links" : " rechts"),
-                (two ? "Still two on your " : "Still one on your ") + (left ? "left" : "right"),
-                (two ? "Siguen dos a tu " : "Sigue uno a tu ") + (left ? "izquierda" : "derecha"));
+            string key = two
+                ? (left ? "sara_local.still_two_left" : "sara_local.still_two_right")
+                : (left ? "sara_local.still_one_left" : "sara_local.still_one_right");
+            return RadioLanguage.Get(key);
         }
 
         /// <summary>"Links frei" am Satzanfang.</summary>
@@ -79,13 +79,13 @@ namespace CrewChiefV4.AiTeam
         /// <summary>"links frei" als zweiter Satzteil.</summary>
         private static string ClearTail(bool left)
         {
-            return RadioLanguage.T(left ? "links frei" : "rechts frei", left ? "clear left" : "clear right", left ? "libre a la izquierda" : "libre a la derecha");
+            return RadioLanguage.Get(left ? "sara_local.clear_left" : "sara_local.clear_right");
         }
 
         internal static string Seconds(float seconds)
         {
             var culture = RadioLanguage.Culture;
-            string unit = RadioLanguage.T(" Sekunden", " seconds", " segundos");
+            string unit = RadioLanguage.Get("active_race_observer.seconds");
             if (seconds < 10)
             {
                 return seconds.ToString("0.0", culture) + unit;

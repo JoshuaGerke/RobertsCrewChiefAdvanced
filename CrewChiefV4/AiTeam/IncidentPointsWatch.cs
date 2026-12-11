@@ -135,25 +135,25 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Hinweis nach einem Renndrittel ohne Limit. Kein Limit behaupten, nur was dazukam.</summary>
         internal static string ThirdText(int mark, int newPoints, int totalPoints, int newCuts, int variant)
         {
-            string part = mark == 0 ? RadioLanguage.T("im ersten Renndrittel", "in the first third of the race", "en el primer tercio de la carrera") :
-                mark == 1 ? RadioLanguage.T("im zweiten Drittel", "in the second third", "en el segundo tercio") :
-                RadioLanguage.T("seit dem zweiten Drittel", "since the second third", "desde el segundo tercio");
+            string part = mark == 0 ? RadioLanguage.Get("incident_points_watch.in_the_first_third_of_the") :
+                mark == 1 ? RadioLanguage.Get("incident_points_watch.in_the_second_third") :
+                RadioLanguage.Get("incident_points_watch.since_the_second_third");
             string what;
-            string pts = newPoints == 1 ? RadioLanguage.T("ein Vorfallpunkt", "one incident point", "un punto de incidente") :
-                newPoints.ToString(RadioLanguage.Culture) + RadioLanguage.T(" Vorfallpunkte", " incident points", " puntos de incidente");
-            string cut = newCuts == 1 ? RadioLanguage.T("ein Tracklimit-Verstoß", "one track-limit warning", "un aviso de límites de pista") :
-                newCuts.ToString(RadioLanguage.Culture) + RadioLanguage.T(" Tracklimit-Verstöße", " track-limit warnings", " avisos de límites de pista");
-            if (newPoints > 0 && newCuts > 0) what = pts + RadioLanguage.T(" und ", " and ", " y ") + cut;
+            string pts = newPoints == 1 ? RadioLanguage.Get("incident_points_watch.one_incident_point") :
+                newPoints.ToString(RadioLanguage.Culture) + RadioLanguage.Get("incident_points_watch.incident_points");
+            string cut = newCuts == 1 ? RadioLanguage.Get("incident_points_watch.one_track_limit_warning") :
+                newCuts.ToString(RadioLanguage.Culture) + RadioLanguage.Get("incident_points_watch.track_limit_warnings");
+            if (newPoints > 0 && newCuts > 0) what = pts + RadioLanguage.Get("top_speed_watch.and") + cut;
             else what = newPoints > 0 ? pts : cut;
             string total = newPoints > 0 && totalPoints > newPoints
-                ? RadioLanguage.T(", insgesamt " + totalPoints, ", " + totalPoints + " in total", ", " + totalPoints + " en total") : "";
+                ? RadioLanguage.Format("incident_points_watch.in_total", totalPoints) : "";
             return RadioVariants.At(variant,
-                RadioLanguage.T("Info: " + part + " " + what + total + ". Sauber bleiben, Rob.", "Info: " + what + " " + part + total + ". Keep it clean, Rob.", "Info: " + what + " " + part + total + ". Limpio, Rob."),
-                RadioLanguage.T("Kurzer Stand " + part + ": " + what + total + ". Etwas ruhiger an den Randsteinen.", "Quick tally " + part + ": " + what + total + ". A bit calmer on the kerbs.", "Balance " + part + ": " + what + total + ". Algo más de calma en los pianos."),
-                RadioLanguage.T("Rob, " + part + " kamen " + what + total + " dazu. Lieber eine Zehntel liegen lassen.", "Rob, " + what + " " + part + total + ". Better leave a tenth.", "Rob, " + what + " " + part + total + ". Mejor dejar una décima."),
-                RadioLanguage.T("Kurz notiert " + part + ": " + what + total + ". Ruhig weiter.", "Noted " + part + ": " + what + total + ". Stay calm.", "Apuntado " + part + ": " + what + total + ". Con calma."),
-                RadioLanguage.T("Zur Info " + part + ": " + what + total + ". Ein bisschen mehr Abstand zum Rand.", "For info " + part + ": " + what + total + ". A bit more margin to the edge.", "Para que lo sepas " + part + ": " + what + total + ". Algo más de margen con el borde."),
-                RadioLanguage.T("Vorfallbilanz " + part + ": " + what + total + ". Sauber bleibt schnell.", "Incident tally " + part + ": " + what + total + ". Clean is fast.", "Balance de incidentes " + part + ": " + what + total + ". Limpio es rápido."));
+                RadioLanguage.Format("incident_points_watch.info_keep_it_clean_rob", part, what, total),
+                RadioLanguage.Format("incident_points_watch.quick_tally_a_bit_calmer_on", part, what, total),
+                RadioLanguage.Format("incident_points_watch.rob_better_leave_a_tenth", part, what, total),
+                RadioLanguage.Format("incident_points_watch.noted_stay_calm", part, what, total),
+                RadioLanguage.Format("incident_points_watch.for_info_a_bit_more_margin", part, what, total),
+                RadioLanguage.Format("incident_points_watch.incident_tally_clean_is_fast", part, what, total));
         }
 
         internal static string Text(int level, int count, int max, int variant)
@@ -163,66 +163,43 @@ namespace CrewChiefV4.AiTeam
             {
                 case 5:
                     return RadioVariants.At(variant,
-                        RadioLanguage.T("Rob, das Vorfalllimit ist erreicht: " + c + " von " + m + ".", "Rob, the incident limit is reached: " + c + " of " + m + ".", "Rob, límite de incidentes alcanzado: " + c + " de " + m + "."),
-                        RadioLanguage.T("Limit erreicht, Rob: " + c + " von " + m + " Vorfallpunkten.", "Limit reached, Rob: " + c + " of " + m + " incident points.", "Límite alcanzado, Rob: " + c + " de " + m + " puntos de incidente."),
-                        RadioLanguage.T("Rob, " + c + " von " + m + " – die Vorfallpunkte sind aufgebraucht.", "Rob, " + c + " of " + m + " – the incident points are used up.", "Rob, " + c + " de " + m + ": puntos de incidente agotados."),
-                        RadioLanguage.T("Das Vorfalllimit ist voll: " + c + " von " + m + ".", "The incident limit is full: " + c + " of " + m + ".", "El límite de incidentes está lleno: " + c + " de " + m + "."),
-                        RadioLanguage.T("Keine Vorfallpunkte mehr übrig, " + c + " von " + m + ".", "No incident points left, " + c + " of " + m + ".", "No quedan puntos de incidente, " + c + " de " + m + "."),
-                        RadioLanguage.T("Limit bei " + c + " von " + m + " Vorfallpunkten erreicht.", "Limit reached at " + c + " of " + m + " incident points.", "Límite alcanzado con " + c + " de " + m + " puntos de incidente."));
+                        RadioLanguage.Format("incident_points_watch.rob_the_incident_limit_is_reached", c, m),
+                        RadioLanguage.Format("incident_points_watch.limit_reached_rob_of_incident_points", c, m),
+                        RadioLanguage.Format("incident_points_watch.rob_of_the_incident_points_are", c, m),
+                        RadioLanguage.Format("incident_points_watch.the_incident_limit_is_full_of", c, m),
+                        RadioLanguage.Format("incident_points_watch.no_incident_points_left_of", c, m),
+                        RadioLanguage.Format("incident_points_watch.limit_reached_at_of_incident_points", c, m));
                 case 4:
                     return RadioVariants.At(variant,
-                        RadioLanguage.T("Achtung Rob, nur noch ein Vorfallpunkt bis zur Disqualifikation. Absolut sauber fahren.",
-                            "Careful Rob, one more incident point and you're disqualified. Keep it completely clean.",
-                            "Cuidado Rob, un punto de incidente más y te descalifican. Totalmente limpio."),
-                        RadioLanguage.T(c + " von " + m + " Vorfallpunkten. Noch einer, dann ist Schluss. Kein Risiko mehr.",
-                            c + " of " + m + " incident points. One more and it's over. No more risks.",
-                            c + " de " + m + " puntos de incidente. Uno más y se acabó. Sin riesgos."),
-                        RadioLanguage.T("Rob, letzte Warnung: ein Punkt bleibt bis zum Limit. Lieber eine Position verlieren als rausfliegen.",
-                            "Rob, final warning: one point left to the limit. Better lose a place than get thrown out.",
-                            "Rob, último aviso: queda un punto hasta el límite. Mejor perder un puesto que quedar fuera."),
-                            RadioLanguage.T("Ein Punkt noch bis zum Limit. Jetzt nur noch sauber fahren.", "One point left to the limit. Nothing but clean driving now.", "Un punto hasta el límite. Ahora solo conducción limpia."),
-                            RadioLanguage.T(c + " von " + m + ". Ein einziger Punkt bleibt, kein Zweikampf um jeden Preis.", c + " of " + m + ". A single point left, no fight at any cost.", c + " de " + m + ". Queda un solo punto, ninguna pelea a cualquier precio."),
-                            RadioLanguage.T("Ganz knapp vor dem Limit: noch ein Punkt. Sicherheit geht vor.", "Right at the limit: one point left. Safety first.", "Al borde del límite: queda un punto. La seguridad primero."));
+                        RadioLanguage.Get("incident_points_watch.careful_rob_one_more_incident_point"),
+                        RadioLanguage.Format("incident_points_watch.of_incident_points_one_more_and", c, m),
+                        RadioLanguage.Get("incident_points_watch.rob_final_warning_one_point_left"),
+                            RadioLanguage.Get("incident_points_watch.one_point_left_to_the_limit"),
+                            RadioLanguage.Format("incident_points_watch.of_a_single_point_left_no", c, m),
+                            RadioLanguage.Get("incident_points_watch.right_at_the_limit_one_point"));
                 case 3:
                     return RadioVariants.At(variant,
-                        RadioLanguage.T("Rob, jetzt kannst du dir nicht mehr viel erlauben: " + c + " von " + m + " Vorfallpunkten, noch " + left + " bis zur Disqualifikation.",
-                            "Rob, you can't afford much more now: " + c + " of " + m + " incident points, " + left + " left before disqualification.",
-                            "Rob, ya no te puedes permitir mucho: " + c + " de " + m + " puntos de incidente, quedan " + left + " antes de la descalificación."),
-                        RadioLanguage.T("Es wird eng, Rob: " + c + " von " + m + ". Nur noch " + left + " Punkte Luft, ab jetzt kein Risiko mehr.",
-                            "It's getting tight, Rob: " + c + " of " + m + ". Only " + left + " points of margin, no more risks from here.",
-                            "Vamos justos, Rob: " + c + " de " + m + ". Solo " + left + " puntos de margen, sin riesgos desde ahora."),
-                        RadioLanguage.T(c + " von " + m + " Vorfallpunkten – kurz vor dem Limit. Lieber eine Position hergeben als rausfliegen.",
-                            c + " of " + m + " incident points – close to the limit. Better give up a place than get thrown out.",
-                            c + " de " + m + " puntos de incidente, cerca del límite. Mejor ceder un puesto que quedar fuera."),
-                            RadioLanguage.T("Vorfallpunkte " + c + " von " + m + ", nur noch " + left + " Luft. Ab jetzt mit Bedacht.", "Incident points " + c + " of " + m + ", only " + left + " to spare. Careful from here.", "Puntos de incidente " + c + " de " + m + ", solo " + left + " de margen. Con cuidado desde ya."),
-                            RadioLanguage.T("Achtung, " + c + " von " + m + ". Noch " + left + " Punkte, dann ist Schluss.", "Careful, " + c + " of " + m + ". " + left + " more points and it's over.", "Cuidado, " + c + " de " + m + ". " + left + " puntos más y se acabó."),
-                            RadioLanguage.T("Wir sind bei " + c + " von " + m + ". Ruhig fahren, " + left + " Punkte bleiben.", "We're at " + c + " of " + m + ". Drive calmly, " + left + " points left.", "Estamos en " + c + " de " + m + ". Conduce tranquilo, quedan " + left + " puntos."));
+                        RadioLanguage.Format("incident_points_watch.rob_you_can_t_afford_much", c, m, left),
+                        RadioLanguage.Format("incident_points_watch.it_s_getting_tight_rob_of", c, m, left),
+                        RadioLanguage.Format("incident_points_watch.of_incident_points_close_to_the", c, m),
+                            RadioLanguage.Format("incident_points_watch.incident_points_of_only_to_spare", c, m, left),
+                            RadioLanguage.Format("incident_points_watch.careful_of_more_points_and_it", c, m, left),
+                            RadioLanguage.Format("incident_points_watch.we_re_at_of_drive_calmly", c, m, left));
                 case 2:
                     return RadioVariants.At(variant,
-                        RadioLanguage.T("Zwei Drittel der Vorfallpunkte sind weg: " + c + " von " + m + ". Ruhiger am Rand, Rob.",
-                            "Two thirds of the incident points are gone: " + c + " of " + m + ". Calmer at the edges, Rob.",
-                            "Dos tercios de los puntos de incidente gastados: " + c + " de " + m + ". Más calma en los bordes, Rob."),
-                        RadioLanguage.T(c + " von " + m + " Vorfallpunkten. Noch " + left + " frei, also kein unnötiges Risiko.",
-                            c + " of " + m + " incident points. " + left + " left, so no unnecessary risks.",
-                            c + " de " + m + " puntos de incidente. Quedan " + left + ", nada de riesgos innecesarios."),
-                        RadioLanguage.T("Vorfallpunkte bei " + c + " von " + m + ". Zwei Drittel weg, jetzt Zweikämpfe mit Bedacht.",
-                            "Incident points at " + c + " of " + m + ". Two thirds gone, pick your battles now.",
-                            "Puntos de incidente en " + c + " de " + m + ". Dos tercios gastados, elige bien tus batallas."),
-                            RadioLanguage.T("Vorfallpunkte " + c + " von " + m + ". Ab jetzt die Randsteine schonen.", "Incident points " + c + " of " + m + ". Go easy on the kerbs from here.", "Puntos de incidente " + c + " de " + m + ". A partir de ahora, suave con los pianos."),
-                            RadioLanguage.T("Zwei Drittel verbraucht, " + c + " von " + m + ". Sauber bleiben zahlt sich aus.", "Two thirds used, " + c + " of " + m + ". Clean driving pays off.", "Dos tercios gastados, " + c + " de " + m + ". Ir limpio compensa."),
-                            RadioLanguage.T("Stand Vorfallpunkte: " + c + " von " + m + ", noch " + left + ". Etwas mehr Platz lassen.", "Incident points: " + c + " of " + m + ", " + left + " left. Leave a bit more room.", "Puntos de incidente: " + c + " de " + m + ", quedan " + left + ". Deja algo más de espacio."));
+                        RadioLanguage.Format("incident_points_watch.two_thirds_of_the_incident_points", c, m),
+                        RadioLanguage.Format("incident_points_watch.of_incident_points_left_so_no", c, m, left),
+                        RadioLanguage.Format("incident_points_watch.incident_points_at_of_two_thirds", c, m),
+                            RadioLanguage.Format("incident_points_watch.incident_points_of_go_easy_on", c, m),
+                            RadioLanguage.Format("incident_points_watch.two_thirds_used_of_clean_driving", c, m),
+                            RadioLanguage.Format("incident_points_watch.incident_points_of_left_leave_a", c, m, left));
                 default:
                     return RadioVariants.At(variant,
-                        RadioLanguage.T("Info: ein Drittel der Vorfallpunkte ist weg, " + c + " von " + m + ".",
-                            "Info: a third of the incident points are gone, " + c + " of " + m + ".", "Info: un tercio de los puntos de incidente gastados, " + c + " de " + m + "."),
-                        RadioLanguage.T("Vorfallpunkte jetzt " + c + " von " + m + ", ein Drittel ist verbraucht. Behalt die Tracklimits im Blick.",
-                            "Incident points now " + c + " of " + m + ", a third used. Keep an eye on track limits.",
-                            "Puntos de incidente: " + c + " de " + m + ", un tercio gastado. Ojo con los límites de pista."),
-                        RadioLanguage.T("Zur Info: " + c + " von " + m + " Vorfallpunkten, noch " + left + " frei.",
-                            "For info: " + c + " of " + m + " incident points, " + left + " left.",
-                            "Para que lo sepas: " + c + " de " + m + " puntos de incidente, quedan " + left + "."),
-                            RadioLanguage.T("Ein Drittel der Vorfallpunkte verbraucht, " + c + " von " + m + ". Alles im Rahmen.", "A third of the incident points used, " + c + " of " + m + ". All within bounds.", "Un tercio de los puntos de incidente gastado, " + c + " de " + m + ". Todo en orden."),
-                            RadioLanguage.T("Vorfallpunkte " + c + " von " + m + ". Kein Grund zur Sorge, aber aufpassen.", "Incident points " + c + " of " + m + ". No need to worry, but stay alert.", "Puntos de incidente " + c + " de " + m + ". Sin preocuparse, pero atento."));
+                        RadioLanguage.Format("incident_points_watch.info_a_third_of_the_incident", c, m),
+                        RadioLanguage.Format("incident_points_watch.incident_points_now_of_a_third", c, m),
+                        RadioLanguage.Format("incident_points_watch.for_info_of_incident_points_left", c, m, left),
+                            RadioLanguage.Format("incident_points_watch.a_third_of_the_incident_points", c, m),
+                            RadioLanguage.Format("incident_points_watch.incident_points_of_no_need_to", c, m));
             }
         }
 
