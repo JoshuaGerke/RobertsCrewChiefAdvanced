@@ -56,18 +56,10 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Kurze, ehrliche Antwort: Es gibt keine Stufen mehr, die Crew entscheidet nach Lage. Vier Formulierungen.</summary>
         internal static string NoLevelsReply(int variant) => AiRadioSchedule.Of(variant,
-            RadioLanguage.T("Verstanden. Wir funken immer nach Lage: wenn etwas passiert, sofort, sonst im Rhythmus des Rennens.",
-                "Copy. We always call it as the race goes: straight away when something happens, otherwise in the race's rhythm.",
-                "Entendido. Siempre hablamos según la carrera: al momento si pasa algo, si no al ritmo de la carrera."),
-            RadioLanguage.T("Alles klar. Eine Funkstufe gibt es nicht mehr, wir melden uns, wenn es etwas zu sagen gibt.",
-                "Got it. There's no radio level any more, we'll call when there's something to say.",
-                "De acuerdo. Ya no hay niveles de radio, te avisamos cuando haya algo que decir."),
-            RadioLanguage.T("Okay. Du bekommst alles Wichtige, wir entscheiden nach dem Rennen, wann.",
-                "Okay. You get everything important, the race decides when.",
-                "Vale. Te llega todo lo importante, la carrera decide cuándo."),
-            RadioLanguage.T("Verstanden. Vorne, hinten und alles, was passiert, kommt wie immer von uns.",
-                "Copy. Ahead, behind and anything that happens still comes from us as always.",
-                "Entendido. Delante, detrás y todo lo que pase te lo seguimos diciendo como siempre."));
+            RadioLanguage.Get("radio_amount_command.copy_we_always_call_it_as"),
+            RadioLanguage.Get("radio_amount_command.got_it_there_s_no_radio"),
+            RadioLanguage.Get("radio_amount_command.okay_you_get_everything_important_the"),
+            RadioLanguage.Get("radio_amount_command.copy_ahead_behind_and_anything_that"));
     }
     /// <summary>
     /// Rob 23.11.: „Spotter aus“ / „Spotter ein“. Abgeschaltet werden nur die Nahbereichsansagen (links, rechts, Auto daneben,
@@ -76,12 +68,12 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     internal static class SpotterCommand
     {
-        private static readonly Regex Off = new Regex(@"^(?:(?:sara|ok|okay|bitte|please|por favor)[, ]+)*(?:spotter (?:aus|ausschalten|off|apagado|desactivado|fuera)|" +
+        private static readonly Regex Off = new Regex(@"^(?:(?:sara|ok|okay|bitte|please|por favor)[, ]+)*(?:spotter (?:aus|ausschalten|off|apagado|desactivado|desligado|desativado|fuera)|" +
             @"(?:schalte?|mach) (?:den )?spotter aus|kein spotter|no spotter|turn (?:the )?spotter off|switch (?:the )?spotter off|" +
-            @"(?:desactiva|apaga|quita) (?:el )?spotter|sin spotter)(?:[, ]+(?:bitte|please|por favor|danke|thanks|gracias))*$");
-        private static readonly Regex On = new Regex(@"^(?:(?:sara|ok|okay|bitte|please|por favor)[, ]+)*(?:spotter (?:ein|an|einschalten|on|encendido|activo|activado)|" +
+            @"(?:desactiva|apaga|quita) (?:el )?spotter|sin spotter|(?:desliga|desligar|desativa|desativar) (?:o )?spotter|sem spotter)(?:[, ]+(?:bitte|please|por favor|danke|thanks|gracias|obrigado))*$");
+        private static readonly Regex On = new Regex(@"^(?:(?:sara|ok|okay|bitte|please|por favor)[, ]+)*(?:spotter (?:ein|an|einschalten|on|encendido|activo|activado|ligado|ativado)|" +
             @"(?:schalte?|mach) (?:den )?spotter (?:ein|an)|spotter wieder (?:ein|an)|turn (?:the )?spotter (?:back )?on|switch (?:the )?spotter (?:back )?on|spotter back on|" +
-            @"(?:activa|enciende|pon) (?:el )?spotter)(?:[, ]+(?:bitte|please|por favor|danke|thanks|gracias))*$");
+            @"(?:activa|enciende|pon) (?:el )?spotter|(?:liga|ligar|ativa|ativar) (?:o )?spotter)(?:[, ]+(?:bitte|please|por favor|danke|thanks|gracias|obrigado))*$");
 
         /// <summary>
         /// Wirkt sofort und bleibt bis zum Neustart von Crew Chief, auch beim Wechsel Training → Qualifying → Rennen und im
@@ -117,16 +109,16 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Kurze Bestätigung, fünf Formulierungen je Richtung.</summary>
         internal static string Reply(bool on, int variant) => on
             ? AiRadioSchedule.Of(variant,
-                RadioLanguage.T("Spotter ist wieder an. Ich sag dir links und rechts.", "Spotter back on. I'll call left and right.", "Spotter activado otra vez. Te canto izquierda y derecha."),
-                RadioLanguage.T("Verstanden, ich spotte wieder.", "Copy, I'm spotting again.", "Entendido, vuelvo a hacer de spotter."),
-                RadioLanguage.T("Okay, Spotter an. Ich hab deine Seiten im Blick.", "Okay, spotter on. I've got your sides.", "Vale, spotter activado. Vigilo tus lados."),
-                RadioLanguage.T("Alles klar, links, rechts und frei kommen wieder.", "Got it, left, right and clear are back.", "De acuerdo, vuelven izquierda, derecha y libre."),
-                RadioLanguage.T("Spotter läuft wieder. Ich bin bei dir.", "Spotter running again. I'm with you.", "El spotter vuelve a funcionar. Estoy contigo."))
+                RadioLanguage.Get("radio_amount_command.spotter_back_on_i_ll_call"),
+                RadioLanguage.Get("radio_amount_command.copy_i_m_spotting_again"),
+                RadioLanguage.Get("radio_amount_command.okay_spotter_on_i_ve_got"),
+                RadioLanguage.Get("radio_amount_command.got_it_left_right_and_clear"),
+                RadioLanguage.Get("radio_amount_command.spotter_running_again_i_m_with"))
             : AiRadioSchedule.Of(variant,
-                RadioLanguage.T("Spotter aus. Gelb, Unfälle und Safety Car melde ich weiter.", "Spotter off. I'll still call yellows, crashes and the safety car.", "Spotter desactivado. Sigo avisando de amarillas, accidentes y safety car."),
-                RadioLanguage.T("Verstanden, kein links und rechts mehr. Gefahren sage ich trotzdem.", "Copy, no more left and right. I'll still call hazards.", "Entendido, se acabó izquierda y derecha. Los peligros te los sigo diciendo."),
-                RadioLanguage.T("Okay, links und rechts sind aus. Gefahren, Verkehr und Safety Car sage ich weiter.", "Okay, left and right are off. Hazards, traffic and the safety car still come.", "Vale, izquierda y derecha desactivados. Peligros, tráfico y safety car te los sigo diciendo."),
-                RadioLanguage.T("Alles klar, ich halte mich bei Seitenansagen raus. Gelb und Unfälle kommen weiter.", "Got it, I'll stay off the side calls. Yellows and crashes still come.", "De acuerdo, me salto los avisos laterales. Amarillas y accidentes siguen llegando."),
-                RadioLanguage.T("Spotter aus. Für Safety Car und Gefahren bin ich weiter da.", "Spotter off. I'm still here for the safety car and hazards.", "Spotter desactivado. Sigo aquí para el safety car y los peligros."));
+                RadioLanguage.Get("radio_amount_command.spotter_off_i_ll_still_call"),
+                RadioLanguage.Get("radio_amount_command.copy_no_more_left_and_right"),
+                RadioLanguage.Get("radio_amount_command.okay_left_and_right_are_off"),
+                RadioLanguage.Get("radio_amount_command.got_it_i_ll_stay_off"),
+                RadioLanguage.Get("radio_amount_command.spotter_off_i_m_still_here"));
     }
 }

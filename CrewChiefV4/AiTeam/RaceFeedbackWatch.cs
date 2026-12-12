@@ -208,7 +208,7 @@ namespace CrewChiefV4.AiTeam
                 string opponent = ctx.SendDriverNames && rival.CanUseName ? RadioPhraseCatalog.SafeRivalName(rival.DriverRawName) : "";
                 string group = "race-defense-hold";
                 int index = defenseVariants.Select(group, catalog.Count(group));
-                string text = catalog.Format(group, index, opponent.Length == 0 ? RadioLanguage.T("Der Hintermann", "The car behind", "El coche de detrás") : opponent,
+                string text = catalog.Format(group, index, opponent.Length == 0 ? RadioLanguage.Get("active_race_observer.the_car_behind") : opponent,
                     GermanRadioText.Interval(rearGap.Seconds), address);
                 int position = s.ClassPosition;
                 defense = Create(gs, now, group, text, TeamMember.Ben, "three_clean_laps_same_nearby_class_rival");
@@ -265,15 +265,15 @@ namespace CrewChiefV4.AiTeam
             int variant = fuelVariants.Select(group, catalog.Count(group));
             string comparison = average <= target + .005f
                 ? RadioVariants.Pick("fuel-target-met",
-                    RadioLanguage.T("Sparziel erreicht.", "Fuel target met.", "Objetivo de ahorro cumplido."),
-                    RadioLanguage.T("Sparziel erreicht, sauber gespart.", "Fuel target met, nicely saved.", "Objetivo de ahorro cumplido, bien ahorrado."),
-                    RadioLanguage.T("Verbrauch passt, Sparziel erreicht.", "Consumption is right, target met.", "El consumo cuadra, objetivo cumplido."),
-                    RadioLanguage.T("Genau im Sparziel, so weiter.", "Right on the fuel target, keep that up.", "Justo en el objetivo de ahorro, sigue así."))
+                    RadioLanguage.Get("race_feedback_watch.fuel_target_met"),
+                    RadioLanguage.Get("race_feedback_watch.fuel_target_met_nicely_saved"),
+                    RadioLanguage.Get("race_feedback_watch.consumption_is_right_target_met"),
+                    RadioLanguage.Get("race_feedback_watch.right_on_the_fuel_target_keep"))
                 : RadioVariants.Pick("fuel-target-missed",
-                    RadioLanguage.T("Das ist noch über dem Sparziel.", "That is still above our fuel target.", "Seguimos por encima del objetivo de ahorro."),
-                    RadioLanguage.T("Noch etwas über dem Sparziel, früher vom Gas.", "Still a bit over the fuel target, lift earlier.", "Aún algo por encima del objetivo, levanta antes."),
-                    RadioLanguage.T("Verbrauch liegt noch über dem Sparziel.", "Consumption is still over the fuel target.", "El consumo sigue por encima del objetivo."),
-                    RadioLanguage.T("Über dem Sparziel, da müssen wir noch sparen.", "Over the fuel target, we still need to save.", "Por encima del objetivo, aún hay que ahorrar."));
+                    RadioLanguage.Get("race_feedback_watch.that_is_still_above_our_fuel"),
+                    RadioLanguage.Get("race_feedback_watch.still_a_bit_over_the_fuel"),
+                    RadioLanguage.Get("race_feedback_watch.consumption_is_still_over_the_fuel"),
+                    RadioLanguage.Get("race_feedback_watch.over_the_fuel_target_we_still"));
             string text = catalog.Format(group, variant, RadioLanguage.Num(average, "0.00"), comparison);
             var fuelFeedback = Create(state, now, group, text, TeamMember.Ben, "two_complete_green_laps_after_delivered_fuel_advice");
             fuelFeedback.BindVariant(fuelVariants, group, variant);
@@ -303,34 +303,18 @@ namespace CrewChiefV4.AiTeam
             chasePlan = null;
             float gain = plan.Baseline.Seconds - lap.GapAhead;
             string name = context.SendDriverNames && rival.CanUseName ? RadioPhraseCatalog.SafeRivalName(rival.DriverRawName) : "";
-            string who = name.Length == 0 ? RadioLanguage.T("den Vordermann", "the car ahead", "el coche de delante") : name;
+            string who = name.Length == 0 ? RadioLanguage.Get("race_feedback_watch.the_car_ahead") : name;
             string result = gain >= .35f ?
                 RadioVariants.Pick("chase-gained",
-                    RadioLanguage.T("Auf " + who + " hast du " + GermanRadioText.Interval(gain) + " aufgeholt.",
-                        "You gained " + GermanRadioText.Interval(gain) + " on " + who + ".",
-                        "Has recortado " + GermanRadioText.Interval(gain) + " a " + who + "."),
-                    RadioLanguage.T(GermanRadioText.Interval(gain) + " auf " + who + " aufgeholt, stark.",
-                        GermanRadioText.Interval(gain) + " taken out of " + who + ", strong.",
-                        GermanRadioText.Interval(gain) + " recortados a " + who + ", muy bien."),
-                    RadioLanguage.T("Du hast " + GermanRadioText.Interval(gain) + " auf " + who + " aufgeholt, dranbleiben.",
-                        "You've pulled " + GermanRadioText.Interval(gain) + " back on " + who + ", stay with it.",
-                        "Le has recortado " + GermanRadioText.Interval(gain) + " a " + who + ", sigue así."),
-                    RadioLanguage.T("Der Abstand auf " + who + " ist um " + GermanRadioText.Interval(gain) + " kleiner geworden.",
-                        "The gap to " + who + " is down by " + GermanRadioText.Interval(gain) + ".",
-                        "La diferencia con " + who + " ha bajado " + GermanRadioText.Interval(gain) + ".")) :
+                    RadioLanguage.Format("race_feedback_watch.you_gained_on", who, GermanRadioText.Interval(gain)),
+                    RadioLanguage.Format("race_feedback_watch.taken_out_of_strong", GermanRadioText.Interval(gain), who),
+                    RadioLanguage.Format("race_feedback_watch.you_ve_pulled_back_on_stay", GermanRadioText.Interval(gain), who),
+                    RadioLanguage.Format("race_feedback_watch.the_gap_to_is_down_by", who, GermanRadioText.Interval(gain))) :
                 RadioVariants.Pick("chase-gap",
-                    RadioLanguage.T("Der Abstand nach vorn liegt bei " + GermanRadioText.Interval(lap.GapAhead) + ".",
-                        "The gap ahead is " + GermanRadioText.Interval(lap.GapAhead) + ".",
-                        "La diferencia por delante es de " + GermanRadioText.Interval(lap.GapAhead) + "."),
-                    RadioLanguage.T("Nach vorn sind es " + GermanRadioText.Interval(lap.GapAhead) + ".",
-                        "It's " + GermanRadioText.Interval(lap.GapAhead) + " to the car ahead.",
-                        "Hasta el de delante hay " + GermanRadioText.Interval(lap.GapAhead) + "."),
-                    RadioLanguage.T("Abstand nach vorn " + GermanRadioText.Interval(lap.GapAhead) + ".",
-                        "Gap ahead " + GermanRadioText.Interval(lap.GapAhead) + ".",
-                        "Diferencia hacia delante " + GermanRadioText.Interval(lap.GapAhead) + "."),
-                    RadioLanguage.T("Vorne fehlen weiter " + GermanRadioText.Interval(lap.GapAhead) + ".",
-                        "Still " + GermanRadioText.Interval(lap.GapAhead) + " to find up front.",
-                        "Siguen faltando " + GermanRadioText.Interval(lap.GapAhead) + " hacia delante."));
+                    RadioLanguage.Format("race_feedback_watch.the_gap_ahead_is", GermanRadioText.Interval(lap.GapAhead)),
+                    RadioLanguage.Format("race_feedback_watch.it_s_to_the_car_ahead", GermanRadioText.Interval(lap.GapAhead)),
+                    RadioLanguage.Format("race_feedback_watch.gap_ahead", GermanRadioText.Interval(lap.GapAhead)),
+                    RadioLanguage.Format("race_feedback_watch.still_to_find_up_front", GermanRadioText.Interval(lap.GapAhead)));
             const string group = "race-chase-review";
             int variant = chaseVariants.Select(group, catalog.Count(group));
             var call = Create(state, context.NowUtc, group, catalog.Format(group, variant, result),

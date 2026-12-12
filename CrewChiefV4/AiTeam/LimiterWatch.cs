@@ -68,29 +68,21 @@ namespace CrewChiefV4.AiTeam
         }
 
         internal string WarnText() => RadioVariants.At(variant++,
-            RadioLanguage.T("Begrenzer an!", "Limiter on!", "¡Limitador puesto!"),
-            RadioLanguage.T("Boxenbegrenzer ist an, aus damit!", "Pit limiter is on, switch it off!", "¡El limitador está puesto, quítalo!"),
-            RadioLanguage.T("Achtung, Begrenzer!", "Careful, limiter!", "¡Ojo, limitador!"),
-            RadioLanguage.T("Limiter drin, raus damit!", "Limiter engaged, get it off!", "¡Limitador activo, quítalo!"),
-            RadioLanguage.T("Begrenzer! Du verlierst Tempo.", "Limiter! You're losing speed.", "¡Limitador! Estás perdiendo velocidad."));
+            RadioLanguage.Get("limiter_watch.limiter_on"),
+            RadioLanguage.Get("limiter_watch.pit_limiter_is_on_switch_it"),
+            RadioLanguage.Get("limiter_watch.careful_limiter"),
+            RadioLanguage.Get("limiter_watch.limiter_engaged_get_it_off"),
+            RadioLanguage.Get("limiter_watch.limiter_you_re_losing_speed"));
 
         internal string BlipText(string corner)
         {
             string secs = RadioLanguage.Num(LastBlipSeconds, "0.0");
-            string where = string.IsNullOrWhiteSpace(corner) ? "" : RadioLanguage.T(" bei " + corner, " at " + corner, " en " + corner);
+            string where = string.IsNullOrWhiteSpace(corner) ? "" : RadioLanguage.Format("limiter_watch.at", corner);
             return RadioVariants.At(blipVariant++,
-                RadioLanguage.T("Eben war kurz der Boxenbegrenzer an" + where + ", rund " + secs + " Sekunden. Prüf mal die Tastenbelegung.",
-                    "The pit limiter was on briefly" + where + ", about " + secs + " seconds. Check your button mapping.",
-                    "El limitador estuvo puesto un momento" + where + ", unos " + secs + " segundos. Revisa la asignación del botón."),
-                RadioLanguage.T("Kurz den Begrenzer erwischt" + where + ", " + secs + " Sekunden. Liegt die Taste zu nah an einer anderen?",
-                    "Caught the limiter briefly" + where + ", " + secs + " seconds. Is that button too close to another one?",
-                    "Tocaste el limitador" + where + ", " + secs + " segundos. ¿Está ese botón muy cerca de otro?"),
-                RadioLanguage.T("Zur Info: Begrenzer " + secs + " Sekunden aktiv" + where + ". Vermutlich aus Versehen gedrückt.",
-                    "For info: limiter active for " + secs + " seconds" + where + ". Probably pressed by accident.",
-                    "Para que lo sepas: limitador activo " + secs + " segundos" + where + ". Seguramente sin querer."),
-                RadioLanguage.T("Der Begrenzer war gerade " + secs + " Sekunden an" + where + ". Kostet Tempo, achte auf die Taste.",
-                    "The limiter was just on for " + secs + " seconds" + where + ". That costs speed, mind that button.",
-                    "El limitador estuvo " + secs + " segundos puesto" + where + ". Cuesta velocidad, ojo con el botón."));
+                RadioLanguage.Format("limiter_watch.the_pit_limiter_was_on_briefly", where, secs),
+                RadioLanguage.Format("limiter_watch.caught_the_limiter_briefly_seconds_is", where, secs),
+                RadioLanguage.Format("limiter_watch.for_info_limiter_active_for_seconds", secs, where),
+                RadioLanguage.Format("limiter_watch.the_limiter_was_just_on_for", secs, where));
         }
     }
 }

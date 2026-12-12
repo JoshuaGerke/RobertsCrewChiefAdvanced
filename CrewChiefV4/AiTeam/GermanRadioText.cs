@@ -54,9 +54,9 @@ namespace CrewChiefV4.AiTeam
         internal static string Interval(double seconds)
         {
             double rounded = Math.Round(seconds, 1, MidpointRounding.AwayFromZero);
-            if (rounded == 0 && seconds > 0) return RadioLanguage.T("unter einem Zehntel", "under a tenth", "menos de una décima");
-            return rounded == 1 ? RadioLanguage.T("eine Sekunde", "one second", "un segundo") :
-                RadioLanguage.Num(rounded, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
+            if (rounded == 0 && seconds > 0) return RadioLanguage.Get("driver_judgement_watch.under_a_tenth");
+            return rounded == 1 ? RadioLanguage.Get("german_radio_text.one_second") :
+                RadioLanguage.Num(rounded, "0.0") + RadioLanguage.Get("active_race_observer.seconds");
         }
 
         private static string NormalizeTenths(Match match)

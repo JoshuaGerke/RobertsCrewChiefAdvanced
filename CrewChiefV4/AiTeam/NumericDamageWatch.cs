@@ -10,12 +10,6 @@ namespace CrewChiefV4.AiTeam
     /// A published damage percentage is not a percentage loss of braking force or grip.</summary>
     public sealed class NumericDamageWatch
     {
-        private static readonly string[] Names={"Aero","Motor","Getriebe","Bremse vorne links","Bremse vorne rechts","Bremse hinten links","Bremse hinten rechts",
-            "Aufhängung vorne links","Aufhängung vorne rechts","Aufhängung hinten links","Aufhängung hinten rechts"};
-        private static readonly string[] NamesEn={"Aero","Engine","Gearbox","Front-left brake","Front-right brake","Rear-left brake","Rear-right brake",
-            "Front-left suspension","Front-right suspension","Rear-left suspension","Rear-right suspension"};
-        private static readonly string[] NamesEs={"de la aerodinámica","del motor","de la caja de cambios","del freno delantero izquierdo","del freno delantero derecho","del freno trasero izquierdo","del freno trasero derecho",
-            "de la suspensión delantera izquierda","de la suspensión delantera derecha","de la suspensión trasera izquierda","de la suspensión trasera derecha"};
         private readonly float[] baseline=Enumerable.Repeat(-1f,11).ToArray();
         // Bathurst 17.11.: Bremsschaden kroch durch Verschleiß 1 → 2 → 5 Prozent und wurde jedes Mal als Warnung gemeldet.
         // Bei Bremsen wird nur ein Sprung gemeldet (≥ 0,5 Punkte von einem Takt zum nächsten); schleichender Verschleiß verschiebt die Basis still.
@@ -35,7 +29,7 @@ namespace CrewChiefV4.AiTeam
         private static string Part(int i,float value)
         {
             string n=RadioLanguage.Num(value,"0.0");
-            return RadioLanguage.T(Names[i]+"-Schadenswert "+n+" Prozent",NamesEn[i]+" damage value "+n+" percent","Valor de daño "+NamesEs[i]+" "+n+" por ciento");
+            return RadioLanguage.Format("numeric_damage_watch.damage_value", RadioLanguage.Pick("numeric_damage_watch.component_names")[i], n);
         }
         public static string Report(CarDamageData d) => Report(d, .05f);
 
@@ -67,7 +61,7 @@ namespace CrewChiefV4.AiTeam
                 if(values[i]>=minimum)parts.Add(Part(i,values[i]));else trace=true;
             }
             if(parts.Count>0)return string.Join(", ",parts)+".";
-            return trace && minimum>.05f ? RadioLanguage.T("Nur kleine Gebrauchsspuren, kein nennenswerter Schaden.","Only minor wear, no significant damage.","Solo desgaste menor, sin daños relevantes.") : null;
+            return trace && minimum>.05f ? RadioLanguage.Get("numeric_damage_watch.only_minor_wear_no_significant_damage") : null;
         }
         public void Observe(GameStateData gs,DateTime now,LiveWarningDispatcher output)
         {
@@ -101,7 +95,7 @@ namespace CrewChiefV4.AiTeam
             {Array.Copy(snapshot,baseline,baseline.Length);foreach(int i in indices)jumped[i]=false;
              LiveDiagnostics.Decision("warning-numeric-damage","suppressed","covered_by_incident_damage_report","components="+string.Join(",",indices));return;}
             string report=string.Join(", ",indices.Take(3).Select(i=>Part(i,snapshot[i])))+".";
-            if(indices.Length>3)report+=RadioLanguage.T(" Weitere Komponenten melden ebenfalls mehr Schaden."," Other components are reporting more damage too."," Otros componentes también marcan más daño.");
+            if(indices.Length>3)report+=RadioLanguage.Get("numeric_damage_watch.other_components_are_reporting_more_damage");
             output.Offer("warning-numeric-damage",report,TeamMember.Mik,7,gs,now,
                 live=>!live.PitData.InPitlane && indices.All(i=>Good(Values(live.CarDamageData)[i]) && Math.Abs(Values(live.CarDamageData)[i]-snapshot[i])<=.1f),
                 "numeric_damage_increase_at_least_1_percentage_point;not_force_loss",-1,

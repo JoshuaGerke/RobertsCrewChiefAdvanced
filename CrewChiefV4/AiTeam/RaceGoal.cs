@@ -69,45 +69,25 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Satz nach vorn im Heimbring-Modus (statt „nächstes Ziel“). name darf leer sein.</summary>
         internal static string AheadHome(SessionData s, string name, string interval, int variant)
         {
-            string who = string.IsNullOrWhiteSpace(name) ? RadioLanguage.T("Der Vordermann", "The car ahead", "El de delante") : name;
+            string who = string.IsNullOrWhiteSpace(name) ? RadioLanguage.Get("battle_sector_watch.the_car_ahead") : name;
             string pos = s != null && s.ClassPosition > 0 ? s.ClassPosition.ToString(RadioLanguage.Culture) : null;
-            string place = pos == null ? RadioLanguage.T("den Platz", "the place", "el puesto") : RadioLanguage.T("Platz " + pos, "P" + pos, "el puesto " + pos);
+            string place = pos == null ? RadioLanguage.Get("race_goal.the_place") : RadioLanguage.Format("race_goal.p", pos);
             if (IncidentsCritical(s))
             {
                 string c = s.CurrentIncidentCount.ToString(RadioLanguage.Culture), m = s.MaxIncidentCount.ToString(RadioLanguage.Culture);
                 return RadioVariants.At(variant,
-                    RadioLanguage.T(who + " liegt " + interval + " vorn. Bei " + c + " von " + m + " Vorfallpunkten kein Angriff mehr, " + place + " heimbringen.",
-                        who + " is " + interval + " ahead. At " + c + " of " + m + " incident points, no more attacking, bring " + place + " home.",
-                        who + " va a " + interval + ". Con " + c + " de " + m + " puntos de incidente, nada de atacar, lleva " + place + " a casa."),
-                    RadioLanguage.T("Vorn " + interval + " auf " + who + ". Wir sind bei " + c + " von " + m + ", jetzt zählt nur sauber ins Ziel.",
-                        interval + " to " + who + ". We're at " + c + " of " + m + ", only a clean finish counts now.",
-                        interval + " a " + who + ". Estamos en " + c + " de " + m + ", ahora solo cuenta llegar limpio."),
-                    RadioLanguage.T(who + " " + interval + " vorn, aber " + c + " von " + m + " Punkten. Kein Risiko, " + place + " sichern.",
-                        who + " " + interval + " ahead, but " + c + " of " + m + " points. No risk, secure " + place + ".",
-                        who + " a " + interval + ", pero " + c + " de " + m + " puntos. Sin riesgo, asegura " + place + "."),
-                    RadioLanguage.T("Lass " + who + " ziehen, " + interval + ". Bei " + c + " von " + m + " bringen wir " + place + " nach Hause.",
-                        "Let " + who + " go, " + interval + ". At " + c + " of " + m + " we bring " + place + " home.",
-                        "Deja ir a " + who + ", " + interval + ". Con " + c + " de " + m + " llevamos " + place + " a casa."),
-                    RadioLanguage.T(c + " von " + m + " Vorfallpunkten, " + who + " " + interval + " vorn. Kopf kühl, " + place + " heimbringen.",
-                        c + " of " + m + " incident points, " + who + " " + interval + " ahead. Cool head, bring " + place + " home.",
-                        c + " de " + m + " puntos de incidente, " + who + " a " + interval + ". Cabeza fría, lleva " + place + " a casa."));
+                    RadioLanguage.Format("race_goal.is_ahead_at_of_incident_points", who, interval, c, m, place),
+                    RadioLanguage.Format("race_goal.to_we_re_at_of_only", interval, who, c, m),
+                    RadioLanguage.Format("race_goal.ahead_but_of_points_no_risk", who, interval, c, m, place),
+                    RadioLanguage.Format("race_goal.let_go_at_of_we_bring", who, interval, c, m, place),
+                    RadioLanguage.Format("race_goal.of_incident_points_ahead_cool_head", c, m, who, interval, place));
             }
             return RadioVariants.At(variant,
-                RadioLanguage.T(who + " liegt " + interval + " vorn, das reicht bis zur Flagge nicht mehr. " + place + " sauber heimbringen.",
-                    who + " is " + interval + " ahead, that won't close by the flag. Bring " + place + " home clean.",
-                    who + " va a " + interval + ", no llega antes de la bandera. Lleva " + place + " limpio a casa."),
-                RadioLanguage.T("Vorn " + interval + " auf " + who + ", zu weit für die letzten Runden. " + place + " sichern.",
-                    interval + " to " + who + ", too far for the last laps. Secure " + place + ".",
-                    interval + " a " + who + ", demasiado para las últimas vueltas. Asegura " + place + "."),
-                RadioLanguage.T(who + " " + interval + " vorn, der ist weg. Fehlerfrei ins Ziel, " + place + " gehört uns.",
-                    who + " " + interval + " ahead, he's gone. Clean to the flag, " + place + " is ours.",
-                    who + " a " + interval + ", se ha ido. Sin errores a meta, " + place + " es nuestro."),
-                RadioLanguage.T("Nach vorn " + interval + ", das holen wir nicht mehr. Jetzt " + place + " heimbringen.",
-                    interval + " ahead, we won't get that back. Bring " + place + " home now.",
-                    interval + " por delante, eso ya no se recupera. Ahora lleva " + place + " a casa."),
-                RadioLanguage.T(who + " ist " + interval + " vorn. Kein Harakiri mehr, " + place + " ins Ziel bringen.",
-                    who + " is " + interval + " ahead. No heroics now, get " + place + " to the flag.",
-                    who + " va a " + interval + ". Nada de locuras, lleva " + place + " a meta."));
+                RadioLanguage.Format("race_goal.is_ahead_that_won_t_close", who, interval, place),
+                RadioLanguage.Format("race_goal.to_too_far_for_the_last", interval, who, place),
+                RadioLanguage.Format("race_goal.ahead_he_s_gone_clean_to", who, interval, place),
+                RadioLanguage.Format("race_goal.ahead_we_won_t_get_that", interval, place),
+                RadioLanguage.Format("race_goal.is_ahead_no_heroics_now_get", who, interval, place));
         }
 
         /// <summary>Kurzer Schlusssatz für Briefings im Heimbring-Modus wegen Vorfallpunkten.</summary>
@@ -115,10 +95,10 @@ namespace CrewChiefV4.AiTeam
         {
             string c = s.CurrentIncidentCount.ToString(RadioLanguage.Culture), m = s.MaxIncidentCount.ToString(RadioLanguage.Culture);
             return RadioVariants.At(variant,
-                RadioLanguage.T("Bei " + c + " von " + m + " Vorfallpunkten: kein Risiko, heimbringen.", "At " + c + " of " + m + " incident points: no risk, bring it home.", "Con " + c + " de " + m + " puntos de incidente: sin riesgo, a casa."),
-                RadioLanguage.T(c + " von " + m + " Punkten, also nur noch sauber ins Ziel.", c + " of " + m + " points, so just a clean finish now.", c + " de " + m + " puntos, así que solo llegar limpio."),
-                RadioLanguage.T("Denk an die Vorfallpunkte, " + c + " von " + m + ". Heimbringen.", "Mind the incident points, " + c + " of " + m + ". Bring it home.", "Ojo a los puntos de incidente, " + c + " de " + m + ". A casa."),
-                RadioLanguage.T("Mit " + c + " von " + m + " Punkten zählt nur die Zielflagge.", "With " + c + " of " + m + " points only the flag counts.", "Con " + c + " de " + m + " puntos solo cuenta la bandera."));
+                RadioLanguage.Format("race_goal.at_of_incident_points_no_risk", c, m),
+                RadioLanguage.Format("race_goal.of_points_so_just_a_clean", c, m),
+                RadioLanguage.Format("race_goal.mind_the_incident_points_of_bring", c, m),
+                RadioLanguage.Format("race_goal.with_of_points_only_the_flag", c, m));
         }
     }
 }

@@ -4,7 +4,7 @@
 
 [![Downloads](https://img.shields.io/github/downloads/JoshuaGerke/RobertsCrewChiefAdvanced/total?label=Downloads&color=b9ef35)](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/releases/latest)
 
-[English](README.md) · **Deutsch** · [Español](README_ES.md)
+[English](README.md) · **Deutsch** · [Español](README_ES.md) · [Português (Brasil)](README_PT.md)
 
 > **Neu in Alpha 0.53 – Echtzeit am Funk: Zweikampf zuerst, keine alten Abstände, schneller formuliert.**
 >
@@ -33,7 +33,7 @@ RRCA ist eine kostenlose, inoffizielle Erweiterung für [Crew Chief V4](https://
 
 Du drückst einen Knopf am Lenkrad, fragst in normalen Worten, und die Crew antwortet mit den Live-Daten aus deiner Simulation. Liefert das Spiel einen Wert nicht, sagt die Crew das, statt etwas zu erfinden.
 
-> **Testversion.** Die Crew spricht **Deutsch, Englisch oder Spanisch**, du wählst. Das Programmfenster gibt es in denselben drei Sprachen, es richtet sich nach deiner Windows-Sprache. Ansagen können falsch, verspätet oder ausbleiben. Nur für Rennsimulationen.
+> **Testversion.** Die Crew spricht **Deutsch, Englisch, Spanisch oder brasilianisches Portugiesisch**, du wählst – und die Namen der Crew-Mitglieder (Ben, Mik, Sara) lassen sich unter **Team & Stimmen** anpassen. Das Programmfenster gibt es in denselben vier Sprachen, es richtet sich nach deiner Windows-Sprache. Ansagen können falsch, verspätet oder ausbleiben. Nur für Rennsimulationen.
 
 > **Schwerpunkt Simulationen.** Am besten abgestimmt ist RRCA auf **iRacing**, **Automobilista 2**, **RaceRoom** und **Le Mans Ultimate**. Mit diesen Sims prüfen wir jede Version in echten Rennen. **Assetto Corsa EVO** wird unterstützt, ist aber noch weniger getestet. Andere Simulationen, die Crew Chief unterstützt, funktionieren auch, sind aber noch weniger ausgefeilt.
 
@@ -237,7 +237,13 @@ Der Diagnoserecorder ist auf 128 MB pro Aufnahme und 512 MB insgesamt begrenzt. 
 
 ### Eigene Funksätze
 
-Die festen Funksätze von Ben und Mik liegen je Funksprache neben der EXE: `Rennfunk.de.json`, `Rennfunk.en.json` und `Rennfunk.es.json`. Du kannst einzelne Gruppen bei geschlossenem RRCA anpassen, je Gruppe 1 bis 16 Fassungen. Platzhalter wie `{position}` oder `{opponent}` müssen erhalten bleiben. Ist eine Datei fehlerhaft oder größer als 64 KB, gelten die eingebauten Sätze, und die Funkprobe unter **Team & Stimmen** → **Rennfunk im Stand anhören** weist darauf hin. Ein Update überschreibt die Dateien, deshalb eigene Änderungen vorher sichern.
+Die festen Funksätze von Ben und Mik liegen je Funksprache neben der EXE: `Rennfunk.de.json`, `Rennfunk.en.json`, `Rennfunk.es.json` und `Rennfunk.pt.json`. Du kannst einzelne Gruppen bei geschlossenem RRCA anpassen, je Gruppe 1 bis 16 Fassungen. Platzhalter wie `{position}` oder `{opponent}` müssen erhalten bleiben. Ist eine Datei fehlerhaft oder größer als 64 KB, gelten die eingebauten Sätze, und die Funkprobe unter **Team & Stimmen** → **Rennfunk im Stand anhören** weist darauf hin. Ein Update überschreibt die Dateien, deshalb eigene Änderungen vorher sichern.
+
+### Neue Sprache hinzufügen
+
+Sprachen sind datengetrieben und erfordern keine Änderungen an C#- oder JavaScript-Code:
+- Sprache in `CrewChiefV4/AiTeam/languages.json` und `CrewChiefV4/AiTeam/ui/i18n/languages.json` registrieren.
+- Funk-Textpaket `CrewChiefV4/AiTeam/Lang/<code>.json`, UI-Textpaket `CrewChiefV4/AiTeam/ui/i18n/<code>.json` und `CrewChiefV4/AiTeam/Rennfunk.<code>.json` anlegen (als Vorlage dient `en.json`; fehlende Schlüssel fallen auf Englisch zurück).
 
 ### Selbst bauen
 

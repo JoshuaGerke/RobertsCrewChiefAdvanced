@@ -4,7 +4,7 @@
 
 [![Downloads](https://img.shields.io/github/downloads/JoshuaGerke/RobertsCrewChiefAdvanced/total?label=Downloads&color=b9ef35)](https://github.com/JoshuaGerke/RobertsCrewChiefAdvanced/releases/latest)
 
-**English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
+**English** · [Deutsch](README_DE.md) · [Español](README_ES.md) · [Português (Brasil)](README_PT.md)
 
 > **New in Alpha 0.53 – Real time on the radio: your battle first, no stale gaps, faster wording.**
 >
@@ -33,7 +33,7 @@ RRCA is a free, unofficial extension for [Crew Chief V4](https://gitlab.com/mr_b
 
 You press a button on your wheel, ask a question in plain words, and the crew answers using the live data from your sim. If the sim does not provide a value, the crew says so instead of making something up.
 
-> **Test version.** The crew speaks **English, German or Spanish**, you choose. The app window is available in the same three languages and follows your Windows language. Calls can be wrong, late or missing. For racing simulators only.
+> **Test version.** The crew speaks **English, German, Spanish or Brazilian Portuguese**, you choose, and you can customize each crew member's name (Ben, Mik, Sara) in **Team & voices**. The app window is available in the same four languages and follows your Windows language. Calls can be wrong, late or missing. For racing simulators only.
 
 > **Sim focus.** RRCA is tuned best for **iRacing**, **Automobilista 2**, **RaceRoom** and **Le Mans Ultimate**. We check every version in real races with these sims. **Assetto Corsa EVO** is supported but less tested so far. Other sims that Crew Chief supports work too, but are less polished so far.
 
@@ -237,7 +237,13 @@ The diagnostics recorder is limited to 128 MB per recording and 512 MB in total.
 
 ### Your own radio lines
 
-Ben's and Mik's fixed radio lines sit beside the EXE, one file per radio language: `Rennfunk.de.json`, `Rennfunk.en.json` and `Rennfunk.es.json`. You can edit single groups while RRCA is closed, with 1 to 16 versions per group. Placeholders such as `{position}` or `{opponent}` must stay. If a file is invalid or larger than 64 KB, the built-in lines apply, and the radio test under **Team & voices** → **Preview radio while stopped** tells you so. An update overwrites these files, so back up your own changes first.
+Ben's and Mik's fixed radio lines sit beside the EXE, one file per radio language: `Rennfunk.de.json`, `Rennfunk.en.json`, `Rennfunk.es.json` and `Rennfunk.pt.json`. You can edit single groups while RRCA is closed, with 1 to 16 versions per group. Placeholders such as `{position}` or `{opponent}` must stay. If a file is invalid or larger than 64 KB, the built-in lines apply, and the radio test under **Team & voices** → **Preview radio while stopped** tells you so. An update overwrites these files, so back up your own changes first.
+
+### Adding a new language
+
+Languages are data-driven and do not require editing C# or JavaScript code:
+- Register the language metadata (code, culture, prompt name, ElevenLabs/speech codes) in `CrewChiefV4/AiTeam/languages.json` and `CrewChiefV4/AiTeam/ui/i18n/languages.json`.
+- Add a radio bundle `CrewChiefV4/AiTeam/Lang/<code>.json`, a UI bundle `CrewChiefV4/AiTeam/ui/i18n/<code>.json`, and a fixed-phrase file `CrewChiefV4/AiTeam/Rennfunk.<code>.json` (using `en.json` as the reference template; missing keys fall back to English).
 
 ### Build it yourself
 

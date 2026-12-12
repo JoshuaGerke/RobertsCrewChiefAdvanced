@@ -168,24 +168,24 @@ namespace CrewChiefV4.AiTeam
             string p = N(points);
             if (!(max > 0))
                 return RadioVariants.Pick("lmu-limits-nomax",
-                    RadioLanguage.T("Tracklimit gemeldet, jetzt " + p + " Punkte.", "Track limits reported, now " + p + " points.", "Límites de pista señalados, ahora " + p + " puntos."),
-                    RadioLanguage.T("Die Rennkommissare zählen " + p + " Tracklimit-Punkte.", "The stewards count " + p + " track limit points.", "Los comisarios cuentan " + p + " puntos de límites."),
-                    RadioLanguage.T("Wieder ein Tracklimit, " + p + " Punkte. Rand meiden.", "Another track limit, " + p + " points. Stay off the edge.", "Otro límite de pista, " + p + " puntos. Evita el borde."),
-                    RadioLanguage.T("Vorsicht mit den Limits, wir stehen bei " + p + " Punkten.", "Careful with the limits, we're on " + p + " points.", "Cuidado con los límites, llevamos " + p + " puntos."));
+                    RadioLanguage.Format("lmunative_snapshot.track_limits_reported_now_points", p),
+                    RadioLanguage.Format("lmunative_snapshot.the_stewards_count_track_limit_points", p),
+                    RadioLanguage.Format("lmunative_snapshot.another_track_limit_points_stay_off", p),
+                    RadioLanguage.Format("lmunative_snapshot.careful_with_the_limits_we_re", p));
             string m = N(max), left = N(Math.Max(0, max - points));
             string text = RadioVariants.Pick("lmu-limits",
-                RadioLanguage.T("Tracklimit gemeldet, jetzt " + p + " von " + m + " Punkten.", "Track limits reported, now " + p + " of " + m + " points.", "Límites de pista señalados, ahora " + p + " de " + m + " puntos."),
-                RadioLanguage.T("Die Rennkommissare zählen " + p + " von " + m + " Tracklimit-Punkten. Noch " + left + " bis zur Strafe.", "The stewards count " + p + " of " + m + " track limit points. " + left + " left before a penalty.", "Los comisarios cuentan " + p + " de " + m + " puntos de límites. Quedan " + left + " para la sanción."),
-                RadioLanguage.T("Vorsicht mit den Limits: " + p + " Punkte, bei " + m + " gibt es eine Strafe.", "Careful with the limits: " + p + " points, at " + m + " there's a penalty.", "Cuidado con los límites: " + p + " puntos, con " + m + " hay sanción."),
-                RadioLanguage.T("Wieder ein Tracklimit, " + p + " von " + m + ". Rand meiden.", "Another track limit, " + p + " of " + m + ". Stay off the edge.", "Otro límite de pista, " + p + " de " + m + ". Evita el borde."),
-                RadioLanguage.T("Tracklimits: " + p + " von " + m + ". Noch " + left + " Luft.", "Track limits: " + p + " of " + m + ". " + left + " to spare.", "Límites: " + p + " de " + m + ". Margen de " + left + "."));
+                RadioLanguage.Format("lmunative_snapshot.track_limits_reported_now_of_points", p, m),
+                RadioLanguage.Format("lmunative_snapshot.the_stewards_count_of_track_limit", p, m, left),
+                RadioLanguage.Format("lmunative_snapshot.careful_with_the_limits_points_at", p, m),
+                RadioLanguage.Format("lmunative_snapshot.another_track_limit_of_stay_off", p, m),
+                RadioLanguage.Format("lmunative_snapshot.track_limits_of_to_spare", p, m, left));
             // Nächster Verstoß führt zur Strafe?
             if (stepsPerPenalty > 0 && steps + stepsPerPoint >= stepsPerPenalty && steps < stepsPerPenalty)
                 text += " " + RadioVariants.Pick("lmu-limits-last",
-                    RadioLanguage.T("Beim nächsten gibt es die Strafe!", "The next one is a penalty!", "¡El próximo es sanción!"),
-                    RadioLanguage.T("Jetzt keinen mehr, sonst Strafe.", "No more now, or it's a penalty.", "Ni uno más, o sanción."),
-                    RadioLanguage.T("Ab jetzt sauber bleiben, der nächste kostet.", "Keep it clean now, the next one costs us.", "Ahora limpio, el próximo cuesta."),
-                    RadioLanguage.T("Letzte Warnung vor der Strafe.", "Last warning before a penalty.", "Último aviso antes de la sanción."));
+                    RadioLanguage.Get("lmunative_snapshot.the_next_one_is_a_penalty"),
+                    RadioLanguage.Get("lmunative_snapshot.no_more_now_or_it_s"),
+                    RadioLanguage.Get("lmunative_snapshot.keep_it_clean_now_the_next"),
+                    RadioLanguage.Get("lmunative_snapshot.last_warning_before_a_penalty"));
             return text;
         }
     }

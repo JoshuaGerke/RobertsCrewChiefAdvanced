@@ -74,10 +74,17 @@ namespace CrewChiefV4.AiTeam
             return t;
         }
 
-        private static string Pick(int variant, string name, params string[][] options)
+        private static string Pick(int variant, string name, string key, params object[] args)
         {
-            var o = options[((variant % options.Length) + options.Length) % options.Length];
-            return WithName(RadioLanguage.T(o[0], o[1], o[2]), name);
+            var templates = RadioLanguage.Pick(key);
+            string raw = templates[((variant % templates.Length) + templates.Length) % templates.Length];
+            if (args.Length > 0)
+            {
+                raw = raw.Replace("{n}", "\x01");
+                raw = string.Format(RadioLanguage.Culture, raw, args);
+                raw = raw.Replace("\x01", "{n}");
+            }
+            return WithName(raw, name);
         }
 
         /// <summary>Lob nach einem sauberen, gehaltenen Überholmanöver; mit Ansporn zum Nächsten, wenn der Abstand bekannt ist.</summary>
@@ -86,33 +93,28 @@ namespace CrewChiefV4.AiTeam
             string p = string.IsNullOrWhiteSpace(passed) ? null : passed;
             string praise;
             if (stronger && p != null)
-                praise = Pick(variant, name,
-                    new[] { p + " ist eigentlich schneller unterwegs, und du bist trotzdem vorbei. Stark, {n}!", p + " has the quicker car on paper and you still got by. Great job, {n}!", p + " va más rápido sobre el papel y aun así lo has pasado. ¡Muy bien, {n}!" },
-                    new[] { "Klasse Manöver, {n}. Gegen " + p + " ist das kein Geschenk.", "Lovely move, {n}. Nothing comes free against " + p + ".", "Gran maniobra, {n}. Contra " + p + " nada es gratis." },
-                    new[] { "Das war mutig und sauber zugleich. " + p + " hat mehr Tempo, aber du hast den Moment genutzt.", "Brave and clean at the same time. " + p + " has more pace, but you took your moment.", "Valiente y limpio a la vez. " + p + " tiene más ritmo, pero aprovechaste el momento." });
+                praise = Pick(variant, name, "driver_judgement_watch.overtake_stronger", p);
             else if (hardFought)
-                praise = Pick(variant, name,
-                    new[] { "Geduld zahlt sich aus, {n}! Lange dran gearbeitet, jetzt bist du vorbei.", "Patience pays off, {n}! You worked on that for a while and now you're through.", "¡La paciencia tiene premio, {n}! Mucho trabajo y por fin estás delante." },
-                    new[] { "Den hast du dir verdient. Runde um Runde Druck gemacht, und dann sauber vorbei" + (p != null ? " an " + p : "") + ".", "You earned that one. Pressure lap after lap, then clean past" + (p != null ? " " + p : "") + ".", "Te lo has ganado. Presión vuelta tras vuelta y luego limpio" + (p != null ? " ante " + p : "") + "." },
-                    new[] { "Ja! Genau so, {n}. Aufgebaut, abgewartet, zugeschlagen.", "Yes! That's it, {n}. Set it up, waited, struck.", "¡Sí! Así se hace, {n}. Preparado, paciente y al ataque." });
+                praise = p != null
+                    ? Pick(variant, name, "driver_judgement_watch.overtake_hard_fought_named", p)
+                    : Pick(variant, name, "driver_judgement_watch.overtake_hard_fought_anon");
             else
-                praise = Pick(variant, name,
-                    new[] { "Sauber gemacht, {n}, ohne Berührung vorbei.", "Nicely done, {n}, past without contact.", "Bien hecho, {n}, adelantamiento sin contacto." },
-                    new[] { "Schönes Manöver" + (p != null ? " gegen " + p : "") + ". So will ich das sehen.", "Nice move" + (p != null ? " on " + p : "") + ". That's what I like to see.", "Bonita maniobra" + (p != null ? " sobre " + p : "") + ". Así me gusta." },
-                    new[] { "Gut gemacht, {n}. Sauber und mit Übersicht.", "Good job, {n}. Clean and with your head up.", "Buen trabajo, {n}. Limpio y con cabeza." });
+                praise = p != null
+                    ? Pick(variant, name, "driver_judgement_watch.overtake_clean_named", p)
+                    : Pick(variant, name, "driver_judgement_watch.overtake_clean_anon");
             string push;
             int v = ((variant / 3) % 3 + 3) % 3; // Lob und Ansporn wechseln unabhängig voneinander
             if (gapToNext > 0 && gapToNext < 4f)
             {
                 string g = GermanRadioText.Interval(gapToNext);
-                push = v == 0 ? RadioLanguage.T("Der Nächste ist " + g + " vor dir, hol ihn dir.", "The next one is " + g + " up the road, go get him.", "El siguiente está a " + g + ", ve a por él.")
-                    : v == 1 ? RadioLanguage.T(g + " zum Nächsten. Weiter so!", g + " to the next car. Keep it up!", g + " al siguiente. ¡Sigue así!")
-                    : RadioLanguage.T("Jetzt den Schwung mitnehmen, vorne sind es " + g + ".", "Carry that momentum now, it's " + g + " to the car ahead.", "Aprovecha el impulso, delante hay " + g + ".");
+                push = v == 0 ? RadioLanguage.Format("driver_judgement_watch.the_next_one_is_up_the", g)
+                    : v == 1 ? RadioLanguage.Format("driver_judgement_watch.to_the_next_car_keep_it", g)
+                    : RadioLanguage.Format("driver_judgement_watch.carry_that_momentum_now_it_s", g);
             }
             else
-                push = v == 0 ? RadioLanguage.T("Jetzt den Platz festigen und deinen Rhythmus finden.", "Now settle into the position and find your rhythm.", "Ahora consolida la posición y busca tu ritmo.")
-                    : v == 1 ? RadioLanguage.T("Jetzt sauber weiterfahren, der Platz gehört dir.", "Now keep it clean, the place is yours.", "Ahora sigue limpio, el puesto es tuyo.")
-                    : RadioLanguage.T("Erst mal Luft nach hinten schaffen.", "First build a little gap behind.", "Primero abre un poco de hueco detrás.");
+                push = v == 0 ? RadioLanguage.Get("driver_judgement_watch.now_settle_into_the_position_and")
+                    : v == 1 ? RadioLanguage.Get("driver_judgement_watch.now_keep_it_clean_the_place")
+                    : RadioLanguage.Get("driver_judgement_watch.first_build_a_little_gap_behind");
             return praise + " " + push;
         }
 
@@ -120,73 +122,44 @@ namespace CrewChiefV4.AiTeam
         internal static string Defence(string name, string attacker, int laps, int variant)
         {
             string a = string.IsNullOrWhiteSpace(attacker) ? null : attacker;
-            string who = a ?? RadioLanguage.T("der Hintermann", "the car behind", "el de detrás");
+            string who = a ?? RadioLanguage.Get("backmarker_watch.the_car_behind");
             string whoCap = char.ToUpper(who[0], RadioLanguage.Culture) + who.Substring(1);
             string l = laps.ToString(RadioLanguage.Culture);
-            return Pick(variant, name,
-                new[] { "Stark verteidigt, {n}! " + whoCap + " hat mehr Tempo, aber du lässt keine Lücke.", "Great defending, {n}! " + whoCap + " has more pace, but you're not leaving a gap.", "¡Gran defensa, {n}! " + whoCap + " tiene más ritmo, pero no dejas hueco." },
-                new[] { "Seit " + l + " Runden hältst du " + who + " hinter dir. Ruhig bleiben, saubere Linien, genau so.", "You've kept " + who + " behind for " + l + " laps. Stay calm, clean lines, just like that.", "Llevas " + l + " vueltas con " + who + " detrás. Calma, líneas limpias, así." },
-                new[] { l + " Runden unter Druck und kein Fehler. Das ist richtig gute Arbeit, {n}.", l + " laps under pressure and not a single mistake. Really good work, {n}.", l + " vueltas bajo presión y ni un error. Muy buen trabajo, {n}." },
-                new[] { whoCap + " ist schneller, aber du machst die Tür zu. Weiter so, früh die Linie wählen und dabei bleiben.", whoCap + " is quicker, but you're closing the door. Keep picking your line early and stick to it.", whoCap + " es más rápido, pero cierras la puerta. Sigue eligiendo la línea pronto y mantenla." },
-                new[] { "Gute Verteidigung, {n}. Genau so kostet ihn jede Runde hinter dir Zeit.", "Good defending, {n}. Every lap stuck behind you costs him time.", "Buena defensa, {n}. Cada vuelta detrás de ti le cuesta tiempo." });
+            return Pick(variant, name, "driver_judgement_watch.defence", who, whoCap, l);
         }
 
         /// <summary>Lob für gleichmäßige Runden.</summary>
         internal static string Consistency(string name, int laps, float spread, int variant)
         {
-            string s = RadioLanguage.Num(spread, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
-            if (spread < .05f) s = RadioLanguage.T("unter einem Zehntel", "under a tenth", "menos de una décima");
+            string s = RadioLanguage.Num(spread, "0.0") + RadioLanguage.Get("active_race_observer.seconds");
+            if (spread < .05f) s = RadioLanguage.Get("driver_judgement_watch.under_a_tenth");
             string l = laps.ToString(RadioLanguage.Culture);
-            return Pick(variant, name,
-                new[] { "Starke Konstanz, {n}: " + l + " Runden innerhalb von " + s + ". Wie ein Uhrwerk.", "Great consistency, {n}: " + l + " laps within " + s + ". Like clockwork.", "Gran regularidad, {n}: " + l + " vueltas en " + s + ". Como un reloj." },
-                new[] { "Deine letzten " + l + " Runden liegen nur " + s + " auseinander. Genau dieser Rhythmus bringt uns nach vorne.", "Your last " + l + " laps are only " + s + " apart. That rhythm is what moves us forward.", "Tus últimas " + l + " vueltas están a solo " + s + ". Ese ritmo es el que nos hace avanzar." },
-                new[] { "Sehr sauber gefahren, {n}. " + l + " Runden, Streuung nur " + s + ".", "Very tidy driving, {n}. " + l + " laps, spread only " + s + ".", "Muy limpio, {n}. " + l + " vueltas, solo " + s + " de diferencia." },
-                new[] { "Das ist richtig gleichmäßig. " + s + " Unterschied über " + l + " Runden, mach genau so weiter.", "That's really consistent. " + s + " across " + l + " laps, keep doing exactly that.", "Muy constante. " + s + " de diferencia en " + l + " vueltas, sigue exactamente así." },
-                new[] { "Wir sehen nur " + s + " Schwankung über " + l + " Runden. Top, {n}, so fährt man Rennen.", "We're seeing just " + s + " of variation over " + l + " laps. Top stuff, {n}, that's how you race.", "Solo " + s + " de variación en " + l + " vueltas. Genial, {n}, así se corre." });
+            return Pick(variant, name, "driver_judgement_watch.consistency", l, s);
         }
 
         /// <summary>Nachfragen und Aufbauen nach mehreren Platzverlusten.</summary>
         internal static string Slide(string name, int lost, int laps, int variant)
         {
             string p = lost.ToString(RadioLanguage.Culture), l = laps.ToString(RadioLanguage.Culture);
-            return Pick(variant, name,
-                new[] { "{n}, was ist los? Du hast in den letzten " + l + " Runden " + p + " Plätze verloren. Komm wieder in die Spur und konzentrier dich.", "{n}, what's going on? You've lost " + p + " places in the last " + l + " laps. Get back on track and focus.", "{n}, ¿qué pasa? Has perdido " + p + " posiciones en las últimas " + l + " vueltas. Vuelve a tu sitio y concéntrate." },
-                new[] { "Kopf hoch, {n}. Das waren " + p + " Plätze in " + l + " Runden. Durchatmen und zurück in deinen Rhythmus.", "Chin up, {n}. That's " + p + " places in " + l + " laps. Breathe and get back into your rhythm.", "Ánimo, {n}. Son " + p + " posiciones en " + l + " vueltas. Respira y vuelve a tu ritmo." },
-                new[] { "Alles okay bei dir? Wir verlieren gerade Plätze, " + p + " in " + l + " Runden. Bremspunkte sauber treffen, dann kommt das Tempo zurück.", "Everything okay? We're dropping places, " + p + " in " + l + " laps. Hit your braking points cleanly and the pace will come back.", "¿Todo bien? Estamos perdiendo posiciones, " + p + " en " + l + " vueltas. Clava las frenadas y el ritmo volverá." },
-                new[] { "Nicht verrückt machen lassen, {n}. " + p + " Plätze sind weg, aber das Rennen ist noch nicht vorbei. Eine Kurve nach der anderen.", "Don't let it get to you, {n}. " + p + " places gone, but the race isn't over. One corner at a time.", "Que no te afecte, {n}. Se han ido " + p + " posiciones, pero la carrera no ha terminado. Curva a curva." },
-                new[] { "{n}, bleib bei dir. Lieber eine saubere Runde als zu viel wollen, dann holen wir uns die Plätze zurück.", "{n}, stay with yourself. A clean lap beats trying too hard, then we'll win those places back.", "{n}, céntrate en lo tuyo. Mejor una vuelta limpia que querer demasiado, luego recuperamos las posiciones." });
+            return Pick(variant, name, "driver_judgement_watch.slide", p, l);
         }
 
         /// <summary>Rob 21.11.: auch auf weniger gute Manöver reagieren. Vorbei, aber mit neuem Schaden oder Vorfallpunkten.</summary>
         internal static string RoughPass(string name, string passed, int variant)
         {
             string p = string.IsNullOrWhiteSpace(passed) ? null : passed;
-            string on = p != null ? " gegen " + p : "", onEn = p != null ? " on " + p : "", onEs = p != null ? " sobre " + p : "";
-            return Pick(variant, name,
-                new[] { "Vorbei" + on + ", aber mit Kontakt. Das nächste Mal etwas mehr Platz lassen, {n}.", "Through" + onEn + ", but with contact. Leave a bit more room next time, {n}.", "Pasado" + onEs + ", pero con contacto. La próxima, deja algo más de espacio, {n}." },
-                new[] { "Der Platz ist unser, aber das war eng. Achte auf die Vorfallpunkte, {n}.", "The place is ours, but that was tight. Mind the incident points, {n}.", "El puesto es nuestro, pero ha sido justo. Ojo con los puntos de incidente, {n}." },
-                new[] { "Durch, aber nicht ganz sauber. Lieber eine Kurve später und ohne Berührung.", "Through, but not quite clean. Better a corner later and without contact.", "Pasado, pero no del todo limpio. Mejor una curva más tarde y sin tocar." },
-                new[] { "Das hat am Auto Spuren hinterlassen. Nächstes Manöver mit mehr Geduld, {n}.", "That left a mark on the car. More patience on the next one, {n}.", "Eso ha dejado marca en el coche. Más paciencia en la próxima, {n}." },
-                new[] { "Platz gewonnen, aber mit Berührung. Sauber zählt mehr als schnell, {n}.", "Place gained, but with contact. Clean counts more than quick, {n}.", "Puesto ganado, pero con contacto. Limpio vale más que rápido, {n}." });
+            return p != null
+                ? Pick(variant, name, "driver_judgement_watch.rough_pass_named", p)
+                : Pick(variant, name, "driver_judgement_watch.rough_pass_anon");
         }
 
         /// <summary>Rob 21.11.: Überholt und gleich wieder vom selben Auto zurücküberholt.</summary>
         internal static string Countered(string name, string passed, int variant)
         {
             string p = string.IsNullOrWhiteSpace(passed) ? null : passed;
-            string who = p ?? "Er", whoEn = p ?? "He", whoEs = p ?? "Te";
-            return p != null ? Pick(variant, name,
-                new[] { p + " hat direkt gekontert. Beim nächsten Mal den Ausgang sauberer treffen, {n}.", p + " hit straight back. Get a cleaner exit next time, {n}.", p + " ha respondido enseguida. La próxima, mejor salida de curva, {n}." },
-                new[] { "Gleich wieder verloren an " + p + ". Erst die Linie zumachen, dann ist der Platz sicher.", "Lost straight back to " + p + ". Close the line first, then the place is safe.", "Perdido otra vez ante " + p + ". Primero cierra la trazada y el puesto es tuyo." },
-                // Hockenheim 25.11.: „du bist schneller“ war durch nichts belegt, ein Überholen allein zeigt kein schnelleres Auto.
-                new[] { p + " ist wieder vorbei. Kein Problem, dranbleiben, die nächste Gelegenheit kommt.", p + " is back ahead. No problem, stay with him, the next chance will come.", p + " vuelve a ir delante. Tranquilo, sigue pegado, llegará otra ocasión." },
-                new[] { "Das Manöver hat nicht gehalten, " + p + " kam zurück. Mehr Schwung aus der Kurve mitnehmen, {n}.", "The move didn't stick, " + p + " came back. Carry more speed out of the corner, {n}.", "La maniobra no aguantó, " + p + " volvió. Sal con más velocidad de la curva, {n}." },
-                new[] { "Konter von " + p + ". Ruhig bleiben, der Zweikampf läuft noch.", "Counter from " + p + ". Stay calm, the fight's not over.", "Contraataque de " + p + ". Calma, la pelea sigue." }) : Pick(variant, name,
-                new[] { "Direkt gekontert. Beim nächsten Mal den Ausgang sauberer treffen, {n}.", "Hit straight back. Get a cleaner exit next time, {n}.", "Respuesta inmediata. La próxima, mejor salida de curva, {n}." },
-                new[] { "Gleich wieder verloren. Erst die Linie zumachen, dann ist der Platz sicher.", "Lost straight back. Close the line first, then the place is safe.", "Perdido otra vez. Primero cierra la trazada y el puesto es tuyo." },
-                new[] { who + " ist wieder vorbei. Kein Problem, nächste Gelegenheit abwarten.", whoEn + "'s back ahead. No problem, wait for the next chance.", whoEs + " ha vuelto a pasar. Tranquilo, espera la próxima." },
-                new[] { "Das Manöver hat nicht gehalten. Mehr Schwung aus der Kurve mitnehmen, {n}.", "The move didn't stick. Carry more speed out of the corner, {n}.", "La maniobra no aguantó. Sal con más velocidad de la curva, {n}." },
-                new[] { "Konter bekommen. Ruhig bleiben, der Zweikampf läuft noch.", "Got countered. Stay calm, the fight's not over.", "Te han devuelto el adelantamiento. Calma, la pelea sigue." });
+            var templates = RadioLanguage.Pick(p != null ? "driver_judgement_watch.countered_named" : "driver_judgement_watch.countered_anon");
+            string raw = templates[((variant % templates.Length) + templates.Length) % templates.Length];
+            return WithName(p != null ? raw.Replace("{0}", p) : raw, name);
         }
 
         /// <summary>
@@ -213,12 +186,12 @@ namespace CrewChiefV4.AiTeam
             bool b = (variant & 1) == 1;
             switch (grade)
             {
-                case PassGrade.Top: return b ? RadioLanguage.T("Spitzenmäßig gemacht!", "Top-class move!", "¡Maniobra de primera!") : RadioLanguage.T("Spitzenmäßig!", "Outstanding!", "¡Sobresaliente!");
-                case PassGrade.VeryGood: return b ? RadioLanguage.T("Sehr gutes Manöver!", "Very good move!", "¡Muy buena maniobra!") : RadioLanguage.T("Sehr gut!", "Very good!", "¡Muy bien!");
-                case PassGrade.Good: return b ? RadioLanguage.T("Gutes Manöver.", "Good move.", "Buena maniobra.") : RadioLanguage.T("Gut.", "Good.", "Bien.");
-                case PassGrade.Average: return b ? RadioLanguage.T("Mittelmäßig.", "So-so.", "Regular.") : RadioLanguage.T("Mittelmäßig, das war knapp.", "So-so, that was close.", "Regular, ha ido justo.");
-                case PassGrade.NotSoGood: return b ? RadioLanguage.T("Nicht so gut.", "Not so good.", "No tan bien.") : RadioLanguage.T("Das war nicht so gut.", "That wasn't so good.", "Eso no ha ido tan bien.");
-                default: return b ? RadioLanguage.T("Schlecht gelöst.", "Badly done.", "Mal resuelto.") : RadioLanguage.T("Das war schlecht.", "That was a bad one.", "Eso ha sido malo.");
+                case PassGrade.Top: return b ? RadioLanguage.Get("driver_judgement_watch.top_class_move") : RadioLanguage.Get("driver_judgement_watch.outstanding");
+                case PassGrade.VeryGood: return b ? RadioLanguage.Get("driver_judgement_watch.very_good_move") : RadioLanguage.Get("driver_judgement_watch.very_good");
+                case PassGrade.Good: return b ? RadioLanguage.Get("driver_judgement_watch.good_move") : RadioLanguage.Get("driver_judgement_watch.good");
+                case PassGrade.Average: return b ? RadioLanguage.Get("driver_judgement_watch.so_so") : RadioLanguage.Get("driver_judgement_watch.so_so_that_was_close");
+                case PassGrade.NotSoGood: return b ? RadioLanguage.Get("driver_judgement_watch.not_so_good") : RadioLanguage.Get("driver_judgement_watch.that_wasn_t_so_good");
+                default: return b ? RadioLanguage.Get("driver_judgement_watch.badly_done") : RadioLanguage.Get("driver_judgement_watch.that_was_a_bad_one");
             }
         }
 
@@ -239,92 +212,45 @@ namespace CrewChiefV4.AiTeam
         internal static string ShakyPass(string name, string passed, int variant)
         {
             string p = string.IsNullOrWhiteSpace(passed) ? null : passed;
-            return Pick(variant, name,
-                new[] { "Vorbei" + (p != null ? " an " + p : "") + ", aber über die Streckenbegrenzung. Das kann eine Verwarnung kosten, {n}.", "Past" + (p != null ? " " + p : "") + ", but over the track limits. That could cost a warning, {n}.", "Pasado" + (p != null ? " a " + p : "") + ", pero fuera de los límites. Puede costar un aviso, {n}." },
-                new[] { "Platz gewonnen, aber nicht innerhalb der Linien. Beim nächsten Mal sauber auf der Strecke bleiben.", "Place gained, but not inside the lines. Stay on track next time.", "Puesto ganado, pero fuera de las líneas. La próxima, dentro de la pista." },
-                new[] { "Das Manöver hat geklappt, die Runde ist aber gestrichen. Sauberer geht es auch, {n}.", "The move worked, but the lap is deleted. It can be cleaner, {n}.", "La maniobra salió, pero la vuelta está anulada. Se puede hacer más limpio, {n}." });
+            return p != null
+                ? Pick(variant, name, "driver_judgement_watch.shaky_pass_named", p)
+                : Pick(variant, name, "driver_judgement_watch.shaky_pass_anon");
         }
 
         /// <summary>Den Platz gegen denselben Gegner zurückgeholt, der uns vorher überholt hatte.</summary>
         internal static string Retake(string name, string passed, int variant)
         {
             string p = string.IsNullOrWhiteSpace(passed) ? null : passed;
-            return p != null ? Pick(variant, name,
-                new[] { "Den hast du dir zurückgeholt, {n}! " + p + " ist wieder hinter dir.", "You got that one back, {n}! " + p + " is behind you again.", "¡Lo has recuperado, {n}! " + p + " vuelve a estar detrás." },
-                new[] { "Revanche gelungen. " + p + " hatte dich vorhin, jetzt bist wieder du vorn, {n}.", "Payback done. " + p + " had you earlier, now you're back ahead, {n}.", "Revancha cumplida. " + p + " te pasó antes, ahora vuelves a ir delante, {n}." },
-                new[] { "Platz zurück gegen " + p + ". Genau so antwortet man, {n}.", "Place back from " + p + ". That's how you answer, {n}.", "Puesto recuperado frente a " + p + ". Así se responde, {n}." },
-                new[] { p + " ist wieder hinter dir. Stark gekontert, {n}!", p + " is behind you again. Strong counter, {n}!", p + " vuelve a estar detrás. ¡Gran respuesta, {n}!" },
-                new[] { "Und " + p + " ist wieder eingesammelt. Jetzt sauber wegfahren, {n}.", "And " + p + " is reeled back in. Now pull clear cleanly, {n}.", "Y " + p + " otra vez cazado. Ahora escápate limpio, {n}." },
-                new[] { "Zurückgeschlagen, {n}! Gegen " + p + " ist die Rechnung beglichen.", "Struck back, {n}! The score with " + p + " is settled.", "¡Devuelto, {n}! Cuentas saldadas con " + p + "." }) : Pick(variant, name,
-                new[] { "Den hast du dir zurückgeholt, {n}! Der Platz ist wieder unser.", "You got that one back, {n}! The place is ours again.", "¡Lo has recuperado, {n}! El puesto vuelve a ser nuestro." },
-                new[] { "Revanche gelungen, {n}. Der hatte dich vorhin, jetzt bist wieder du vorn.", "Payback done, {n}. He had you earlier, now you're back ahead.", "Revancha cumplida, {n}. Te pasó antes, ahora vuelves a ir delante." },
-                new[] { "Platz zurückgeholt. Genau so antwortet man, {n}.", "Place taken back. That's how you answer, {n}.", "Puesto recuperado. Así se responde, {n}." },
-                new[] { "Wieder vorbei am selben Auto. Stark gekontert, {n}!", "Back past the same car. Strong counter, {n}!", "Otra vez delante del mismo coche. ¡Gran respuesta, {n}!" },
-                new[] { "Der ist wieder eingesammelt. Jetzt sauber wegfahren, {n}.", "He's reeled back in. Now pull clear cleanly, {n}.", "Otra vez cazado. Ahora escápate limpio, {n}." },
-                new[] { "Zurückgeschlagen, {n}! Die Rechnung ist beglichen.", "Struck back, {n}! Score settled.", "¡Devuelto, {n}! Cuentas saldadas." });
+            return p != null
+                ? Pick(variant, name, "driver_judgement_watch.retake_named", p)
+                : Pick(variant, name, "driver_judgement_watch.retake_anon");
         }
 
         /// <summary>Rob 18.11.: Viele Plätze in kurzer Zeit verloren – nachfragen, beruhigen, neu fokussieren.</summary>
         internal static string Dropped(string name, int lost, int variant)
         {
             string p = lost.ToString(RadioLanguage.Culture);
-            return Pick(variant, name,
-                new[] { "{n}, alles klar bei dir? Das waren gerade " + p + " Plätze. Konzentrier dich, die holen wir uns wieder.", "{n}, are you okay? That was " + p + " places just now. Focus, we'll get them back.", "{n}, ¿todo bien? Acabamos de perder " + p + " puestos. Concéntrate, los recuperaremos." },
-                new[] { RaceRhythm.PlentyLeftNow ? "Okay, {n}, " + p + " Plätze sind weg. Durchatmen, fokussieren, das Rennen ist noch lang." : "Okay, {n}, " + p + " Plätze sind weg. Durchatmen, fokussieren, jede Runde zählt.",
-                    RaceRhythm.PlentyLeftNow ? "Okay, {n}, " + p + " places gone. Breathe, focus, there's plenty of race left." : "Okay, {n}, " + p + " places gone. Breathe, focus, every lap counts.",
-                    RaceRhythm.PlentyLeftNow ? "Vale, {n}, se han ido " + p + " puestos. Respira, céntrate, queda mucha carrera." : "Vale, {n}, se han ido " + p + " puestos. Respira, céntrate, cada vuelta cuenta." },
-                new[] { "{n}, bleib ruhig. " + p + " Plätze verloren, aber die Pace hast du. Eine saubere Runde nach der anderen.", "{n}, stay calm. " + p + " places lost, but you've got the pace. One clean lap after another.", "{n}, tranquilo. " + p + " puestos perdidos, pero tienes ritmo. Una vuelta limpia tras otra." },
-                new[] { "Das hat " + p + " Plätze gekostet, {n}. Abhaken und konzentrieren, wir arbeiten uns zurück nach vorn.", "That cost us " + p + " places, {n}. Let it go and focus, we'll work our way back up.", "Eso nos ha costado " + p + " puestos, {n}. Olvídalo y céntrate, vamos a remontar." },
-                new[] { "Alles okay, {n}? " + p + " Plätze in kurzer Zeit. Kopf frei machen, Bremspunkte sauber treffen, dann kommen sie zurück.", "All good, {n}? " + p + " places in a short time. Clear your head, hit your braking points, and they'll come back.", "¿Todo bien, {n}? " + p + " puestos en poco tiempo. Despeja la cabeza, clava las frenadas y volverán." },
-                new[] { "{n}, nicht nervös werden. " + p + " Plätze sind aufholbar, wenn du jetzt sauber bleibst.", "{n}, don't get rattled. " + p + " places can be won back if you stay clean now.", "{n}, sin nervios. " + p + " puestos se pueden recuperar si ahora vas limpio." });
+            return Pick(variant, name, RaceRhythm.PlentyLeftNow ? "driver_judgement_watch.dropped_plenty" : "driver_judgement_watch.dropped_late", p);
         }
 
         /// <summary>Nach einem Dreher oder Abflug ohne Kontakt, sobald das Auto wieder fährt.</summary>
-        internal static string Spin(string name, int variant) => Pick(variant, name,
-            new[] { "{n}, alles okay? Kurz sammeln, das kostet nur Zeit, nicht das Rennen.", "{n}, all okay? Gather yourself, that only costs time, not the race.", "{n}, ¿todo bien? Recupérate, eso solo cuesta tiempo, no la carrera." },
-            new[] { "Passiert. Reifen erst wieder auf Temperatur bringen, dann wieder angreifen, {n}.", "It happens. Get the tyres back up to temperature first, then attack again, {n}.", "Pasa. Primero recupera la temperatura de los neumáticos y luego vuelve a atacar, {n}." },
-            new[] { "Ausrutscher abhaken, {n}. Ruhig wieder reinfinden, die nächste Runde zählt.", "Put the slip behind you, {n}. Ease back in, the next lap is what counts.", "Olvida el error, {n}. Vuelve a entrar con calma, cuenta la próxima vuelta." },
-            new[] { "Weiter geht's, {n}. Nicht gleich alles zurückholen wollen, erst mal Rhythmus.", "Off we go again, {n}. Don't try to get it all back at once, rhythm first.", "Seguimos, {n}. No intentes recuperarlo todo de golpe, primero el ritmo." },
-            new[] { "Durchatmen. Das Auto ist heil, {n}, jetzt wieder Kurve für Kurve.", "Breathe. The car is fine, {n}, now corner by corner again.", "Respira. El coche está bien, {n}, ahora curva a curva otra vez." },
-            new[] { "Kopf hoch, {n}. Jeder dreht sich mal, wichtig ist die Runde danach.", "Chin up, {n}. Everyone spins sometimes, the lap after is what matters.", "Ánimo, {n}. Todos hacemos un trompo alguna vez, lo importante es la vuelta siguiente." });
+        internal static string Spin(string name, int variant) => Pick(variant, name, "driver_judgement_watch.spin");
 
         /// <summary>Vorfallpunkte steigen schnell (iRacing u. a.): ruhig und sauber werden.</summary>
         internal static string IncidentsRising(string name, int added, int variant)
         {
             string a = added.ToString(RadioLanguage.Culture);
-            return Pick(variant, name,
-                new[] { "{n}, das sind " + a + " Vorfallpunkte in den letzten Minuten. Etwas ruhiger, sauber bleiben.", "{n}, that's " + a + " incident points in the last few minutes. Calm it down a bit, stay clean.", "{n}, son " + a + " puntos de incidente en los últimos minutos. Un poco más de calma, limpio." },
-                new[] { "Die Vorfallpunkte werden mehr, plus " + a + ". Lieber eine Zehntel langsamer und dafür sauber, {n}.", "Incident points are adding up, plus " + a + ". Better a tenth slower and clean, {n}.", "Los puntos de incidente suben, más " + a + ". Mejor una décima más lento y limpio, {n}." },
-                new[] { "Plus " + a + " Vorfallpunkte, {n}. Mehr Abstand zu den anderen und weg von den Randsteinen.", "Plus " + a + " incident points, {n}. More room to the others and off the kerbs.", "Más " + a + " puntos de incidente, {n}. Más espacio con los demás y fuera de los pianos." },
-                new[] { "{n}, " + a + " neue Vorfallpunkte. Das kostet uns mehr als jede Position, also sauber fahren.", "{n}, " + a + " new incident points. That costs us more than any position, so drive clean.", "{n}, " + a + " puntos de incidente nuevos. Eso cuesta más que cualquier posición, así que limpio." },
-                new[] { "Achtung bei den Vorfallpunkten, " + a + " in kurzer Zeit. Durchatmen und mit Reserve fahren, {n}.", "Watch the incident points, " + a + " in a short time. Breathe and drive with some margin, {n}.", "Cuidado con los puntos de incidente, " + a + " en poco tiempo. Respira y conduce con margen, {n}." });
+            return Pick(variant, name, "driver_judgement_watch.incidents_rising", a);
         }
 
         /// <summary>Nach einer schwierigen Phase wieder im Tritt: das bestätigen.</summary>
-        internal static string Recovered(string name, int variant) => Pick(variant, name,
-            new[] { "Siehst du, {n}, wieder drin. Genau so weiter.", "See, {n}, back in it. Keep it exactly like that.", "¿Ves, {n}? Otra vez dentro. Sigue justo así." },
-            new[] { "Gut gefangen, {n}. Das sieht wieder richtig gut aus.", "Well recovered, {n}. That looks really good again.", "Bien recuperado, {n}. Vuelve a tener muy buena pinta." },
-            new[] { "Da ist der Rhythmus wieder. Stark, wie du das zurückgeholt hast, {n}.", "There's the rhythm again. Strong how you pulled that back, {n}.", "Ahí está el ritmo otra vez. Muy bien cómo lo has recuperado, {n}." },
-            new[] { "{n}, so gefällt mir das. Ruhig, sauber, wieder auf Kurs.", "{n}, that's what I like. Calm, clean, back on track.", "{n}, así me gusta. Tranquilo, limpio, otra vez en camino." },
-            new[] { "Wieder voll da, {n}. Jetzt bauen wir darauf auf.", "Fully back, {n}. Now we build on that.", "Otra vez a tope, {n}. Ahora construimos sobre eso." });
+        internal static string Recovered(string name, int variant) => Pick(variant, name, "driver_judgement_watch.recovered");
 
         /// <summary>Mitgefühl nach einem Einschlag oder Kontakt, sobald das Auto wieder fährt; beim zweiten Treffer kurz hintereinander deutlicher.</summary>
         internal static string Impact(string name, bool repeated, int variant)
         {
-            if (repeated)
-                return Pick(variant, name,
-                    new[] { "{n}, das ist schon der zweite Treffer. Ein bisschen Tempo raus, wir brauchen das Auto im Ziel.", "{n}, that's the second hit already. Ease off a touch, we need the car at the finish.", "{n}, ya es el segundo golpe. Levanta un poco, necesitamos el coche en la meta." },
-                    new[] { "Noch einer. Ganz ruhig jetzt, {n}, erst mal ein paar saubere Runden.", "Another one. Calm down now, {n}, just a few clean laps first.", "Otro más. Tranquilo ahora, {n}, primero unas vueltas limpias." },
-                    new[] { "Wieder Kontakt, {n}. Lass den anderen jetzt mehr Platz, das Rennen ist lang genug.", "Contact again, {n}. Give the others more room now, the race is long enough.", "Otro contacto, {n}. Deja más espacio a los demás, la carrera es larga." },
-                    new[] { "Das Auto hat schon genug abbekommen, {n}. Ab jetzt mit Köpfchen, nicht mit der Brechstange.", "The car has taken enough already, {n}. Use your head from here, not the crowbar.", "El coche ya ha sufrido bastante, {n}. Ahora con cabeza, no a lo bruto." },
-                    new[] { "Zweimal kurz hintereinander, das ist ein Zeichen. Atme durch und fahr wieder mit Abstand.", "Twice in a short time, that's a sign. Take a breath and drive with some margin again.", "Dos veces en poco tiempo, es una señal. Respira y vuelve a conducir con margen." });
-            return Pick(variant, name,
-                // Die erste Frage „Alles okay?“ stellt schon die Kontaktmeldung; Ben schaut danach nach vorn.
-                new[] { "Durchatmen, {n}. Das Auto fährt noch, jetzt wieder in den Rhythmus.", "Breathe, {n}. The car is still going, now back into the rhythm.", "Respira, {n}. El coche sigue rodando, ahora a recuperar el ritmo." },
-                new[] { "Das war unglücklich. Abhaken, Kopf frei machen, nächste Kurve.", "That was unlucky. Let it go, clear your head, next corner.", "Mala suerte. Olvídalo, cabeza despejada, siguiente curva." },
-                new[] { "Kurz durchschütteln und weiter, {n}. Wir behalten das Auto im Blick.", "Shake it off and carry on, {n}. We're keeping an eye on the car.", "Sacúdetelo y sigue, {n}. Vigilamos el coche." },
-                new[] { "Ärgerlich, ich weiß. Jetzt nicht nachlegen wollen, einfach sauber weiterfahren.", "Annoying, I know. Don't try to make it up all at once, just drive clean.", "Fastidia, lo sé. No intentes recuperarlo todo de golpe, conduce limpio." },
-                new[] { "Konzentrier dich auf die nächste Runde, {n}, der Rest kommt von allein.", "Focus on the next lap, {n}, the rest will follow.", "Céntrate en la próxima vuelta, {n}, lo demás llegará." });
+            var templates = RadioLanguage.Pick(repeated ? "driver_judgement_watch.incident_repeat" : "driver_judgement_watch.incident_single");
+            return WithName(templates[((variant % templates.Length) + templates.Length) % templates.Length], name);
         }
     }
 
@@ -882,43 +808,43 @@ namespace CrewChiefV4.AiTeam
             {
                 case Grade.VeryGood:
                     o = new[] {
-                        RadioLanguage.T("Sehr starke Runde, nur " + d + " über deiner persönlichen Bestzeit.", "Very strong lap, only " + d + " off your personal best.", "Vuelta muy fuerte, solo " + d + " por encima de tu mejor personal."),
-                        RadioLanguage.T("Klasse, das war fast deine persönliche Bestzeit.", "Great, that was almost your personal best.", "Genial, casi tu mejor vuelta personal."),
-                        RadioLanguage.T("Top Runde! Genau so, " + d + " an der Bestmarke.", "Top lap! Just like that, " + d + " from your mark.", "¡Vuelta top! Así, a " + d + " de tu marca."),
-                        RadioLanguage.T("Das sitzt. Sauber und schnell, so wollen wir das.", "That's spot on. Clean and quick, that's what we want.", "Eso es. Limpio y rápido, así lo queremos."),
-                        RadioLanguage.T("Hervorragend gefahren, die Pace ist voll da.", "Superbly driven, the pace is fully there.", "Excelente, el ritmo está ahí.") };
+                        RadioLanguage.Format("driver_judgement_watch.very_strong_lap_only_off_your", d),
+                        RadioLanguage.Get("driver_judgement_watch.great_that_was_almost_your_personal"),
+                        RadioLanguage.Format("driver_judgement_watch.top_lap_just_like_that_from", d),
+                        RadioLanguage.Get("driver_judgement_watch.that_s_spot_on_clean_and"),
+                        RadioLanguage.Get("driver_judgement_watch.superbly_driven_the_pace_is_fully") };
                     break;
                 case Grade.Good:
                     o = new[] {
-                        RadioLanguage.T("Gute Runde, " + d + " über deiner persönlichen Bestzeit.", "Good lap, " + d + " off your personal best.", "Buena vuelta, " + d + " por encima de tu mejor personal."),
-                        RadioLanguage.T("Ordentlich, der Rhythmus stimmt.", "Solid, the rhythm is right.", "Bien, el ritmo es bueno."),
-                        RadioLanguage.T("Gute Pace, nur " + d + " zur Bestmarke.", "Good pace, just " + d + " to your mark.", "Buen ritmo, solo " + d + " a tu marca."),
-                        RadioLanguage.T("Saubere Runde. Weiter so.", "Clean lap. Keep it up.", "Vuelta limpia. Sigue así."),
-                        RadioLanguage.T("Passt, gleichmäßig und schnell.", "Good, consistent and quick.", "Bien, constante y rápido.") };
+                        RadioLanguage.Format("driver_judgement_watch.good_lap_off_your_personal_best", d),
+                        RadioLanguage.Get("driver_judgement_watch.solid_the_rhythm_is_right"),
+                        RadioLanguage.Format("driver_judgement_watch.good_pace_just_to_your_mark", d),
+                        RadioLanguage.Get("driver_judgement_watch.clean_lap_keep_it_up"),
+                        RadioLanguage.Get("driver_judgement_watch.good_consistent_and_quick") };
                     break;
                 case Grade.Medium:
                     o = new[] {
-                        RadioLanguage.T("Ganz okay, aber " + d + " liegen noch drin.", "Okay, but there's " + d + " still in it.", "Correcto, pero aún quedan " + d + "."),
-                        RadioLanguage.T("Mittelmäßige Runde, " + d + " langsamer als deine persönliche Bestzeit.", "Average lap, " + d + " slower than your personal best.", "Vuelta normal, " + d + " más lenta que tu mejor personal."),
-                        RadioLanguage.T("Solide, aber nicht ganz am Limit. " + d + " fehlen.", "Solid, but not quite on the limit. " + d + " missing.", "Sólida, pero no al límite. Faltan " + d + "."),
-                        RadioLanguage.T(d + " verschenkt. Konzentrier dich auf die Bremspunkte.", d + " given away. Focus on your braking points.", d + " regalados. Céntrate en las frenadas."),
-                        RadioLanguage.T("Geht noch besser, da sind " + d + " drin.", "There's more to come, " + d + " in it.", "Se puede mejorar, hay " + d + ".") };
+                        RadioLanguage.Format("driver_judgement_watch.okay_but_there_s_still_in", d),
+                        RadioLanguage.Format("driver_judgement_watch.average_lap_slower_than_your_personal", d),
+                        RadioLanguage.Format("driver_judgement_watch.solid_but_not_quite_on_the", d),
+                        RadioLanguage.Format("driver_judgement_watch.given_away_focus_on_your_braking", d),
+                        RadioLanguage.Format("driver_judgement_watch.there_s_more_to_come_in", d) };
                     break;
                 case Grade.Weak:
                     o = new[] {
-                        RadioLanguage.T("Die war schwächer, " + d + " langsamer. Ruhig bleiben, Rhythmus finden.", "That one was weaker, " + d + " slower. Stay calm, find the rhythm.", "Esa fue más floja, " + d + " más lenta. Tranquilo, busca el ritmo."),
-                        RadioLanguage.T(d + " verloren. Nicht hetzen, saubere Linien.", d + " lost. Don't rush, clean lines.", d + " perdidos. Sin prisa, trazadas limpias."),
-                        RadioLanguage.T("Mäßige Runde. Hak sie ab, die nächste zählt.", "So-so lap. Let it go, the next one counts.", "Vuelta regular. Olvídala, la siguiente cuenta."),
-                        RadioLanguage.T("Da ging Zeit liegen, " + d + ". Zurück zur Basis.", "Time went missing there, " + d + ". Back to basics.", "Ahí se fue tiempo, " + d + ". Vuelve a lo básico."),
-                        RadioLanguage.T("Etwas zäh, " + d + " über der Bestmarke. Kopf frei, weiter.", "A bit sticky, " + d + " off your mark. Clear head, carry on.", "Algo lenta, " + d + " sobre tu marca. Cabeza fría, sigue.") };
+                        RadioLanguage.Format("driver_judgement_watch.that_one_was_weaker_slower_stay", d),
+                        RadioLanguage.Format("driver_judgement_watch.lost_don_t_rush_clean_lines", d),
+                        RadioLanguage.Get("driver_judgement_watch.so_so_lap_let_it_go"),
+                        RadioLanguage.Format("driver_judgement_watch.time_went_missing_there_back_to", d),
+                        RadioLanguage.Format("driver_judgement_watch.a_bit_sticky_off_your_mark", d) };
                     break;
                 default:
                     o = new[] {
-                        RadioLanguage.T("Das war keine gute Runde, " + d + " verloren. Durchatmen und neu sortieren.", "That wasn't a good lap, " + d + " lost. Breathe and reset.", "No fue una buena vuelta, " + d + " perdidos. Respira y reordena."),
-                        RadioLanguage.T(d + " langsamer als deine persönliche Bestzeit. Ruhig, Schritt für Schritt zurück.", d + " slower than your personal best. Easy, step by step back.", d + " más lenta que tu mejor personal. Calma, paso a paso."),
-                        RadioLanguage.T("Schlechte Runde. Abhaken, die nächste wird besser.", "Bad lap. Forget it, the next will be better.", "Mala vuelta. Olvídala, la próxima será mejor."),
-                        RadioLanguage.T("Viel Zeit liegen gelassen, " + d + ". Erst sauber, dann schnell.", "A lot of time dropped, " + d + ". Clean first, then quick.", "Mucho tiempo perdido, " + d + ". Primero limpio, luego rápido."),
-                        RadioLanguage.T("Die ging daneben. Konzentration, saubere Runde jetzt.", "That one went wrong. Focus, clean lap now.", "Esa salió mal. Concentración, vuelta limpia ahora.") };
+                        RadioLanguage.Format("driver_judgement_watch.that_wasn_t_a_good_lap", d),
+                        RadioLanguage.Format("driver_judgement_watch.slower_than_your_personal_best_easy", d),
+                        RadioLanguage.Get("driver_judgement_watch.bad_lap_forget_it_the_next"),
+                        RadioLanguage.Format("driver_judgement_watch.a_lot_of_time_dropped_clean", d),
+                        RadioLanguage.Get("driver_judgement_watch.that_one_went_wrong_focus_clean") };
                     break;
             }
             string text = RadioVariants.Pick("lap-grade-" + grade, o);

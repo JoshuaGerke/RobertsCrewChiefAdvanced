@@ -92,7 +92,7 @@ namespace CrewChiefV4.AiTeam
             // multilingual_v2 lehnt language_code ab, die Flash-/v3-/v4-Modelle erzwingen damit die Funksprache
             if (modelId.IndexOf("multilingual_v2", StringComparison.OrdinalIgnoreCase) < 0)
             {
-                body["language_code"] = RadioLanguage.Current;
+                body["language_code"] = RadioLanguage.ElevenLabsCode;
             }
             var sw = Stopwatch.StartNew();
             using (var request = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1/text-to-speech/" + Uri.EscapeDataString(voiceId) + "?output_format=pcm_24000"))

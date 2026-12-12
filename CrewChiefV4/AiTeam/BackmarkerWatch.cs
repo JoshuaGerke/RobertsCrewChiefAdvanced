@@ -43,65 +43,44 @@ namespace CrewChiefV4.AiTeam
         internal static string Compose(double seconds, string backmarker, float gapAhead, string frontName, float gapBehind, string rearName, int variant)
         {
             string when = RadioLanguage.Num((float)Math.Round(seconds), "0");
-            string who = string.IsNullOrWhiteSpace(backmarker) ? "" : RadioLanguage.T(", das ist " + backmarker, ", that's " + backmarker, ", es " + backmarker);
+            string who = string.IsNullOrWhiteSpace(backmarker) ? "" : RadioLanguage.Format("backmarker_watch.that_s", backmarker);
             string lead = RadioVariants.At(variant / 4,
-                RadioLanguage.T("Überrundeter vorne, in etwa " + when + " Sekunden bist du dran" + who + ".",
-                    "Lapped car ahead, you'll be on him in about " + when + " seconds" + who + ".",
-                    "Doblado delante, lo alcanzas en unos " + when + " segundos" + who + "."),
-                RadioLanguage.T("Langsamerer Wagen eine Runde zurück, in " + when + " Sekunden bist du dran" + who + ".",
-                    "Backmarker a lap down, you're on him in " + when + " seconds" + who + ".",
-                    "Coche doblado una vuelta atrás, lo tienes en " + when + " segundos" + who + "."),
-                RadioLanguage.T("Verkehr voraus: Überrundeter in rund " + when + " Sekunden" + who + ".",
-                    "Traffic ahead: backmarker in around " + when + " seconds" + who + ".",
-                    "Tráfico delante: doblado en unos " + when + " segundos" + who + "."),
-                RadioLanguage.T("In " + when + " Sekunden kommt ein Überrundeter" + who + ".",
-                    "Backmarker coming up in " + when + " seconds" + who + ".",
-                    "En " + when + " segundos llega un doblado" + who + "."),
-                    RadioLanguage.T("Gleich Überrundungsverkehr, etwa " + when + " Sekunden" + who + ".", "Backmarker coming up, about " + when + " seconds" + who + ".", "Llega un doblado, unos " + when + " segundos" + who + "."),
-                    RadioLanguage.T("Überrundeter in Sicht, ungefähr " + when + " Sekunden" + who + ".", "Lapped car in sight, roughly " + when + " seconds" + who + ".", "Doblado a la vista, más o menos " + when + " segundos" + who + "."));
+                RadioLanguage.Format("backmarker_watch.lapped_car_ahead_you_ll_be", when, who),
+                RadioLanguage.Format("backmarker_watch.backmarker_a_lap_down_you_re", when, who),
+                RadioLanguage.Format("backmarker_watch.traffic_ahead_backmarker_in_around_seconds", when, who),
+                RadioLanguage.Format("backmarker_watch.backmarker_coming_up_in_seconds", when, who),
+                    RadioLanguage.Format("backmarker_watch.backmarker_coming_up_about_seconds", when, who),
+                    RadioLanguage.Format("backmarker_watch.lapped_car_in_sight_roughly_seconds", when, who));
             if (gapBehind > 0 && gapBehind < 2f)
             {
-                string r = string.IsNullOrWhiteSpace(rearName) ? RadioLanguage.T("der Hintermann", "the car behind", "el de detrás") : rearName;
+                string r = string.IsNullOrWhiteSpace(rearName) ? RadioLanguage.Get("backmarker_watch.the_car_behind") : rearName;
                 string g = GermanRadioText.Interval(gapBehind);
                 return lead + " " + RadioVariants.At(variant,
-                    RadioLanguage.T(Cap(r) + " ist " + g + " hinter dir, also sauber vorbei und nicht hängen bleiben.",
-                        Cap(r) + " is " + g + " behind, so get by cleanly and don't get stuck.",
-                        Cap(r) + " está a " + g + " detrás, pasa limpio y no te quedes atascado."),
-                    RadioLanguage.T("Früh zeigen, wo du vorbei willst, " + r + " lauert " + g + " hinter dir.",
-                        "Show early where you want to pass, " + r + " is lurking " + g + " behind.",
-                        "Indica pronto por dónde pasas, " + r + " acecha a " + g + "."),
-                    RadioLanguage.T("Nicht hinter ihm festhängen, " + r + " ist nur " + g + " weg.",
-                        "Don't get stuck behind him, " + r + " is only " + g + " back.",
-                        "No te quedes detrás de él, " + r + " está a solo " + g + "."),
-                    RadioLanguage.T("Entschlossen vorbei – " + r + " wartet " + g + " hinter dir auf einen Fehler.",
-                        "Get by decisively – " + r + " is " + g + " behind waiting for a mistake.",
-                        "Pasa con decisión: " + r + " está a " + g + " esperando un fallo."),
-                        RadioLanguage.T("Zügig vorbei am Überrundeten, " + r + " ist " + g + " hinter dir.", "Get past the backmarker quickly, " + r + " is " + g + " behind you.", "Pasa rápido al doblado, " + r + " está a " + g + " detrás."),
-                        RadioLanguage.T("Kein Zeitverlust im Verkehr, " + r + " folgt mit " + g + ".", "No time lost in traffic, " + r + " follows at " + g + ".", "Sin perder tiempo en el tráfico, " + r + " te sigue a " + g + "."));
+                    RadioLanguage.Format("backmarker_watch.is_behind_so_get_by_cleanly", Cap(r), g),
+                    RadioLanguage.Format("backmarker_watch.show_early_where_you_want_to", r, g),
+                    RadioLanguage.Format("backmarker_watch.don_t_get_stuck_behind_him", r, g),
+                    RadioLanguage.Format("backmarker_watch.get_by_decisively_is_behind_waiting", r, g),
+                        RadioLanguage.Format("backmarker_watch.get_past_the_backmarker_quickly_is", r, g),
+                        RadioLanguage.Format("backmarker_watch.no_time_lost_in_traffic_follows", r, g));
             }
             if (gapAhead > 0 && gapAhead < 1.5f)
             {
-                string f = string.IsNullOrWhiteSpace(frontName) ? RadioLanguage.T("dem Vordermann", "the car ahead", "el de delante") : frontName;
+                string f = string.IsNullOrWhiteSpace(frontName) ? RadioLanguage.Get("backmarker_watch.the_car_ahead") : frontName;
                 return lead + " " + RadioVariants.At(variant,
-                    RadioLanguage.T("Das kann deine Chance auf " + f + " sein, bleib dicht dran.", "That could be your chance on " + f + ", stay close.",
-                        "Puede ser tu oportunidad con " + f + ", mantente cerca."),
-                    RadioLanguage.T("Wer besser durch den Verkehr kommt, gewinnt hier Zeit. Schau, wie " + f + " es macht.",
-                        "Whoever handles traffic better gains time here. Watch how " + f + " does it.",
-                        "Quien gestione mejor el tráfico gana tiempo. Mira cómo lo hace " + f + "."),
-                    RadioLanguage.T("Verkehr ist Chance: Wenn " + f + " hängen bleibt, bist du da.", "Traffic is opportunity: if " + f + " gets held up, you're there.",
-                        "El tráfico es una oportunidad: si " + f + " se queda atascado, ahí estás."),
-                    RadioLanguage.T("Dranbleiben – im Überrundungsverkehr kann " + f + " Zeit verlieren.", "Stay with him – " + f + " can lose time in the traffic.",
-                        "No lo sueltes: " + f + " puede perder tiempo con los doblados."),
-                        RadioLanguage.T("Im Verkehr kann sich der Abstand zu " + f + " schnell ändern. Bereit sein.", "In traffic the gap to " + f + " can change fast. Be ready.", "En el tráfico la distancia con " + f + " puede cambiar rápido. Atento."),
-                        RadioLanguage.T("Schau, wo " + f + " Zeit liegen lässt, und nutz es.", "Watch where " + f + " loses time and use it.", "Mira dónde pierde tiempo " + f + " y aprovéchalo."));
+                    RadioLanguage.Format("backmarker_watch.that_could_be_your_chance_on", f),
+                    RadioLanguage.Format("backmarker_watch.whoever_handles_traffic_better_gains_time", f),
+                    RadioLanguage.Format("backmarker_watch.traffic_is_opportunity_if_gets_held", f),
+                    RadioLanguage.Format("backmarker_watch.stay_with_him_can_lose_time", f),
+                        RadioLanguage.Format("backmarker_watch.in_traffic_the_gap_to_can", f),
+                        RadioLanguage.Format("backmarker_watch.watch_where_loses_time_and_use", f));
             }
             return lead + " " + RadioVariants.At(variant,
-                RadioLanguage.T("Früh zeigen, wo du vorbei willst.", "Show early where you want to pass.", "Indica pronto por dónde quieres pasar."),
-                RadioLanguage.T("Ruhig vorbei, kein Risiko.", "Pass calmly, no risk.", "Pasa con calma, sin riesgo."),
-                RadioLanguage.T("Sauber auf der Geraden vorbei, nicht in der Kurve.", "Clean pass on the straight, not in the corner.", "Pásalo limpio en la recta, no en la curva."),
-                RadioLanguage.T("Geduld, er macht dir gleich Platz.", "Patience, he'll make room for you.", "Paciencia, enseguida te deja sitio."),
-                RadioLanguage.T("Klare Linie, dann vorbei.", "Clear line, then past.", "Línea clara y luego pasas."),
-                RadioLanguage.T("Lass dir Zeit, der richtige Moment kommt.", "Take your time, the right moment will come.", "Tómate tu tiempo, llegará el momento."));
+                RadioLanguage.Get("backmarker_watch.show_early_where_you_want_to_2"),
+                RadioLanguage.Get("backmarker_watch.pass_calmly_no_risk"),
+                RadioLanguage.Get("backmarker_watch.clean_pass_on_the_straight_not"),
+                RadioLanguage.Get("backmarker_watch.patience_he_ll_make_room_for"),
+                RadioLanguage.Get("backmarker_watch.clear_line_then_past"),
+                RadioLanguage.Get("backmarker_watch.take_your_time_the_right_moment"));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);

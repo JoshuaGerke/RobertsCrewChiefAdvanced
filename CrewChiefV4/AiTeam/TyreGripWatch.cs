@@ -21,8 +21,6 @@ namespace CrewChiefV4.AiTeam
     {
         internal const float ImbalanceDegrees = 12f, MinHotForImbalance = 85f;
         private static readonly string[] CornerDe = { "vorn links", "vorn rechts", "hinten links", "hinten rechts" };
-        private static readonly string[] CornerEn = { "front left", "front right", "rear left", "rear right" };
-        private static readonly string[] CornerEs = { "el delantero izquierdo", "el delantero derecho", "el trasero izquierdo", "el trasero derecho" };
 
         private int session = int.MinValue, variant;
         private DateTime hotSince = DateTime.MinValue, coolSince = DateTime.MinValue, lastCall = DateTime.MinValue, offSince = DateTime.MinValue, backOnSince = DateTime.MinValue;
@@ -101,9 +99,12 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Deutsch, auch für den Kontext des Sprachmodells (RaceDataTools); am Funk RadioCorners.</summary>
         internal static string Corners(List<int> c) => Join(c, "alle vier Reifen", "beide Hinterreifen", "beide Vorderreifen", CornerDe, " und ");
 
-        internal static string RadioCorners(List<int> c) => RadioLanguage.T(Corners(c),
-            Join(c, "all four tyres", "both rears", "both fronts", CornerEn, " and "),
-            Join(c, "los cuatro neumáticos", "los dos traseros", "los dos delanteros", CornerEs, " y "));
+        internal static string RadioCorners(List<int> c) => Join(c,
+            RadioLanguage.Get("tyre_grip_watch.all_four_tyres"),
+            RadioLanguage.Get("tyre_grip_watch.both_rears"),
+            RadioLanguage.Get("tyre_grip_watch.both_fronts"),
+            RadioLanguage.Pick("tyre_grip_watch.corners"),
+            RadioLanguage.Get("tyre_grip_watch.and"));
 
         private static string Join(List<int> c, string all, string rears, string fronts, string[] names, string and)
         {
@@ -117,23 +118,18 @@ namespace CrewChiefV4.AiTeam
         {
             string where = RadioCorners(corners);
             string deg = RadioLanguage.Num(corners.Max(i => temps[i]), "0");
-            string window = windowTop > 0 ? RadioLanguage.T(", das Fenster endet bei etwa " + RadioLanguage.Num(windowTop, "0") + " Grad",
-                ", the window tops out around " + RadioLanguage.Num(windowTop, "0") + " degrees", ", la ventana acaba en unos " + RadioLanguage.Num(windowTop, "0") + " grados") : "";
+            string window = windowTop > 0 ? RadioLanguage.Format("tyre_grip_watch.the_window_tops_out_around_degrees", RadioLanguage.Num(windowTop, "0")) : "";
             bool rears = corners.All(i => i >= 2);
             switch (((v % 4) + 4) % 4)
             {
-                case 0: return RadioLanguage.T(Cap(where) + " ziemlich heiß, " + deg + " Grad" + window + ". Dir fehlt gerade " + (rears ? "Traktion und Grip" : "Grip") + ". Ein, zwei Kurven sanfter, bis sie runterkommen.",
-                    Cap(where) + " running hot, " + deg + " degrees" + window + ". You're short of " + (rears ? "traction and grip" : "grip") + " right now. Ease off for a corner or two until they cool.",
-                    "Mucha temperatura en " + where + ", " + deg + " grados" + window + ". Te falta " + (rears ? "tracción y agarre" : "agarre") + ". Suaviza una o dos curvas hasta que baje.");
-                case 1: return RadioLanguage.T("Achtung, " + where + " überhitzt mit " + deg + " Grad. Da baut der Grip ab, lass sie kurz abkühlen.",
-                    "Careful, " + where + " overheating at " + deg + " degrees. Grip is dropping, let them cool a little.",
-                    "Ojo, sobrecalentamiento en " + where + ", " + deg + " grados. El agarre cae, deja que baje la temperatura.");
-                case 2: return RadioLanguage.T(Cap(where) + " zu heiß, " + deg + " Grad. " + (rears ? "Am Kurvenausgang weicher aufs Gas" : "Weniger in die Kurve reinbremsen") + ", dann kommt der Grip zurück.",
-                    Cap(where) + " too hot, " + deg + " degrees. " + (rears ? "Softer on the throttle on exit" : "Less trail braking into the corners") + " and the grip comes back.",
-                    "Demasiada temperatura en " + where + ", " + deg + " grados. " + (rears ? "Más suave con el gas a la salida" : "Frena menos dentro de la curva") + " y vuelve el agarre.");
-                default: return RadioLanguage.T("Die Reifen " + where + " sind über dem Fenster, " + deg + " Grad. Gib ihnen eine ruhigere Runde, sonst rutschst du.",
-                    Cap(where) + " above the window, " + deg + " degrees. Give it a calmer lap or you'll slide.",
-                    "Por encima de la ventana en " + where + ", " + deg + " grados. Haz una vuelta más tranquila o vas a deslizar.");
+                case 0: return rears
+                    ? RadioLanguage.Format("tyre_grip_watch.hot_case0_rears", Cap(where), deg, window)
+                    : RadioLanguage.Format("tyre_grip_watch.hot_case0_fronts", Cap(where), deg, window);
+                case 1: return RadioLanguage.Format("tyre_grip_watch.careful_overheating_at_degrees_grip_is", where, deg);
+                case 2: return rears
+                    ? RadioLanguage.Format("tyre_grip_watch.hot_case2_rears", Cap(where), deg)
+                    : RadioLanguage.Format("tyre_grip_watch.hot_case2_fronts", Cap(where), deg);
+                default: return RadioLanguage.Format("tyre_grip_watch.hot_default", where, deg);
             }
         }
 
@@ -141,42 +137,28 @@ namespace CrewChiefV4.AiTeam
         {
             bool slickGuide = cold == SlickGood && top == SlickTop;
             string window = slickGuide
-                ? RadioLanguage.T(" Ab 65 Grad fahrbar, 80 bis 90 ist das Ziel.", " Usable from 65 degrees, 80 to 90 is the target.", " Utilizables desde 65 grados, el objetivo es de 80 a 90.")
-                : top > 0 ? RadioLanguage.T(" Fenster etwa " + RadioLanguage.Num(cold, "0") + " bis " + RadioLanguage.Num(top, "0") + " Grad.",
-                    " Window about " + RadioLanguage.Num(cold, "0") + " to " + RadioLanguage.Num(top, "0") + " degrees.",
-                    " Ventana de unos " + RadioLanguage.Num(cold, "0") + " a " + RadioLanguage.Num(top, "0") + " grados.") : "";
+                ? RadioLanguage.Get("tyre_grip_watch.usable_from_65_degrees_80_to")
+                : top > 0 ? RadioLanguage.Format("tyre_grip_watch.window_about_to_degrees", RadioLanguage.Num(cold, "0"), RadioLanguage.Num(top, "0")) : "";
             switch (((v % 5) + 5) % 5)
             {
-                case 3: return RadioLanguage.T("Reifen sind im Fenster. Ab jetzt zählt jede Runde.", "Tyres are in the window. Every lap counts from here.", "Neumáticos en ventana. Desde ahora cuenta cada vuelta.") + window;
-                case 4: return RadioLanguage.T("Temperatur passt rundum – volles Vertrauen in den Grip.", "Temperature is good all round – full trust in the grip.", "Temperatura bien en las cuatro – confía en el agarre.") + window;
-                case 0: return RadioLanguage.T("Alle vier Reifen jetzt über " + RadioLanguage.Num(cold, "0") + " Grad, du kannst pushen.",
-                    "All four tyres above " + RadioLanguage.Num(cold, "0") + " degrees now, you can push.",
-                    "Los cuatro neumáticos ya por encima de " + RadioLanguage.Num(cold, "0") + " grados, puedes apretar.") + window;
-                case 1: return RadioLanguage.T("Die Reifen haben Temperatur. Jetzt geht's los.", "Tyres are up to temperature. Let's go.", "Los neumáticos tienen temperatura. Vamos.") + window;
-                default: return RadioLanguage.T("Reifen sind warm, jetzt kannst du richtig angreifen.", "Tyres are warm, now you can really attack.", "Neumáticos calientes, ahora sí puedes atacar.") + window;
+                case 3: return RadioLanguage.Get("tyre_grip_watch.tyres_are_in_the_window_every") + window;
+                case 4: return RadioLanguage.Get("tyre_grip_watch.temperature_is_good_all_round_full") + window;
+                case 0: return RadioLanguage.Format("tyre_grip_watch.all_four_tyres_above_degrees_now", RadioLanguage.Num(cold, "0")) + window;
+                case 1: return RadioLanguage.Get("tyre_grip_watch.tyres_are_up_to_temperature_let") + window;
+                default: return RadioLanguage.Get("tyre_grip_watch.tyres_are_warm_now_you_can") + window;
             }
         }
 
         internal static string DirtText(List<int> corners, bool measured, int v)
         {
-            string where = corners == null || corners.Count == 0 || corners.Count == 4 ? RadioLanguage.T("die Reifen", "the tyres", "los neumáticos") : RadioCorners(corners);
+            string where = corners == null || corners.Count == 0 || corners.Count == 4 ? RadioLanguage.Get("strategy_watch.the_tyres") : RadioCorners(corners);
             if (!measured)
-                return RadioLanguage.T("Nach dem Ausflug haben " + where + " vermutlich Dreck aufgenommen. Ein, zwei Kurven vorsichtig rantasten.",
-                    "After that trip off track " + where + " have probably picked up dirt. Feel your way in for a corner or two.",
-                    "Tras la salida de pista " + where + " probablemente llevan suciedad. Tantea una o dos curvas.");
+                return RadioLanguage.Format("tyre_grip_watch.after_that_trip_off_track_have", where);
             return RadioVariants.At(v,
-                RadioLanguage.T("Dreck auf " + where + ". Weniger Grip, bis sie wieder sauber sind, also die nächsten Kurven vorsichtig.",
-                    "Dirt on " + where + ". Less grip until they clean up, so careful in the next corners.",
-                    "Suciedad en " + where + ". Menos agarre hasta que se limpien, cuidado en las próximas curvas."),
-                RadioLanguage.T(Cap(where) + " sind dreckig, das kostet Grip. Sauber fahren, dann putzen sie sich frei.",
-                    "Dirty " + where + ", that costs grip. Keep it tidy and it'll clean off.",
-                    "Hay suciedad en " + where + ", eso resta agarre. Conduce limpio y se irá."),
-                RadioLanguage.T("Gras oder Kies auf " + where + ". Eine halbe Runde sauber, dann ist der Grip zurück.",
-                    "Grass or gravel on " + where + ". Half a lap of clean driving and the grip is back.",
-                    "Hierba o grava en " + where + ". Media vuelta limpia y vuelve el agarre."),
-                RadioLanguage.T(Cap(where) + " müssen sich erst freifahren. Früher bremsen, sanft ans Gas.",
-                    Cap(where) + " need to clean up first. Brake earlier, smooth on the throttle.",
-                    "Primero hay que limpiar " + where + ". Frena antes, suave con el gas."));
+                RadioLanguage.Format("tyre_grip_watch.dirt_on_less_grip_until_they", where),
+                RadioLanguage.Format("tyre_grip_watch.dirt_dirty", where),
+                RadioLanguage.Format("tyre_grip_watch.grass_or_gravel_on_half_a", where),
+                RadioLanguage.Format("tyre_grip_watch.dirt_clean_up", where));
         }
 
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);

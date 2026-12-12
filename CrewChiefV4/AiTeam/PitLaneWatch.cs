@@ -10,86 +10,20 @@ namespace CrewChiefV4.AiTeam
     /// No guessed limits or assumed speed-marker coordinates.</summary>
     public sealed class PitLaneWatch
     {
-        private static readonly string[] UnknownLimitPhrasesDe={
-            "Achte auf das ausgeschilderte Boxenlimit.",
-            "Denk ans Tempolimit in der Boxengasse.",
-            "Boxenlimit beachten. Schau auf die Beschilderung.",
-            "Box: Limiter rechtzeitig rein, auf die Linie achten.",
-            "Gleich Boxengasse – Tempolimit nicht vergessen.",
-            "Boxeneinfahrt: runterbremsen aufs Limit."
-        };
-        private static readonly string[] UnknownLimitPhrasesEn={
-            "Watch the posted pit speed limit.",
-            "Remember the speed limit in the pit lane.",
-            "Mind the pit limit. Check the signs.",
-            "Pit lane: limiter on in time, watch the line.",
-            "Pit lane coming up – don't forget the speed limit.",
-            "Pit entry: brake down to the limit."
-        };
-        private static readonly string[] UnknownLimitPhrasesEs={
-            "Atento al límite de boxes señalizado.",
-            "Recuerda el límite de velocidad en el pit lane.",
-            "Respeta el límite de boxes. Mira la señalización.",
-            "Boxes: limitador a tiempo, atento a la línea.",
-            "Llega el pit lane, no olvides el límite de velocidad.",
-            "Entrada a boxes: frena hasta el límite."
-        };
-        public static string[] UnknownLimitPhrases => RadioLanguage.Pick(UnknownLimitPhrasesDe,UnknownLimitPhrasesEn,UnknownLimitPhrasesEs);
+        public static string[] UnknownLimitPhrases => RadioLanguage.Pick("pit_lane_watch.unknown_limit_phrases");
         public static bool Known(float value)
         {return !float.IsNaN(value) && !float.IsInfinity(value) && value>0 && value<56;}
         public static IEnumerable<string> Phrases(float limit)
         {
             if(!Known(limit)) return UnknownLimitPhrases;
             string number=Math.Round(limit*3.6f).ToString(CultureInfo.InvariantCulture);
-            return RadioLanguage.Pick(
-                new[]{"Achte aufs Boxenlimit: "+number+" Kilometer pro Stunde.",
-                    "Denk ans Tempo in der Box: "+number+" Kilometer pro Stunde.",
-                    "Boxenlimit beachten: "+number+" Kilometer pro Stunde.",
-                    "Gleich Boxengasse, Limiter auf "+number+" Kilometer pro Stunde.",
-                    "In der Box gelten "+number+" Kilometer pro Stunde – Limiter rechtzeitig rein.",
-                    "Box kommt, "+number+" Kilometer pro Stunde. Limiter nicht vergessen.",
-                    "Limiter bereit? Boxengasse mit "+number+" Kilometer pro Stunde.",
-                    "Boxenlimit "+number+" Kilometer pro Stunde. Rechtzeitig runterbremsen."},
-                new[]{"Watch the pit limit: "+number+" kilometres per hour.",
-                    "Mind your speed in the pits: "+number+" kilometres per hour.",
-                    "Respect the pit limit: "+number+" kilometres per hour.",
-                    "Pit lane coming up, limiter at "+number+" kilometres per hour.",
-                    "It's "+number+" kilometres per hour in the pits – limiter on in time.",
-                    "Pits coming, "+number+" kilometres per hour. Don't forget the limiter.",
-                    "Limiter ready? Pit lane is "+number+" kilometres per hour.",
-                    "Pit limit "+number+" kilometres per hour. Brake down in time."},
-                new[]{"Atento al límite de boxes: "+number+" kilómetros por hora.",
-                    "Ojo a la velocidad en boxes: "+number+" kilómetros por hora.",
-                    "Respeta el límite de boxes: "+number+" kilómetros por hora.",
-                    "Llega el pit lane, limitador a "+number+" kilómetros por hora.",
-                    "En boxes son "+number+" kilómetros por hora, limitador a tiempo.",
-                    "Llegan los boxes, "+number+" kilómetros por hora. No olvides el limitador.",
-                    "¿Limitador listo? El pit lane va a "+number+" kilómetros por hora.",
-                    "Límite de boxes "+number+" kilómetros por hora. Frena a tiempo."});
+            return RadioLanguage.Pick("pit_lane_watch.limit_phrases").Select(p=>string.Format(RadioLanguage.Culture,p,number));
         }
         public static string[] SpeedPhrases(float limit)
         {
             if(!Known(limit)) return CrewSpeechPolicy.PitSpeedPhrases;
             string number=Math.Round(limit*3.6f).ToString(CultureInfo.InvariantCulture);
-            return RadioLanguage.Pick(
-                new[]{"Zu schnell für die Box. Hier gelten "+number+" Kilometer pro Stunde.",
-                    "Tempo runter, Boxenlimit: "+number+" Kilometer pro Stunde.",
-                    "Zu schnell in der Box! Limit "+number+" Kilometer pro Stunde.",
-                    "Runter auf "+number+", sonst gibt's eine Strafe.",
-                    "Limiter! In der Box sind nur "+number+" Kilometer pro Stunde erlaubt.",
-                    "Zu viel Tempo, Box ist "+number+" Kilometer pro Stunde. Sofort runter."},
-                new[]{"Too fast for the pit lane. The limit here is "+number+" kilometres per hour.",
-                    "Slow down, pit limit: "+number+" kilometres per hour.",
-                    "Too fast in the pits! Limit "+number+" kilometres per hour.",
-                    "Down to "+number+", or it's a penalty.",
-                    "Limiter! Only "+number+" kilometres per hour allowed in the pits.",
-                    "Too much speed, pit lane is "+number+" kilometres per hour. Slow down now."},
-                new[]{"Demasiado rápido para boxes. Aquí el límite es de "+number+" kilómetros por hora.",
-                    "Baja la velocidad, límite de boxes: "+number+" kilómetros por hora.",
-                    "¡Demasiado rápido en boxes! Límite de "+number+" kilómetros por hora.",
-                    "Baja a "+number+", o habrá sanción.",
-                    "¡Limitador! En boxes solo se permiten "+number+" kilómetros por hora.",
-                    "Demasiada velocidad, en boxes son "+number+" kilómetros por hora. Frena ya."});
+            return RadioLanguage.Pick("pit_lane_watch.speed_phrases").Select(p=>string.Format(RadioLanguage.Culture,p,number)).ToArray();
         }
         public static bool IsPreparedPhrase(string text)
         {
@@ -205,20 +139,8 @@ namespace CrewChiefV4.AiTeam
             }
             wasInPits=inPits;lastSpeed=speed;initialized=true;
         }
-        private static readonly string[] RequestConfirmDe={"Box, Box, Rob. Wir sind bereit.","Verstanden, wir erwarten dich in der Box.","Boxenstopp ist eingetragen.","Alles klar, die Crew steht bereit.",
-            "Box ist bereit, komm rein.",
-            "Verstanden, die Box ist vorbereitet."
-        };
-        private static readonly string[] RequestConfirmEn={"Box, box, Rob. We're ready.","Copy, we're expecting you in the pits.","Pit stop is booked.","All right, the crew is ready.",
-            "Box is ready, come on in.",
-            "Understood, the box is prepared."
-        };
-        private static readonly string[] RequestConfirmEs={"Box, box, Rob. Estamos listos.","Entendido, te esperamos en boxes.","La parada está anotada.","Vale, el equipo está listo.",
-            "El box está listo, entra.",
-            "Entendido, el box está preparado."
-        };
         /// <summary>Kurze Bestätigung der Boxenanforderung (Rob 16.11.); sagt bewusst nicht „diese/nächste Runde“.</summary>
-        public static string[] RequestConfirmations => RadioLanguage.Pick(RequestConfirmDe,RequestConfirmEn,RequestConfirmEs);
+        public static string[] RequestConfirmations => RadioLanguage.Pick("pit_lane_watch.request_confirmations");
         private int confirmVariant;
         /// <summary>Bathurst 17.11.: achtmal Boxenlimit in einer Session. Nach einer gesprochenen Erinnerung höchstens eine weitere je 90 s.
         /// Ausnahmen: Bestätigung einer Boxenanforderung, ein neu gemeldetes Limit und das Losfahren nach dem Stopp.</summary>

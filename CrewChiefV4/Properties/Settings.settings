@@ -1775,6 +1775,15 @@
     <Setting Name="ai_team_radio_language" Type="System.String" Scope="User">
       <Value Profile="(Default)">auto</Value>
     </Setting>
+    <Setting Name="ai_team_name_ben" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Ben</Value>
+    </Setting>
+    <Setting Name="ai_team_name_mik" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Mik</Value>
+    </Setting>
+    <Setting Name="ai_team_name_sara" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Sara</Value>
+    </Setting>
     <Setting Name="ai_team_ptt_key" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>

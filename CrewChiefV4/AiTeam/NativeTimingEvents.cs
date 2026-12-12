@@ -290,8 +290,8 @@ namespace CrewChiefV4.AiTeam
                 return "Nativ erkannter Abstand zum Wagen hinter uns auf der Strecke " +
                     (fact.Trend == NativeTimingTrend.Decreasing ? "wird kleiner" : fact.Trend == NativeTimingTrend.Increasing ? "wächst" :
                     fact.Trend == NativeTimingTrend.Close ? "bleibt klein" : "bleibt ähnlich") + ". Kein bestätigter Klassenabstand.";
-            string interval = measurement.HasValue ? (measurement.IsEstimated ? RadioLanguage.T("ungefähr ", "about ", "unos ") : "") +
-                RadioLanguage.Num(measurement.Seconds, "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos") : null;
+            string interval = measurement.HasValue ? (measurement.IsEstimated ? RadioLanguage.Get("ai_radio_schedule.about") : "") +
+                RadioLanguage.Num(measurement.Seconds, "0.0") + RadioLanguage.Get("active_race_observer.seconds") : null;
             bool gapDiffers = measurement.HasValue && fact.NativeSeconds > .05f &&
                 Math.Abs(measurement.Seconds - fact.NativeSeconds) > Math.Max(.25f, measurement.Seconds * .20f) ||
                 SteadyContradicted(fact.Trend, measurement, lastSpoken);
@@ -305,23 +305,23 @@ namespace CrewChiefV4.AiTeam
             {
                 string measured = RaceRadioLanguage.MeasuredGap(ahead, name, interval, true,
                     name.Length > 0 && selectVariant != null ? selectVariant(measuredGroup) : variant);
-                return fact.Trend == NativeTimingTrend.Decreasing ? measured + (ahead ? RadioVariants.Pick("class-gap-front-closing", RadioLanguage.T(" Du holst auf.", " You're closing in.", " Estás recortando."), RadioLanguage.T(" Du kommst näher.", " You're getting closer.", " Te estás acercando."), RadioLanguage.T(" Es wird weniger.", " It's coming down.", " Va bajando."), RadioLanguage.T(" Du knabberst am Abstand.", " You're chipping away at it.", " Le vas comiendo distancia."), RadioLanguage.T(" Du rückst ran.", " You're reeling them in.", " Le estás dando caza."), RadioLanguage.T(" Die Lücke nach vorn geht zu.", " The gap ahead is closing.", " El hueco por delante se cierra.")) :
-                        RadioVariants.Pick("class-gap-rear-closing", RadioLanguage.T(" Der Abstand schrumpft.", " The gap is shrinking.", " La distancia se reduce."), RadioLanguage.T(" Er kommt näher.", " They're getting closer.", " Se está acercando."), RadioLanguage.T(" Hinten wird es enger.", " It's getting tighter behind.", " Detrás se está cerrando."), RadioLanguage.T(" Das Polster wird kleiner.", " The cushion is getting smaller.", " El colchón se reduce."), RadioLanguage.T(" Hinten macht einer Druck.", " Someone is pushing behind.", " Detrás alguien aprieta."), RadioLanguage.T(" Er holt auf, bleib sauber.", " They're catching, stay clean.", " Te está alcanzando, sigue limpio."))) :
-                    fact.Trend == NativeTimingTrend.Increasing ? measured + (ahead ? RadioVariants.Pick("class-gap-front-growing", RadioLanguage.T(" Die Lücke wächst.", " The gap is growing.", " El hueco crece."), RadioLanguage.T(" Er zieht weg.", " They're pulling away.", " Se está escapando."), RadioLanguage.T(" Vorne wird es mehr.", " It's opening up ahead.", " Delante se abre el hueco."), RadioLanguage.T(" Der Abstand nach vorn wird größer.", " The gap ahead is getting bigger.", " La distancia por delante aumenta."), RadioLanguage.T(" Er fährt dir gerade davon.", " They're getting away from you.", " Se te está yendo."), RadioLanguage.T(" Vorne geht es auseinander.", " It's stretching out ahead.", " Delante se está estirando.")) :
-                        RadioVariants.Pick("class-gap-rear-growing", RadioLanguage.T(" Du setzt dich ab.", " You're pulling away.", " Te estás escapando."), RadioLanguage.T(" Das Polster wächst.", " The cushion is growing.", " El colchón crece."), RadioLanguage.T(" Du fährst ihm davon.", " You're driving away from them.", " Te vas alejando."), RadioLanguage.T(" Hinten wird es mehr Luft.", " More room behind now.", " Más aire por detrás."), RadioLanguage.T(" Du baust dein Polster aus.", " You're building your cushion.", " Estás ampliando tu colchón."), RadioLanguage.T(" Hinten fällt er zurück.", " They're dropping back behind.", " Detrás se va quedando."))) : measured;
+                return fact.Trend == NativeTimingTrend.Decreasing ? measured + (ahead ? RadioVariants.Pick("class-gap-front-closing", RadioLanguage.Get("native_timing_events.you_re_closing_in"), RadioLanguage.Get("native_timing_events.you_re_getting_closer"), RadioLanguage.Get("native_timing_events.it_s_coming_down"), RadioLanguage.Get("native_timing_events.you_re_chipping_away_at_it"), RadioLanguage.Get("native_timing_events.you_re_reeling_them_in"), RadioLanguage.Get("native_timing_events.the_gap_ahead_is_closing")) :
+                        RadioVariants.Pick("class-gap-rear-closing", RadioLanguage.Get("native_timing_events.the_gap_is_shrinking"), RadioLanguage.Get("native_timing_events.they_re_getting_closer"), RadioLanguage.Get("native_timing_events.it_s_getting_tighter_behind"), RadioLanguage.Get("native_timing_events.the_cushion_is_getting_smaller"), RadioLanguage.Get("native_timing_events.someone_is_pushing_behind"), RadioLanguage.Get("native_timing_events.they_re_catching_stay_clean"))) :
+                    fact.Trend == NativeTimingTrend.Increasing ? measured + (ahead ? RadioVariants.Pick("class-gap-front-growing", RadioLanguage.Get("native_timing_events.the_gap_is_growing"), RadioLanguage.Get("native_timing_events.they_re_pulling_away"), RadioLanguage.Get("native_timing_events.it_s_opening_up_ahead"), RadioLanguage.Get("native_timing_events.the_gap_ahead_is_getting_bigger"), RadioLanguage.Get("native_timing_events.they_re_getting_away_from_you"), RadioLanguage.Get("native_timing_events.it_s_stretching_out_ahead")) :
+                        RadioVariants.Pick("class-gap-rear-growing", RadioLanguage.Get("native_timing_events.you_re_pulling_away"), RadioLanguage.Get("native_timing_events.the_cushion_is_growing"), RadioLanguage.Get("native_timing_events.you_re_driving_away_from_them"), RadioLanguage.Get("native_timing_events.more_room_behind_now"), RadioLanguage.Get("native_timing_events.you_re_building_your_cushion"), RadioLanguage.Get("native_timing_events.they_re_dropping_back_behind"))) : measured;
             }
             if (separateClass) return null;
             string group = (ahead ? "gap-front-" : "gap-rear-") + fact.Trend.ToString().ToLowerInvariant();
-            string subject = name.Length > 0 ? name : ahead ? RadioLanguage.T("Der Vordermann", "The car ahead", "Tu rival de delante") :
-                RadioLanguage.T("Der Hintermann", "The car behind", "Tu rival de detrás");
-            string dative = name.Length > 0 ? name : ahead ? RadioLanguage.T("dem Vordermann", "the car ahead", "tu rival de delante") :
-                RadioLanguage.T("dem Hintermann", "the car behind", "tu rival de detrás");
-            string target = name.Length > 0 ? name : ahead ? RadioLanguage.T("den Vordermann", "the car ahead", "tu rival de delante") :
-                RadioLanguage.T("den Hintermann", "the car behind", "tu rival de detrás");
+            string subject = name.Length > 0 ? name : ahead ? RadioLanguage.Get("active_race_observer.the_car_ahead") :
+                RadioLanguage.Get("native_timing_events.the_car_behind");
+            string dative = name.Length > 0 ? name : ahead ? RadioLanguage.Get("native_timing_events.the_car_ahead") :
+                RadioLanguage.Get("native_timing_events.the_car_behind_2");
+            string target = name.Length > 0 ? name : ahead ? RadioLanguage.Get("native_timing_events.the_car_ahead_2") :
+                RadioLanguage.Get("native_timing_events.the_car_behind_3");
             text = RadioPhraseCatalog.Current.Format(group, selectVariant == null ? variant : selectVariant(group), subject, dative, target);
             if (text.Length > 0) text = char.ToUpper(text[0], RadioLanguage.Culture) + text.Substring(1);
             if (interval != null)
-                text = (ahead ? RadioLanguage.T("Nach vorn ", "Gap ahead ", "Por delante ") : RadioLanguage.T("Nach hinten ", "Gap behind ", "Por detrás ")) + interval + ". " + text;
+                text = (ahead ? RadioLanguage.Get("native_timing_events.gap_ahead") : RadioLanguage.Get("native_timing_events.gap_behind")) + interval + ". " + text;
             return text;
         }
     }

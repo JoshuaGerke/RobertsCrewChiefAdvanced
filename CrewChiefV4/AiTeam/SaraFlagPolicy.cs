@@ -112,34 +112,34 @@ namespace CrewChiefV4.AiTeam
         {
             if (crash && yellow)
                 return new[] {
-                    RadioLanguage.T("Gelb, vorne ist ein Unfall!", "Yellow, there's a crash ahead!", "¡Amarilla, accidente delante!"),
-                    RadioLanguage.T("Gelb! Unfall vor dir!", "Yellow! Accident ahead!", "¡Amarilla! ¡Accidente delante!"),
-                    RadioLanguage.T("Gelb, da vorne hat es gekracht!", "Yellow, there's been a crash up ahead!", "¡Amarilla, ha habido un choque delante!"),
-                    RadioLanguage.T("Achtung, Gelb, Unfall voraus!", "Careful, yellow, crash ahead!", "¡Cuidado, amarilla, accidente delante!"),
-                    RadioLanguage.T("Gelbe Flagge, vorne ein Unfall!", "Yellow flag, accident ahead!", "¡Bandera amarilla, accidente delante!"),
-                    RadioLanguage.T("Gelb, Unfall vorne!", "Yellow, crash in front!", "¡Amarilla, choque delante!"),
-                    RadioLanguage.T("Gelb! Da vorne hat's gekracht!", "Yellow! Somebody's crashed up ahead!", "¡Amarilla! ¡Alguien ha chocado delante!"),
-                    RadioLanguage.T("Gelb, Vorsicht, Unfall!", "Yellow, careful, incident!", "¡Amarilla, ojo, accidente!") };
+                    RadioLanguage.Get("sara_flag_policy.yellow_there_s_a_crash_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_accident_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_there_s_been_a_crash"),
+                    RadioLanguage.Get("sara_flag_policy.careful_yellow_crash_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_flag_accident_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_crash_in_front"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_somebody_s_crashed_up_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_careful_incident") };
             if (crash)
                 return new[] {
-                    RadioLanguage.T("Vorne ist ein Unfall!", "There's a crash ahead!", "¡Hay un accidente delante!"),
-                    RadioLanguage.T("Unfall vor dir!", "Accident ahead of you!", "¡Accidente delante de ti!"),
-                    RadioLanguage.T("Da vorne hat es gekracht!", "There's been a crash up ahead!", "¡Ha habido un choque delante!"),
-                    RadioLanguage.T("Achtung, Unfall voraus!", "Careful, crash ahead!", "¡Cuidado, accidente delante!"),
-                    RadioLanguage.T("Vorsicht, vorne ein Unfall!", "Watch out, accident ahead!", "¡Ojo, accidente delante!"),
-                    RadioLanguage.T("Unfall vorne, Vorsicht!", "Crash in front, careful!", "¡Accidente delante, cuidado!"),
-                    RadioLanguage.T("Da vorne ist was passiert!", "Something's happened up ahead!", "¡Algo ha pasado delante!"),
-                    RadioLanguage.T("Achtung, da vorne hat es eingeschlagen!", "Heads up, someone's hit it up ahead!", "¡Atento, alguien se ha estrellado delante!") };
+                    RadioLanguage.Get("sara_flag_policy.there_s_a_crash_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.accident_ahead_of_you"),
+                    RadioLanguage.Get("sara_flag_policy.there_s_been_a_crash_up"),
+                    RadioLanguage.Get("sara_flag_policy.careful_crash_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.watch_out_accident_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.crash_in_front_careful"),
+                    RadioLanguage.Get("sara_flag_policy.something_s_happened_up_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.heads_up_someone_s_hit_it") };
             if (yellow)
                 return new[] {
-                    RadioLanguage.T("Gelb!", "Yellow!", "¡Amarilla!"),
-                    RadioLanguage.T("Gelb vorne!", "Yellow ahead!", "¡Amarilla delante!"),
-                    RadioLanguage.T("Achtung, Gelb!", "Careful, yellow!", "¡Cuidado, amarilla!"),
-                    RadioLanguage.T("Gelbe Flagge!", "Yellow flag!", "¡Bandera amarilla!"),
-                    RadioLanguage.T("Gelb, Gelb!", "Yellow, yellow!", "¡Amarilla, amarilla!"),
-                    RadioLanguage.T("Gelb, aufpassen!", "Yellow, heads up!", "¡Amarilla, atento!"),
-                    RadioLanguage.T("Gelb voraus!", "Yellow up ahead!", "¡Amarilla por delante!"),
-                    RadioLanguage.T("Vorsicht, Gelb!", "Watch it, yellow!", "¡Ojo, amarilla!") };
+                    RadioLanguage.Get("sara_flag_policy.yellow"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.careful_yellow"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_flag"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_yellow"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_heads_up"),
+                    RadioLanguage.Get("sara_flag_policy.yellow_up_ahead"),
+                    RadioLanguage.Get("sara_flag_policy.watch_it_yellow") };
             return new string[0];
         }
 

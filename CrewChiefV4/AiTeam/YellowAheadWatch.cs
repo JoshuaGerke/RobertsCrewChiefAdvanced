@@ -103,11 +103,11 @@ namespace CrewChiefV4.AiTeam
         {
             int metres = Math.Max(100, (int)(Math.Round(gapM / 100.0) * 100));
             bool named = !string.IsNullOrWhiteSpace(section);
-            string where = named ? section : RadioLanguage.T("in " + metres + " Metern", "in " + metres + " metres", "a " + metres + " metros");
-            string what = stopped ? RadioLanguage.T("Auto steht.", "Car stopped.", "Coche parado.") : RadioLanguage.T("Dreher.", "Car spun.", "Trompo.");
+            string where = named ? section : RadioLanguage.Format("yellow_ahead_watch.in_metres", metres);
+            string what = stopped ? RadioLanguage.Get("yellow_ahead_watch.car_stopped") : RadioLanguage.Get("yellow_ahead_watch.car_spun");
             return yellow
-                ? RadioLanguage.T("Gelb voraus, " + where + ". ", "Yellow ahead, " + where + ". ", "Amarilla delante, " + where + ". ") + what
-                : RadioLanguage.T("Achtung voraus, " + where + ": ", "Careful ahead, " + where + ": ", "Atención delante, " + where + ": ") + what;
+                ? RadioLanguage.Format("yellow_ahead_watch.yellow_ahead", where) + what
+                : RadioLanguage.Format("yellow_ahead_watch.careful_ahead", where) + what;
         }
 
         /// <summary>Neue Gefahr voraus, höchstens alle 12 s und je Wagen alle 90 s; sonst null.</summary>

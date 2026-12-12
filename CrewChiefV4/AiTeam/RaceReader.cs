@@ -186,17 +186,15 @@ namespace CrewChiefV4.AiTeam
             if (lastSpoken.TryGetValue(topic, out var last) && context.NowUtc-last < TimeSpan.FromMinutes(2)) return;
             int heat = watch.SustainedHeat(context.GameState, context.NowUtc);
             if (heat == 0) return;
-            string temperature = heat == 3 ? RadioLanguage.T("Reifen und Bremsen sind heiß.", "Tyres and brakes are hot.", "Los neumáticos y frenos van calientes.") :
-                heat == 1 ? RadioLanguage.T("Die Reifen sind zu heiß.", "The tyres are too hot.", "Los neumáticos van demasiado calientes.") :
-                    RadioLanguage.T("Die Bremsen sind zu heiß.", "The brakes are too hot.", "Los frenos van demasiado calientes.");
+            string temperature = heat == 3 ? RadioLanguage.Get("race_reader.tyres_and_brakes_are_hot") :
+                heat == 1 ? RadioLanguage.Get("race_reader.the_tyres_are_too_hot") :
+                    RadioLanguage.Get("race_reader.the_brakes_are_too_hot");
             int? sector = (int?)thermal["sektor"];
             double? loss = (double?)thermal["sektorverlust_s"];
             bool closing = (bool)thermal["hintermann_holt_auf"];
             string gapTrend = sector.HasValue && loss.HasValue ?
-                RadioLanguage.T("In Sektor " + sector + " hast du " + GermanRadioText.Interval((float)loss.Value) + " verloren.",
-                    "You lost " + GermanRadioText.Interval((float)loss.Value) + " in sector " + sector + ".",
-                    "Has perdido " + GermanRadioText.Interval((float)loss.Value) + " en el sector " + sector + ".") :
-                RadioLanguage.T("Der Hintermann kommt näher.", "The car behind is closing.", "El coche de detrás se acerca.");
+                RadioLanguage.Format("race_reader.you_lost_in_sector", sector, GermanRadioText.Interval((float)loss.Value)) :
+                RadioLanguage.Get("race_reader.the_car_behind_is_closing");
             var state = context.GameState.SessionData;
             var catalog = RadioPhraseCatalog.Current;
             if (!variants.TryGetValue(topic, out var cursor)) variants[topic] = cursor = new RadioVariantCursor();
@@ -444,7 +442,7 @@ namespace CrewChiefV4.AiTeam
             if (lastSectorLoss == sample) return;
             lastSectorLoss = sample;
             string name = context.SendDriverNames && rival.CanUseName ? RadioPhraseCatalog.SafeRivalName(rival.DriverRawName) : "";
-            string driver = name.Length > 0 ? name : RadioLanguage.T("Der Vordermann", "The car ahead", "El coche de delante");
+            string driver = name.Length > 0 ? name : RadioLanguage.Get("race_reader.the_car_ahead");
             var catalog = RadioPhraseCatalog.Current;
             if (!variants.TryGetValue(topic, out var cursor)) variants[topic] = cursor = new RadioVariantCursor();
             int variant = cursor.Select(topic, catalog.Count(topic));

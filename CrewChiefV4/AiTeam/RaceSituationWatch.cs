@@ -55,64 +55,10 @@ namespace CrewChiefV4.AiTeam
         }
         // Own wording for confirmed phases; no coaching, forecasts or invented race facts.
         // Folgen auf „Rob, “ – deshalb klein, außer Substantiven (LMU 18.11.: „Rob, Ruhig durch die Formation“).
-        private static readonly string[] FormationPhrasesDe = {
-            "Formation. Ruhig bleiben und sauber in Position halten.",
-            "konzentriert in den Start. Bleib aufmerksam, wir sind bei dir.",
-            "noch Formation. Lass dir Raum und geh ohne unnötiges Risiko in den Start.",
-            "ruhig durch die Formation. Wir behalten den Verkehr im Blick.",
-            "Fokus auf den Start. Bleib bei deinem Rhythmus und lass dir Platz.",
-            "wir sind bei dir. Formation sauber zu Ende bringen, dann geht es los.",
-            "Formationsrunde. Ruhig atmen, die Crew ist bereit.",
-            "letzte Vorbereitung. Tief durchatmen, gleich geht es los."
-        };
-        private static readonly string[] FormationPhrasesEn = {
-            "formation. Stay calm and hold your position cleanly.",
-            "focused into the start. Stay alert, we're with you.",
-            "still formation. Give yourself room and go into the start without needless risk.",
-            "easy through the formation. We're watching the traffic.",
-            "focus on the start. Keep your rhythm and leave yourself space.",
-            "we're with you. Finish the formation cleanly, then we go.",
-            "formation lap. Breathe easy, the crew is ready.",
-            "final preparation. Deep breath, we're about to go."
-        };
-        private static readonly string[] FormationPhrasesEs = {
-            "vuelta de formación. Tranquilo y mantén la posición limpio.",
-            "concentrado para la salida. Atento, estamos contigo.",
-            "todavía en formación. Déjate espacio y sal sin riesgos innecesarios.",
-            "tranquilo en la formación. Vigilamos el tráfico.",
-            "céntrate en la salida. Mantén tu ritmo y déjate espacio.",
-            "estamos contigo. Termina bien la formación y luego empezamos.",
-            "vuelta de formación. Respira tranquilo, el equipo está listo.",
-            "última preparación. Respira hondo, ya casi empezamos."
-        };
-        private static string[] FormationPhrases => RadioLanguage.Pick(FormationPhrasesDe, FormationPhrasesEn, FormationPhrasesEs);
+        private static string[] FormationPhrases => RadioLanguage.Pick("race_situation_watch.formation_phrases");
         // 0.47 (Rob 04.12., RaceRoom Silverstone): „Ben redet beim Rennstart zu viel.“ Bei Grün nur noch ein kurzer Startruf ohne
         // Namen und ohne Ratschlag; Begrüßung, Startplatz, Wetter, Distanz und Strategie kommen vorher.
-        private static readonly string[] StartPhrasesDe = {
-            "Grün, los!",
-            "Grün, grün, grün!",
-            "Los, los, los!",
-            "Grünes Licht, los!",
-            "Und ab, grün!",
-            "Grün! Ab dafür!"
-        };
-        private static readonly string[] StartPhrasesEn = {
-            "Green, go!",
-            "Green, green, green!",
-            "Go, go, go!",
-            "Green light, go!",
-            "And we're off, green!",
-            "Green! Let's go!"
-        };
-        private static readonly string[] StartPhrasesEs = {
-            "¡Verde, vamos!",
-            "¡Verde, verde, verde!",
-            "¡Vamos, vamos, vamos!",
-            "¡Luz verde, vamos!",
-            "¡Y salimos, verde!",
-            "¡Verde! ¡A por ellos!"
-        };
-        private static string[] StartPhrases => RadioLanguage.Pick(StartPhrasesDe, StartPhrasesEn, StartPhrasesEs);
+        private static string[] StartPhrases => RadioLanguage.Pick("race_situation_watch.start_phrases");
 
         internal static bool AnswerMatchesStartPhase(GameStateData questionState, GameStateData current, DateTime now)
         {
@@ -202,26 +148,26 @@ namespace CrewChiefV4.AiTeam
             }
             var e=gs.EngineData;var p=before.EngineData;
             if(e.EngineWaterTempWarning && !p.EngineWaterTempWarning)
-                Add(calls,"engine-water",RadioVariants.Pick("engine-water",RadioLanguage.T("Wassertemperatur zu hoch. Behalt die Anzeige im Blick.","Water temperature too high. Keep an eye on the gauge.","Temperatura del agua demasiado alta. Vigila el indicador."),
-                    RadioLanguage.T("Wasser wird zu heiß. Raus aus dem Windschatten.","Water is getting too hot. Get out of the tow.","El agua se calienta demasiado. Sal del rebufo."),
-                    RadioLanguage.T("Warnung Kühlwasser. Kurz freie Luft suchen.","Coolant warning. Find some clean air.","Aviso de refrigerante. Busca aire limpio."),
-                    RadioLanguage.T("Wassertemperatur-Warnung. Motor ein paar Kurven schonen.","Water temperature warning. Go easy on the engine for a few corners.","Aviso de temperatura del agua. Cuida el motor unas curvas.")),gs,now,TeamMember.Mik,7,s=>s.EngineData.EngineWaterTempWarning);
+                Add(calls,"engine-water",RadioVariants.Pick("engine-water",RadioLanguage.Get("race_situation_watch.water_temperature_too_high_keep_an"),
+                    RadioLanguage.Get("race_situation_watch.water_is_getting_too_hot_get"),
+                    RadioLanguage.Get("race_situation_watch.coolant_warning_find_some_clean_air"),
+                    RadioLanguage.Get("race_situation_watch.water_temperature_warning_go_easy_on")),gs,now,TeamMember.Mik,7,s=>s.EngineData.EngineWaterTempWarning);
             if(e.EngineOilPressureWarning && !p.EngineOilPressureWarning)
-                Add(calls,"engine-oil",RadioVariants.Pick("engine-oil",RadioLanguage.T("Öldruckwarnung. Motor schonen und die Anzeige prüfen.","Oil pressure warning. Look after the engine and check the gauge.","Aviso de presión de aceite. Cuida el motor y revisa el indicador."),
-                    RadioLanguage.T("Öldruck fällt ab. Drehzahl runter, früher schalten.","Oil pressure dropping. Lower revs, shift earlier.","Baja la presión de aceite. Menos vueltas, cambia antes."),
-                    RadioLanguage.T("Warnung beim Öldruck. Den Motor jetzt entlasten.","Oil pressure warning. Take load off the engine now.","Aviso de presión de aceite. Alivia el motor ahora."),
-                    RadioLanguage.T("Achtung Öldruck. Schonend fahren, bis die Warnung weg ist.","Watch the oil pressure. Drive gently until the warning clears.","Ojo a la presión de aceite. Suave hasta que se apague el aviso.")),gs,now,TeamMember.Mik,7,s=>s.EngineData.EngineOilPressureWarning);
+                Add(calls,"engine-oil",RadioVariants.Pick("engine-oil",RadioLanguage.Get("race_situation_watch.oil_pressure_warning_look_after_the"),
+                    RadioLanguage.Get("race_situation_watch.oil_pressure_dropping_lower_revs_shift"),
+                    RadioLanguage.Get("race_situation_watch.oil_pressure_warning_take_load_off"),
+                    RadioLanguage.Get("race_situation_watch.watch_the_oil_pressure_drive_gently")),gs,now,TeamMember.Mik,7,s=>s.EngineData.EngineOilPressureWarning);
             if(e.EngineFuelPressureWarning && !p.EngineFuelPressureWarning)
-                Add(calls,"engine-fuel-pressure",RadioVariants.Pick("engine-fuel-pressure",RadioLanguage.T("Warnung beim Spritdruck. Schau auf die Anzeige.","Fuel pressure warning. Check the gauge.","Aviso de presión de combustible. Mira el indicador."),
-                    RadioLanguage.T("Spritdruck-Warnung. Melde dich, wenn der Motor stottert.","Fuel pressure warning. Tell us if the engine stutters.","Aviso de presión de combustible. Avisa si el motor falla."),
-                    RadioLanguage.T("Achtung, Spritdruck niedrig. Behalte die Anzeige im Blick.","Careful, fuel pressure low. Keep an eye on the gauge.","Cuidado, presión de combustible baja. Vigila el indicador."),
-                    RadioLanguage.T("Der Spritdruck meldet sich. Gleichmäßig fahren und beobachten.","Fuel pressure is flagging. Drive smoothly and watch it.","La presión de combustible da aviso. Conduce suave y vigílala.")),gs,now,TeamMember.Mik,7,s=>s.EngineData.EngineFuelPressureWarning);
+                Add(calls,"engine-fuel-pressure",RadioVariants.Pick("engine-fuel-pressure",RadioLanguage.Get("race_situation_watch.fuel_pressure_warning_check_the_gauge"),
+                    RadioLanguage.Get("race_situation_watch.fuel_pressure_warning_tell_us_if"),
+                    RadioLanguage.Get("race_situation_watch.careful_fuel_pressure_low_keep_an"),
+                    RadioLanguage.Get("race_situation_watch.fuel_pressure_is_flagging_drive_smoothly")),gs,now,TeamMember.Mik,7,s=>s.EngineData.EngineFuelPressureWarning);
             if(!before.PitData.CarInFrontIsPitting && gs.PitData.CarInFrontIsPitting &&
                 NativeFieldFact.Capture("car_in_front_is_pitting",null,gs)==null)
-                Add(calls,"opponent-pit",RadioVariants.Pick("opponent-pit",RadioLanguage.T("Dein bisheriger Vordermann ist auf dem Weg in die Box.","The car that was ahead of you is heading into the pits.","El que iba delante de ti entra en boxes."),
-                    RadioLanguage.T("Der Vordermann biegt in die Box ab.","The car ahead is turning into the pits.","El de delante entra en boxes."),
-                    RadioLanguage.T("Vor dir geht einer an die Box – freie Bahn.","The car ahead is pitting – clear track.","El de delante va a boxes: pista libre."),
-                    RadioLanguage.T("Box für den Vordermann. Jetzt Tempo machen.","The car ahead is boxing. Push now.","Parada para el de delante. Ahora aprieta.")),gs,now,TeamMember.Ben,3,null);
+                Add(calls,"opponent-pit",RadioVariants.Pick("opponent-pit",RadioLanguage.Get("race_situation_watch.the_car_that_was_ahead_of"),
+                    RadioLanguage.Get("race_situation_watch.the_car_ahead_is_turning_into"),
+                    RadioLanguage.Get("race_situation_watch.the_car_ahead_is_pitting_clear"),
+                    RadioLanguage.Get("race_situation_watch.the_car_ahead_is_boxing_push")),gs,now,TeamMember.Ben,3,null);
             return calls;
         }
         private ObservedRaceCall StartCall(List<ObservedRaceCall> calls, GameStateData gs, DateTime now, string evidence)
