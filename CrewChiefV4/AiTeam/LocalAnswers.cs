@@ -443,11 +443,11 @@ namespace CrewChiefV4.AiTeam
                 var opponent = named[0];
                 if (lapTimeWords)
                     return opponent.LastLapTime > 0 && opponent.LastLapTime < 3600 ?
-                        opponent.DriverRawName + RadioLanguage.Get("local_answers.last_lap") + LapTime(opponent.LastLapTime) + "." :
+                        RadioPhraseCatalog.SafeRivalName(opponent.DriverRawName) + RadioLanguage.Get("local_answers.last_lap") + LapTime(opponent.LastLapTime) + "." :
                         RadioLanguage.Get("local_answers.no_lap_time_for_that_driver");
                 if (AnyOf(q, "position", "platz", "place", "posición", "posicion", "puesto"))
                     return opponent.ClassPosition > 0 ?
-                        opponent.DriverRawName + RadioLanguage.Get("local_answers.class_position") + opponent.ClassPosition + "." :
+                        RadioPhraseCatalog.SafeRivalName(opponent.DriverRawName) + RadioLanguage.Get("local_answers.class_position") + opponent.ClassPosition + "." :
                         RadioLanguage.Get("local_answers.no_reliable_position_for_that_driver");
                 return null;
             }

@@ -118,5 +118,16 @@ namespace UnitTest.AiTeam
             Assert.That(sysPrompt, Does.Contain("Lucas"));
             Assert.That(sysPrompt, Does.Contain("Ana"));
         }
+
+        [Test]
+        public void Portuguese_pronunciation_adjusts_driver_names_only_for_portuguese()
+        {
+            RadioLanguage.Current = "pt";
+            Assert.That(PortugueseRadioText.Prepare("Ayrton Senna e Jean Alesi na frente."), Is.EqualTo("Ayrton Sênna e Jean Alesí na frente."));
+            Assert.That(PortugueseRadioText.Prepare("SENNA"), Is.EqualTo("Sênna"));
+
+            RadioLanguage.Current = "en";
+            Assert.That(PortugueseRadioText.Prepare("Ayrton Senna e Jean Alesi"), Is.EqualTo("Ayrton Senna e Jean Alesi"));
+        }
     }
 }

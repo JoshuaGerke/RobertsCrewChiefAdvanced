@@ -3954,6 +3954,7 @@ namespace CrewChiefV4.AiTeam
             }
             // Pronunciation only: validation, diagnostics and cache identity keep the exact factual text.
             string spokenText = GermanRadioText.Prepare(named, pitWall: member != TeamMember.Sara);
+            spokenText = PortugueseRadioText.Prepare(spokenText);
             // Respect the selected source. A failed provider must not change the crew's identity.
             byte[] pcm = null;
             if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)

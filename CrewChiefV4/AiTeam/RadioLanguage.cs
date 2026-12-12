@@ -45,7 +45,7 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     public static class RadioLanguage
     {
-        public const string German = "de", English = "en", Spanish = "es";
+        public const string German = "de", English = "en", Spanish = "es", Portuguese = "pt";
         public const string Auto = "auto";
 
         private static readonly LanguageRegistry Registry = LanguageRegistry.Load();
@@ -65,6 +65,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         public static bool IsGerman => Current == German;
+        public static bool IsPortuguese => Current == Portuguese;
 
         /// <summary>"auto" oder leer übernimmt die Windows-Sprache; nicht unterstützte Sprachen fallen auf Fallback ("en") zurück.</summary>
         public static string Resolve(string setting)

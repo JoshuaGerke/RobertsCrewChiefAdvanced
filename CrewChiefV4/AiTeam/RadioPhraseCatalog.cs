@@ -225,11 +225,18 @@ namespace CrewChiefV4.AiTeam
 
         internal static string SafeRivalName(string text)
         {
-            string clean = new string((RepairEncoding(text) ?? "").Where(c =>
-                char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '\'').Take(60).ToArray()).Trim();
+            string repaired = RepairEncoding(text) ?? "";
+            // Strip bracketed tags like "(AI)" or "[AI]" before removing punctuation,
+            // so "Pete Townsend  (AI)" does not turn into "Pete Townsend  AI".
+            string withoutBrackets = Regex.Replace(repaired, @"\([^)]*\)|\[[^\]]*\]|\{[^}]*\}|<[^>]*>", " ");
+            string clean = Regex.Replace(
+                new string(withoutBrackets.Where(c =>
+                    char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '\'').Take(60).ToArray()),
+                @"\s+", " ").Trim();
             // LMU 18.11.: „Antonino Sammito4797“ – Online-Kennungen hinter dem Namen spricht kein Ingenieur mit.
             // 0.52 (iRacing Le Mans 09.12.): „Francisco Matos3“ – iRacing hängt bei Namensgleichheit eine einzelne Ziffer an.
             string withoutTag = Regex.Replace(clean, @"(?<=\p{L}{2})\d+$", "");
+            withoutTag = Regex.Replace(withoutTag, @"\s+AI$", "");
             return withoutTag.Length >= 2 ? withoutTag.Trim() : clean;
         }
 

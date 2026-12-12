@@ -266,6 +266,10 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual("Autódromo José Carlos Pace", SessionGreetingDirector.SpokenTrack("AutÃ³dromo JosÃ© Carlos Pace"));
             Assert.AreEqual("Sebring School Circuit", RadioPhraseCatalog.RepairEncoding("Sebring School Circuit"));
             Assert.AreEqual("Antonino Sammito", RadioPhraseCatalog.SafeRivalName("Antonino Sammito4797"));
+            Assert.AreEqual("Pete Townsend", RadioPhraseCatalog.SafeRivalName("Pete Townsend  (AI)"));
+            Assert.AreEqual("Pete Townsend", RadioPhraseCatalog.SafeRivalName("Pete Townsend [AI]"));
+            Assert.AreEqual("Pete Townsend", RadioPhraseCatalog.SafeRivalName("Pete Townsend AI"));
+            Assert.AreEqual("Miyuki Ai", RadioPhraseCatalog.SafeRivalName("Miyuki Ai"));
             Assert.AreEqual("Car 33", RadioPhraseCatalog.SafeRivalName("Car 33"));
             Assert.AreEqual("Online Alessandro", RadioPhraseCatalog.SafeRivalName("Online Alessandro"));
         }

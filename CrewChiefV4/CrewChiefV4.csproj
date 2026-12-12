@@ -389,6 +389,7 @@
     <Compile Include="AiTeam\CloseFollowWatch.cs" />
     <Compile Include="AiTeam\IbtReport.cs" />
     <Compile Include="AiTeam\GermanRadioText.cs" />
+    <Compile Include="AiTeam\PortugueseRadioText.cs" />
     <Compile Include="AiTeam\RadioPhraseCatalog.cs" />
     <Compile Include="AiTeam\FuelWatch.cs" />
     <Compile Include="AiTeam\IncidentWatch.cs" />
