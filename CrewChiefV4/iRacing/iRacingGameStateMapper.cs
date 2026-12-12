@@ -89,6 +89,7 @@ namespace CrewChiefV4.iRacing
             if (kind != null && (impactKind == null || AiTeam.RepairPicture.KindRank(kind) >= AiTeam.RepairPicture.KindRank(impactKind) || now - impactKindAt > 10))
             { impactKind = kind; impactKindAt = now; }
             d.RepairRequired = t.EngineWarnings.HasFlag(EngineWarnings.MandRepNeeded);
+            d.RepairFlag = ((SessionFlags)t.SessionFlags).HasFlag(SessionFlags.Repair);
             d.RepairOptional = t.EngineWarnings.HasFlag(EngineWarnings.OptRepNeeded);
             d.RepairSecondsRequired = t.PitRepairLeft > 0 ? t.PitRepairLeft : -1;
             d.RepairSecondsOptional = t.PitOptRepairLeft > 0 ? t.PitOptRepairLeft : -1;

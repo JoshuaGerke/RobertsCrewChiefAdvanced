@@ -17,7 +17,7 @@ namespace CrewChiefV4.AiTeam
         private static int position;
         private static int gridPosition;
         private static bool frozen;
-        private static bool pitlaneAtGreen, fromPitlane;
+        private static bool pitlaneAtGreen, fromPitlane, greenDecided;
 
         internal static string Key(SessionData s) => s == null ? null :
             s.SessionId + "|" + (s.TrackDefinition == null ? "" : s.TrackDefinition.name);
@@ -39,7 +39,7 @@ namespace CrewChiefV4.AiTeam
             lock (gate)
             {
                 string key = Key(s);
-                if (key != session) { session = key; position = 0; gridPosition = 0; frozen = false; pitlaneAtGreen = false; fromPitlane = false; }
+                if (key != session) { session = key; position = 0; gridPosition = 0; frozen = false; pitlaneAtGreen = false; fromPitlane = false; greenDecided = false; }
                 if (!frozen)
                 {
                     if (BeforeStart(s.SessionPhase)) { if (s.ClassPosition > 0) gridPosition = s.ClassPosition; }
@@ -71,8 +71,14 @@ namespace CrewChiefV4.AiTeam
             lock (gate)
             {
                 if (Key(s) != session || !frozen) return;
-                if (!pitlaneAtGreen && !fromPitlane && inPitlane && s.CompletedLaps == 0 &&
-                    (s.SessionPhase == SessionPhase.Green || s.SessionPhase == SessionPhase.FullCourseYellow)) pitlaneAtGreen = true;
+                // 0.53.3 (iRacing Summit Point 12.12.): Nach dem Unfall in Runde 1 fuhr Rob zur Reparatur in die Box; das galt als
+                // Boxengassenstart mit Startplatz 17 („Platz 18, 1 abgegeben seit der Startampel“, gestartet war er als 8.). Ein
+                // Boxengassenstart ist es nur, wenn Rob im ersten Takt nach Grün in der Boxengasse steht.
+                if (!greenDecided && (s.SessionPhase == SessionPhase.Green || s.SessionPhase == SessionPhase.FullCourseYellow))
+                {
+                    greenDecided = true;
+                    pitlaneAtGreen = inPitlane && s.CompletedLaps == 0;
+                }
                 if (pitlaneAtGreen && !fromPitlane && !inPitlane && s.ClassPosition > 0 && s.ClassPosition < 200)
                 {
                     position = s.ClassPosition;
@@ -91,6 +97,6 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Für die Bilanz nach dem Rennen: die zuletzt beobachtete Rennsitzung war ein Boxengassenstart.</summary>
         internal static bool LastRaceFromPitlane { get { lock (gate) return fromPitlane; } }
 
-        internal static void Reset() { lock (gate) { session = null; position = 0; gridPosition = 0; frozen = false; pitlaneAtGreen = false; fromPitlane = false; } }
+        internal static void Reset() { lock (gate) { session = null; position = 0; gridPosition = 0; frozen = false; pitlaneAtGreen = false; fromPitlane = false; greenDecided = false; } }
     }
 }

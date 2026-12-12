@@ -82,7 +82,16 @@ namespace CrewChiefV4.AiTeam.Field
                     parts.Add(RadioLanguage.T("Dahinter " + string.Join(", dann ", rest) + ".", "Behind: " + string.Join(", then ", rest) + ".", "Detrás: " + string.Join(", luego ", rest) + "."));
             }
 
-            if (place > 0)
+            bool endedInPit = linePlace <= 0 && p.Motion != CarMotion.Finished && AiTeamService.RetiredInPit(v);
+            if (endedInPit)
+            {
+                // 0.53.3 (iRacing Summit Point 12.12.): Rob stand bei Zielflagge mit dem kaputten Auto in der Box; der Platz, den iRacing
+                // danach zeigt, ist keine Zielankunft.
+                string own = RadioLanguage.T("Das Rennen war für dich in der Box zu Ende", "Your race ended in the pits", "Tu carrera terminó en boxes");
+                if (startPlace > 0) own += RadioLanguage.T(", gestartet warst du von " + startPlace, ", you started P" + startPlace, ", saliste " + startPlace + "º");
+                parts.Add(own + ".");
+            }
+            else if (place > 0)
             {
                 string own = RadioLanguage.T("Du bist Platz " + place, "You finished P" + place, "Terminaste " + place + "º");
                 // 0.53.2 (Donington 11.12.): „von 5 gestartet“ nach einem Start aus der Boxengasse.
@@ -236,7 +245,7 @@ namespace CrewChiefV4.AiTeam.Field
                     new[] { name + ", quick word on qualifying.", name + ", qualifying in numbers.", "Right, " + name + ", qualifying review.", name + ", here's the qualifying debrief.", name + ", let's look at qualifying.", name + ", qualifying's done, here are the numbers.", "Right, " + name + ", a look at the time attack.", name + ", short look back at qualifying." },
                     new[] { name + ", un momento sobre la clasificación.", name + ", la clasificación en cifras.", "Bien, " + name + ", balance de la clasificación.", name + ", aquí el resumen de la clasificación.", name + ", veamos la clasificación.", name + ", se acabó la clasificación, aquí los números.", "Bien, " + name + ", un vistazo a la caza de tiempos.", name + ", breve repaso de la clasificación." })
                 : RadioLanguage.Pick(
-                    new[] { "Sehr gut, " + name + ", das Training ist durch.", name + ", kurze Bilanz vom Training.", name + ", das Training in Zahlen.", "So, " + name + ", was wir aus dem Training mitnehmen.", name + ", Training beendet, hier die Auswertung.", name + ", Trainingsende. Das nehmen wir mit.", "Gut gearbeitet, " + name + ". Hier die Trainingsbilanz.", name + ", kurzer Rückblick aufs Training." },
+                    new[] { "Sehr gut, " + name + ", das Training ist durch.", name + ", kurze Bilanz vom Training.", name + ", das Training in Zahlen.", "So, " + name + ", was wir aus dem Training mitnehmen.", name + ", Training beendet, hier die Auswertung.", name + ", Trainingsende. Kurz die Zahlen.", "Gut gearbeitet, " + name + ". Hier die Trainingsbilanz.", name + ", kurzer Rückblick aufs Training." },
                     new[] { "Good job, " + name + ", practice is done.", name + ", quick practice review.", name + ", practice in numbers.", "Right, " + name + ", what we take from practice.", name + ", practice over, here's the debrief.", name + ", end of practice. Here's what we take away.", "Good work, " + name + ". Here's the practice summary.", name + ", short look back at practice." },
                     new[] { "Muy bien, " + name + ", se acabó el entrenamiento.", name + ", balance rápido del entrenamiento.", name + ", el entrenamiento en cifras.", "Bien, " + name + ", lo que nos llevamos del entrenamiento.", name + ", entrenamiento terminado, aquí el resumen.", name + ", fin del entrenamiento. Esto es lo que nos llevamos.", "Buen trabajo, " + name + ". Aquí el balance del entrenamiento.", name + ", breve repaso del entrenamiento." });
             parts.Add(RadioVariants.At(vv, intro));

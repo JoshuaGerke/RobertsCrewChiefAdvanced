@@ -607,6 +607,10 @@ namespace CrewChiefV4.AiTeam
                 if (excluded) { LiveDiagnostics.Decision("incident", "suppressed", "player_out_of_race", radio.Value); continue; }
                 if(CrewSpeechPolicy.TrackLimitPhrases.Contains(radio.Value))
                 {
+                    // 0.53.3 (iRacing Summit Point 12.12.): Mit Reparaturflagge rollte Rob mit dem Wrack zur Box; „Schon wieder über den
+                    // Limits“ kam vor der Antwort auf seinen Funkspruch. Auf dem Weg zur Pflichtreparatur keine Tracklimit-Ermahnung.
+                    if (current.PenaltiesData.HasMeatballFlag || current.CarDamageData.RepairFlag)
+                    { LiveDiagnostics.Decision("warning-invalid-lap", "suppressed", "repair_flag_heading_to_pits", radio.Value); continue; }
                     int warningLap=current.SessionData.CompletedLaps;
                     bool invalid=IncidentWatch.CurrentLapInvalid(current,now);
                     int cuts=current.PenaltiesData.CutTrackWarnings;
@@ -2555,10 +2559,18 @@ namespace CrewChiefV4.AiTeam
         internal static bool RaceFinishLatched(Field.FieldView v, string key, ref string latchedKey)
         {
             if (v.Player != null && v.Player.Motion == Field.CarMotion.Finished) { latchedKey = key; return true; }
+            // 0.53.3 (iRacing Summit Point 12.12.): Rob stand mit dem nicht reparierbaren Auto in der Box, als die Zielflagge fiel – keine
+            // Rennbilanz, weil er nie über die Linie fuhr. Zielflagge und Rob seit mindestens einer Minute in der Box: Rennen vorbei.
+            if (v.Phase == Field.FieldPhase.Checkered && RetiredInPit(v)) { latchedKey = key; return true; }
             if (v.Phase != Field.FieldPhase.Checkered && v.Phase != Field.FieldPhase.Unknown) { latchedKey = null; return false; }
             return latchedKey != null && latchedKey == key;
         }
         private string debriefRetryKey;
+
+        internal static readonly TimeSpan RetiredInPitAfter = TimeSpan.FromSeconds(60);
+        internal static bool RetiredInPit(Field.FieldView v) =>
+            v?.Player != null && (v.Player.Motion == Field.CarMotion.Retired || v.Player.Motion == Field.CarMotion.InPit &&
+                v.Player.MotionSinceUtc != default(DateTime) && v.Utc - v.Player.MotionSinceUtc >= RetiredInPitAfter);
 
         private void MenuGreeting(Field.FieldView v)
         {

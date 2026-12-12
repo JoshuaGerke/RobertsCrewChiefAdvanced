@@ -761,6 +761,10 @@ namespace CrewChiefV4.AiTeam
             // LMU 18.11.: „du bist trotzdem vorbei“ – Rob hatte niemanden überholt, der Gegner stand weit weg (Garage/Unfall).
             // Lob nur, wenn der Überholte jetzt wirklich auf der Strecke dicht hinter uns fährt.
             if (!PassedOnTrack(gs, passed)) return;
+            // 0.53.3 (iRacing Summit Point 12.12.): „Jawohl, starkes Manöver gegen Joshua C Brown!“ – Brown stand nach einem Dreher
+            // auf der Strecke, Sara hatte ihn gerade als stehendes Auto gemeldet. An einem stehenden oder sehr langsamen Auto
+            // vorbeizufahren ist kein Überholmanöver.
+            if (PassedSlowCar(passed.Speed, gs.PositionAndMotionData.CarSpeed)) return;
             var key = gs.OpponentData.FirstOrDefault(p => ReferenceEquals(p.Value, passed)).Key;
             float mine = s.PlayerLapTimeSessionBest;
             overtake = new Pending
@@ -783,6 +787,10 @@ namespace CrewChiefV4.AiTeam
             // Neue Vorfallpunkte bis 15 s vor dem Platzwechsel gehören zum Manöver.
             if (IncidentsRoseBefore(incidentHistory, Incidents(s), now, ContactLookback)) overtake.Rough = true;
         }
+
+        /// <summary>Der Überholte stand oder rollte nur (unter 12 m/s oder unter der Hälfte von Robs Tempo).</summary>
+        internal static bool PassedSlowCar(float passedSpeed, float ownSpeed) =>
+            passedSpeed >= 0 && (passedSpeed < 12f || ownSpeed > 0 && passedSpeed < .5f * ownSpeed);
 
         /// <summary>Zeitraum vor einem Platzwechsel, in dem neue Vorfallpunkte zum Manöver zählen.</summary>
         internal static readonly TimeSpan ContactLookback = TimeSpan.FromSeconds(15);

@@ -103,12 +103,18 @@ namespace CrewChiefV4.AiTeam
         }
         public void Capture(NativeFieldFact fact)
         {if(fact==null)return;incoming.Enqueue(fact);NativeFieldFact unused;while(incoming.Count>32)incoming.TryDequeue(out unused);}
-        public void Reset(){NativeFieldFact f;while(incoming.TryDequeue(out f)){}pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();seen.Clear();departing.Clear();ResetLapEvidence();lastRadio=DateTime.MinValue;spokenPit=null;spokenPitUtc=DateTime.MinValue;}
+        public void Reset(){NativeFieldFact f;while(incoming.TryDequeue(out f)){}pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();seen.Clear();departing.Clear();activeBefore.Clear();pitMemo.Clear();ResetLapEvidence();lastRadio=DateTime.MinValue;spokenPit=null;spokenPitUtc=DateTime.MinValue;}
 
         // AC 20.11.: „Server verlassen ohne Namen.“ Crew Chief meldet Abgänge in AC gar nicht (keine Ausfallliste im Adapter);
         // ein Gegner, der im laufenden Rennen aus den Daten verschwindet oder inaktiv wird, ist nach 3 s bestätigt weg.
         internal static readonly TimeSpan DepartureConfirm = TimeSpan.FromSeconds(3);
         private readonly Dictionary<string, KeyValuePair<DateTime, OpponentData>> departing = new Dictionary<string, KeyValuePair<DateTime, OpponentData>>();
+        private readonly Dictionary<string, OpponentData> activeBefore = new Dictionary<string, OpponentData>();
+        private static OpponentData Snapshot(OpponentData o) => new OpponentData
+        {
+            DriverRawName = o.DriverRawName, IsActive = true, CarNumber = o.CarNumber, CostId = o.CostId, CarClass = o.CarClass,
+            ClassPosition = o.ClassPosition, CompletedLaps = o.CompletedLaps, r3eSlotId = o.r3eSlotId, r3eUserId = o.r3eUserId, CanUseName = o.CanUseName
+        };
 
         public void CaptureDepartures(GameStateData before, GameStateData gs, DateTime now)
         {
@@ -116,13 +122,32 @@ namespace CrewChiefV4.AiTeam
                 before.SessionData.SessionId != gs.SessionData.SessionId || before.SessionData.SessionType != gs.SessionData.SessionType ||
                 gs.SessionData.IsNewSession || gs.SessionData.SessionType != SessionType.Race ||
                 gs.SessionData.SessionPhase != SessionPhase.Green || gs.SessionData.LeaderHasFinishedRace)
-            { departing.Clear(); return; }
+            { departing.Clear(); activeBefore.Clear(); return; }
+            // 0.53.3: Wo der Adapter die Gegner des vorigen Takts als dieselben Objekte weiterführt (iRacing), ist „vorher aktiv“
+            // nur aus einer eigenen Momentaufnahme ablesbar.
+            var priors = new List<KeyValuePair<string, OpponentData>>();
             foreach (var pair in before.OpponentData)
+                if (pair.Value != null && (!gs.OpponentData.TryGetValue(pair.Key, out var same) || !ReferenceEquals(same, pair.Value)))
+                    priors.Add(pair);
+            foreach (var pair in activeBefore)
+                if (!priors.Any(p => p.Key == pair.Key)) priors.Add(pair);
+            activeBefore.Clear();
+            foreach (var pair in gs.OpponentData)
+                if (pair.Value != null && pair.Value.IsActive && !string.IsNullOrWhiteSpace(pair.Value.DriverRawName))
+                    activeBefore[pair.Key] = Snapshot(pair.Value);
+            foreach (var pair in priors)
             {
                 var prior = pair.Value;
                 if (prior == null || !prior.IsActive || string.IsNullOrWhiteSpace(prior.DriverRawName) || departing.ContainsKey(pair.Key)) continue;
                 if (gs.OpponentData.TryGetValue(pair.Key, out var now_) && now_ != null && now_.IsActive) continue;
-                if (gs.retriedDriverNames.ContainsKey(prior.DriverRawName) || gs.disqualifiedDriverNames.ContainsKey(prior.DriverRawName)) continue;
+                if (gs.retriedDriverNames.ContainsKey(prior.DriverRawName))
+                {
+                    // 0.53.3: iRacing nimmt einen ausgeschiedenen Fahrer sofort aus der Liste. Ausfälle immer mit Namen (Prüfliste 11);
+                    // dieselbe Kennung wie die Meldung aus Crew Chief, damit es eine Ansage bleibt.
+                    Capture(new NativeFieldFact("retired", null, prior.DriverRawName, null, "retirement", gs, null, 0));
+                    continue;
+                }
+                if (gs.disqualifiedDriverNames.ContainsKey(prior.DriverRawName)) continue;
                 departing[pair.Key] = new KeyValuePair<DateTime, OpponentData>(now, prior);
             }
             foreach (var pair in departing.ToArray())
@@ -143,39 +168,64 @@ namespace CrewChiefV4.AiTeam
             pendingClassRecord = pendingOverallRecord = 0;
             classRecordUtc = overallRecordUtc = DateTime.MinValue;
         }
+        /// <summary>
+        /// 0.53.3 (iRacing Summit Point 12.12.): Sechs Gegner fuhren in den ersten Runden an die Box, keiner wurde gemeldet – in
+        /// keinem iRacing-Log je ein „fährt an die Box“ aus den Fahrzeugdaten. Der iRacing-Adapter (wie andere in Crew Chief)
+        /// übernimmt die Gegnerliste des vorigen Takts als dieselben Objekte und ändert sie nur; „vorher“ und „jetzt“ sind dann
+        /// dasselbe Auto mit demselben Box-Kennzeichen. Der Box-Zustand jedes Gegners wird deshalb hier selbst gemerkt.
+        /// </summary>
+        private sealed class PitMemo { public int Session; public SessionType Type; public string Identity; public bool Active, InPits; }
+        private readonly Dictionary<string, PitMemo> pitMemo = new Dictionary<string, PitMemo>();
+
+        private bool PreviousPitState(string key, OpponentData car, GameStateData before, GameStateData gs, out bool active, out bool inPits)
+        {
+            active = inPits = false;
+            string identity = RaceReader.Identity(key, car);
+            if (pitMemo.TryGetValue(key, out var memo))
+            {
+                if (memo.Session != gs.SessionData.SessionId || memo.Type != gs.SessionData.SessionType || memo.Identity != identity) return false;
+                active = memo.Active; inPits = memo.InPits; return true;
+            }
+            // Erster Takt ohne eigene Erinnerung: nur ein echt getrennter Vorzustand zählt.
+            if (before?.OpponentData == null || !before.OpponentData.TryGetValue(key, out var prior) || prior == null ||
+                ReferenceEquals(prior, car) || RaceReader.Identity(key, prior) != identity) return false;
+            active = prior.IsActive; inPits = prior.InPits; return true;
+        }
+
         public void CaptureMappedPits(GameStateData before,GameStateData gs)
         {
-            if(before==null || gs==null || before.SessionData.SessionId!=gs.SessionData.SessionId || before.SessionData.SessionType!=gs.SessionData.SessionType || gs.SessionData.IsNewSession)return;
+            if(before==null || gs==null || before.SessionData.SessionId!=gs.SessionData.SessionId || before.SessionData.SessionType!=gs.SessionData.SessionType || gs.SessionData.IsNewSession)
+            { pitMemo.Clear(); return; }
             // Hockenheim 23.11.: Nach der Zielflagge kam „Walter Becker fährt an die Box. Jetzt hast du freie Bahn, drück ein paar
             // schnelle Runden.“ – nach Rennende ist ein Boxenbesuch kein Rennereignis mehr.
             var phase = gs.SessionData.SessionPhase;
-            if (gs.SessionData.SessionType == SessionType.Race && phase != SessionPhase.Green && phase != SessionPhase.FullCourseYellow) return;
-            var p=gs.PitData;var old=before.PitData;
-            if(p.CarInFrontIsPitting && !old.CarInFrontIsPitting)Capture(NativeFieldFact.Capture("car_in_front_is_pitting",null,gs));
-            if(p.CarBehindIsPitting && !old.CarBehindIsPitting)Capture(NativeFieldFact.Capture("car_behind_is_pitting",null,gs));
-            if(p.LeaderIsPitting && !old.LeaderIsPitting)Capture(NativeFieldFact.Capture("leader_is_pitting",null,gs));
-            if (gs.SessionData.SessionType != SessionType.Race) return;
-            // Some mappers expose entry per opponent before setting a dedicated rival flag.
+            bool racing = gs.SessionData.SessionType != SessionType.Race || phase == SessionPhase.Green || phase == SessionPhase.FullCourseYellow;
+            if (racing)
+            {
+                var p=gs.PitData;var old=before.PitData;
+                if(p.CarInFrontIsPitting && !old.CarInFrontIsPitting)Capture(NativeFieldFact.Capture("car_in_front_is_pitting",null,gs));
+                if(p.CarBehindIsPitting && !old.CarBehindIsPitting)Capture(NativeFieldFact.Capture("car_behind_is_pitting",null,gs));
+                if(p.LeaderIsPitting && !old.LeaderIsPitting)Capture(NativeFieldFact.Capture("leader_is_pitting",null,gs));
+            }
+            bool race = racing && gs.SessionData.SessionType == SessionType.Race;
+            if (gs.OpponentData == null) return;
             foreach (var pair in gs.OpponentData)
             {
                 var car = pair.Value;
+                if (car == null) continue;
+                bool known = PreviousPitState(pair.Key, car, before, gs, out bool wasActive, out bool wasInPits);
+                pitMemo[pair.Key] = new PitMemo { Session = gs.SessionData.SessionId, Type = gs.SessionData.SessionType,
+                    Identity = RaceReader.Identity(pair.Key, car), Active = car.IsActive, InPits = car.InPits };
+                if (!race || !known || !wasActive || !car.IsActive || string.IsNullOrWhiteSpace(car.DriverRawName)) continue;
                 // Rob 23.11.: „Nicht nur in der Nähe, im gesamten Grid!“ Jede Boxeneinfahrt mit Namen; mehrere gleichzeitig bündelt Take().
-                if (car == null || !car.IsActive || !car.InPits || string.IsNullOrWhiteSpace(car.DriverRawName) ||
-                    !before.OpponentData.TryGetValue(pair.Key, out var prior) || prior == null || !prior.IsActive ||
-                    prior.InPits || RaceReader.Identity(pair.Key, prior) != RaceReader.Identity(pair.Key, car)) continue;
-                Capture(NativeFieldFact.Capture("car_is_pitting", new[] { MessageFragment.Opponent(car) }, gs));
+                if (car.InPits && !wasInPits)
+                    Capture(NativeFieldFact.Capture("car_is_pitting", new[] { MessageFragment.Opponent(car) }, gs));
+                // Rob 23.11. (RaceRoom Hockenheim): „Sara muss mir sofort sagen, wenn jemand ausscheidet, an die Box fährt oder
+                // rauskommt. Die Daten haben wir mit Namen in Echtzeit.“ Jede Boxenausfahrt mit Namen; mehrere bündelt Take().
+                else if (!car.InPits && wasInPits && car.CanUseName)
+                    Capture(new NativeFieldFact("pit-exit", pair.Key, car.DriverRawName, null, "opponent_left_pit_lane", gs, car, 0));
             }
-            // Rob 23.11. (RaceRoom Hockenheim): „Sara muss mir sofort sagen, wenn jemand ausscheidet, an die Box fährt oder
-            // rauskommt. Die Daten haben wir mit Namen in Echtzeit.“ – „Nicht nur in der Nähe, im gesamten Grid!“ Jede
-            // Boxenausfahrt mit Namen; mehrere gleichzeitig bündelt Take().
-            foreach (var pair in gs.OpponentData)
-            {
-                var car = pair.Value;
-                if (car == null || !car.IsActive || car.InPits || string.IsNullOrWhiteSpace(car.DriverRawName) || !car.CanUseName ||
-                    !before.OpponentData.TryGetValue(pair.Key, out var prior) || prior == null || !prior.IsActive ||
-                    !prior.InPits || RaceReader.Identity(pair.Key, prior) != RaceReader.Identity(pair.Key, car)) continue;
-                Capture(new NativeFieldFact("pit-exit", pair.Key, car.DriverRawName, null, "opponent_left_pit_lane", gs, car, 0));
-            }
+            if (pitMemo.Count > 256) pitMemo.Clear();
         }
 
         /// <summary>Direkte Gegner: bis drei Plätze vor oder hinter Rob, oder der Führende (für Folgen wie Undercut oder freie Bahn).</summary>

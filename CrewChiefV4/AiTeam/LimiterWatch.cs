@@ -36,6 +36,10 @@ namespace CrewChiefV4.AiTeam
         internal static bool OnTrack(GameStateData gs)
         {
             var p = gs.PitData;
+            // 0.53.3 (iRacing Summit Point 12.12.): Mit Reparaturflagge rollte Rob mit dem Wrack zur Box, Begrenzer schon drin.
+            // „Limiter drin, raus damit!“ kam vor der Antwort auf „Das Auto ist Schrott, ich komm rein.“ – auf dem Weg zur
+            // Pflichtreparatur ist der Begrenzer richtig.
+            if (gs.PenaltiesData.HasMeatballFlag || gs.CarDamageData.RepairFlag) return false;
             return p.limiterStatus == PitData.LimiterStatus.ACTIVE && !p.InPitlane && !p.OnOutLap && !p.IsApproachingPitlane && !p.IsAtPitExit &&
                 gs.PositionAndMotionData.CarSpeed * 3.6f >= MinSpeedKmh &&
                 (gs.SessionData.SessionPhase == SessionPhase.Green || gs.SessionData.SessionPhase == SessionPhase.FullCourseYellow);

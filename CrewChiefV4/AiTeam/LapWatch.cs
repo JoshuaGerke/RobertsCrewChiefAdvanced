@@ -237,6 +237,11 @@ namespace CrewChiefV4.AiTeam
                 string finish = language.Finish(s);
                 return finish == null ? null : finish + (s.IsDNF || s.IsDisqualified ? "" : Podium(current, SendDriverNames));
             }
+            // 0.53.3 (iRacing Summit Point 12.12.): „Zielflagge! Jetzt nur noch sauber über die Linie. Platz 15.“ – Rob stand seit sieben
+            // Minuten mit dem kaputten Auto in der Box.
+            if (s.SessionPhase == SessionPhase.Checkered && ps.SessionPhase == SessionPhase.Green && current.PitData.InPitlane &&
+                current.PositionAndMotionData.CarSpeed < 1f)
+                lastCalledLap = s.CompletedLaps;
             if (s.SessionPhase == SessionPhase.Checkered && ps.SessionPhase == SessionPhase.Green && lastCalledLap != s.CompletedLaps)
             {
                 lastCalledLap = s.CompletedLaps;

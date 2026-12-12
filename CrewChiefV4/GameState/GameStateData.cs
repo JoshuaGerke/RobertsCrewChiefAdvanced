@@ -306,6 +306,8 @@ namespace CrewChiefV4.GameState
         public bool[] WheelDetached = null, WheelFlat = null;
         // RRCA 0.41 (iRacing): Reparaturbedarf statt Bauteilwerten. null = die Simulation liefert das nicht.
         public bool? RepairRequired = null, RepairOptional = null;
+        /// <summary>RRCA 0.53.3: Die Rennleitung zeigt die Reparaturflagge (Meatball).</summary>
+        public bool RepairFlag = false;
         /// <summary>Verbleibende Reparaturzeit in der Box (s), -1 = nicht bekannt bzw. keine Reparatur aktiv.</summary>
         public float RepairSecondsRequired = -1, RepairSecondsOptional = -1;
         /// <summary>Höchste waagerechte Beschleunigung rund um den letzten Einschlag (g), -1 = nicht gemessen.</summary>
