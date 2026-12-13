@@ -288,9 +288,12 @@ namespace CrewChiefV4.AiTeam
                         if (tyres != null) Offer(gs, now, "pit-tyre-report", tyres, "iracing_tyre_values_measured_in_pit_stall", TeamMember.Mik, 4, 25, allowInPit: true);
                     }
                 }
-                if (race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairFirst && stood >= RepairFirstSeconds)
+                // 0.53.3 (iRacing Summit Point 12.12.): Nach „Das können wir hier nicht reparieren“ (iRacing-Status 105) kam
+                // „Kopf hoch, das Auto wird wieder fahrbar“. Ohne mögliche Reparatur kein Warten auf die Reparatur.
+                bool canRepair = lastServiceError != 105;
+                if (canRepair && race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairFirst && stood >= RepairFirstSeconds)
                 { repairFirst = true; Offer(gs, now, "pit-repair-wait", RepairWait((int)stood, false, variant++), "measured_standstill_in_pit_with_damage", TeamMember.Ben, 4, 15); }
-                else if (race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairSecond && stood >= RepairSecondSeconds)
+                else if (canRepair && race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairSecond && stood >= RepairSecondSeconds)
                 { repairSecond = true; Offer(gs, now, "pit-repair-wait", RepairWait((int)stood, true, variant++), "measured_standstill_in_pit_with_damage", TeamMember.Ben, 4, 15); }
             }
             else if (!inPit) stoppedSinceUtc = DateTime.MinValue;
@@ -339,7 +342,8 @@ namespace CrewChiefV4.AiTeam
                 lastServiceError = service;
                 Offer(gs, now, "pit-service-status", ServiceError(service, variant++), "sim_pit_service_status_" + service, TeamMember.Mik, 6, 10, allowInPit: true);
             }
-            else if (service < 100) lastServiceError = -1;
+            else if (service < 100 && service != 0) lastServiceError = -1;
+            else if (!inPit) lastServiceError = -1;
 
             // 7. IR2 (Rob 28.11., Simulator Controller „Impact“): Zeitverlust nach einem Treffer aus den Rundenzeiten davor und danach,
             //    mit der Frage, ob sich die Reparatur bis zum Ende lohnt.
@@ -654,11 +658,15 @@ namespace CrewChiefV4.AiTeam
                 parts.Add(d.FastRepairsLeft == 1 ? RadioLanguage.T("Ein Fast Repair ist noch frei.", "One fast repair left.", "Queda una reparación rápida.")
                     : RadioLanguage.T(d.FastRepairsLeft + " Fast Repairs sind noch frei.", d.FastRepairsLeft + " fast repairs left.", "Quedan " + d.FastRepairsLeft + " reparaciones rápidas."));
             if (!brief) parts.Add(RadioLanguage.T("Einzelne Bauteile meldet iRacing nicht.", "iRacing doesn't report individual parts.", "iRacing no informa de piezas concretas."));
-            if (serious && includeAdvice) parts.Add(d.ImpactPeakG >= 40
+            // 0.53.3 (iRacing Summit Point 12.12.): Mik sagte „Fährt sich das Auto normal, bleib draußen“, vier Sekunden nachdem Ben
+            // „Meatball für uns, ab in die Box“ gesagt hatte. Mit Reparaturflagge gibt es nur eine Ansage: rein.
+            if (serious && includeAdvice && d.RepairFlag) parts.Add(RadioLanguage.T("Die Reparaturflagge ist draußen: diese Runde rein.",
+                "The repair flag is out: box this lap.", "Bandera de reparación: entra esta vuelta."));
+            else if (serious && includeAdvice) parts.Add(d.ImpactPeakG >= 40
                 ? RadioLanguage.T("Fühlt sich danach etwas komisch an, komm an die Box. Sonst bleib draußen, ich messe die nächsten Runden.",
                     "If anything feels odd after that, box. Otherwise stay out, I'll measure the next laps.", "Si notas algo raro, entra a boxes. Si no, sigue fuera, mido las próximas vueltas.")
-                : RadioLanguage.T("Fährt sich das Auto normal, bleib draußen. Ich messe die nächsten Runden.",
-                    "If the car feels normal, stay out. I'll measure the next laps.", "Si el coche va normal, sigue fuera. Mido las próximas vueltas."));
+                : RadioLanguage.T("Kommt die Reparaturflagge, sofort rein. Sonst bleib draußen, ich messe die nächsten Runden.",
+                    "If the repair flag comes, box straight away. Otherwise stay out, I'll measure the next laps.", "Si sale la bandera de reparación, entra ya. Si no, sigue fuera, mido las próximas vueltas."));
             return string.Join(" ", parts);
         }
 

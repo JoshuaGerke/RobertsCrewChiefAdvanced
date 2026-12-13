@@ -178,7 +178,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Small, factual greeting independent of changing gaps, RPM, laps and cloud reasoning.</summary>
-        public ObservedRaceCall CreateCall(RaceDataContext context, DateTime windowEnd, string driverName, TeamMember speaker)
+        public ObservedRaceCall CreateCall(RaceDataContext context, DateTime windowEnd, string driverName, TeamMember speaker, string bestLapLine = null)
         {
             var gs = context == null ? null : context.GameState;
             if (gs == null || context.TelemetryAgeSeconds < 0 || context.TelemetryAgeSeconds > 1 ||
@@ -211,7 +211,8 @@ namespace CrewChiefV4.AiTeam
             string encouragement = Motivation(type, random.Next(8));
             string strategy = race ? FuelPlan(context) : "";
             return new ObservedRaceCall {
-                Topic = "greeting", Text = race ? opening + place + start + weather + field + strategy + encouragement : opening + place + weather + field + start + encouragement,
+                Topic = "greeting", Text = race ? opening + place + start + weather + field + strategy + encouragement :
+                    opening + place + weather + field + start + (string.IsNullOrWhiteSpace(bestLapLine) ? "" : bestLapLine.Trim() + " ") + encouragement,
                 Evidence = "confirmed_track_and_session; weather_only_when_fresh", Member = speaker, Priority = 3,
                 SessionId = gs.SessionData.SessionId, SessionType = type, Position = -1, AllowPitlane = true,
                 DetectedUtc = context.NowUtc, ExpiresUtc = windowEnd,

@@ -484,8 +484,23 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>Ist eine Windows-Stimme in dieser Sprache installiert (z. B. „de“ → Microsoft Hedda)?</summary>
+        public static bool HasVoiceFor(string twoLetterLanguage)
+        {
+            try
+            {
+                lock (sync)
+                {
+                    EnsureSynth();
+                    return synthesizer.GetInstalledVoices().Any(v => v.Enabled &&
+                        string.Equals(v.VoiceInfo.Culture.TwoLetterISOLanguageName, twoLetterLanguage, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
         /// <summary>Rendert Text zu PCM 24 kHz/16 Bit/mono.</summary>
-        public static byte[] Render(string text, string preferredVoice, TeamMember member)
+        public static byte[] Render(string text, string preferredVoice, TeamMember member, string language = "de")
         {
             lock (sync)
             {
@@ -498,7 +513,7 @@ namespace CrewChiefV4.AiTeam
                 }
                 if (voice == null)
                 {
-                    var german = voices.Where(v => v.VoiceInfo.Culture.TwoLetterISOLanguageName == "de").ToList();
+                    var german = voices.Where(v => string.Equals(v.VoiceInfo.Culture.TwoLetterISOLanguageName, language ?? "de", StringComparison.OrdinalIgnoreCase)).ToList();
                     VoiceGender wanted = member == TeamMember.Sara ? VoiceGender.Female : VoiceGender.Male;
                     voice = german.FirstOrDefault(v => v.VoiceInfo.Gender == wanted) ?? german.FirstOrDefault() ?? voices.FirstOrDefault();
                 }

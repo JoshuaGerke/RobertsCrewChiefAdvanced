@@ -242,8 +242,57 @@ namespace CrewChiefV4
         /// If the command line profile file does not exist use the default
         /// (not the current) profile instead.
         /// </summary>
+        /// <summary>
+        /// RRCA 0.53.2 (Rob 11.12.): Jeder neue Programmordner bekam frische Grundeinstellungen – .NET legt die user.config je
+        /// exe-Pfad ab. Controller-Tasten, Sprechfunk-Modus, Lautstärken und das aktive Profil waren weg; Rob musste die Funktaste
+        /// im Auto neu zuweisen. Fehlt die user.config dieses Ordners, wird die zuletzt benutzte einer anderen Installation übernommen
+        /// (gleiche Crew-Chief-Version bevorzugt). Gibt null zurück, wenn nichts übernommen wurde, sonst die Quelle.
+        /// </summary>
+        internal static string ImportPreviousInstallSettings(string ownConfigPath)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(ownConfigPath) || File.Exists(ownConfigPath)) return null;
+                var versionDir = Path.GetDirectoryName(ownConfigPath);
+                var installDir = versionDir == null ? null : Path.GetDirectoryName(versionDir);
+                var companyDir = installDir == null ? null : Path.GetDirectoryName(installDir);
+                if (companyDir == null || !Directory.Exists(companyDir)) return null;
+                string version = Path.GetFileName(versionDir);
+                string exePrefix = Path.GetFileName(installDir).Split('_')[0];
+                var candidates = Directory.GetDirectories(companyDir, exePrefix + "_*")
+                    .Where(d => !string.Equals(d, installDir, StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(d => Directory.GetFiles(d, "user.config", SearchOption.AllDirectories))
+                    .Select(f => new FileInfo(f)).Where(f => f.Length > 0)
+                    .OrderByDescending(f => string.Equals(f.Directory.Name, version, StringComparison.OrdinalIgnoreCase))
+                    .ThenByDescending(f => f.LastWriteTimeUtc).ToList();
+                var source = candidates.FirstOrDefault();
+                if (source == null) return null;
+                Directory.CreateDirectory(versionDir);
+                File.Copy(source.FullName, ownConfigPath, false);
+                return source.FullName;
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("RRCA: Einstellungen der letzten Installation nicht übernommen: " + e.Message);
+                return null;
+            }
+        }
+
         internal UserSettings()
         {
+            try
+            {
+                // Nur im RRCA-Paket (eigene Datenablage), nicht in Tests oder im Entwickler-Build.
+                string own = DataFiles.StandaloneData && DataFiles.IsolatedRoot == null ?
+                    ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal).FilePath : null;
+                string imported = ImportPreviousInstallSettings(own);
+                if (imported != null)
+                {
+                    Properties.Settings.Default.Reload();
+                    Console.WriteLine("RRCA: Einstellungen (Tasten, Funkmodus, Lautstärken, Profil) aus der letzten Installation übernommen: " + imported);
+                }
+            }
+            catch (Exception e) { Console.WriteLine("RRCA: Einstellungsübernahme übersprungen: " + e.Message); }
             // Set profile from command line '-profile "file name without extension" ...'.  This needs to be
             // done here, because this executes before Main.
             var profileRequestedFromCommandLine = CrewChief.CommandLine.Get("profile");

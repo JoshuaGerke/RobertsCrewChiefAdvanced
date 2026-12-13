@@ -30,6 +30,21 @@ namespace CrewChiefV4.AiTeam
             return names;
         }
 
+        /// <summary>
+        /// WAVE_MAPPER: das in Windows eingestellte Standard-Aufnahmegerät. Donington 11.12.: Ohne eingestelltes Mikrofon nahm RRCA
+        /// Gerät 0 – mit angestecktem PS5-Controller dessen stummes Mikrofon, jeder Funkspruch war „zu kurz“.
+        /// </summary>
+        public const int WindowsDefaultDevice = -1;
+
+        /// <summary>Name des zuletzt benutzten Aufnahmegeräts, für Hinweise in der Oberfläche.</summary>
+        public string DeviceLabel { get; private set; } = "Windows-Standardmikrofon";
+
+        public static string DeviceName(int device)
+        {
+            try { return device >= 0 && device < WaveInEvent.DeviceCount ? WaveInEvent.GetCapabilities(device).ProductName : "Windows-Standardmikrofon"; }
+            catch (Exception) { return "Mikrofon " + device; }
+        }
+
         public static int FindDevice(string nameFragment)
         {
             if (!string.IsNullOrWhiteSpace(nameFragment))
@@ -41,9 +56,9 @@ namespace CrewChiefV4.AiTeam
                         return i;
                     }
                 }
-                Console.WriteLine("[KI-Team] Mikrofon \"" + nameFragment + "\" nicht gefunden, nehme Standardgerät.");
+                Console.WriteLine("[KI-Team] Mikrofon \"" + nameFragment + "\" nicht gefunden, nehme das Windows-Standardmikrofon.");
             }
-            return 0;
+            return WindowsDefaultDevice;
         }
 
         public void Start(string deviceName)
@@ -55,9 +70,11 @@ namespace CrewChiefV4.AiTeam
                     return;
                 }
                 buffer = new MemoryStream();
+                int device = FindDevice(deviceName);
+                DeviceLabel = DeviceName(device);
                 waveIn = new WaveInEvent
                 {
-                    DeviceNumber = FindDevice(deviceName),
+                    DeviceNumber = device,
                     WaveFormat = new WaveFormat(SampleRate, 16, 1),
                     BufferMilliseconds = 50,
                 };

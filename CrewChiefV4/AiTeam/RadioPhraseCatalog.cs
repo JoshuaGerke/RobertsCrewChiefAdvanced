@@ -83,7 +83,9 @@ namespace CrewChiefV4.AiTeam
             "You", "We", "The", "A", "And", "Another", "New", "Nice", "Good", "Great", "Strong", "Back", "Fastest", "Your", "That", "Now", "One", "Clean", "Yes",
             "Has", "Hemos", "Otra", "Otro", "Un", "Una", "El", "La", "Los", "Nueva", "Nuevo", "Bien", "Buen", "Buena", "Muy", "Ya", "Ahora", "Tu",
             "Verbessert", "Auch", "Zweimal", "Im", "Lila", "Schnellster", "Improved", "Found", "Personal", "Sector", "Two", "Purple", "Quickest",
-            "Mejoras", "Mejor", "También", "Y", "En", "Dos", "Morado"
+            "Mejoras", "Mejor", "También", "Y", "En", "Dos", "Morado",
+            // 0.53.2 (Donington 11.12.): „Rob, Zur Info: …“
+            "Zur", "Kurz", "Gerade"
         };
 
         /// <summary>Spricht den Fahrer mit Namen an („Rob, …“). Nur bekannte Satzanfänge werden klein geschrieben; Substantive und Namen bleiben.</summary>

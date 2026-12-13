@@ -17,6 +17,7 @@ namespace CrewChiefV4.AiTeam
         private static int position;
         private static int gridPosition;
         private static bool frozen;
+        private static bool pitlaneAtGreen, fromPitlane, greenDecided;
 
         internal static string Key(SessionData s) => s == null ? null :
             s.SessionId + "|" + (s.TrackDefinition == null ? "" : s.TrackDefinition.name);
@@ -38,7 +39,7 @@ namespace CrewChiefV4.AiTeam
             lock (gate)
             {
                 string key = Key(s);
-                if (key != session) { session = key; position = 0; gridPosition = 0; frozen = false; }
+                if (key != session) { session = key; position = 0; gridPosition = 0; frozen = false; pitlaneAtGreen = false; fromPitlane = false; greenDecided = false; }
                 if (!frozen)
                 {
                     if (BeforeStart(s.SessionPhase)) { if (s.ClassPosition > 0) gridPosition = s.ClassPosition; }
@@ -58,6 +59,44 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Jeden Takt aufrufen, damit der Platz in der Startaufstellung auch ohne Ansage mitläuft.</summary>
         internal static void Observe(SessionData s) => Position(s);
 
-        internal static void Reset() { lock (gate) { session = null; position = 0; gridPosition = 0; frozen = false; } }
+        /// <summary>
+        /// 0.53.2 (iRacing Donington 11.12.): Rob musste aus der Boxengasse starten (Grün kam, er stand noch in der Box). Die Crew
+        /// sagte „der Start war nicht ideal, Platz 15“, „gestartet bist du 9 Plätze weiter vorn“ und im Ziel „von 5 gestartet“.
+        /// Steht Rob bei Grün in der Boxengasse, gilt als Startplatz der Platz, mit dem er auf die Strecke kommt.
+        /// </summary>
+        internal static void Observe(SessionData s, bool inPitlane)
+        {
+            Position(s);
+            if (s == null || s.SessionType != SessionType.Race) return;
+            lock (gate)
+            {
+                if (Key(s) != session || !frozen) return;
+                // 0.53.3 (iRacing Summit Point 12.12.): Nach dem Unfall in Runde 1 fuhr Rob zur Reparatur in die Box; das galt als
+                // Boxengassenstart mit Startplatz 17 („Platz 18, 1 abgegeben seit der Startampel“, gestartet war er als 8.). Ein
+                // Boxengassenstart ist es nur, wenn Rob im ersten Takt nach Grün in der Boxengasse steht.
+                if (!greenDecided && (s.SessionPhase == SessionPhase.Green || s.SessionPhase == SessionPhase.FullCourseYellow))
+                {
+                    greenDecided = true;
+                    pitlaneAtGreen = inPitlane && s.CompletedLaps == 0;
+                }
+                if (pitlaneAtGreen && !fromPitlane && !inPitlane && s.ClassPosition > 0 && s.ClassPosition < 200)
+                {
+                    position = s.ClassPosition;
+                    fromPitlane = true;
+                }
+            }
+        }
+
+        /// <summary>Rob ist in dieser Rennsitzung aus der Boxengasse gestartet.</summary>
+        internal static bool FromPitlane(SessionData s)
+        {
+            if (s == null || s.SessionType != SessionType.Race) return false;
+            lock (gate) return fromPitlane && Key(s) == session;
+        }
+
+        /// <summary>Für die Bilanz nach dem Rennen: die zuletzt beobachtete Rennsitzung war ein Boxengassenstart.</summary>
+        internal static bool LastRaceFromPitlane { get { lock (gate) return fromPitlane; } }
+
+        internal static void Reset() { lock (gate) { session = null; position = 0; gridPosition = 0; frozen = false; pitlaneAtGreen = false; fromPitlane = false; greenDecided = false; } }
     }
 }

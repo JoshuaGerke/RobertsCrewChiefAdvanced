@@ -741,6 +741,10 @@ namespace CrewChiefV4.AiTeam
         {
             var e = gs.EngineData; var t = gs.TyreData; var cls = gs.carClass;
             bool? clean = NumericDamageWatch.NothingNotable(gs.CarDamageData);
+            // 0.53.2 (iRacing Donington 11.12.): Nach Einschlag und Meatball kam „Auto ist in Ordnung: kein nennenswerter Schaden“.
+            // Solange die Rennleitung Reparatur verlangt oder Reparaturzeit offen ist, gibt es kein „alles in Ordnung“.
+            if (clean == true && (gs.PenaltiesData != null && gs.PenaltiesData.HasMeatballFlag ||
+                gs.CarDamageData != null && (gs.CarDamageData.RepairRequired == true || gs.CarDamageData.RepairSecondsRequired > 0))) clean = null;
             bool water = Good(e.EngineWaterTemp, 1, 200), oil = Good(e.EngineOilTemp, 1, 250);
             float waterLimit = cls != null ? cls.maxSafeWaterTemp : -1, oilLimit = cls != null ? cls.maxSafeOilTemp : -1;
             if (clean == null || !water && !oil || water && !(waterLimit > 0) || oil && !(oilLimit > 0)) return null;

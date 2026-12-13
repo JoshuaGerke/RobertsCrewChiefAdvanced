@@ -82,10 +82,22 @@ namespace CrewChiefV4.AiTeam.Field
                     parts.Add(RadioLanguage.T("Dahinter " + string.Join(", dann ", rest) + ".", "Behind: " + string.Join(", then ", rest) + ".", "Detrás: " + string.Join(", luego ", rest) + "."));
             }
 
-            if (place > 0)
+            bool endedInPit = linePlace <= 0 && p.Motion != CarMotion.Finished && AiTeamService.RetiredInPit(v);
+            if (endedInPit)
+            {
+                // 0.53.3 (iRacing Summit Point 12.12.): Rob stand bei Zielflagge mit dem kaputten Auto in der Box; der Platz, den iRacing
+                // danach zeigt, ist keine Zielankunft.
+                string own = RadioLanguage.T("Das Rennen war für dich in der Box zu Ende", "Your race ended in the pits", "Tu carrera terminó en boxes");
+                if (startPlace > 0) own += RadioLanguage.T(", gestartet warst du von " + startPlace, ", you started P" + startPlace, ", saliste " + startPlace + "º");
+                parts.Add(own + ".");
+            }
+            else if (place > 0)
             {
                 string own = RadioLanguage.T("Du bist Platz " + place, "You finished P" + place, "Terminaste " + place + "º");
-                if (startPlace > 0 && startPlace != place)
+                // 0.53.2 (Donington 11.12.): „von 5 gestartet“ nach einem Start aus der Boxengasse.
+                if (RaceStartLatch.LastRaceFromPitlane)
+                    own += RadioLanguage.T(", aus der Boxengasse gestartet", ", from a pit lane start", ", saliendo desde boxes");
+                else if (startPlace > 0 && startPlace != place)
                 {
                     int d = startPlace - place;
                     own += d > 0
@@ -233,7 +245,7 @@ namespace CrewChiefV4.AiTeam.Field
                     new[] { name + ", quick word on qualifying.", name + ", qualifying in numbers.", "Right, " + name + ", qualifying review.", name + ", here's the qualifying debrief.", name + ", let's look at qualifying.", name + ", qualifying's done, here are the numbers.", "Right, " + name + ", a look at the time attack.", name + ", short look back at qualifying." },
                     new[] { name + ", un momento sobre la clasificación.", name + ", la clasificación en cifras.", "Bien, " + name + ", balance de la clasificación.", name + ", aquí el resumen de la clasificación.", name + ", veamos la clasificación.", name + ", se acabó la clasificación, aquí los números.", "Bien, " + name + ", un vistazo a la caza de tiempos.", name + ", breve repaso de la clasificación." })
                 : RadioLanguage.Pick(
-                    new[] { "Sehr gut, " + name + ", das Training ist durch.", name + ", kurze Bilanz vom Training.", name + ", das Training in Zahlen.", "So, " + name + ", was wir aus dem Training mitnehmen.", name + ", Training beendet, hier die Auswertung.", name + ", Trainingsende. Das nehmen wir mit.", "Gut gearbeitet, " + name + ". Hier die Trainingsbilanz.", name + ", kurzer Rückblick aufs Training." },
+                    new[] { "Sehr gut, " + name + ", das Training ist durch.", name + ", kurze Bilanz vom Training.", name + ", das Training in Zahlen.", "So, " + name + ", was wir aus dem Training mitnehmen.", name + ", Training beendet, hier die Auswertung.", name + ", Trainingsende. Kurz die Zahlen.", "Gut gearbeitet, " + name + ". Hier die Trainingsbilanz.", name + ", kurzer Rückblick aufs Training." },
                     new[] { "Good job, " + name + ", practice is done.", name + ", quick practice review.", name + ", practice in numbers.", "Right, " + name + ", what we take from practice.", name + ", practice over, here's the debrief.", name + ", end of practice. Here's what we take away.", "Good work, " + name + ". Here's the practice summary.", name + ", short look back at practice." },
                     new[] { "Muy bien, " + name + ", se acabó el entrenamiento.", name + ", balance rápido del entrenamiento.", name + ", el entrenamiento en cifras.", "Bien, " + name + ", lo que nos llevamos del entrenamiento.", name + ", entrenamiento terminado, aquí el resumen.", name + ", fin del entrenamiento. Esto es lo que nos llevamos.", "Buen trabajo, " + name + ". Aquí el balance del entrenamiento.", name + ", breve repaso del entrenamiento." });
             parts.Add(RadioVariants.At(vv, intro));
@@ -288,8 +300,13 @@ namespace CrewChiefV4.AiTeam.Field
                 {
                     var gaps = new List<string>();
                     gaps.Add(RadioLanguage.T(Gap(mine - timed[0].BestLap) + " auf die Spitze", Gap(mine - timed[0].BestLap) + " to the top", Gap(mine - timed[0].BestLap) + " a la cabeza"));
-                    if (rank > 3 && timed.Count >= 3) gaps.Add(RadioLanguage.T(Gap(mine - timed[2].BestLap) + " auf Platz 3", Gap(mine - timed[2].BestLap) + " to P3", Gap(mine - timed[2].BestLap) + " al tercero"));
-                    if (rank > 5 && timed.Count >= 5) gaps.Add(RadioLanguage.T(Gap(mine - timed[4].BestLap) + " auf die Top 5", Gap(mine - timed[4].BestLap) + " to the top five", Gap(mine - timed[4].BestLap) + " al top cinco"));
+                    // 0.53 (iRacing Donington 11.12., Training): „Rang 14 … 0,2 Sekunden auf Platz 3, 0,0 Sekunden auf die Top 5“ – der
+                    // Rang kam von iRacing, die Zeitenliste kannte nur einen Teil des Feldes, und Platz 5 der Liste war Rob selbst.
+                    // Abstände auf Platz 3 und die Top 5 nur, wenn die Liste Robs Rang trägt, und immer gegen die anderen Fahrer.
+                    var others = timed.Where(c => !c.IsPlayer).ToList();
+                    bool listHasRank = FieldFacts.RankOf(timed, mine) == rank;
+                    if (listHasRank && rank > 3 && others.Count >= 3 && mine - others[2].BestLap >= .05f) gaps.Add(RadioLanguage.T(Gap(mine - others[2].BestLap) + " auf Platz 3", Gap(mine - others[2].BestLap) + " to P3", Gap(mine - others[2].BestLap) + " al tercero"));
+                    if (listHasRank && rank > 5 && others.Count >= 5 && mine - others[4].BestLap >= .05f) gaps.Add(RadioLanguage.T(Gap(mine - others[4].BestLap) + " auf die Top 5", Gap(mine - others[4].BestLap) + " to the top five", Gap(mine - others[4].BestLap) + " al top cinco"));
                     parts.Add(RadioLanguage.T("Rückstand: ", "Gap: ", "Diferencia: ") + string.Join(", ", gaps) + ".");
                 }
             }

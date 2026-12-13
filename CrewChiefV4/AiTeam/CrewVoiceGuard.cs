@@ -156,8 +156,13 @@ namespace CrewChiefV4.AiTeam
             return "rejected_" + status;
         }
 
-        internal static string StatusText(string reason)
+        internal static string StatusText(string reason, bool windowsStandIn = false)
         {
+            // 0.53.4 (Oulton 13.12.): mit installierter Windows-Stimme spricht die Crew weiter, nicht Crew Chiefs englische Clips.
+            if (windowsStandIn)
+                return reason == "quota_exhausted" ? "ElevenLabs-Kontingent aufgebraucht. Bis zum Aufladen spricht die Crew mit der Windows-Stimme weiter."
+                    : reason == "payment_incomplete" ? "ElevenLabs: Zahlung offen. Bis dahin spricht die Crew mit der Windows-Stimme weiter."
+                    : "ElevenLabs lehnt gerade ab. Für 10 Minuten spricht die Crew mit der Windows-Stimme weiter.";
             switch (reason)
             {
                 case "quota_exhausted": return "ElevenLabs-Kontingent aufgebraucht. Bis zum Aufladen spricht Crew Chiefs Originalstimme Abstände, Zeiten und Positionen; Sara bleibt mit ihren vorbereiteten Clips.";

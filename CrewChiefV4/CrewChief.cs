@@ -1103,7 +1103,6 @@ namespace CrewChiefV4
                         {
                             previousGameState = currentGameState;
                             currentGameState = nextGameState;
-                            if (AiTeam.LiveDiagnostics.Enabled || AiTeam.LiveDiagnostics.WaitingToContinue) AiTeam.LiveDiagnostics.Sample(previousGameState, currentGameState);
                             if (currentGameState.SessionData.SessionType == SessionType.Race)
                             {
                                 gameStateMapper.populateDerivedRaceSessionData(currentGameState);
@@ -1114,6 +1113,9 @@ namespace CrewChiefV4
                             {
                                 gameStateMapper.populateDerivedNonRaceSessionData(currentGameState);
                             }
+                            // 0.53.2 (iRacing Donington 11.12.): Die Diagnose zeichnete vor der Abstandsberechnung auf – gap_front_s war im
+                            // ganzen iRacing-Rennen -1, obwohl die Crew Abstände hatte. Jetzt nach den abgeleiteten Rennwerten.
+                            if (AiTeam.LiveDiagnostics.Enabled || AiTeam.LiveDiagnostics.WaitingToContinue) AiTeam.LiveDiagnostics.Sample(previousGameState, currentGameState);
                             // SessionFinished and all other flags must describe this tick, not the previous session.
                             // Der Abschluss läuft einen Tick nach der Erkennung: previousGameState ist dann der Tick im Ziel,
                             // und Meldungen aus diesem Tick werden noch vom purgeQueues erfasst.

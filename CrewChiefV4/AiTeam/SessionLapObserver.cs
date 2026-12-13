@@ -1641,7 +1641,7 @@ namespace CrewChiefV4.AiTeam
                     "Baseline " + en + " is " + used + " per lap, measured. The first full lap here will confirm it.",
                     "La referencia " + es + " son " + used + " por vuelta, medidos. La primera vuelta completa aquí lo confirmará."),
                     RadioLanguage.T("Startwert " + de + ": " + used + " pro Runde. Wir prüfen ihn hier Runde für Runde.", "Starting value " + en + ": " + used + " per lap. We'll check it here lap by lap.", "Valor inicial " + es + ": " + used + " por vuelta. Lo comprobamos aquí vuelta a vuelta."),
-                    RadioLanguage.T("Aus " + de + " nehmen wir " + used + " je Runde mit, gemessen über " + n + (laps == 1 ? " Runde" : " Runden") + ".", "From " + en + " we carry over " + used + " a lap, measured over " + n + (laps == 1 ? " lap" : " laps") + ".", "De " + es + " traemos " + used + " por vuelta, medido en " + n + (laps == 1 ? " vuelta" : " vueltas") + "."),
+                    RadioLanguage.T(char.ToUpper(de[0]) + de.Substring(1) + " nehmen wir " + used + " je Runde mit, gemessen über " + n + (laps == 1 ? " Runde" : " Runden") + ".", "From " + en + " we carry over " + used + " a lap, measured over " + n + (laps == 1 ? " lap" : " laps") + ".", "De " + es + " traemos " + used + " por vuelta, medido en " + n + (laps == 1 ? " vuelta" : " vueltas") + "."),
                     RadioLanguage.T("Gemessen " + de + ": " + used + " pro Runde. Das ist unsere Basis.", "Measured " + en + ": " + used + " per lap. That's our baseline.", "Medido " + es + ": " + used + " por vuelta. Esa es nuestra base."));
         }
 

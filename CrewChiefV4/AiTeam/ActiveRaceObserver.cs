@@ -192,6 +192,8 @@ namespace CrewChiefV4.AiTeam
         internal float SpokenGapS = -1;
         internal bool CanRefresh => RaceStatus || RefreshText != null;
         internal bool WasDeferred { get; private set; }
+        /// <summary>Verfall dieser Meldung schon in der Diagnose vermerkt.</summary>
+        internal bool ExpiryLogged;
         internal bool RefreshBeforeSpeak(RaceDataContext context)
         {
             if (!CanRefresh) return true;
@@ -358,6 +360,8 @@ namespace CrewChiefV4.AiTeam
             bool greeting = AllowPitlane && Topic == "greeting" && SessionGreetingDirector.SafeToGreet(
                 s.SessionType, s.SessionPhase, gs.PitData.InPitlane, gs.PositionAndMotionData.CarSpeed);
             if (Topic == "greeting" && !greeting) return false;
+            // 0.53.4: Die Bestzeit-Referenz kommt, solange Rob in der Box steht – auf der Strecke fand der lange Satz keine Lücke.
+            bool brief = AllowPitlane && Topic == "personal-best-brief";
             // R3E 3.6 can keep a later start group in formation after global green.
             bool formation = Topic == "formation" && RaceSituationWatch.InFormation(gs, now);
             if (Topic == "formation" && !formation) return false;
@@ -380,7 +384,7 @@ namespace CrewChiefV4.AiTeam
                 SessionLapObserver.Supported(s.SessionType) && (Topic == "own-lap" || Topic == "near-best") &&
                 (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished);
             return s.SessionId == SessionId && s.SessionType == SessionType && phaseValid &&
-                (!gs.PitData.InPitlane || blackFlag || penalty || disqualified || pitFinish || qualifyingResult || weather || pit || greeting) && (Position < 0 || s.ClassPosition == Position) && (AdditionalValidity == null || AdditionalValidity(gs)) && (TimedValidity == null || TimedValidity(gs,now)) &&
+                (!gs.PitData.InPitlane || brief || blackFlag || penalty || disqualified || pitFinish || qualifyingResult || weather || pit || greeting) && (Position < 0 || s.ClassPosition == Position) && (AdditionalValidity == null || AdditionalValidity(gs)) && (TimedValidity == null || TimedValidity(gs,now)) &&
                 (LapsRemaining < 0 || (!s.SessionHasFixedTime && s.SessionLapsRemaining == LapsRemaining)) &&
                 (CompletedLaps < 0 || s.CompletedLaps == CompletedLaps) && GapStillValid(gs, now, true, AheadName, AheadGap) && GapStillValid(gs, now, false, BehindName, BehindGap);
         }
@@ -678,7 +682,9 @@ namespace CrewChiefV4.AiTeam
                         lastAnnouncedPosition = candidatePosition;
                         // LMU 22.11.: Die Platzmeldung lebte 9 s und verfiel hinter Funklast und Warteschlange. Sie bleibt an den
                         // aktuellen Platz gebunden (ändert er sich, ist sie ungültig) und darf deshalb länger auf ihre Lücke warten.
-                        Add("position", text, gs, now, PositionCallSeconds, candidatePass && !candidatePit ? 5 : 3,
+                        // 0.53.4 (iRacing Oulton Park 13.12.): „Nimm Position drei mit“ kam 13 s spät – Rundenzeit und Klassenbestzeit (4) liefen
+                        // vor dem Platzgewinn (3). Ein Platzwechsel geht vor Zeiten-Infos.
+                        Add("position", text, gs, now, PositionCallSeconds, candidatePass && !candidatePit ? 5 : 4,
                             pitGain != null ? "same_class_front_rival_entered_pit_before_rank_gain" :
                             candidatePass && !candidatePit ? "stable_rank_and_same_active_rival_crossing" : conductUncertain ? "stable_rank_with_track_limit_uncertainty" :
                             statusOnly ? "rank_status_not_better_than_announced" : "stable_rank_cause_unknown");
@@ -744,7 +750,7 @@ namespace CrewChiefV4.AiTeam
                         }
                         // LMU 22.11. (Rob): „Valgo hat mich wieder überholt. Das war viel wichtiger.“ Die Meldung stand hinter „Durchatmen“
                         // und „Blick nach hinten“ in der Schlange und verfiel nach 8 s.
-                        Add("position", lostText, gs, now, PositionCallSeconds, 2, candidateLossKey != null ? "stable_position_loss_same_class_rival_crossed" : "stable_position_loss_cause_unknown");
+                        Add("position", lostText, gs, now, PositionCallSeconds, 4, candidateLossKey != null ? "stable_position_loss_same_class_rival_crossed" : "stable_position_loss_cause_unknown");
                     }
                     if (gain < 0)
                         memory?.AddObservation("Zurückgefallen von Platz " + stablePosition + " auf " + candidatePosition + ".",
@@ -1141,6 +1147,24 @@ namespace CrewChiefV4.AiTeam
             int pos = s.ClassPosition, gained = start - pos;
             string rank = RaceRadioLanguage.Rank(s, pos), n = SafeName(name);
             int v = ((variant % 5) + 5) % 5;
+            // 0.53.2 (Donington 11.12.): Start aus der Boxengasse ist kein „nicht idealer Start“.
+            if (RaceStartLatch.FromPitlane(s))
+            {
+                if (gained > 0) return RadioLanguage.T(v % 2 == 0
+                        ? "Aus der Boxengasse los und schon " + (gained == 1 ? "einen" : gained.ToString()) + " eingesammelt, " + n + ". " + rank + ", weiter so."
+                        : "Boxengassenstart, und du machst Boden gut: " + rank + ". Sauber weiter, " + n + ".",
+                    v % 2 == 0 ? "Pit lane start and already " + gained + " picked up, " + n + ". " + rank + ", keep going." : "Pit lane start and you're gaining: " + rank + ". Keep it clean, " + n + ".",
+                    v % 2 == 0 ? "Salida desde boxes y ya " + gained + " recuperados, " + n + ". " + rank + ", sigue así." : "Salida desde boxes y ganando terreno: " + rank + ". Limpio, " + n + ".");
+                switch (v % 3)
+                {
+                    case 0: return RadioLanguage.T("Start aus der Boxengasse, " + n + ", " + rank + ". Jetzt Runde für Runde nach vorn.",
+                        "Pit lane start, " + n + ", " + rank + ". Now we work forward lap by lap.", "Salida desde boxes, " + n + ", " + rank + ". Ahora vuelta a vuelta hacia delante.");
+                    case 1: return RadioLanguage.T(n + ", aus der Box hinten rein, " + rank + ". Ruhig bleiben, die Chancen kommen.",
+                        n + ", out of the pits at the back, " + rank + ". Stay calm, chances will come.", n + ", desde boxes al final, " + rank + ". Tranquilo, llegarán las ocasiones.");
+                    default: return RadioLanguage.T("Wir kommen von ganz hinten, " + n + ": Boxengassenstart, " + rank + ". Sauber aufholen.",
+                        "We're coming from the back, " + n + ": pit lane start, " + rank + ". Clean progress now.", "Venimos desde atrás, " + n + ": salida desde boxes, " + rank + ". A remontar limpio.");
+                }
+            }
             if (v == 3)
             {
                 if (gained > 0) return RadioLanguage.T("Sehr gut, " + n + "! " + (gained == 1 ? "Einer" : gained.ToString()) + " mehr nach dem Start, " + rank + ". Jetzt Ruhe reinbringen.",

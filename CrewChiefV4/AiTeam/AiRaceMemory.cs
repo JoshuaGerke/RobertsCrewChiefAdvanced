@@ -61,6 +61,11 @@ namespace CrewChiefV4.AiTeam
         private float segmentMetres;
         private DateTime segmentLastStamp;
         private bool pitDuringLap;
+        // 0.53.4 (iRacing Oulton Park 13.12., Quali): Der Rundenzähler sprang an der Linie, die Runde selbst (IsNewLap) kam erst mit
+        // den Ergebnissen – nach der Outlap nie. Der Boxenbesuch der Outlap hing so an der schnellen Runde: 1:36,398 „in der Box“,
+        // nicht gespeichert, keine Quali-Analyse. Boxenbesuch je Runde nach dem Live-Zähler.
+        private readonly Dictionary<int, bool> pitByLap = new Dictionary<int, bool>();
+        private int liveLapBoundary = -1;
         /// <summary>0.43 (A6): letzter Takt in der Boxengasse. Eine Runde, die bis 10 s danach beginnt, ist eine Outlap.</summary>
         private DateTime lastInPitUtc = DateTime.MinValue;
         private bool invalidDuringLap;
@@ -134,6 +139,7 @@ namespace CrewChiefV4.AiTeam
                     pitDuringLap = false;
                     invalidDuringLap = false;
                     greenDuringLap = false;
+                    pitByLap.Clear(); liveLapBoundary = -1;
                 }
                 else if (LapCounterRestarted(previous, current))
                 {
@@ -145,6 +151,7 @@ namespace CrewChiefV4.AiTeam
                     pitDuringLap = false;
                     invalidDuringLap = false;
                     greenDuringLap = false;
+                    pitByLap.Clear(); liveLapBoundary = -1;
                 }
                 bool inPit = current.PitData.InPitlane || current.PitData.IsInGarage;
                 bool green = current.SessionData.SessionPhase == SessionPhase.Green && !current.FlagData.isLocalYellow &&
@@ -177,6 +184,13 @@ namespace CrewChiefV4.AiTeam
                 {
                     TrackEvents(previous, current, nowUtc);
                 }
+                if (previous != null && !newSession && !current.SessionData.IsNewLap &&
+                    current.SessionData.CompletedLaps > previous.SessionData.CompletedLaps && current.SessionData.CompletedLaps > lastRecordedLap)
+                {
+                    pitByLap[current.SessionData.CompletedLaps] = pitDuringLap;
+                    pitDuringLap = lapStartsAtPitExit;
+                    liveLapBoundary = current.SessionData.CompletedLaps;
+                }
                 if (current.SessionData.IsNewLap && current.SessionData.CompletedLaps > lastRecordedLap && current.SessionData.CompletedLaps > 0)
                 {
                     lapCompleted = true;
@@ -192,7 +206,7 @@ namespace CrewChiefV4.AiTeam
                         GapBehind = rear == null ? current.SessionData.TimeDeltaBehind : rear.IsRaceGap ? rear.Seconds : -1,
                         GapAheadKind = front == null ? RaceGapKind.Unknown : front.Kind,
                         GapBehindKind = rear == null ? RaceGapKind.Unknown : rear.Kind,
-                        InPitLap = pitDuringLap,
+                        InPitLap = pitByLap.TryGetValue(current.SessionData.CompletedLaps, out bool livePit) ? livePit : pitDuringLap,
                         RecordedUtc = nowUtc,
                     };
                     float clock = current.SessionData.SessionRunningTime;
@@ -233,7 +247,8 @@ namespace CrewChiefV4.AiTeam
                     {
                         laps.RemoveAt(0);
                     }
-                    pitDuringLap = lapStartsAtPitExit;
+                    pitDuringLap = liveLapBoundary == record.LapNumber ? pitDuringLap || lapStartsAtPitExit : lapStartsAtPitExit;
+                    pitByLap.Clear();
                     invalidDuringLap = false;
                 }
                 // A start-line crossing may START the first timed lap without completing
@@ -241,7 +256,7 @@ namespace CrewChiefV4.AiTeam
                 if (current.SessionData.IsNewLap && (previous == null || !previous.SessionData.IsNewLap ||
                     current.SessionData.CompletedLaps != previous.SessionData.CompletedLaps))
                 {
-                    pitDuringLap = lapStartsAtPitExit;
+                    pitDuringLap = liveLapBoundary == current.SessionData.CompletedLaps ? pitDuringLap || lapStartsAtPitExit : lapStartsAtPitExit;
                     invalidDuringLap = false;
                     greenDuringLap = green;
                     fuelAtLapStart = fuelAvailable && !inPit ? fuel : -1;
