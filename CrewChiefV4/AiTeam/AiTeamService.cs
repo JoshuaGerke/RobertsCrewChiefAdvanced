@@ -184,6 +184,22 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         internal bool AiVoiceOutage => settings != null && settings.Enabled && settings.TtsProvider == AiTtsProvider.ELEVENLABS && ElevenLabsPaused;
 
+        /// <summary>
+        /// 0.53.4 (iRacing Oulton Park 13.12., Rob): „Ab ca. 60 % des Rennens habe ich den englischen Standard-Crew-Chief gehört.“
+        /// Das ElevenLabs-Kontingent war leer; der Ausfallplan ließ Crew Chiefs englische Originalclips sprechen. Jetzt spricht die
+        /// Crew mit der Windows-Stimme in der Funksprache weiter (Deutsch: Microsoft Hedda) – gleiche Ansagen, gleiche Logik.
+        /// Nur ohne passende Windows-Stimme bleibt der alte Ausfallplan.
+        /// </summary>
+        internal bool WindowsVoiceStandIn => AiVoiceOutage && WindowsStandInAvailable();
+        private int windowsStandIn = -1;
+        private bool WindowsStandInAvailable()
+        {
+            if (windowsStandIn < 0) windowsStandIn = WindowsTts.HasVoiceFor(RadioLanguage.Culture.TwoLetterISOLanguageName) ? 1 : 0;
+            return windowsStandIn == 1;
+        }
+        /// <summary>Stimme ausgefallen und kein Ersatz in der Funksprache: Crew schweigt, Crew Chief spricht.</summary>
+        internal bool CrewSilenced => AiVoiceOutage && !WindowsVoiceStandIn;
+
         private AiTeamService()
         {
             RadioPhraseCatalog.LoadForApplication();
@@ -262,7 +278,7 @@ namespace CrewChiefV4.AiTeam
             CrewChiefV4.Events.Timings.NativeTimingHandoff=settings.Enabled && settings.ReplaceCrewChiefVoice
                 ? new Func<NativeTimingFact,bool>(fact=> {
                     // RaceRoom Mantorp 22.11.: Stimme weg, Abstände weg. Während des Ausfalls spricht Crew Chief die Abstände selbst.
-                    if(AiVoiceOutage)return false;
+                    if(CrewSilenced)return false;
                     if(settings.BenEnabled)timingEvents.Capture(fact);return true; }) : null;
             raceTraffic.CoveredAhead=nativeIncidents.CoversAhead;
             trackWatch.CoveredAhead=nativeIncidents.CoversAhead;
@@ -279,7 +295,7 @@ namespace CrewChiefV4.AiTeam
                     bool allowed=CrewChiefVoiceFilter.Allow(m.messageName,m.messageFolders,settings.SaraEnabled);
                     // RaceRoom Mantorp 22.11.: Ab Rennhälfte war das ElevenLabs-Kontingent leer – Ben und Mik schwiegen, Abstände,
                     // Überholmanöver und Bestzeiten fehlten. Während des Ausfalls läuft Crew Chiefs Originalstimme dafür wieder mit.
-                    if(!allowed && AiVoiceOutage && CrewVoiceOutage.NativeFallbackAllows(m.messageName,m.messageFolders,settings.SaraEnabled) &&
+                    if(!allowed && CrewSilenced && CrewVoiceOutage.NativeFallbackAllows(m.messageName,m.messageFolders,settings.SaraEnabled) &&
                         !(liveWarnings.EngineMuted && LiveWarningDispatcher.Classify(m.messageFolders) is string engine && engine!="limits"))
                     {
                         LiveDiagnostics.Decision("voice-outage","native_fallback",m.messageName);
@@ -3475,7 +3491,8 @@ namespace CrewChiefV4.AiTeam
                     invalidReason = null;
                     // Kein bezahltes Neu-Erzeugen ohne Ende und kein Sekundentakt bei ausgefallener Stimme (RaceRoom Mantorp 22.11.).
                     bool paid = PaidVoiceNeeded(call.Member, baseText);
-                    string paidBlock = paid && AiVoiceOutage ? "ai_voice_unavailable" : null;
+                    if (paid && WindowsVoiceStandIn) paid = false; // Windows-Stimme kostet nichts
+                    string paidBlock = paid && CrewSilenced ? "ai_voice_unavailable" : null;
                     if (paid && paidBlock == null) paidRenders.MayRender(call.Topic, call.EventId, text, DateTime.UtcNow, out paidBlock);
                     if (paidBlock != null)
                     {
@@ -3540,7 +3557,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         PaidDone(true);
                         // Stimme ausgefallen: nicht jede Sekunde neu versuchen, die Meldung verfällt (Crew Chief spricht derweil selbst).
-                        if (paid && AiVoiceOutage)
+                        if (paid && CrewSilenced)
                         {
                             var at = DateTime.UtcNow;
                             call.MarkConsumed(at);
@@ -4017,7 +4034,13 @@ namespace CrewChiefV4.AiTeam
             string spokenText = GermanRadioText.Prepare(named, pitWall: member != TeamMember.Sara);
             // Respect the selected source. A failed provider must not change the crew's identity.
             byte[] pcm = null;
-            if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
+            bool standIn = settings.TtsProvider == AiTtsProvider.ELEVENLABS && ElevenLabsPaused && WindowsVoiceStandIn;
+            if (standIn)
+            {
+                pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
+                LiveDiagnostics.Decision("tts", "windows_stand_in", "elevenlabs_unavailable");
+            }
+            else if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
                 pcm = await TryTtsAsync("ElevenLabs", t => elevenLabs.SpeechPcmAsync(settings.ElevenLabsVoiceFor(member), settings.ElevenLabsModel, spokenText, member, t), ct).ConfigureAwait(false);
             else if (settings.TtsProvider == AiTtsProvider.WINDOWS)
                 pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member);
@@ -4028,6 +4051,7 @@ namespace CrewChiefV4.AiTeam
             {
                 pcm = AiAudio.ApplyRadioEffect(pcm, AiAudio.OpenAiPcmSampleRate);
             }
+            if (standIn) return pcm; // Ersatzstimme nie unter dem ElevenLabs-Schlüssel zwischenspeichern
             if (!cacheable && settings.TtsProvider != AiTtsProvider.WINDOWS) paidRenders.Remember(cacheKey, pcm, DateTime.UtcNow);
             // kurze Standardsätze (vor allem Saras) zwischenspeichern
             if (cacheable)
@@ -4096,7 +4120,7 @@ namespace CrewChiefV4.AiTeam
                     Log("ElevenLabs lehnt ab, 10 Minuten Pause. Vorbereitete Originalclips bleiben verfügbar, keine Ersatzstimme: " + e.Message);
                     string outage = CrewVoiceOutage.Reason(status, e.Message);
                     LiveDiagnostics.Decision("voice-outage", "started", outage);
-                    if (Interlocked.Exchange(ref voiceOutageAnnounced, 1) == 0) Status(CrewVoiceOutage.StatusText(outage));
+                    if (Interlocked.Exchange(ref voiceOutageAnnounced, 1) == 0) Status(CrewVoiceOutage.StatusText(outage, WindowsStandInAvailable()));
                     return null;
                 }
                 Log(source + " nicht verfügbar; gewählte Stimme bleibt unverändert: " + e.Message);

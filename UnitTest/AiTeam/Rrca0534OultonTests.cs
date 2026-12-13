@@ -257,5 +257,18 @@ namespace UnitTest.AiTeamTests
             }
             return false;
         }
+
+        // ---------- Regression (Rob 13.12., Rennen Oulton): ElevenLabs leer -> englischer Original-Crew-Chief ----------
+
+        [Test]
+        public void Without_elevenlabs_the_crew_keeps_talking_german_with_the_windows_voice()
+        {
+            if (!WindowsTts.HasVoiceFor("de")) Assert.Ignore("keine deutsche Windows-Stimme installiert");
+            byte[] pcm = WindowsTts.Render("Platz 3, eins Komma zwei Sekunden auf Fantauzzi.", "", TeamMember.Ben, "de");
+            Assert.Greater(pcm.Length, 24000, "hörbares Audio");
+            StringAssert.Contains("Windows-Stimme", CrewVoiceOutage.StatusText("quota_exhausted", true));
+            StringAssert.DoesNotContain("Originalstimme", CrewVoiceOutage.StatusText("quota_exhausted", true));
+            Assert.IsFalse(WindowsTts.HasVoiceFor("xx"));
+        }
     }
 }
