@@ -14,9 +14,10 @@ namespace CrewChiefV4.AiTeam
         private int session = int.MinValue, variant, lastSectorLap = -100, briefAttempts;
         private bool briefed, nearDone;
         private DateTime drivingSince = DateTime.MinValue, sessionStartUtc = DateTime.MinValue;
+        private bool standingBrief;
         private ObservedRaceCall call;
 
-        internal void Reset() { session = int.MinValue; lastSectorLap = -100; briefAttempts = 0; briefed = nearDone = false; drivingSince = sessionStartUtc = DateTime.MinValue; call = null; }
+        internal void Reset() { session = int.MinValue; lastSectorLap = -100; briefAttempts = 0; briefed = nearDone = standingBrief = false; drivingSince = sessionStartUtc = DateTime.MinValue; call = null; }
 
         internal static bool Practiceish(SessionType t) => t == SessionType.Practice || t == SessionType.LonePractice || t == SessionType.Qualify ||
             t == SessionType.PrivateQualify || t == SessionType.HotLap;
@@ -246,10 +247,16 @@ namespace CrewChiefV4.AiTeam
             if (s.SessionId != session) { Reset(); session = s.SessionId; }
             if (sessionStartUtc == DateTime.MinValue) sessionStartUtc = now;
             if (briefed || !Practiceish(s.SessionType) || s.SessionPhase != SessionPhase.Green) return;
+            // 0.53.4 (Rob 13.12.: „wird am Start noch verglichen?“): Seit Suzuka 07.12. wurde die Referenz erkannt, aber nie gesprochen –
+            // 8 s nach dem Losfahren ist Rob in der Outlap im Kurvengeschlängel, der 20-s-Satz wartete auf eine Gerade und verfiel.
+            // Jetzt zuerst im Stand (Garage, Box, stehendes Auto), wo die Crew Zeit hat; auf der Strecke nur, wenn Rob schon fährt.
+            bool standing = gs.PitData.InPitlane && gs.PositionAndMotionData.CarSpeed < 3 || gs.PitData.IsInGarage ||
+                !gs.PitData.InPitlane && gs.PositionAndMotionData.CarSpeed < .5f;
             bool driving = !gs.PitData.InPitlane && gs.PositionAndMotionData.CarSpeed > 20;
-            if (!driving) { drivingSince = DateTime.MinValue; return; }
+            if (!driving && !standing) { drivingSince = DateTime.MinValue; return; }
+            if (standing != standingBrief) { drivingSince = DateTime.MinValue; standingBrief = standing; }
             if (drivingSince == DateTime.MinValue) drivingSince = now;
-            if (now - drivingSince < TimeSpan.FromSeconds(8) || call != null) return;
+            if (now - drivingSince < TimeSpan.FromSeconds(standing ? 3 : 8) || call != null) return;
             var ctx = RaceFactContext.FromGameState(game, gs, now);
             // Hockenheim 25.11.: Kam das Automodell erst später an, war das Briefing schon „erledigt“. Ohne Identität noch nicht abhaken.
             if (!ctx.IdentityKnown) return;
@@ -264,6 +271,7 @@ namespace CrewChiefV4.AiTeam
             // Rob 25.11.: Ben sagt die Referenz, wenn er zusammenfasst, und sie muss ankommen: zwei Minuten gültig statt 30 s.
             call.Member = TeamMember.Ben;
             call.ExpiresUtc = now.AddSeconds(BriefValiditySeconds);
+            if (standing) { call.AllowPitlane = true; call.AdditionalValidity = null; }
         }
 
         internal const int BriefValiditySeconds = 120, BriefAttempts = 3;

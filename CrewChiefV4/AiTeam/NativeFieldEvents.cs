@@ -174,7 +174,7 @@ namespace CrewChiefV4.AiTeam
         /// übernimmt die Gegnerliste des vorigen Takts als dieselben Objekte und ändert sie nur; „vorher“ und „jetzt“ sind dann
         /// dasselbe Auto mit demselben Box-Kennzeichen. Der Box-Zustand jedes Gegners wird deshalb hier selbst gemerkt.
         /// </summary>
-        private sealed class PitMemo { public int Session; public SessionType Type; public string Identity; public bool Active, InPits; }
+        private sealed class PitMemo { public int Session; public SessionType Type; public string Identity; public bool Active, InPits; public DateTime EnteredUtc, ExitCalledUtc; }
         private readonly Dictionary<string, PitMemo> pitMemo = new Dictionary<string, PitMemo>();
 
         private bool PreviousPitState(string key, OpponentData car, GameStateData before, GameStateData gs, out bool active, out bool inPits)
@@ -191,6 +191,9 @@ namespace CrewChiefV4.AiTeam
                 ReferenceEquals(prior, car) || RaceReader.Identity(key, prior) != identity) return false;
             active = prior.IsActive; inPits = prior.InPits; return true;
         }
+
+        internal int PitExitsCaptured { get; private set; }
+        internal static readonly TimeSpan PitExitMinimumStay = TimeSpan.FromSeconds(8), PitExitRepeat = TimeSpan.FromSeconds(60);
 
         public void CaptureMappedPits(GameStateData before,GameStateData gs)
         {
@@ -214,8 +217,13 @@ namespace CrewChiefV4.AiTeam
                 var car = pair.Value;
                 if (car == null) continue;
                 bool known = PreviousPitState(pair.Key, car, before, gs, out bool wasActive, out bool wasInPits);
-                pitMemo[pair.Key] = new PitMemo { Session = gs.SessionData.SessionId, Type = gs.SessionData.SessionType,
-                    Identity = RaceReader.Identity(pair.Key, car), Active = car.IsActive, InPits = car.InPits };
+                pitMemo.TryGetValue(pair.Key, out var had);
+                bool same = known && had != null;
+                var memo = new PitMemo { Session = gs.SessionData.SessionId, Type = gs.SessionData.SessionType,
+                    Identity = RaceReader.Identity(pair.Key, car), Active = car.IsActive, InPits = car.InPits,
+                    EnteredUtc = same ? had.EnteredUtc : DateTime.MinValue, ExitCalledUtc = same ? had.ExitCalledUtc : DateTime.MinValue };
+                pitMemo[pair.Key] = memo;
+                if (car.InPits && !wasInPits) memo.EnteredUtc = gs.Now;
                 if (!race || !known || !wasActive || !car.IsActive || string.IsNullOrWhiteSpace(car.DriverRawName)) continue;
                 // Rob 23.11.: „Nicht nur in der Nähe, im gesamten Grid!“ Jede Boxeneinfahrt mit Namen; mehrere gleichzeitig bündelt Take().
                 if (car.InPits && !wasInPits)
@@ -223,7 +231,17 @@ namespace CrewChiefV4.AiTeam
                 // Rob 23.11. (RaceRoom Hockenheim): „Sara muss mir sofort sagen, wenn jemand ausscheidet, an die Box fährt oder
                 // rauskommt. Die Daten haben wir mit Namen in Echtzeit.“ Jede Boxenausfahrt mit Namen; mehrere bündelt Take().
                 else if (!car.InPits && wasInPits && car.CanUseName)
+                {
+                    // 0.53.4 (iRacing Oulton Park 13.12.): „Monton Jirasophol ist aus der Box zurück“ zweimal in 28 s, „Christian Acevedo
+                    // kommt aus der Box“ 6 s nach der Einfahrt (abgeschleppt, Boxenstatus flackert). Eine Ausfahrt je Minute und erst
+                    // nach einem echten Aufenthalt in der Boxengasse.
+                    bool flicker = memo.EnteredUtc != DateTime.MinValue && gs.Now >= memo.EnteredUtc && gs.Now - memo.EnteredUtc < PitExitMinimumStay;
+                    bool repeated = memo.ExitCalledUtc != DateTime.MinValue && gs.Now >= memo.ExitCalledUtc && gs.Now - memo.ExitCalledUtc < PitExitRepeat;
+                    if (flicker || repeated) { LiveDiagnostics.Decision("field-pit-exit", "suppressed", flicker ? "pit_stay_too_short" : "exit_already_called", car.DriverRawName); continue; }
+                    memo.ExitCalledUtc = gs.Now;
+                    PitExitsCaptured++;
                     Capture(new NativeFieldFact("pit-exit", pair.Key, car.DriverRawName, null, "opponent_left_pit_lane", gs, car, 0));
+                }
             }
             if (pitMemo.Count > 256) pitMemo.Clear();
         }

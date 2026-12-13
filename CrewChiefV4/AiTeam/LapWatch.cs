@@ -208,7 +208,9 @@ namespace CrewChiefV4.AiTeam
             string winner = Name(1);
             if (winner == null) return "";
             var others = new[] { 2, 3 }.Where(p => p != own).Select(Name).Where(n => n != null).ToArray();
-            return RadioLanguage.T(" Gewonnen hat " + winner + (others.Length > 0 ? ", aufs Podium kommen außerdem " + string.Join(" und ", others) : "") + ".",
+            // 0.53.4 (iRacing Oulton Park 13.12., Rob Dritter): „aufs Podium kommen außerdem Christian Fahnenbruck“ – ein Name, Plural.
+            var placed = new[] { 2, 3 }.Where(p => p != own && Name(p) != null).Select((p, i) => (p == 2 ? "Zweiter" : "Dritter") + (i == 0 ? " wurde " : " ") + Name(p)).ToArray();
+            return RadioLanguage.T(" Gewonnen hat " + winner + (placed.Length > 0 ? ", " + string.Join(", ", placed) : "") + ".",
                 " The win goes to " + winner + (others.Length > 0 ? ", also on the podium: " + string.Join(" and ", others) : "") + ".",
                 " Gana " + winner + (others.Length > 0 ? ", también en el podio: " + string.Join(" y ", others) : "") + ".");
         }

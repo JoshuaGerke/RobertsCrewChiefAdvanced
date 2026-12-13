@@ -773,7 +773,7 @@ namespace UnitTest.AiTeamTests
             var gs = Race(2);
             gs.OpponentData["a"] = new OpponentData { DriverRawName = "Rafa Rivera", ClassPosition = 1, IsActive = true };
             gs.OpponentData["b"] = new OpponentData { DriverRawName = "Max Keller", ClassPosition = 3, IsActive = true };
-            Assert.AreEqual(" Gewonnen hat Rafa Rivera, aufs Podium kommen außerdem Max Keller.", LapWatch.Podium(gs, true));
+            Assert.AreEqual(" Gewonnen hat Rafa Rivera, Dritter wurde Max Keller.", LapWatch.Podium(gs, true));
             Assert.AreEqual("", LapWatch.Podium(gs, false), "ohne Namensfreigabe keine Namen");
             gs.SessionData.ClassPosition = 1; gs.OpponentData["a"].ClassPosition = 2;
             Assert.AreEqual(" Hinter dir: Rafa Rivera und Max Keller.", LapWatch.Podium(gs, true));

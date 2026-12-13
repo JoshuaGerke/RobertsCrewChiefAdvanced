@@ -108,7 +108,8 @@ namespace CrewChiefV4.AiTeam
             pending.Clear(); seen.Clear(); spoken.Clear(); lastRadio = DateTime.MinValue;
         }
         private static string SafeName(string name)
-        { return new string((name ?? "").Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '\'').Take(60).ToArray()).Trim(); }
+        // 0.53.4 (iRacing Oulton Park 13.12.): „Du kommst näher an Nozomu Totsugawa2 ran“ – dieselbe Bereinigung wie überall im Funk.
+        { return RadioPhraseCatalog.SafeRivalName(name) ?? ""; }
         private static bool Fresh(DateTime source, DateTime now)
         { return source != DateTime.MinValue && now >= source && now - source <= MaximumAge; }
 

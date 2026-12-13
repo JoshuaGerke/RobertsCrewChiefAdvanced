@@ -291,24 +291,42 @@ namespace CrewChiefV4.AiTeam
             return true;
         }
 
+        private readonly object fileSync = new object();
+
         private void Save()
         {
             if (!writable || path == null) return;
             if (Interlocked.Exchange(ref pendingWrite, 1) == 1) return;
+            // 0.53.4 (iRacing Oulton Park 13.12.): Die 1:36,266 aus Runde 8 galt als gespeichert, die Datei blieb bei der 1:36,457 von
+            // Runde 5. Ein einziger Schreibfehler (zwei Schreibvorgänge gleichzeitig auf dieselbe .tmp, oder der Virenscanner hält die
+            // Datei kurz) schaltete das Speichern für den Rest der Sitzung ab. Jetzt nacheinander, mit Wiederholung; abgeschaltet wird
+            // nur, wenn der Ordner wirklich nicht beschreibbar ist.
             Task.Run(() =>
             {
-                try
+                lock (fileSync)
                 {
                     Interlocked.Exchange(ref pendingWrite, 0);
-                    JArray items;
-                    lock (sync) items = new JArray(bests.Values.OrderBy(b => b.Game).ThenBy(b => b.Track).ThenBy(b => b.Car).Select(b => b.ToJson()));
-                    var data = new JObject { ["schema"] = 1, ["simulation"] = Game,
-                        ["hinweis"] = "Robs Allzeit-Bestzeiten in dieser Simulation je Fahrzeug, Strecke und Layout. Lokal, wird nicht hochgeladen.", ["bestzeiten"] = items };
-                    string tmp = path + ".tmp";
-                    File.WriteAllText(tmp, data.ToString(Formatting.Indented), new UTF8Encoding(false));
-                    if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+                    for (int attempt = 0; ; attempt++)
+                    {
+                        try
+                        {
+                            JArray items;
+                            lock (sync) items = new JArray(bests.Values.OrderBy(b => b.Game).ThenBy(b => b.Track).ThenBy(b => b.Car).Select(b => b.ToJson()));
+                            var data = new JObject { ["schema"] = 1, ["simulation"] = Game,
+                                ["hinweis"] = "Robs Allzeit-Bestzeiten in dieser Simulation je Fahrzeug, Strecke und Layout. Lokal, wird nicht hochgeladen.", ["bestzeiten"] = items };
+                            string tmp = path + ".tmp";
+                            File.WriteAllText(tmp, data.ToString(Formatting.Indented), new UTF8Encoding(false));
+                            if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+                            return;
+                        }
+                        catch (UnauthorizedAccessException e) { writable = false; LiveDiagnostics.Decision("personal-best", "save_failed", "not_writable", e.Message); return; }
+                        catch (IOException e)
+                        {
+                            if (attempt >= 4) { LiveDiagnostics.Decision("personal-best", "save_failed", "io_retry_next_lap", e.Message); return; }
+                            Thread.Sleep(200 * (attempt + 1));
+                        }
+                    }
                 }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { writable = false; }
             });
         }
 
