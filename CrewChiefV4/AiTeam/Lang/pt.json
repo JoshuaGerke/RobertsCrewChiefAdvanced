@@ -323,7 +323,7 @@
     "race_storyline_watch.same_picture_with_for_laps_find": "Mesmo cenário com {1} há {0} voltas. Acha o ponto onde você é mais forte.",
     "race_storyline_watch.fight_with_laps_of_it_now": "Briga com {0}, já são {1} voltas nisso. Cabeça fria, sua chance vem.",
     "race_storyline_watch.has_been_behind_you_for_laps": "{0} está atrás de você há {1} voltas. Está segurando limpo, continua assim.",
-    "race_storyline_watch.laps_of_pressure_from_and_you": "{0} voltas de pressão de {1}, e você está segurando. Calma, faz a sua linha.",
+    "race_storyline_watch.laps_of_pressure_from_and_you": "{0} voltas de pressão de {1}, e você está segurando. Calma, faz o seu traçado.",
     "race_storyline_watch.laps_defending_against_no_mistakes_and": "{0} voltas defendendo de {1}. Sem erros e continua assim.",
     "race_storyline_watch.has_been_trying_for_laps_focus": "{0} está tentando há {1} voltas. Foca nas suas saídas de curva.",
     "race_storyline_watch.laps_with_in_the_mirrors_breathe": "{0} voltas com {1} no retrovisor. Respira, guia limpo, olho na frente.",
@@ -346,10 +346,10 @@
     "race_storyline_watch.is_there_as_predicted_get_the": "{0} está ali, como previsto. Pega o vácuo primeiro, depois ataca.",
     "race_storyline_watch.caught_as_planned_is_right_in": "Alcançado como planejado. {0} está logo na sua frente.",
     "race_storyline_watch.good_work_is_caught_now_pressure": "Bom trabalho, chegou em {0}. Agora pressiona, sempre limpo.",
-    "race_storyline_watch.as_called_is_with_you_now": "Como previsto, {0} encostou em você agora. Segura sua linha, não abre a porta.",
+    "race_storyline_watch.as_called_is_with_you_now": "Como previsto, {0} encostou em você agora. Mantém o traçado, não abre a porta.",
     "race_storyline_watch.is_there_as_expected_defend_calmly": "{0} está aí, como esperado. Defende com calma, freia limpo.",
     "race_storyline_watch.as_calculated_is_right_on_your": "Como calculado: {0} está colado na sua traseira. Guia limpo, não fica nervoso.",
-    "race_storyline_watch.has_closed_up_you_own_the": "{0} encostou. A linha é sua, mantém a calma.",
+    "race_storyline_watch.has_closed_up_you_own_the": "{0} encostou. O traçado é seu, mantém a calma.",
     "race_storyline_watch.there_s_every_clean_corner_counts": "Lá está {0}. Cada curva limpa conta agora.",
     "race_storyline_watch.reset_and_go_again": "Reseta e vai de novo.",
     "race_storyline_watch.easy_lap_by_lap": "Calma, volta por volta.",
@@ -584,7 +584,7 @@
     "endgame_brief_watch.is_closing_this_will_be_a": "{0} está encostando, {1}. Vai ser briga até a linha.",
     "endgame_brief_watch.it_s_getting_tight_behind_at": "Está apertando atrás: {0} a {1}, {2} por volta. Defenda com calma.",
     "endgame_brief_watch.watch_behind_a_lap_quicker_close": "Olho atrás: {0} {1}, {2} por volta mais rápido. Feche a porta.",
-    "endgame_brief_watch.is_coming_stay_calm_the_inside": "{0} está chegando, {1}. Calma, a linha de dentro é sua.",
+    "endgame_brief_watch.is_coming_stay_calm_the_inside": "{0} está chegando, {1}. Calma, o lado de dentro é seu.",
     "endgame_brief_watch.he_s_coming_at_no_gifts": "Ele vem chegando, {0} a {1}. Sem presentes, defenda limpo.",
     "endgame_brief_watch.behind_is_closing_a_lap_it": "Atrás, {0} está tirando {1} por volta, {2}. Não vai dar tempo até a bandeirada.",
     "endgame_brief_watch.is_back_and_a_little_quicker": "{0} está {1} atrás e um pouco mais rápido, dá para segurar.",
@@ -1001,13 +1001,13 @@
     "lap_watch.stay_alert": ", fique alerta.",
     "lapping_watch.the_leader": "o líder, {0},",
     "lapping_watch.the_leader_2": "o líder",
-    "lapping_watch.heads_up_is_coming_from_behind": "Atenção, {0} vem chegando atrás, {1} atrás. Ele vai dar volta em você já já, mantenha a linha e dê passagem na reta.",
+    "lapping_watch.heads_up_is_coming_from_behind": "Atenção, {0} vem chegando atrás, {1} atrás. Ele vai dar volta em você já já, mantenha o traçado e dê passagem na reta.",
     "lapping_watch.blue_flag_coming_is_behind_and": "Bandeira azul chegando: {0} está {1} atrás e quer passar. Seja previsível.",
     "lapping_watch.quick_one_is_about_to_lap": "Rápido: {0} vai te dar volta, {1} atrás. Mantenha o traçado, não faça movimentos bruscos.",
     "lapping_watch.a_car_a_lap_ahead": "um carro uma volta à frente",
     "lapping_watch.lapping_car_coming_is_behind_no": "Carro dando volta chegando: {0} está {1} atrás. Sem briga, só nos faz perder tempo.",
     "lapping_watch.wants_to_lap_you_back_give": "{0} quer dar volta em você, {1} atrás. Dê espaço na reta.",
-    "lapping_watch.from_behind_is_coming_to_lap": "De trás, {0} vem para dar volta em você, {1}. Mantenha a linha, deixe passar limpo.",
+    "lapping_watch.from_behind_is_coming_to_lap": "De trás, {0} vem para dar volta em você, {1}. Mantenha o traçado, deixe passar limpo.",
     "limiter_watch.limiter_on": "Limitador ligado!",
     "limiter_watch.pit_limiter_is_on_switch_it": "Limitador de pit está ligado, desliga!",
     "limiter_watch.careful_limiter": "Cuidado, limitador!",
@@ -1725,7 +1725,7 @@
     "race_story.he_s_been_behind_you_since": "Ele está atrás de você desde a volta {0}, mantém assim.",
     "race_story.you_know_him_from_lap_he": "Você conhece ele da volta {0}, vem vindo de novo.",
     "race_story.that_s_your_rival_from_lap": "Esse é o seu rival da volta {0}.",
-    "race_story.that_s_the_one_from_lap": "É o mesmo da volta {0}, segura a sua linha.",
+    "race_story.that_s_the_one_from_lap": "É o mesmo da volta {0}, segura o seu traçado.",
     "race_story.he_hasn_t_forgotten_lap": "Ele não esqueceu a volta {0}.",
     "race_story.like_lap_only_this_time_you": "Igual à volta {0}, só que dessa vez você está pronto.",
     "race_story.picked_off": "Superado: {0}.",
@@ -2011,7 +2011,7 @@
     "session_lap_observer.fast_traffic_behind_seconds_give_him": "Tráfego rápido atrás, {0} segundos. Dá o traçado pra ele.",
     "session_lap_observer.quick_car_behind_seconds_give_him": "Carro rápido atrás, {0} segundos. Dá espaço, depois você fica livre.",
     "session_lap_observer.someone_s_on_a_lap_behind": "Alguém abrindo volta atrás de você, {0} segundos. Não bloqueia.",
-    "session_lap_observer.behind_you_seconds_he_s_chasing": "Atrás de você {0} segundos, ele está buscando tempo. Sai da linha com antecedência.",
+    "session_lap_observer.behind_you_seconds_he_s_chasing": "Atrás de você {0} segundos, ele está buscando tempo. Sai do traçado com antecedência.",
     "session_lap_observer.only_seconds_to_the_car_ahead": "Só {0} segundos pro carro da frente, ele está em volta rápida. Tira um pouco o pé e abre espaço.",
     "session_lap_observer.seconds_to_the_car_ahead_that": "{0} segundos pro carro da frente, muito perto. Abre margem pra sua volta.",
     "session_lap_observer.too_close_seconds_drop_back_a": "Perto demais, {0} segundos. Recua um pouco senão você pega ar sujo.",
@@ -2416,7 +2416,7 @@
       "Impacto pesado! Segura o carro e checa os danos.",
       "Batida forte! Vê se dá para continuar ou se precisa de box.",
       "Contato pesado! Como está o volante?",
-      "Pancada séria. Tira da linha se precisar e avalia o carro.",
+      "Pancada séria. Sai do traçado se precisar e avalia o carro.",
       "Impacto forte registrado. Atenção total nos freios e direção."
     ],
     "crew_speech_policy.stopped_phrases": [
@@ -2432,7 +2432,7 @@
       "Saiu da pista. Olha o tráfego antes de retornar.",
       "Escapou do traçado. Volta limpo para a pista.",
       "Fora do asfalto. Cuidado na reentrada.",
-      "Saiu da linha. Traz de volta com segurança.",
+      "Saiu do traçado. Traz de volta com segurança.",
       "Escapada. Confere o lado antes de voltar."
     ],
     "crew_speech_policy.damage_detected_phrases": [
@@ -2499,7 +2499,7 @@
       "Azul, deixa passar.",
       "Bandeira azul. Abre espaço.",
       "Azul para você, deixa passar.",
-      "Bandeira azul, mantém a linha, ele vai passar.",
+      "Bandeira azul, mantém o traçado, ele vai passar.",
       "Azul. Seja previsível, deixa passar.",
       "Bandeira azul, dá espaço.",
       "Azul, não briga, deixa ir."
@@ -2562,7 +2562,7 @@
     "sara_spotter.spotter_Sara/still_there": [
       "Ainda aí.",
       "Ainda do seu lado.",
-      "Mantém a linha.",
+      "Mantém o traçado.",
       "Ainda lado a lado."
     ],
     "sara_spotter.spotter_Sara/clear_left": [
@@ -2706,14 +2706,14 @@
     "ai_radio_schedule.behind_where_started": "{1} por enquanto, {0} atrás de onde largou. Ainda tem mais no carro.",
     "driver_judgement_watch.countered_named": [
       "{0} deu o troco na hora. Na próxima, capricha mais na saída de curva, {n}.",
-      "Perdeu de volta para {0}. Fecha a linha primeiro, aí a posição fica segura.",
+      "Perdeu de volta para {0}. Fecha a porta primeiro, aí a posição fica segura.",
       "{0} voltou para a frente. Sem problema, fica colado que a próxima chance vem.",
       "A manobra não segurou, {0} voltou. Leva mais velocidade na saída, {n}.",
       "Troco de {0}. Mantém a calma, a disputa ainda não acabou."
     ],
     "driver_judgement_watch.countered_anon": [
       "Devolveu na hora. Na próxima, capricha mais na saída de curva, {n}.",
-      "Perdeu de volta na sequência. Fecha a linha primeiro, aí a posição fica segura.",
+      "Perdeu de volta na sequência. Fecha a porta primeiro, aí a posição fica segura.",
       "Ele voltou para a frente. Sem problema, espera a próxima oportunidade.",
       "A manobra não segurou. Leva mais velocidade na saída, {n}.",
       "Levou o troco. Mantém a calma, a disputa ainda continua."
@@ -3137,8 +3137,8 @@
     "pit_damage_watch.reminder_box_named": "Box, box. O carro tem que entrar, {0}.",
     "pit_damage_watch.arrival_hang_in_there_no_name": "Aguenta firme, você já está quase no box. Vamos consertar.",
     "pit_damage_watch.arrival_hang_in_there_named": "{0}, aguenta firme, você já está quase no box. Vamos consertar.",
-    "pit_damage_watch.rejoin_behind_class": "Vem um {0} a {1} segundos atrás, mantém a linha. ",
-    "pit_damage_watch.rejoin_behind_car": "Vem um carro a {0} segundos atrás, mantém a linha. ",
+    "pit_damage_watch.rejoin_behind_class": "Vem um {0} a {1} segundos atrás, mantém o traçado. ",
+    "pit_damage_watch.rejoin_behind_car": "Vem um carro a {0} segundos atrás, mantém o traçado. ",
     "pit_damage_watch.rejoin_ahead_class": "Tem um {0} a {1} segundos à frente, esse é o seu alvo. ",
     "pit_damage_watch.rejoin_ahead_car": "Tem um carro a {0} segundos à frente, esse é o seu alvo. ",
     "pit_damage_watch.retired_0": "{0}a corrida acabou para nós. Uma pena, mas bola para frente. Na próxima vamos buscar mais.",
@@ -3319,28 +3319,28 @@
     ],
     "multiclass_traffic.rear_named": [
       "Um {0} vem por trás, outra classe. Deixa passar, não é seu adversário.",
-      "Nos espelhos: um {0}, classe mais rápida. Mantém a linha e deixa passar.",
+      "Nos espelhos: um {0}, classe mais rápida. Mantém o traçado e deixa passar.",
       "Tráfego de outra classe atrás: um {0}. Seja previsível, ele passa já já.",
       "Um {0} chegando, bem mais rápido. Sem briga, dá espaço e segue no seu ritmo.",
       "Atenção atrás, um {0} da classe mais rápida. Deixa passar na reta, não na curva."
     ],
     "multiclass_traffic.rear_generic": [
       "Um carro de uma classe mais rápida vem por trás. Deixa passar, não é seu adversário.",
-      "Nos espelhos: um carro de uma classe mais rápida. Mantém a linha e deixa passar.",
+      "Nos espelhos: um carro de uma classe mais rápida. Mantém o traçado e deixa passar.",
       "Tráfego de outra classe atrás: um carro mais rápido. Seja previsível, ele passa já já.",
       "Um carro de classe mais rápida chegando, bem mais rápido. Sem briga, dá espaço e segue no seu ritmo.",
       "Atenção atrás, um carro da classe mais rápida. Deixa passar na reta, não na curva."
     ],
     "multiclass_traffic.rear_group_named": [
       "Vem uma fila de carros {0} por trás. Deixa passar, são bem mais rápidos.",
-      "Vários carros {0} nos espelhos, outra classe. Mantém a linha, eles acham o caminho.",
+      "Vários carros {0} nos espelhos, outra classe. Mantém o traçado, eles acham o caminho.",
       "Grupo de carros {0} chegando por trás. Calmo e previsível, eles passam rápido.",
       "Classe mais rápida chegando em bloco: carros {0}. Sem disputa de posição, dá espaço.",
       "Atenção, um pelotão de carros {0} logo atrás. Deixa passar e depois volta para o seu ritmo."
     ],
     "multiclass_traffic.rear_group_generic": [
       "Vem uma fila de carros da classe mais rápida por trás. Deixa passar, são bem mais rápidos.",
-      "Vários carros da classe mais rápida nos espelhos. Mantém a linha, eles acham o caminho.",
+      "Vários carros da classe mais rápida nos espelhos. Mantém o traçado, eles acham o caminho.",
       "Grupo de carros da classe mais rápida chegando por trás. Calmo e previsível, eles passam rápido.",
       "Classe mais rápida chegando em bloco. Sem disputa de posição, dá espaço.",
       "Atenção, um pelotão da classe mais rápida logo atrás. Deixa passar e depois volta para o seu ritmo."
@@ -3410,7 +3410,7 @@
     "native_car_systems.drs_behind": [
       "O carro de trás tem DRS.",
       "Atenção, o carro de trás tem DRS.",
-      "O de trás está na janela do DRS, mantém a linha.",
+      "O de trás está na janela do DRS, mantém o traçado.",
       "DRS para o carro de trás, fecha a reta.",
       "Ele tem DRS atrás. Faz uma boa saída para a reta.",
       "Carro de trás com DRS. Sem erros na última curva."
@@ -3738,7 +3738,7 @@
       "Cuidado, carro parado à frente.",
       "Atenção, tem um carro parado na sua frente.",
       "Carro parado à frente, fica atento.",
-      "Carro parado na pista à frente. Abre a linha e alivia.",
+      "Carro parado na pista à frente. Abre o traçado e alivia.",
       "Cuidado, carro quebrado à frente.",
       "Atenção, tem alguém parado à frente. Desvia a tempo."
     ],
@@ -3764,20 +3764,20 @@
     ],
     "race_traffic_watch.rear_phrases": [
       "Carro mais rápido por trás. Seja previsível.",
-      "Tráfego rápido chegando por trás. Mantém a linha.",
+      "Tráfego rápido chegando por trás. Mantém o traçado.",
       "Um carro mais rápido está chegando por trás. Seja previsível.",
-      "Tráfego rápido se aproximando. Mantém sua linha firme.",
+      "Tráfego rápido se aproximando. Mantém o seu traçado firme.",
       "Olha os espelhos, carro mais rápido vindo por trás.",
-      "Vem alguém com mais ritmo. Fica calmo na sua linha."
+      "Vem alguém com mais ritmo. Fica calmo no seu traçado."
     ],
     "race_traffic_watch.rear_group_phrases": [
       "Vários carros mais rápidos vindo por trás. Seja previsível.",
-      "Grupo mais rápido por trás. Mantém a linha.",
-      "Um pelotão inteiro vindo por trás. Mantém a linha, eles acham passagem.",
+      "Grupo mais rápido por trás. Mantém o traçado.",
+      "Um pelotão inteiro vindo por trás. Mantém o traçado, eles acham passagem.",
       "Vários carros rápidos nos espelhos. Seja previsível, não desvia.",
       "Classe mais rápida chegando em grupo. Segue andando, eles passam.",
       "Um trem de carros mais rápidos por trás. Seja previsível.",
-      "Vários chegando por trás. Mantém a linha, sem freadas bruscas.",
+      "Vários chegando por trás. Mantém o traçado, sem freadas bruscas.",
       "Grupo nos espelhos. Deixa passar com calma."
     ],
     "race_traffic_watch.distance_stopped": "Cuidado, carro parado a cerca de {0} metros.",
@@ -3809,7 +3809,7 @@
       "Cuidado, tem um carro parado à frente.",
       "Carro parado à frente. Fica atento.",
       "Atenção, o carro bem na sua frente está parado.",
-      "Carro parado à frente. Abre a linha, alivia.",
+      "Carro parado à frente. Abre o traçado, alivia.",
       "Atenção, tem alguém parado na pista.",
       "Cuidado, carro parado. Desvia a tempo."
     ],
@@ -3818,7 +3818,7 @@
       "Tráfego rápido atrás de você.",
       "Carro mais rápido chegando por trás.",
       "Nos espelhos: carro rápido chegando.",
-      "Carro rápido atrás, mantém a linha.",
+      "Carro rápido atrás, mantém o traçado.",
       "Atenção atrás, vem alguém com mais ritmo."
     ],
     "track_situation_watch.closing_ahead_phrases": [
