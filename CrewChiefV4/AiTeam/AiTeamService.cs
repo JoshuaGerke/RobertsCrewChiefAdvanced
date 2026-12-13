@@ -2376,7 +2376,9 @@ namespace CrewChiefV4.AiTeam
                 !pendingGreeting.IsReserved && !pendingGreeting.DeliveryFailed && !pendingGreeting.IsValid(current, now))
             {
                 if (greetingRetry) { greetingAttempts++; LiveDiagnostics.Decision("greeting", "retry", "previous_attempt_not_played_" + greetingAttempts); }
-                pendingGreeting = greetingDirector.CreateCall(BuildContext(current), sessionSeenUtc.AddSeconds(45), settings.RadioName, speaker);
+                pendingGreeting = greetingDirector.CreateCall(BuildContext(current), sessionSeenUtc.AddSeconds(45), settings.RadioName, speaker,
+                    GreetingBestLap(current, now));
+                if (pendingGreeting != null && greetingBestLap != null) pendingGreeting.Evidence += ";" + PersonalBestWatch.GreetingEvidence;
                 greetingRetryAfter = now.AddSeconds(3);
             }
             bool reserved = pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
@@ -2657,6 +2659,20 @@ namespace CrewChiefV4.AiTeam
         }
 
         private int greetingAttempts;
+        private string greetingBestLap;
+        /// <summary>0.53.4: Gespeicherte Bestzeit für die Begrüßung in Training und Quali (alle Sims mit Bestzeiten-Datenbank).</summary>
+        private string GreetingBestLap(GameStateData current, DateTime now)
+        {
+            greetingBestLap = null;
+            try
+            {
+                var store = DriverMemory.Enabled ? PersonalBestStore.For(GameName) : null;
+                greetingBestLap = personalBest.GreetingBrief(current, store, GameName, now);
+            }
+            catch (Exception e) { Log("Bestzeit für Begrüßung: " + e.Message); }
+            return greetingBestLap;
+        }
+
         private void NoteGreetingSpoken(ObservedRaceCall call)
         {
             spokenGreetingField = Field.MenuBriefing.Key(Field.FieldPicture.Shared.Current);
@@ -2732,6 +2748,8 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Training", "practice", "entrenamiento");
                 // Rob 17.11.: wie am Kommandostand – Strecke, Session, Feld, ein Satz, der anschiebt.
                 string motivation = SessionGreetingDirector.Motivation(s.SessionType, trackWelcomeVariant);
+                string bestLap = GreetingBestLap(current, now);
+                if (bestLap != null) motivation = bestLap + " " + motivation;
                 string field = SessionGreetingDirector.FieldLine(current);
                 string[] lines = RadioLanguage.Pick(
                     new[] { "Funkcheck, " + who + ". " + track + ", " + kind + ". " + field + motivation,
@@ -2751,7 +2769,7 @@ namespace CrewChiefV4.AiTeam
                             who + ", estamos contigo. " + track + ", " + kind + ". " + field + motivation });
                 int session = s.SessionId; var type = s.SessionType;
                 trackWelcome = new ObservedRaceCall { Topic = "track-welcome", Text = lines[(trackWelcomeVariant++) % lines.Length], Member = speaker,
-                    Evidence = "no_greeting_in_stationary_window_non_race_session", Priority = 2, Position = -1, SessionId = session, SessionType = type,
+                    Evidence = "no_greeting_in_stationary_window_non_race_session" + (bestLap != null ? ";" + PersonalBestWatch.GreetingEvidence : ""), Priority = 2, Position = -1, SessionId = session, SessionType = type,
                     DetectedUtc = now, ExpiresUtc = now.AddSeconds(20),
                     AdditionalValidity = live => !live.FlagData.isLocalYellow && !Spotter().HasOverlap };
                 LiveDiagnostics.Decision(trackWelcome.Topic, "detected", trackWelcome.Evidence, trackWelcome.Text, trackWelcome.EventId);
@@ -3482,6 +3500,8 @@ namespace CrewChiefV4.AiTeam
                             call.MarkPlaybackStarted(DateTime.UtcNow, combinedPit);
                             // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
                             if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
+                            if ((call.Topic == "greeting" || call.Topic == "track-welcome") &&
+                                (call.Evidence ?? "").Contains(PersonalBestWatch.GreetingEvidence)) personalBest.GreetingBriefSpoken();
                             if (call.Topic == "crew-thermal-pit-handover") pitCycle.NoteMergeReport(DateTime.UtcNow);
                             try { GapEcho.Shared.Note(text, RivalNames(CrewChief.currentGameState), DateTime.UtcNow); } catch (Exception) { }
                             if(LiveDiagnostics.Enabled) {
@@ -3907,6 +3927,8 @@ namespace CrewChiefV4.AiTeam
             topic == "own-lap" || topic == "near-best" || topic == "position" || topic == "position-loss" ||
             topic == "rear-pressure" || topic == "sector-best" || topic == "own-best-pace" || topic == "rival-sector-loss" ||
             topic == "corner-watch" ||
+            // 0.53.4 (Rob 13.12.): Die Bestzeit-Referenz zu Beginn von Training und Quali darf keine Ruheregel verschlucken.
+            topic == "personal-best-brief" ||
             (topic ?? "").StartsWith("native-gap-", StringComparison.Ordinal) ||
             (topic ?? "").StartsWith("reader-pace-", StringComparison.Ordinal);
 

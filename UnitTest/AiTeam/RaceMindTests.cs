@@ -580,7 +580,7 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual("vor 3 Monaten", PersonalBestWatch.Ago(DateTime.UtcNow.AddDays(-95), DateTime.UtcNow));
             string brief = PersonalBestWatch.Briefing(pb, 22, 37, "Rob", 2);
             StringAssert.StartsWith("Rob, vor 3 Monaten bist du hier schon mal eine 1:17,271 gefahren", brief);
-            StringAssert.Contains("34 Litern", brief); StringAssert.Contains("33 Grad Strecke", brief); StringAssert.Contains("Sektoren", brief);
+            StringAssert.Contains("34 Litern", brief); StringAssert.Contains("33 Grad Strecke", brief); StringAssert.DoesNotContain("Sektoren", brief); // 0.53.4: kurz, ohne Sektoren-Ankündigung
             StringAssert.Contains("leichter", brief); StringAssert.Contains("4 Grad wärmer", brief);
             Assert.AreEqual(3, Enumerable.Range(0, 3).Select(v => PersonalBestWatch.SectorLoss(2, .31f, v)).Distinct().Count());
             StringAssert.Contains("Sektor 2", PersonalBestWatch.SectorLoss(2, .31f, 0));

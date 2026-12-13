@@ -132,5 +132,130 @@ namespace UnitTest.AiTeamTests
             gs.OpponentData["b"] = new OpponentData { DriverRawName = "Christian Fahnenbruck", ClassPosition = 2, IsActive = true, CanUseName = true };
             Assert.AreEqual(" Gewonnen hat Nozomu Totsugawa, Zweiter wurde Christian Fahnenbruck.", LapWatch.Podium(gs, true));
         }
+
+        // ---------- Regression (Rob 13.12.): Bestzeit-Referenz in der Box mit der Begrüßung, für alle Sims ----------
+
+        private static GameStateData PitPractice(SessionType type = SessionType.Practice)
+        {
+            var gs = new GameStateData(T.Ticks);
+            gs.SessionData.SessionId = 21; gs.SessionData.SessionType = type; gs.SessionData.SessionPhase = SessionPhase.Green;
+            gs.SessionData.TrackDefinition = new TrackDefinition("Donington Park", 0, 3945, new float[] { 0, 0 }, new float[] { 0, 0 });
+            gs.carName = "FIA F4";
+            gs.PitData.InPitlane = true; gs.PositionAndMotionData.CarSpeed = 0;
+            gs.FuelData.FuelUseActive = true; gs.FuelData.FuelLeft = 12;
+            return gs;
+        }
+
+        private static PersonalBestStore StoreWithBest(string folder, string game, GameStateData gs)
+        {
+            var store = new PersonalBestStore(folder, game);
+            var ctx = RaceFactContext.FromGameState(game, gs, T);
+            Assert.IsTrue(ctx.IdentityKnown, game);
+            Assert.IsTrue(store.Offer(new PersonalBest { Game = ctx.Game, Car = ctx.Car, Track = ctx.Track, Layout = ctx.Layout, LapSeconds = 90.638f,
+                DateUtc = T.AddDays(-2), FuelAtStart = 10.1f, TrackC = 29.4f, AirC = 20f, Rain = 0 }, out _));
+            return store;
+        }
+
+        [TestCase("iRacing", SessionType.Practice)]
+        [TestCase("RaceRoom", SessionType.Qualify)]
+        [TestCase("Le Mans Ultimate", SessionType.Practice)]
+        [TestCase("Automobilista 2", SessionType.Qualify)]
+        [TestCase("Assetto Corsa (64 bit)", SessionType.Practice)]
+        public void The_greeting_in_the_pits_carries_time_fuel_and_weather_of_the_stored_best(string game, SessionType type)
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rrca-pb-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var gs = PitPractice(type);
+                var store = StoreWithBest(folder, game, gs);
+                var watch = new PersonalBestWatch();
+                string brief = watch.GreetingBrief(gs, store, game, T);
+                Assert.IsNotNull(brief, game);
+                StringAssert.Contains("1:30,638", brief);
+                StringAssert.Contains("10 Litern Sprit", brief);
+                StringAssert.Contains("29 Grad Strecke", brief);
+                var greeting = new SessionGreetingDirector().CreateCall(new RaceDataContext { GameState = gs, NowUtc = T, LastTelemetryUtc = T },
+                    T.AddSeconds(40), "Rob", TeamMember.Ben, brief);
+                Assert.IsNotNull(greeting);
+                StringAssert.Contains("1:30,638", greeting.Text, "eine Rutsche mit der Begrüßung");
+                Assert.IsTrue(greeting.IsValid(gs, T.AddSeconds(1)), "in der Box gültig");
+
+                // Solange die Begrüßung die Referenz trägt, keine zweite Ansage; nach dem Abspielen erledigt.
+                watch.Observe(gs, store, game, "Rob", T.AddSeconds(5));
+                Assert.IsNull(watch.Take(gs, T.AddSeconds(5), false, true, true));
+                watch.GreetingBriefSpoken();
+                gs.PitData.InPitlane = false; gs.PositionAndMotionData.CarSpeed = 40;
+                watch.Observe(gs, store, game, "Rob", T.AddSeconds(70));
+                watch.Observe(gs, store, game, "Rob", T.AddSeconds(80));
+                Assert.IsNull(watch.Take(gs, T.AddSeconds(80), false, true, true), "einmal je Sitzung");
+                Assert.IsNull(watch.GreetingBrief(gs, store, game, T.AddSeconds(81)));
+            }
+            finally { try { System.IO.Directory.Delete(folder, true); } catch (Exception) { } }
+        }
+
+        [Test]
+        public void When_the_greeting_is_lost_the_reference_still_comes_on_its_own()
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rrca-pb-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var gs = PitPractice();
+                var store = StoreWithBest(folder, "iRacing", gs);
+                var watch = new PersonalBestWatch();
+                Assert.IsNotNull(watch.GreetingBrief(gs, store, "iRacing", T));
+                // Begrüßung nie gespielt: nach einer Minute im Stand kommt die Referenz allein – nie verschluckt.
+                watch.Observe(gs, store, "iRacing", "Rob", T.AddSeconds(61));
+                watch.Observe(gs, store, "iRacing", "Rob", T.AddSeconds(65));
+                var call = watch.Take(gs, T.AddSeconds(65), false, true, true);
+                Assert.IsNotNull(call);
+                Assert.AreEqual("personal-best-brief", call.Topic);
+                Assert.IsTrue(AiTeamService.IsShortTactical(call.Topic), "keine Ruheregel hält sie zurück");
+                Assert.IsTrue(call.IsValid(gs, T.AddSeconds(66)));
+            }
+            finally { try { System.IO.Directory.Delete(folder, true); } catch (Exception) { } }
+        }
+
+        [Test]
+        public void The_reference_is_short()
+        {
+            var pb = new PersonalBest { LapSeconds = 90.638f, FuelAtStart = 10.1f, TrackC = 29.4f, AirC = 20f, Rain = 0, DateUtc = T.AddDays(-2), Compound = "Primary" };
+            for (int v = 0; v < 12; v++)
+                Assert.LessOrEqual(PersonalBestWatch.Briefing(pb, 12, 31, "Rob", v).Length, 230, "Variante " + v);
+        }
+
+        [Test]
+        public void Saving_keeps_working_after_a_failed_write()
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rrca-pb-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new PersonalBestStore(folder, "iRacing");
+                PersonalBest Lap(float s) => new PersonalBest { Game = "iRacing", Car = "FIA F4", Track = "oulton", Layout = "int", LapSeconds = s,
+                    DateUtc = T, FuelAtStart = -1, TrackC = float.NaN, AirC = float.NaN, Rain = -1 };
+                string file = System.IO.Path.Combine(folder, PersonalBestStore.FileFor("iRacing"));
+                Assert.IsTrue(store.Offer(Lap(96.457f), out _));
+                Assert.IsTrue(WaitFor(file, "96.457"), "erste Bestzeit steht in der Datei");
+                using (new System.IO.FileStream(file, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.None))
+                {
+                    Assert.IsTrue(store.Offer(Lap(96.3f), out _));
+                    System.Threading.Thread.Sleep(2600); // alle Wiederholungen scheitern, solange die Datei gesperrt ist
+                }
+                Assert.IsTrue(store.Offer(Lap(96.266f), out _));
+                Assert.IsTrue(WaitFor(file, "96.266"), "nach einem Schreibfehler wird weiter gespeichert");
+                Assert.AreEqual(96.266f, new PersonalBestStore(folder, "iRacing").Find("iRacing", "FIA F4", "oulton", "int").LapSeconds, .0005f);
+            }
+            finally { try { System.IO.Directory.Delete(folder, true); } catch (Exception) { } }
+        }
+
+        private static bool WaitFor(string file, string text)
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                try { if (System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Contains(text)) return true; }
+                catch (System.IO.IOException) { }
+                System.Threading.Thread.Sleep(50);
+            }
+            return false;
+        }
     }
 }

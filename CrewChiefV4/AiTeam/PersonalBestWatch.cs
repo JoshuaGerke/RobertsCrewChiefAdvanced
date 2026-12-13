@@ -17,7 +17,7 @@ namespace CrewChiefV4.AiTeam
         private bool standingBrief;
         private ObservedRaceCall call;
 
-        internal void Reset() { session = int.MinValue; lastSectorLap = -100; briefAttempts = 0; briefed = nearDone = standingBrief = false; drivingSince = sessionStartUtc = DateTime.MinValue; call = null; }
+        internal void Reset() { session = int.MinValue; lastSectorLap = -100; briefAttempts = 0; briefed = nearDone = standingBrief = false; drivingSince = sessionStartUtc = greetingCarriesBriefUntil = DateTime.MinValue; call = null; }
 
         internal static bool Practiceish(SessionType t) => t == SessionType.Practice || t == SessionType.LonePractice || t == SessionType.Qualify ||
             t == SessionType.PrivateQualify || t == SessionType.HotLap;
@@ -77,13 +77,6 @@ namespace CrewChiefV4.AiTeam
             return string.Join(" ", parts);
         }
 
-        private static readonly string[] EndDe = { "Da ist noch etwas drin.", "Triff die Kurven sauber, dann kommt die Zeit.", "Das schaffst du.",
-            "Erst Rhythmus finden, dann angreifen.", "Saubere Runden, die Zeit kommt von allein.", "Heute holen wir uns die Marke." };
-        private static readonly string[] EndEn = { "There's still something in it.", "Hit your corners cleanly and the time will come.", "You can do it.",
-            "Find your rhythm first, then attack.", "Clean laps and the time comes by itself.", "Today we go after that mark." };
-        private static readonly string[] EndEs = { "Aún hay margen.", "Clava las curvas y el tiempo llegará.", "Tú puedes.",
-            "Primero el ritmo, luego atacar.", "Vueltas limpias y el tiempo llega solo.", "Hoy vamos a por esa marca." };
-
         /// <summary>„vor 3 Monaten“, „vor 2 Wochen“, „letzte Woche“, „vor ein paar Tagen“ – aus dem gespeicherten Datum.</summary>
         internal static string Ago(DateTime then, DateTime now)
         {
@@ -107,11 +100,11 @@ namespace CrewChiefV4.AiTeam
             {
                 string compareToday = Compare(pb, fuelNow, trackNow);
                 return RadioLanguage.T(n + ago + " bist du hier schon mal eine " + Time(pb.LapSeconds) + " gefahren" + Conditions(pb).Replace(", gefahren mit ", ", mit ") +
-                        ". Danach richten wir uns. Ich schaue auf deine Sektoren und sage dir, wo du gegenüber dieser Runde verlierst." + (compareToday.Length > 0 ? " " + compareToday : "") + " Auf geht's!",
+                        ". Danach richten wir uns." + (compareToday.Length > 0 ? " " + compareToday : ""),
                     n + ago + " you did a " + Time(pb.LapSeconds) + " here" + Conditions(pb).Replace(", set with ", ", with ") +
-                        ". That's our reference. I'll watch your sectors and tell you where you lose against that lap." + (compareToday.Length > 0 ? " " + compareToday : "") + " Let's go!",
+                        ". That's our reference." + (compareToday.Length > 0 ? " " + compareToday : ""),
                     n + ago + " hiciste aquí un " + Time(pb.LapSeconds) + Conditions(pb).Replace(", marcado con ", ", con ") +
-                        ". Esa es la referencia. Vigilo tus sectores y te digo dónde pierdes frente a esa vuelta." + (compareToday.Length > 0 ? " " + compareToday : "") + " ¡Vamos!");
+                        ". Esa es la referencia." + (compareToday.Length > 0 ? " " + compareToday : ""));
             }
             // Rob 23.11.: Der Vergleich aus der Datenbank am Anfang der Session, immer mit mehreren Formulierungen.
             // Rob 25.11.: „Deine absolute Bestzeit hier auf der Strecke liegt bisher bei …“ – Zeit, Sprit, Strecke und Luft, dann
@@ -129,9 +122,10 @@ namespace CrewChiefV4.AiTeam
             if (n.Length == 0) opening = char.ToUpperInvariant(opening[0]) + opening.Substring(1);
             var reference = RadioLanguage.Pick(RefDe, RefEn, RefEs);
             string compare = Compare(pb, fuelNow, trackNow);
-            var end = RadioLanguage.Pick(EndDe, EndEn, EndEs);
+            // 0.53.4 (Rob 13.12.: „Wetter, Sprit und dann die Zeit konkret … und fertig“): kurz, ohne Motivationsanhang – der lange Satz
+            // (bis 260 Zeichen, rund 18 s) fand in der Outlap keine Lücke und verfiel am 11.12. zweimal.
             return opening + Conditions(pb) + ". " + reference[((variant % reference.Length) + reference.Length) % reference.Length] +
-                (compare.Length > 0 ? " " + compare : "") + " " + end[((variant % end.Length) + end.Length) % end.Length];
+                (compare.Length > 0 ? " " + compare : "");
         }
 
         private static readonly string[] RefDe = { "Das ist deine Referenz.", "Daran messen wir uns heute.", "Das ist die Marke für heute.", "Danach richten wir uns.",
@@ -247,6 +241,7 @@ namespace CrewChiefV4.AiTeam
             if (s.SessionId != session) { Reset(); session = s.SessionId; }
             if (sessionStartUtc == DateTime.MinValue) sessionStartUtc = now;
             if (briefed || !Practiceish(s.SessionType) || s.SessionPhase != SessionPhase.Green) return;
+            if (now < greetingCarriesBriefUntil) return; // die Begrüßung bringt die Referenz mit
             // 0.53.4 (Rob 13.12.: „wird am Start noch verglichen?“): Seit Suzuka 07.12. wurde die Referenz erkannt, aber nie gesprochen –
             // 8 s nach dem Losfahren ist Rob in der Outlap im Kurvengeschlängel, der 20-s-Satz wartete auf eine Gerade und verfiel.
             // Jetzt zuerst im Stand (Garage, Box, stehendes Auto), wo die Crew Zeit hat; auf der Strecke nur, wenn Rob schon fährt.
@@ -275,6 +270,40 @@ namespace CrewChiefV4.AiTeam
         }
 
         internal const int BriefValiditySeconds = 120, BriefAttempts = 3;
+
+        private DateTime greetingCarriesBriefUntil = DateTime.MinValue;
+        internal static readonly TimeSpan GreetingCarriesBrief = TimeSpan.FromSeconds(60);
+        internal const string GreetingEvidence = "personal_best_brief_in_greeting";
+
+        /// <summary>
+        /// 0.53.4 (Rob 13.12.: „am besten noch in der Box zusammen mit den anderen Begrüßungsansagen in einer Rutsche“, „für alle Sims“):
+        /// Training und Quali – liegt eine gespeicherte Bestzeit für Sim, Auto, Strecke und Layout vor, hängt die Begrüßung sie an:
+        /// Zeit, Sprit und Wetter von damals, kurz mit heute verglichen. Gilt für jede Sim mit Bestzeiten-Datenbank.
+        /// Wird die Begrüßung nicht gespielt, kommt die Referenz nach einer Minute allein (im Stand oder auf der Strecke).
+        /// </summary>
+        internal string GreetingBrief(GameStateData gs, PersonalBestStore store, string game, DateTime now)
+        {
+            if (gs == null || store == null || !Practiceish(gs.SessionData.SessionType)) return null;
+            var s = gs.SessionData;
+            if (s.SessionId != session) { Reset(); session = s.SessionId; }
+            if (sessionStartUtc == DateTime.MinValue) sessionStartUtc = now;
+            if (briefed) return null;
+            var ctx = RaceFactContext.FromGameState(game, gs, now);
+            if (!ctx.IdentityKnown) return null;
+            var pb = store.Find(ctx.Game, ctx.Car, ctx.Track, ctx.Layout);
+            if (pb == null || pb.DateUtc >= sessionStartUtc) return null;
+            var c = gs.Conditions.LatestConditions;
+            float trackNow = c != null && c.Time != DateTime.MinValue ? c.TrackTemperature : float.NaN;
+            float fuelNow = gs.FuelData.FuelUseActive ? gs.FuelData.FuelLeft : -1;
+            string text = Briefing(pb, fuelNow, trackNow, "", variant++);
+            if (string.IsNullOrEmpty(text)) return null;
+            greetingCarriesBriefUntil = now + GreetingCarriesBrief;
+            LiveDiagnostics.Decision("personal-best-brief", "in_greeting", "stored_personal_best_and_live_conditions", text);
+            return char.ToUpper(text[0]) + text.Substring(1);
+        }
+
+        /// <summary>Die Begrüßung mit der Referenz läuft: für diese Sitzung erledigt.</summary>
+        internal void GreetingBriefSpoken() { briefed = true; greetingCarriesBriefUntil = DateTime.MinValue; call = null; }
 
         /// <summary>Nach jeder beendeten Runde: speichern und bei Allzeit-Bestzeit oder knapp dahinter kommentieren.</summary>
         /// <summary>Verschleißrate dieser Fahrt in die Datenbank (nach jeder sauberen Runde, sobald zwei Runden Messung vorliegen).</summary>
