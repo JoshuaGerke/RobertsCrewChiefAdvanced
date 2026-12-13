@@ -205,6 +205,11 @@ namespace CrewChiefV4.AiTeam
             }
             string winner = Name(1);
             if (winner == null) return "";
+            if (RadioLanguage.IsGerman)
+            {
+                var placed = new[] { 2, 3 }.Where(p => p != own && Name(p) != null).Select((p, i) => (p == 2 ? "Zweiter" : "Dritter") + (i == 0 ? " wurde " : " ") + Name(p)).ToArray();
+                return " Gewonnen hat " + winner + (placed.Length > 0 ? ", " + string.Join(", ", placed) : "") + ".";
+            }
             var others = new[] { 2, 3 }.Where(p => p != own).Select(Name).Where(n => n != null).ToArray();
             if (others.Length == 0) return RadioLanguage.Format("lap_watch.winner_only", winner);
             if (others.Length == 1) return RadioLanguage.Format("lap_watch.winner_and_podium_one", winner, others[0]);

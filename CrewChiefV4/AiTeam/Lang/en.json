@@ -1530,7 +1530,7 @@
     "pit_damage_watch.fast_repairs_left": "{0} fast repairs left.",
     "pit_damage_watch.iracing_doesn_t_report_individual_parts": "iRacing doesn't report individual parts.",
     "pit_damage_watch.if_anything_feels_odd_after_that": "If anything feels odd after that, box. Otherwise stay out, I'll measure the next laps.",
-    "pit_damage_watch.if_the_car_feels_normal_stay": "If the car feels normal, stay out. I'll measure the next laps.",
+    "pit_damage_watch.if_the_car_feels_normal_stay": "If the repair flag comes, box straight away. Otherwise stay out, I'll measure the next laps.",
     "pit_damage_watch.mandatory": " mandatory",
     "pit_damage_watch.optional": " optional",
     "pit_damage_watch.repair": "Repair: ",
@@ -2878,7 +2878,7 @@
     "local_answers.fuel_left_laps_single": "{0} litres left. Good for about {1} lap.",
     "local_answers.fuel_left_laps_plural": "{0} litres left. Good for about {1} laps.",
     "personal_best_watch.with": ", with ",
-    "personal_best_watch.briefing_ago": "{0}{1} you did a {2} here{3}. That's our reference. I'll watch your sectors and tell you where you lose against that lap.{4} Let's go!",
+    "personal_best_watch.briefing_ago": "{0}{1} you did a {2} here{3}. That's our reference.{4}",
     "personal_best_watch.briefing_ref": [
       "That's your reference.",
       "That's what we measure against today.",

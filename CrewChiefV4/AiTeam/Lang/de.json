@@ -1530,7 +1530,7 @@
     "pit_damage_watch.fast_repairs_left": "{0} Fast Repairs sind noch frei.",
     "pit_damage_watch.iracing_doesn_t_report_individual_parts": "Einzelne Bauteile meldet iRacing nicht.",
     "pit_damage_watch.if_anything_feels_odd_after_that": "Fühlt sich danach etwas komisch an, komm an die Box. Sonst bleib draußen, ich messe die nächsten Runden.",
-    "pit_damage_watch.if_the_car_feels_normal_stay": "Fährt sich das Auto normal, bleib draußen. Ich messe die nächsten Runden.",
+    "pit_damage_watch.if_the_car_feels_normal_stay": "Kommt die Reparaturflagge, sofort rein. Sonst bleib draußen, ich messe die nächsten Runden.",
     "pit_damage_watch.mandatory": " Pflicht",
     "pit_damage_watch.optional": " optional",
     "pit_damage_watch.repair": "Reparatur: ",
@@ -2878,7 +2878,7 @@
     "local_answers.fuel_left_laps_single": "Noch {0} Liter. Das reicht für etwa {1} Runde.",
     "local_answers.fuel_left_laps_plural": "Noch {0} Liter. Das reicht für etwa {1} Runden.",
     "personal_best_watch.with": ", mit ",
-    "personal_best_watch.briefing_ago": "{0}{1} bist du hier schon mal eine {2} gefahren{3}. Danach richten wir uns. Ich schaue auf deine Sektoren und sage dir, wo du gegenüber dieser Runde verlierst.{4} Auf geht's!",
+    "personal_best_watch.briefing_ago": "{0}{1} bist du hier schon mal eine {2} gefahren{3}. Danach richten wir uns.{4}",
     "personal_best_watch.briefing_ref": [
       "Das ist deine Referenz.",
       "Daran messen wir uns heute.",

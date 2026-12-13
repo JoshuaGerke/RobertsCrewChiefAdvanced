@@ -1530,7 +1530,7 @@
     "pit_damage_watch.fast_repairs_left": "Restam {0} reparos rápidos.",
     "pit_damage_watch.iracing_doesn_t_report_individual_parts": "O iRacing não informa peças individuais.",
     "pit_damage_watch.if_anything_feels_odd_after_that": "Se sentir algo estranho depois disso, entre no box. Senão fique na pista, vou medir as próximas voltas.",
-    "pit_damage_watch.if_the_car_feels_normal_stay": "Se o carro estiver normal, fique fora. Vou medir as próximas voltas.",
+    "pit_damage_watch.if_the_car_feels_normal_stay": "Se sair a bandeira de reparo, entra direto. Senão fica na pista, vou medir as próximas voltas.",
     "pit_damage_watch.mandatory": " obrigatório",
     "pit_damage_watch.optional": " opcional",
     "pit_damage_watch.repair": "Reparo: ",
@@ -2871,7 +2871,7 @@
     "local_answers.fuel_left_laps_single": "Ainda tem {0} litros. Dá para cerca de {1} volta.",
     "local_answers.fuel_left_laps_plural": "Ainda tem {0} litros. Dá para cerca de {1} voltas.",
     "personal_best_watch.with": ", com ",
-    "personal_best_watch.briefing_ago": "{0}{1} você já fez {2} aqui{3}. Essa é a nossa referência. Vou acompanhar seus setores e te dizer onde está perdendo em relação a essa volta.{4} Vamos nessa!",
+    "personal_best_watch.briefing_ago": "{0}{1} você já fez {2} aqui{3}. Essa é a nossa referência.{4}",
     "personal_best_watch.briefing_ref": [
       "Essa é a sua referência.",
       "É com isso que vamos nos medir hoje.",
