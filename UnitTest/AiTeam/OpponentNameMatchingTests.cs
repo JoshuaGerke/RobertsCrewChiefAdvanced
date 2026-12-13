@@ -60,6 +60,16 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void First_name_that_is_a_common_word_or_crew_name_is_not_an_opponent_in_a_question()
+        {
+            var cars = new[] { Car("Will Power", "12"), Car("Sara Bianchi", "3"), Car("Max Testanov", "7") };
+            Assert.AreEqual(0, OpponentNameMatching.InQuestion("Will it rain soon?", cars).Count);
+            Assert.AreEqual(0, OpponentNameMatching.InQuestion("Sara, how much fuel?", cars).Count);
+            Assert.AreEqual(0, OpponentNameMatching.InQuestion("What is my max speed?", cars).Count);
+            Assert.AreEqual(1, OpponentNameMatching.InQuestion("Where is Power?", cars).Count);
+        }
+
+        [Test]
         public void First_name_matches_when_unique_and_remains_ambiguous_when_shared()
         {
             var kimi = Car("Kimi Raikkonen", "7");

@@ -53,9 +53,15 @@ namespace CrewChiefV4.AiTeam
             if (bySurname.Count > 0) return bySurname;
             return field.Where(c => {
                 var words = Name(c).Split(' ');
-                return words.Length >= 2 && words[0].Length >= 3 && q.Contains(" " + words[0] + " ");
+                return words.Length >= 2 && words[0].Length >= 3 && !CommonWords.Contains(words[0]) && q.Contains(" " + words[0] + " ");
             }).ToList();
         }
+
+        // Vornamen, die auch Alltagswörter oder Crew-Namen sind: „will it rain“ oder „Sara, wo ist …“ meint keinen Gegner.
+        // ponytail: feste Liste; reicht sie nicht, Vornamen nur noch mit Nachfrage zuordnen.
+        private static readonly HashSet<string> CommonWords = new HashSet<string>(StringComparer.Ordinal) {
+            "ben", "mik", "sara", "rob", "will", "mark", "max", "may", "bill", "frank", "grant", "lance", "rich", "art",
+            "jack", "pat", "hope", "rose", "dean", "chase", "rain", "sun", "sol", "luz", "angel", "mar", "rey" };
 
         private static string SoundKey(string value) => value.Replace("ff", "f").Replace("v", "f");
 
