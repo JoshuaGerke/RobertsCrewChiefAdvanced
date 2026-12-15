@@ -451,6 +451,10 @@ namespace CrewChiefV4.AiTeam
                 if(text==null)continue;
                 // 0.46 (Buenos Aires 04.12.): achtmal „X fährt die schnellste Runde“ in 22 Minuten. Derselbe Halter wird erst wieder
                 // genannt, wenn er seit der letzten Ansage mindestens 0,3 s schneller ist; ein neuer Halter immer.
+                // 0.53.6 (RaceRoom Watkins Glen 15.12.): „AZ Zetina setzt die Klassenbestzeit: 1:18,726. Das ist die Messlatte.“ – die
+                // Startrunde aus dem Stand, 6 s langsamer als das Renntempo. Die erste Rennrunde eines Gegners ist keine Bestzeit-Meldung.
+                if (fastest && f.Type == SessionType.Race && f.Lap >= 0 && f.Lap < 2)
+                { LiveDiagnostics.Decision("field-"+f.Kind,"stored","rival_standing_start_lap",text); continue; }
                 if (fastest && !bestGate.Worth(f.Session, group, f.Key ?? f.Name, f.Seconds, out string smallGain))
                 { LiveDiagnostics.Decision("field-"+f.Kind,"stored",smallGain,text); continue; }
                 if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant);
@@ -497,6 +501,11 @@ namespace CrewChiefV4.AiTeam
         internal sealed class RivalBestGate
         {
             internal const double MinGain = .3;
+            /// <summary>
+            /// 0.53.6 (RaceRoom Watkins Glen 15.12.): fünf Klassenbestzeiten in fünf Minuten, darunter 1:12,211 → 1:12,179 → 1:12,161
+            /// (drei Fahrer, zusammen fünf Hundertstel). Ein neuer Halter wird erst ab einer Zehntel Verbesserung genannt.
+            /// </summary>
+            internal const double NewHolderMinGain = .1;
             private readonly object gate = new object();
             private readonly Dictionary<string, KeyValuePair<string, double>> last = new Dictionary<string, KeyValuePair<string, double>>();
 
@@ -511,6 +520,8 @@ namespace CrewChiefV4.AiTeam
                     if (last.TryGetValue(key, out var before) && holder != null && string.Equals(before.Key, holder, StringComparison.OrdinalIgnoreCase) &&
                         before.Value - seconds < MinGain)
                     { reason = "same_holder_gain_below_0.3s"; return false; }
+                    if (last.TryGetValue(key, out before) && before.Value - seconds < NewHolderMinGain)
+                    { reason = "new_holder_gain_below_0.1s"; return false; }
                     last[key] = new KeyValuePair<string, double>(holder, seconds);
                     return true;
                 }

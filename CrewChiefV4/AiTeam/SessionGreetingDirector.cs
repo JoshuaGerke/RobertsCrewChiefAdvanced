@@ -181,6 +181,7 @@ namespace CrewChiefV4.AiTeam
         public ObservedRaceCall CreateCall(RaceDataContext context, DateTime windowEnd, string driverName, TeamMember speaker, string bestLapLine = null)
         {
             var gs = context == null ? null : context.GameState;
+            if (gs != null && !GridSettled(gs, context.NowUtc) && gs.SessionData.SessionType == SessionType.Race) return null;
             if (gs == null || context.TelemetryAgeSeconds < 0 || context.TelemetryAgeSeconds > 1 ||
                 context.NowUtc > windowEnd || !SafeToGreet(gs.SessionData.SessionType, gs.SessionData.SessionPhase,
                     gs.PitData.InPitlane, gs.PositionAndMotionData.CarSpeed)) return null;
@@ -221,6 +222,27 @@ namespace CrewChiefV4.AiTeam
                     (start.Length == 0 || live.SessionData.ClassPosition == gs.SessionData.ClassPosition) &&
                     (weather.Length == 0 || weather == GreetingWeather(new RaceDataContext { GameState = live, NowUtc = DateTime.UtcNow }))
             };
+        }
+
+        // 0.53.6 (RaceRoom Watkins Glen 15.12.): „Startplatz 20 von 26“ – Rob stand auf 23. Der erste Tick der Startaufstellung trug noch
+        // den Trainingsplatz, eine Sekunde später kam 23. Nach einem Sessionwechsel nennt Ben den Startplatz erst, wenn er eine Sekunde steht.
+        internal static readonly TimeSpan GridSettle = TimeSpan.FromSeconds(1);
+        private SessionType gridType = SessionType.Unavailable;
+        private int gridPosition = -1;
+        private DateTime gridSinceUtc = DateTime.MinValue;
+        private bool sessionChanged;
+
+        internal bool GridSettled(GameStateData gs, DateTime now)
+        {
+            var type = gs.SessionData.SessionType;
+            int position = gs.SessionData.ClassPosition;
+            if (type != gridType)
+            {
+                sessionChanged |= gridType != SessionType.Unavailable;
+                gridType = type; gridPosition = position; gridSinceUtc = now;
+            }
+            else if (position != gridPosition) { gridPosition = position; gridSinceUtc = now; }
+            return !sessionChanged || now < gridSinceUtc || now - gridSinceUtc >= GridSettle;
         }
 
         /// <summary>Nur der erste Satz der Begrüßung („Okay Rob, Ben hier.“) – vor dem Rennen zählt die Zeit bis Grün.</summary>
