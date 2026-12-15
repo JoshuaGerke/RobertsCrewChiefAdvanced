@@ -23,6 +23,31 @@ namespace CrewChiefV4.AiTeam
         public string LocalReport;
     }
 
+    /// <summary>
+    /// 0.53.6 (RaceRoom Watkins Glen 15.12.): Für jede gestrichene Runde drei Sätze von Mik – „Wieder außerhalb der Limits“,
+    /// „Die Runde ist erneut ungültig“ und an der Linie „Gestrichen. 1:14,936 wäre es gewesen“. Hat Mik die Runde schon während
+    /// der Fahrt für ungültig erklärt, kommt an der Linie nur noch etwas, wenn die gestrichene Zeit Robs schnellste gewesen wäre.
+    /// </summary>
+    internal static class InvalidLapAnnounced
+    {
+        private static readonly object gate = new object();
+        private static int session = int.MinValue, lap = -1;
+        private static SessionType type = SessionType.Unavailable;
+        private static DateTime utc = DateTime.MinValue;
+
+        /// <summary><paramref name="completedLaps"/> = abgeschlossene Runden, während die gestrichene Runde lief.</summary>
+        internal static void Note(int sessionId, SessionType sessionType, int completedLaps, DateTime now)
+        { lock (gate) { session = sessionId; type = sessionType; lap = completedLaps; utc = now; } }
+
+        internal static bool For(int sessionId, SessionType sessionType, int completedLaps, DateTime now)
+        {
+            lock (gate)
+                return session == sessionId && type == sessionType && lap == completedLaps && now >= utc && now - utc < TimeSpan.FromMinutes(10);
+        }
+
+        internal static void Reset() { lock (gate) { session = int.MinValue; lap = -1; type = SessionType.Unavailable; utc = DateTime.MinValue; } }
+    }
+
     public class IncidentWatch
     {
         public static readonly TimeSpan DamageCheckDelay = TimeSpan.FromSeconds(4);
@@ -417,6 +442,7 @@ namespace CrewChiefV4.AiTeam
                 string text = limitWarning ? language.TrackLimit(TrackLimitWarnings > 1, invalidated)
                     : language.InvalidLap(InvalidLaps > 1);
                 result.Add(Say(TeamMember.Mik, text));
+                if (invalidated) InvalidLapAnnounced.Note(current.SessionData.SessionId, current.SessionData.SessionType, lap, nowUtc);
             }
             return result;
         }

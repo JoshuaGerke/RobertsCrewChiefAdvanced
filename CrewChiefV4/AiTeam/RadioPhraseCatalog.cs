@@ -85,7 +85,9 @@ namespace CrewChiefV4.AiTeam
             "Verbessert", "Auch", "Zweimal", "Im", "Lila", "Schnellster", "Improved", "Found", "Personal", "Sector", "Two", "Purple", "Quickest",
             "Mejoras", "Mejor", "También", "Y", "En", "Dos", "Morado",
             // 0.53.2 (Donington 11.12.): „Rob, Zur Info: …“
-            "Zur", "Kurz", "Gerade"
+            "Zur", "Kurz", "Gerade",
+            // 0.53.6 (Watkins Glen 15.12.): „Rob, Saubere Runde.“, „Rob, Gut zu Ende gebracht.“
+            "Saubere", "Gute", "Ganz", "Ordentlich", "Passt", "Hervorragend", "Well", "Bien"
         };
 
         /// <summary>Spricht den Fahrer mit Namen an („Rob, …“). Nur bekannte Satzanfänge werden klein geschrieben; Substantive und Namen bleiben.</summary>

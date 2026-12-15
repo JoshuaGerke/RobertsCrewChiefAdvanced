@@ -439,7 +439,9 @@ namespace CrewChiefV4.AiTeam
                 // eine Ansage; vier Runden (drei gestrichen) blieben stumm. Ab Runde 2 bekommt jede eigene Runde einen Satz.
                 if (race && green && !ownCall && !completed.InPitLap && !gs.PitData.InPitlane && completed.LapNumber >= 2)
                 {
-                    string comment = RaceLapComment(completed.Valid, completed.LapTime, completed.ClockLapTime, bestBefore, raceLapVariant++);
+                    bool saidInvalid = !completed.Valid && InvalidLapAnnounced.For(gs.SessionData.SessionId, gs.SessionData.SessionType, completed.LapNumber - 1, now);
+                    string comment = RaceLapComment(completed.Valid, completed.LapTime, completed.ClockLapTime, bestBefore, raceLapVariant++, saidInvalid);
+                    if (comment == null && saidInvalid) LiveDiagnostics.Decision("race-lap", "suppressed", "invalid_lap_already_announced_not_faster");
                     if (comment != null)
                     {
                         Add(gs, now, "race-lap", comment, completed.Valid ? "completed_race_lap_vs_personal_best" : "completed_race_lap_not_counted", 4);
@@ -1751,10 +1753,26 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.Num(seconds, seconds < 1 ? "0.00" : "0.0") + RadioLanguage.T(" Sekunden", " seconds", " segundos");
 
         /// <summary>Ein Satz zur gerade beendeten Rennrunde; null, wenn es nichts Ehrliches zu sagen gibt.</summary>
-        internal static string RaceLapComment(bool valid, float lapTime, float clockTime, float bestBefore, int variant)
+        internal static string RaceLapComment(bool valid, float lapTime, float clockTime, float bestBefore, int variant, bool invalidAlreadySaid = false)
         {
             string[] set; string a = null, b = null;
-            if (!valid)
+            if (!valid && invalidAlreadySaid)
+            {
+                // Mik hat die Runde schon unterwegs gestrichen. Nur noch erwähnenswert, wenn sie Robs schnellste gewesen wäre.
+                if (!Good(lapTime) || !Good(bestBefore) || lapTime >= bestBefore - .01f) return null;
+                a = LocalAnswers.LapTime(lapTime);
+                set = RadioLanguage.Pick(
+                    new[] { "Schade, die {0} wäre deine schnellste Rennrunde gewesen. Das Tempo ist da.", "Gestrichen, dabei war die {0} schneller als dein Bestes. Sauber wiederholen.",
+                        "Die {0} zählt nicht, wäre aber Rennbestzeit gewesen. Gleiche Runde, nur innerhalb der Linien.", "{0} – schneller als alles bisher, leider gestrichen.",
+                        "Ärgerlich: {0} wäre deine Beste gewesen. Die Pace stimmt, jetzt noch sauber." },
+                    new[] { "Shame, the {0} would have been your fastest race lap. The pace is there.", "Deleted, and the {0} was quicker than your best. Do it again, clean.",
+                        "The {0} doesn't count, but it would have been your race best. Same lap, inside the lines.", "{0} – quicker than anything so far, deleted though.",
+                        "Annoying: {0} would have been your best. The pace is right, now keep it clean." },
+                    new[] { "Lástima, el {0} habría sido tu vuelta más rápida de carrera. El ritmo está.", "Anulada, y el {0} era más rápido que tu mejor. Repítelo limpio.",
+                        "El {0} no cuenta, pero habría sido tu mejor de carrera. La misma vuelta, dentro de las líneas.", "{0}, más rápido que todo hasta ahora, pero anulada.",
+                        "Qué pena: {0} habría sido tu mejor. El ritmo es bueno, ahora limpio." });
+            }
+            else if (!valid)
             {
                 if (Good(lapTime))
                 {

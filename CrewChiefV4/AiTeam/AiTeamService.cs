@@ -2330,7 +2330,7 @@ namespace CrewChiefV4.AiTeam
                     s.ClassPosition <= 3 ? RadioLanguage.T("Glückwunsch zum Podium.", "Congratulations on the podium.", "Enhorabuena por el podio.") :
                     RadioLanguage.T("Gut zu Ende gebracht.", "Well brought home.", "Bien terminado.");
                 pitFinishCall = new ObservedRaceCall {
-                    Topic = "pit-finish", Text = name + ", " + finish + RadioLanguage.T(" Stell den Wagen an deiner Box ab.", " Park the car in your pit box.", " Deja el coche en tu box."),
+                    Topic = "pit-finish", Text = RadioPhraseCatalog.Address(finish, name) + RadioLanguage.T(" Stell den Wagen an deiner Box ab.", " Park the car in your pit box.", " Deja el coche en tu box."),
                     Member = TeamMember.Ben, Priority = 3, Position = s.ClassPosition,
                     SessionId = s.SessionId, SessionType = s.SessionType, AllowPitlane = true,
                     DetectedUtc = now, ExpiresUtc = now.AddSeconds(20), Evidence = "finished_race_confirmed_pitlane_and_result",
