@@ -712,6 +712,33 @@ namespace CrewChiefV4.AiTeam
 
         private void LoadVoices(bool loud)
         {
+            if (service.Settings.TtsProvider == AiTtsProvider.OPENAI_COMPATIBLE)
+            {
+                if (!service.HasApiKey)
+                {
+                    if (loud) Notice("Erst den API-Schlüssel speichern.");
+                    return;
+                }
+                if (loud) Notice("Lade die Stimmen …");
+                service.ListOpenAiCompatibleVoicesAsync().ContinueWith(t =>
+                {
+                    if (t.Exception != null)
+                    {
+                        Notice(AiTeamForm.ExplainKeyError("OpenRouter", t.Exception.GetBaseException().Message));
+                        return;
+                    }
+                    var current = new JObject();
+                    foreach (string id in MemberIds) current[id] = service.Settings.VoiceFor(Member(id));
+                    Post(new JObject
+                    {
+                        ["type"] = "voices",
+                        ["list"] = new JArray(t.Result.Select(v => new JObject { ["id"] = v, ["name"] = v })),
+                        ["current"] = current,
+                    });
+                    if (loud) Notice(t.Result.Count + " Stimmen geladen. Auswahl wird sofort gespeichert, mit „Probe“ anhören.");
+                });
+                return;
+            }
             if (!service.HasElevenLabsKey)
             {
                 if (loud) Notice("Erst den ElevenLabs-Schlüssel speichern.");
@@ -742,6 +769,14 @@ namespace CrewChiefV4.AiTeam
             var main = MainWindow.instance;
             if (main != null && main.crewChief != null && main.crewChief.running)
             { Notice("Crew Chief zuerst stoppen. Stimmen werden vor der nächsten Fahrt geändert."); return; }
+            if (service.Settings.TtsProvider == AiTtsProvider.OPENAI_COMPATIBLE)
+            {
+                if (string.IsNullOrWhiteSpace(voiceId) || voiceId == service.Settings.VoiceFor(member)) return;
+                SaveProperty(member == TeamMember.Mik ? "ai_team_voice_mik" : member == TeamMember.Sara ? "ai_team_voice_sara" : "ai_team_voice_ben", voiceId);
+                saraPackCheckedUtc = DateTime.MinValue;
+                Notice(TeamRouter.DisplayName(member) + ": Stimme gespeichert." + (member == TeamMember.Sara ? " Jetzt „Sara als Spotter erzeugen“ drücken." : ""));
+                return;
+            }
             if (string.IsNullOrWhiteSpace(voiceId) || voiceId == service.Settings.ElevenLabsVoiceFor(member)) return;
             SaveProperty(member == TeamMember.Mik ? "ai_team_elevenlabs_voice_mik" : member == TeamMember.Sara ? "ai_team_elevenlabs_voice_sara" : "ai_team_elevenlabs_voice_ben", voiceId);
             saraPackCheckedUtc = DateTime.MinValue;

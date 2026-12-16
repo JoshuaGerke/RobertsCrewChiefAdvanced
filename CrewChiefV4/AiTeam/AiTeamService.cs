@@ -4157,6 +4157,11 @@ namespace CrewChiefV4.AiTeam
             return elevenLabs.ListVoicesAsync(CancellationToken.None);
         }
 
+        public Task<List<string>> ListOpenAiCompatibleVoicesAsync()
+        {
+            return client.ListSpeechVoicesAsync(settings.TtsModel, CancellationToken.None);
+        }
+
         /// <summary>Kennung der aktuell gewählten Sara-Stimme; ändert sie sich, wird das Spotterpack neu erzeugt.</summary>
         public string SaraVoiceKey
         {
