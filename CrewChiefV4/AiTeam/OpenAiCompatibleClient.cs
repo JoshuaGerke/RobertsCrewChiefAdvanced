@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
@@ -314,6 +315,47 @@ namespace CrewChiefV4.AiTeam
                 }
                 catch (Exception diagnosticError) { diagnosticSpan.Fail(diagnosticError); throw; }
             }
+        }
+
+        public async Task<List<string>> ListSpeechVoicesAsync(string model, CancellationToken ct)
+        {
+            var voices = new List<string>();
+            if (!IsOpenRouter || string.IsNullOrWhiteSpace(model)) return voices;
+            using (var request = NewRequest(HttpMethod.Get, "/audio/speech/models"))
+            {
+                string json = await SendAsync(request, ct).ConfigureAwait(false);
+                var root = JObject.Parse(json);
+                var data = root["data"] as JArray;
+                if (data == null) return voices;
+                foreach (var item in data)
+                {
+                    if (!string.Equals((string)item["id"], model, StringComparison.OrdinalIgnoreCase)) continue;
+                    var modalities = item["output_modalities"] as JArray;
+                    if (modalities == null) break;
+                    foreach (var mod in modalities)
+                    {
+                        var values = mod["supported_parameters"]?["voice"]?["values"];
+                        if (values is JArray arr)
+                        {
+                            foreach (var v in arr)
+                            {
+                                string s = ((string)v ?? "").Trim();
+                                if (s.Length > 0 && !voices.Contains(s)) voices.Add(s);
+                            }
+                        }
+                        else if (values != null)
+                        {
+                            foreach (string s in values.ToString().Split(new[] { ' ', ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                string trimmed = s.Trim();
+                                if (trimmed.Length > 0 && !voices.Contains(trimmed)) voices.Add(trimmed);
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+            return voices;
         }
 
         private async Task<JObject> PostJsonAsync(string path, JObject body, CancellationToken ct)
