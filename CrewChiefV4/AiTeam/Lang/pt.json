@@ -68,7 +68,7 @@
     "active_race_observer.that_puts_you_on_the_podium": "Isso te coloca no pódio. ",
     "active_race_observer.podium_place_hold_on_to_it": "Posição de pódio, segura ela. ",
     "active_race_observer.we_re_on_course_for_the": "Estamos no caminho do pódio. ",
-    "active_race_observer.podium_in_hand_stay_on_it": "Pódio na mão, continua em cima. ",
+    "active_race_observer.podium_in_hand_stay_on_it": "No pódio, segue firme. ",
     "active_race_observer.top_three_right_where_we_want": "Top três, exatamente onde queremos estar. ",
     "active_race_observer.podium_spot_no_mistakes_now": "Vaga no pódio, sem erros agora. ",
     "active_race_observer.you_re_running_on_the_podium": "Você está andando no pódio, forte. ",
@@ -76,7 +76,7 @@
     "active_race_observer.that_s_up_near_the_front": "Lá na frente, boa posição. ",
     "active_race_observer.we_re_running_near_the_front": "Estamos andando perto da ponta. ",
     "active_race_observer.front_part_of_the_field_let": "Pelotão da frente, vamos ficar aí. ",
-    "active_race_observer.right_up_there_good": "Bem lá em cima, bom. ",
+    "active_race_observer.right_up_there_good": "Bem lá na frente, ótimo. ",
     "active_race_observer.good_position_front_of_the_field": "Boa posição, frente do pelotão. ",
     "active_race_observer.that_s_midfield_there_s_more": "Isso é meio do pelotão, dá pra buscar mais. ",
     "active_race_observer.midfield_there_s_room_to_move": "Meio do pelotão, tem espaço pra subir. ",
@@ -106,7 +106,7 @@
     "active_race_observer.times_still_spread_out_settle_in": "Tempos ainda espalhados, encaixa o ritmo com calma.",
     "ai_personas.i_m_watching_that_on_the": "Estou acompanhando isso no spotter, eu aviso.",
     "ai_personas.natural_english_pit_wall_radio_clear": "Rádio de muro de box natural em português brasileiro. Claro e ágil, pausa curta após o nome do piloto. Destaque posição, diferença e próxima ação.",
-    "ai_personas.english_female_very_clear_and_instantly": "Português brasileiro, voz feminina, muito clara e de compreensão imediata, curta e firme como uma spotter de corrida.",
+    "ai_personas.english_female_very_clear_and_instantly": "Português brasileiro, voz feminina natural, humana e expressiva, clara e firme como uma spotter de corrida.",
     "ai_personas.natural_english_calm_and_direct_like": "Português brasileiro natural, calmo e direto como um engenheiro de corrida. Fale os valores técnicos com clareza e faça uma breve pausa após cada ponto importante.",
     "ai_radio_schedule.rough_estimate_litres_a_lap_it": "Estimativa inicial de {0} litros por volta, vai ficando mais precisa a cada curva.",
     "ai_radio_schedule.projected_about_litres_a_lap_still": "Projeção de cerca de {0} litros por volta, ainda é estimativa.",
@@ -376,7 +376,7 @@
     "time_left_watch.minutes_to_go_you_re_p": "Faltam {0} minutos. Você é P{1}, está ótimo.",
     "time_left_watch.time_left_minutes_you_re_p": "Tempo restante {0} minutos, você é P{1}.",
     "time_left_watch.p_minutes_still_to_run": "P{0}, ainda faltam {1} minutos.",
-    "time_left_watch.clock_check_minutes_p_stay_on": "Checagem do relógio: {0} minutos, P{1}. Fica em cima.",
+    "time_left_watch.clock_check_minutes_p_stay_on": "Tempo restante: {0} minutos, P{1}. Segue firme.",
     "top_speed_watch.top_speed_check": "Checagem de velocidade máxima: ",
     "top_speed_watch.you": "você ",
     "top_speed_watch.and": " e ",
@@ -522,7 +522,7 @@
     "driving_dynamics_watch.clean_the_tyres_up_first_then": "Limpa os pneus primeiro, depois volta pro ritmo. Freia um pouco antes nas próximas curvas.",
     "driving_dynamics_watch.trip_survived_tyres_are_still_dirty": "Escapada controlada. Pneus ainda sujos – duas ou três curvas no tato, depois ataca de novo.",
     "driving_dynamics_watch.easy_that_only_costs_a_moment": "Calma, isso só custa um instante. Pneu sujo tem menos grip – meia volta guiando limpo e ele volta.",
-    "driving_dynamics_watch.that_was_a_big_lock_up": "Foi uma travada forte {0}{1}. Atenção às vibrações, possível pneu quadrado.",
+    "driving_dynamics_watch.that_was_a_big_lock_up": "Foi uma travada forte {0}{1}. Atenção às vibrações, possível flat spot.",
     "driving_dynamics_watch.that_lock_up_was_a_big": "Aquela travada {0}{1} foi pesada. Se sentir vibração na freada, avisa a gente.",
     "driving_dynamics_watch.heavy_lock_up_we_re_watching": "Travada forte {0}{1}. Estamos de olho nesse pneu, grita se sentir vibração.",
     "endgame_brief_watch.final_push_laps_to_go": "Arrancada final, faltam {0} voltas.",
@@ -660,7 +660,7 @@
     "session_debrief.also": "Além disso, ",
     "session_debrief.strong_drive_that_s_how_we": [
       "Bela corrida. É assim que vamos para a próxima.",
-      "Foi uma boa corrida, vamos construir em cima disso na próxima.",
+      "Foi uma boa corrida, vamos evoluir ainda mais na próxima.",
       "É isso aí! Na próxima corrida damos mais um passo.",
       "Bom trabalho hoje. Leve essa sensação para a próxima corrida.",
       "Grande desempenho. Na próxima atacamos assim mesmo.",
@@ -2635,7 +2635,7 @@
       "Rob, Ben. Rádio ok, telemetria chegando.",
       "Bem-vindo de volta ao carro, Rob. Aqui é o Ben.",
       "Rob, aqui é o Ben. O carro está pronto, agora é com você.",
-      "Tudo certo, Rob. Ben no muro.",
+      "Tudo certo, Rob. Ben nos boxes.",
       "Rob, aqui é o Ben. A equipe está em posição.",
       "Vamos lá, Rob. Ben no rádio, hora de trabalhar.",
       "Rob, aqui é o Ben. Estamos prontos quando você estiver."
@@ -2657,12 +2657,12 @@
       "Você conhece a pista, conhece o carro. Vai buscar.",
       "Procura pista livre e coloca tudo nessa volta.",
       "Fica solto, a volta rápida vem naturalmente.",
-      "Hora de atacar. Dedos cruzados aqui.",
+      "Hora de atacar, vamos com tudo.",
       "Foco nos pontos de freada, o resto vem."
     ],
     "session_greeting_director.motivation_practice": [
       "Primeiro pneus e freios na temperatura, depois vamos atrás do tempo.",
-      "Mais rápido volta a volta, é assim que construímos hoje.",
+      "Melhorando volta a volta, é assim que evoluímos hoje.",
       "Vai chegando no limite aos poucos, nós te passamos os números.",
       "Vamos transformar esse carro em um foguete hoje.",
       "Entra com calma, temos tempo.",
@@ -3057,7 +3057,7 @@
       "Boa recuperação, {n}. Agora está com uma cara muito boa de novo.",
       "O ritmo voltou. Muito bom como você recuperou isso, {n}.",
       "{n}, é disso que eu gosto. Calmo, limpo, de volta no trilho.",
-      "Totalmente de volta, {n}. Agora construímos em cima disso."
+      "De volta ao ritmo, {n}. Agora evoluímos daqui."
     ],
     "race_story.you_two_again_round": "Vocês dois de novo, pela {0}ª vez.",
     "race_story.duel_goes_on_round": "O duelo continua, pela {0}ª vez.",
@@ -3715,7 +3715,8 @@
       "Da posição {1} do grid você subiu {0} posições na sua classe."
     ],
     "race_radio_language.third_place": [
-      "Pódio! P3, esse degrau é seu!",
+      "Pódio! P3 garantido!",
+      "Vamos ter sambadinha no pódio hoje!",
       "Isso, no pódio! P3, baita corrida!",
       "Top três! Você mereceu esse troféu.",
       "Pódio! Muito forte, parabéns!",
@@ -3727,12 +3728,13 @@
     "race_radio_language.second_place": [
       "Issooo, P2! Que corrida, gigante!",
       "Segundo! Baita pilotagem, que resultado!",
-      "P2! Sensacional! Bem lá em cima no pódio!",
+      "P2! Sensacional, no alto do pódio!",
+      "Vamos ter sambadinha no pódio hoje!",
       "Segundo lugar! Incrível, tão perto do topo!",
       "Isso, P2! O box inteiro está vibrando aqui!",
       "Que corrida! P2, muito, muito forte!",
       "Prata! Resultado enorme, parabéns de toda a equipe!",
-      "Segundo lugar! Hoje foi nível mundial!"
+      "Segundo lugar! Hoje foi pilotagem de primeira!"
     ],
     "race_traffic_watch.stopped_phrases": [
       "Cuidado, carro parado à frente.",
@@ -3936,7 +3938,7 @@
     "driving_dynamics_watch.keep_running_too_wide": "{0}{1} você está espalhando demais toda hora – {2}. Aponta um pouco antes que a saída encaixa.",
     "driving_dynamics_watch.all_four_wheels_off_dirty": "As quatro rodas saíram – os pneus sujaram. Pega mais leve nas próximas duas curvas.",
     "driving_dynamics_watch.big_trip_off_dirty": "Essa escapada foi grande – os pneus sujaram. Pega mais leve nas próximas duas curvas.",
-    "driving_dynamics_watch.wheel_locked_long_time_flat_spot": "A {1} travou por muito tempo{2}. Se estiver vibrando agora, é pneu quadrado – avisa a gente.",
+    "driving_dynamics_watch.wheel_locked_long_time_flat_spot": "O pneu {1} travou por muito tempo{2}. Se estiver vibrando agora, é flat spot – avisa a gente.",
     "menu_briefing.intro": [
       "{0}, hoje estamos em {1}.",
       "Olá {0}, aqui é o {2}. Estamos em {1}.",
