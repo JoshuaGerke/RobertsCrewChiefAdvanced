@@ -123,75 +123,52 @@ namespace CrewChiefV4.AiTeam
         {
             if (rate >= .95f) return GermanRadioText.Interval(rate);
             int tenths = Math.Max(1, (int)Math.Round(rate * 10, MidpointRounding.AwayFromZero));
-            return tenths == 1 ? RadioLanguage.T("ein Zehntel", "a tenth", "una décima")
-                : tenths + RadioLanguage.T(" Zehntel", " tenths", " décimas");
+            return tenths == 1 ? RadioLanguage.Get("gap_trend_watch.a_tenth")
+                : tenths + RadioLanguage.Get("gap_trend_watch.tenths");
         }
 
-        private static string Laps(int laps) => laps == 1 ? RadioLanguage.T("einer Runde", "one lap", "una vuelta")
-            : RadioLanguage.T("etwa " + laps + " Runden", "about " + laps + " laps", "unas " + laps + " vueltas");
+        private static string Laps(int laps) => laps == 1 ? RadioLanguage.Get("endgame_brief_watch.one_lap")
+            : RadioLanguage.Format("endgame_brief_watch.about_laps", laps);
 
         internal static string AheadText(string name, float rate, int laps, bool tooLate, int lapsLeft, float gap, int variant)
         {
-            string who = name.Length > 0 ? name : RadioLanguage.T("den Vordermann", "the car ahead", "el de delante");
+            string who = name.Length > 0 ? name : RadioLanguage.Get("gap_trend_watch.the_car_ahead");
+            string whoNom = name.Length > 0 ? name : RadioLanguage.Get("gap_trend_watch.the_car_ahead_nom");
             string r = Rate(rate);
             if (tooLate)
             {
                 float needed = (gap - CatchMargin) / Math.Max(1, lapsLeft - 1);
-                return RadioLanguage.T("Du holst " + r + " pro Runde auf " + who + ", das reicht so knapp nicht bis zum Ende. Du bräuchtest etwa " + Rate(needed) + " pro Runde.",
-                    "You're gaining " + r + " a lap on " + who + ", not quite enough before the flag. You'd need about " + Rate(needed) + " a lap.",
-                    "Recortas " + r + " por vuelta a " + who + ", no basta antes de la bandera. Necesitarías unas " + Rate(needed) + " por vuelta.");
+                return RadioLanguage.Format("gap_trend_watch.you_re_gaining_a_lap_on", r, who, Rate(needed));
             }
             switch (((variant % 6) + 6) % 6)
             {
-                case 3: return RadioLanguage.T("Der Abstand " + (name.Length > 0 ? "zu " + name : "nach vorn") + " schmilzt, " + r + " pro Runde. In " + Laps(laps) + " kannst du angreifen.",
-                    "The gap to " + who + " is melting, " + r + " a lap. In " + Laps(laps) + " you can attack.",
-                    "La diferencia con " + who + " se derrite, " + r + " por vuelta. En " + Laps(laps) + " puedes atacar.");
-                case 4: return RadioLanguage.T("Weiter so, du kommst " + r + " pro Runde näher an " + who + ", in " + Laps(laps) + " bist du da.",
-                    "Keep it up, you're closing " + r + " a lap on " + who + ", you'll be there in " + Laps(laps) + ".",
-                    "Sigue así, recortas " + r + " por vuelta sobre " + who + ", en " + Laps(laps) + " estás ahí.");
-                case 5: return RadioLanguage.T((name.Length > 0 ? name : "Der Vordermann") + " ist in Reichweite: " + r + " pro Runde für dich, in " + Laps(laps) + " bist du an der Stoßstange.",
-                    Cap(who) + " is in range: " + r + " a lap to you, in " + Laps(laps) + " you're on the bumper.",
-                    Cap(who) + " está a tiro: " + r + " por vuelta a tu favor, en " + Laps(laps) + " estás en su parachoques.");
-                case 0: return RadioLanguage.T("Du holst " + r + " pro Runde auf " + who + ". In " + Laps(laps) + " bist du dran.",
-                    "You're gaining " + r + " a lap on " + who + ". You'll be on him in " + Laps(laps) + ".",
-                    "Recortas " + r + " por vuelta a " + who + ". En " + Laps(laps) + " lo tienes.");
-                case 1: return RadioLanguage.T((name.Length > 0 ? name : "Der Vordermann") + " verliert " + r + " pro Runde auf dich. So bist du in " + Laps(laps) + " an ihm dran.",
-                    Cap(who) + " is losing " + r + " a lap to you. At this rate you're on him in " + Laps(laps) + ".",
-                    Cap(who) + " pierde " + r + " por vuelta contigo. A este ritmo lo alcanzas en " + Laps(laps) + ".");
-                default: return RadioLanguage.T("Gutes Tempo: " + r + " pro Runde schneller als " + (name.Length > 0 ? name : "der Vordermann") + ". Rechnerisch " + Laps(laps) + " bis zum Angriff.",
-                    "Good pace: " + r + " a lap quicker than " + who + ". On paper " + Laps(laps) + " until you can attack.",
-                    "Buen ritmo: " + r + " por vuelta más rápido que " + who + ". En teoría " + Laps(laps) + " hasta atacar.");
+                case 3: return name.Length > 0
+                    ? RadioLanguage.Format("gap_trend_watch.gap_melting_named", who, r, Laps(laps))
+                    : RadioLanguage.Format("gap_trend_watch.gap_melting_unnamed", r, Laps(laps));
+                case 4: return RadioLanguage.Format("gap_trend_watch.keep_it_up_you_re_closing", r, who, Laps(laps));
+                case 5: return RadioLanguage.Format("gap_trend_watch.in_range", Cap(whoNom), r, Laps(laps));
+                case 0: return RadioLanguage.Format("gap_trend_watch.you_re_gaining_a_lap_on_2", r, who, Laps(laps));
+                case 1: return RadioLanguage.Format("gap_trend_watch.losing_per_lap", Cap(whoNom), r, Laps(laps));
+                default: return RadioLanguage.Format("gap_trend_watch.good_pace", r, who, Laps(laps));
             }
         }
 
         internal static string BehindText(string name, float rate, int laps, bool tooLate, int variant)
         {
-            string who = name.Length > 0 ? name : RadioLanguage.T("der Hintermann", "the car behind", "el de detrás");
+            string who = name.Length > 0 ? name : RadioLanguage.Get("backmarker_watch.the_car_behind");
             string r = Rate(rate);
             if (tooLate)
-                return RadioLanguage.T(Cap(who) + " kommt " + r + " pro Runde näher, aber bis zur Flagge reicht es ihm so nicht. Ruhig und sauber weiter.",
-                    Cap(who) + " is closing " + r + " a lap, but at this rate he won't make it before the flag. Calm and clean.",
-                    Cap(who) + " se acerca " + r + " por vuelta, pero así no llega antes de la bandera. Tranquilo y limpio.");
+                return RadioLanguage.Format("gap_trend_watch.is_closing_a_lap_but_at", Cap(who), r);
             switch (((variant % 6) + 6) % 6)
             {
-                case 3: return RadioLanguage.T("Info nach hinten: " + who + " ist " + r + " pro Runde schneller, in " + Laps(laps) + " bei dir. Konzentrier dich auf deine Ausfahrten.",
-                    "Info behind: " + who + " is " + r + " a lap quicker, with you in " + Laps(laps) + ". Focus on your exits.",
-                    "Información detrás: " + who + " es " + r + " por vuelta más rápido, contigo en " + Laps(laps) + ". Céntrate en las salidas.");
-                case 4: return RadioLanguage.T(Cap(who) + " kommt, " + r + " pro Runde. Bleib bei deinem Rhythmus, keine Fehler.",
-                    Cap(who) + " is coming, " + r + " a lap. Stay in your rhythm, no mistakes.",
-                    Cap(who) + " se acerca, " + r + " por vuelta. Mantén tu ritmo, sin errores.");
-                case 5: return RadioLanguage.T("Hinten wird es enger: " + r + " pro Runde für " + (name.Length > 0 ? name : "den Hintermann") + ". Rechnerisch " + Laps(laps) + ", dann ist er da.",
-                    "It's getting closer behind: " + r + " a lap for " + who + ". On paper " + Laps(laps) + " and he's there.",
-                    "Se estrecha detrás: " + r + " por vuelta para " + who + ". En teoría " + Laps(laps) + " y está ahí.");
-                case 0: return RadioLanguage.T(Cap(who) + " holt " + r + " pro Runde auf. In " + Laps(laps) + " ist er dran.",
-                    Cap(who) + " is gaining " + r + " a lap. He'll be with you in " + Laps(laps) + ".",
-                    Cap(who) + " recorta " + r + " por vuelta. En " + Laps(laps) + " te alcanza.");
-                case 1: return RadioLanguage.T("Achtung, " + who + " ist " + r + " pro Runde schneller. Rechnerisch in " + Laps(laps) + " hinter dir.",
-                    "Heads up, " + who + " is " + r + " a lap quicker. On paper he's with you in " + Laps(laps) + ".",
-                    "Ojo, " + who + " es " + r + " por vuelta más rápido. En teoría te alcanza en " + Laps(laps) + ".");
-                default: return RadioLanguage.T(Cap(who) + " macht Druck: " + r + " pro Runde. Saubere Runden, dann bleibt er hinten.",
-                    Cap(who) + " is pushing: " + r + " a lap. Clean laps and he stays behind.",
-                    Cap(who) + " aprieta: " + r + " por vuelta. Vueltas limpias y se queda detrás.");
+                case 3: return RadioLanguage.Format("gap_trend_watch.info_behind_is_a_lap_quicker", who, r, Laps(laps));
+                case 4: return RadioLanguage.Format("gap_trend_watch.is_coming_a_lap_stay_in", Cap(who), r);
+                case 5: return name.Length > 0
+                    ? RadioLanguage.Format("gap_trend_watch.getting_closer_behind_named", r, who, Laps(laps))
+                    : RadioLanguage.Format("gap_trend_watch.getting_closer_behind_unnamed", r, Laps(laps));
+                case 0: return RadioLanguage.Format("gap_trend_watch.is_gaining_a_lap_he_ll", Cap(who), r, Laps(laps));
+                case 1: return RadioLanguage.Format("gap_trend_watch.heads_up_is_a_lap_quicker", who, r, Laps(laps));
+                default: return RadioLanguage.Format("gap_trend_watch.is_pushing_a_lap_clean_laps", Cap(who), r);
             }
         }
 

@@ -1,0 +1,175 @@
+{
+  "words": {},
+  "help": {
+    "language": {
+      "title": "Oberflächensprache",
+      "text": "Deutsch, Englisch oder Spanisch für Menüs und Hilfen. Die Sprache des Funks (Ben, Mik, Sara und deine Funkbefehle) stellst du unter KI & Funk bei „Funksprache“ ein. Die Auswahl wird lokal im WebView-Profil gespeichert."
+    },
+    "game": {
+      "title": "Spiel",
+      "text": "Manuell die Simulation wählen und Start drücken. Mit automatischer Erkennung startet die Crew für eine eindeutig erkannte laufende Sim. Adapter und Spieldaten müssen eingerichtet sein; im Menü fehlen oft Fahrdaten."
+    },
+    "volume": {
+      "title": "Lautstärken",
+      "text": "Messages regelt neue Funksprüche und Stimmenproben. Background regelt nur das Funk-Hintergrundgeräusch, nicht das Spiel. 0 % schaltet den jeweiligen Kanal stumm. Änderungen gelten sofort."
+    },
+    "roles": {
+      "title": "Deine Crew",
+      "text": "Ben: Strategie, Rennbeobachtung, Vorder- und Hintermann. Mik: Fahrzeug und Technik. Sara: Spotterin für links, rechts, frei und Gefahrenmeldungen wie Gelb, Unfälle, langsame Autos und Safety Car. Mitglieder sind einzeln schaltbar; „Nur Sara“ schaltet Ben und Mik aus. Sara auszuschalten entfernt auch ihre Gefahrenmeldungen. Wer nur links/rechts nicht hören will, sagt am Funk „Spotter aus“."
+    },
+    "voices": {
+      "title": "ElevenLabs-Stimme",
+      "text": "Im Stand eigene Stimmen aus deinem ElevenLabs-Konto laden, zuordnen und testen. Eine Stimme wählen, die deine Funksprache gut spricht (mehrsprachige Stimmen gehen für DE, EN und ES). Nach Saras Stimmwechsel oder einem Wechsel der Funksprache ihr Spotterpack neu erzeugen und die App vollständig neu starten. Proben und Erzeugung kosten API-Guthaben."
+    },
+    "clips": {
+      "title": "Funkclips vorbereiten",
+      "text": "Bereitet bekannte Ansagen mit den gewählten Stimmen lokal vor. Das vermeidet Cloud-Wartezeit bei diesen Sätzen. Neue freie Texte brauchen weiterhin den Anbieter. Im Stand vorbereiten; keine fremden Stimmen-Caches weitergeben."
+    },
+    "phrases": {
+      "title": "Rennfunk im Stand anhören",
+      "text": "Standprobe mit Beispieldaten, kein Live-Ereignis. Situation, Sprecher und Variante 1–16 wählen. Kürzere Gruppen nutzen ihre vorhandenen Varianten. Verbraucht gegebenenfalls TTS-Guthaben."
+    },
+    "numbers": {
+      "title": "Miks deutsche Zahlenaussprache vergleichen",
+      "text": "Ziffern und ausgeschriebene Zahlen mit derselben Stimme vergleichen. Beeinflusst nicht automatisch alle Einstellungen. Bei schlechter Aussprache eine andere deutsch geeignete Stimme oder das Stimmmodell vergleichen."
+    },
+    "mic": {
+      "title": "Mikrofon",
+      "text": "Wähle das tatsächliche Aufnahmegerät. Die Funktaste im Crew-Chief-Fenster der Aktion „KI-Team anfunken“ zuordnen. Gedrückt sprechen, dann loslassen. Der Sprachabschnitt geht zur Cloud-Erkennung; keine vollständige Mikrofonaufnahme wird gespeichert."
+    },
+    "filter": {
+      "title": "Funkfilter auf den Stimmen",
+      "text": "Fügt einen Funkklang hinzu, ändert nicht die Stimme. Beim Ändern können vorbereitete Clips neu benötigt werden. Bei Sara anschließend ihr Pack prüfen und gegebenenfalls neu erzeugen."
+    },
+    "keys": {
+      "title": "Dienste & Schlüssel",
+      "text": "OpenRouter für KI und Erkennung, ElevenLabs für Stimmen. Eigene Schlüssel eintragen; Anbieter rechnen separat ab. Lokal mit Windows-DPAPI geschützt. Nur zur Authentifizierung an den jeweiligen Anbieter gesendet. Nie mit ZIP oder Log veröffentlichen."
+    },
+    "name": {
+      "title": "Dein Fahrerprofil",
+      "text": "Vollständigen Namen und optional einen kurzen Funknamen eingeben, dann Übernehmen. Beispiel: Alex Beispiel / Alex. Die Crew nutzt bevorzugt den Funknamen. Das ist kein Benutzerkonto und ändert keine Namen im Spiel."
+    },
+    "fast": {
+      "title": "Schnelle Antworten",
+      "text": "Exakte Modell-ID deines API-Anbieters eintragen. Für Funk während der Fahrt ein schnelles Modell wählen, das deine Funksprache gut beherrscht und Werkzeugaufrufe kann. Größere Modelle verbessern keine fehlenden Telemetriedaten."
+    },
+    "deep": {
+      "title": "Vertiefte Analysen",
+      "text": "Modell-ID für vertiefte Fragen im Stand. Darf langsamer sein, kostet oft mehr. Auf der Strecke haben kurze aktuelle Fakten Vorrang."
+    },
+    "stt": {
+      "title": "Spracherkennung",
+      "text": "ID des Transkriptionsmodells eintragen. Es verarbeitet nur den über die Funktaste aufgenommenen Sprachabschnitt. Eine gute Mikrofonquelle und kurze eindeutige Fragen helfen mehr als ein größeres Chatmodell."
+    },
+    "tts": {
+      "title": "ElevenLabs-Stimmmodell",
+      "text": "Flash v2.5 ist auf geringe Wartezeit ausgelegt; Multilingual v2 kann die Aussprache in Deutsch, Englisch und Spanisch verbessern, ist aber oft langsamer. Mit derselben Stimme vergleichen. Nach Änderung vorbereitete Clips und Sara-Pack erneuern, falls als unpassend markiert."
+    },
+    "reasoning": {
+      "title": "Denkaufwand beim API-Anbieter",
+      "text": "None: kein zusätzlicher Denkaufwand. Low/Medium/High können Standanalysen vertiefen und Kosten sowie Wartezeit erhöhen; nur soweit der Anbieter das unterstützt. Fahrfunk nutzt höchstens Low. Saras lokale Reaktion hängt nicht davon ab."
+    },
+    "limit": {
+      "title": "Maximale KI-Aufrufe je Session",
+      "text": "Begrenzt KI-Aufrufe pro Sitzung, nicht alle Kosten. Spracherkennung und TTS werden separat abgerechnet. Lokale Warnungen benötigen keine Chat-KI. Ein höheres Limit erzeugt nicht automatisch mehr sinnvolle Ereignisse."
+    },
+    "schedule": {
+      "title": "Regelmäßige Funkberichte",
+      "text": "Nur An/Aus pro Thema. Wie oft ein Bericht kommt, bestimmt die Crew selbst: nach Renndauer (bis 15, 30, 60 Minuten und länger) und Spannung. Vorder- und Hintermann kommen am häufigsten, im Zweikampf doppelt so oft. Ruhige Phasen: Reifen, Schaden, Wetter und Streckentemperatur. Spannende Phasen: Technik wartet, bis Luft ist. Ereignisse kommen immer sofort."
+    },
+    "memory": {
+      "title": "Dauerhaftes Fahrergedächtnis",
+      "text": "Speichert Texte, Wünsche und begrenzte Fakten außerhalb der ZIP. Updates behalten sie bei. Relevante Notizen gehen bei Gesprächen an die KI. Kein Training der Modellgewichte, keine automatische Programmänderung und kein Ersatz für aktuelle Messwerte."
+    },
+    "recorder": {
+      "title": "Fahrer, Telemetrie & Diagnose",
+      "text": "Optionaler lokaler JSONL-Recorder: bis 20 Hz, begrenzt auf 128 MiB je Aufnahme und 512 MiB insgesamt. Erfasst Entscheidungen, Fakten und Software-Zeitstempel, keine vollständigen Mikrofonaufnahmen oder Schlüssel. Logs können Namen und Funktext enthalten; vor Weitergabe prüfen."
+    },
+    "timeout": {
+      "title": "KI-Zeitlimit / Sekunden",
+      "text": "3–60 Sekunden bis zum Abbruch einer KI-Anfrage. Höher verhindert kurze Timeouts, kann aber veraltete Antworten fördern. Aktualitätsprüfungen bleiben aktiv. Kein Geschwindigkeitsregler für Sara oder die Telemetrie."
+    },
+    "question": {
+      "title": "Frage an die Crew",
+      "text": "Textfrage ohne Mikrofon, aber mit denselben Daten-, KI- und Stimmenwegen. Nur bekannte aktuelle Fakten können beantwortet werden. Nicht während der Fahrt tippen; dafür die Funktaste benutzen."
+    },
+    "metrics": {
+      "title": "Abstand",
+      "text": "Im Rennen sind Klassengegner und physisch nächste Autos unterschiedliche Dinge. Geschätzte Abstände sind mit ≈ markiert. Im Training/Qualifying kann hier eine Bestzeitdifferenz stehen. Keine ungemeldeten Daten erfinden."
+    },
+    "memberVolume": {
+      "title": "Funklautstärke",
+      "text": "Individueller Pegel zusätzlich zur allgemeinen Funklautstärke. 100 % belässt den bisherigen Pegel; 50 % halbiert die Amplitude. Gilt ab der nächsten Ansage und bei Stimmenproben, ohne neue Clips. 0 % schaltet diese Stimme stumm, auch Saras Warnungen."
+    },
+    "spotterMode": {
+      "title": "Spottermodus",
+      "text": "Normal: Sara warnt auf jeder Strecke ausführlich, wenn ein Auto neben dir ist: „links“, „rechts“, alle paar Sekunden „noch da“, dann „frei“. Realistisch: knapp wie ein echter Spotter auf der Rundstrecke: „links“, „rechts“ und „frei“, ohne wiederholtes „noch da“; auf Ovalen volle Ansage wie bei Normal. Sara bleibt in beiden Modi an; abschalten kannst du die Seitenansagen nur mit „Spotter aus“ per Funk (gilt bis zum Neustart). Gelb, Unfälle, stehende oder langsame Autos und Safety Car meldet Sara in jedem Modus, solange sie eingeschaltet ist, und darf dafür andere unterbrechen; ist Sara aus, sagt Ben sie an. Die Umstellung gilt sofort, auch mitten in der Session."
+    },
+    "records": {
+      "title": "Bestzeiten-Datenbank",
+      "text": "Speichert für jede Simulation in einer eigenen Datei deine schnellste gültige Runde je Auto und Strecke – mit Sprit beim Rundenstart, Reifen, Strecken- und Lufttemperatur, Regen und Datum. Mik nennt im Training und Qualifying deine Bestmarke mit den Bedingungen von damals, vergleicht mit heute und meldet neue Allzeit-Bestzeiten. Ausgeschaltet wird nichts mehr gespeichert oder kommentiert; vorhandene Zeiten bleiben. Alles bleibt lokal im Fahrergedächtnis."
+    },
+    "recordsClear": {
+      "title": "Bestzeiten löschen",
+      "text": "Löscht die gespeicherten Bestzeiten – entweder alle Simulationen oder nur die oben gewählte. Vorher kommt eine Sicherheitsabfrage, denn gelöschte Zeiten lassen sich nicht wiederherstellen. Der Schalter für die Datenbank bleibt dabei unverändert."
+    },
+    "probe": {
+      "title": "Telemetrie-Messung",
+      "text": "Misst, welche Werte RaceRoom, AMS2 oder Le Mans Ultimate liefern und wie oft sie sich ändern, und schreibt Berichte in den Diagnoseordner. Nur lokal, ändert nichts am Funk. Braucht etwas Rechenzeit – nach der Messfahrt wieder ausschalten."
+    },
+    "radioLanguage": {
+      "title": "Funksprache",
+      "text": "Sprache, in der Ben, Mik und Sara sprechen und dich verstehen: Deutsch, Englisch oder Spanisch. Automatisch nimmt die Windows-Sprache (sonst Englisch). Nach einem Wechsel unter Team & Stimmen die Funkclips neu vorbereiten und Sara als Spotter neu erzeugen, dann die App neu starten. Stimmen bei ElevenLabs können mehrere Sprachen sprechen."
+    },
+    "voiceCommands": {
+      "title": "Funkbefehle während der Fahrt",
+      "text": "Drück die Funktaste und sag „Spotter aus“ oder „Spotter ein“. Das schaltet nur Saras Seitenansagen (links, rechts, frei); Gelb, Unfälle, langsame Autos und Safety Car meldet sie immer. Die Wahl gilt sofort und bis du Crew Chief neu startest, auch beim Wechsel vom Qualifying ins Rennen und im Spottermodus Realistisch. Sara bestätigt kurz. Eine Funkmenge gibt es nicht: Die Crew entscheidet selbst nach Lage, wann sie funkt. Ereignisse kommen sofort, Vorder- und Hintermann am häufigsten, im Zweikampf noch öfter."
+    }
+  },
+  "extra": {
+    "Update auf ": "Update auf ",
+    "verworfen=": "verworfen="
+  },
+  "patterns": {
+    "preview": "Vorschau{0}",
+    "topics": "{0} Themen",
+    "ofInClass": "von {0} in deiner Klasse",
+    "lap": "Runde {0}{1}",
+    "lapClockExpired": " · Uhr abgelaufen",
+    "lapsRemaining": "{0} Runden verbleibend",
+    "dataSourceReachable": "{0}: Datenquelle erreichbar",
+    "controllerAction": "Controller-Aktion „KI-Team anfunken“",
+    "controllerActionKey": "Controller-Aktion „KI-Team anfunken“ oder Taste {0}",
+    "lastLap": "Letzte Runde {0}",
+    "stored": "hinterlegt {0}",
+    "onRadio": "{0} · funkt gerade",
+    "lastSeen": "{0} · zuletzt {1}",
+    "bestLapDiff": "Bestzeitdifferenz zu {0}",
+    "gapAheadNamed": "auf {0} vor dir{1}",
+    "gapNamed": "auf {0}{1}{2}",
+    "approx": " · Näherung",
+    "aheadPrefix": " · vorne {0}",
+    "approxWord": " ungefähr ",
+    "diagnostics": "Diagnose: {0}",
+    "measurement": "Messung: {0}",
+    "runningStats": "läuft · {0} · {1} s · {2} Bilder/s · {3} Gegner",
+    "connected": "verbunden · {0}",
+    "layoutMismatch": "Fehler · Datenstruktur passt nicht ({0})",
+    "errorWriting": "Fehler beim Schreiben · {0}",
+    "errorGeneric": "Fehler · {0}",
+    "probeActive": "Telemetrie-Messung aktiv. Bericht: {0}",
+    "probeFailed": "Telemetrie-Messung konnte nicht starten: {0}",
+    "archiveMoved": "Ältere Aufnahmen ins Archiv verschoben: {0} Dateien. Lokale Diagnose aktiv: {1}",
+    "diagActive": "Lokale Diagnose aktiv: {0}",
+    "questionForCrew": "Frage an die Crew: {0}",
+    "personalBestsDeleted": "Bestzeiten gelöscht: {0}",
+    "docNotFound": "Dokument nicht im Paket gefunden: {0}",
+    "voicesLoaded": "{0} Stimmen geladen. Auswahl wird sofort gespeichert, mit „Probe“ anhören.",
+    "voiceSaved": "{0}: Stimme gespeichert.",
+    "voiceSavedSara": "{0}: Stimme gespeichert. Jetzt „Sara als Spotter erzeugen“ drücken.",
+    "commandError": "Fehler bei \"{0}\": {1}",
+    "preparedClips": "{0}/{1} Originalclips bereit; {2} fehlen. Sara-Spotterpack: {3}",
+    "packChecked": "geprüft",
+    "packMissing": "fehlt/veraltet"
+  }
+}

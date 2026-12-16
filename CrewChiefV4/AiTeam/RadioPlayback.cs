@@ -47,13 +47,13 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Kurzform zum Wiederholen. Null, wenn es keine gibt.</summary>
         internal static string ShortForm(string topic, int lapsRemaining)
         {
-            if (topic == "race-end" && lapsRemaining == 1) return RadioLanguage.T("Letzte Runde!", "Last lap!", "¡Última vuelta!");
+            if (topic == "race-end" && lapsRemaining == 1) return RadioLanguage.Get("radio_playback.last_lap");
             if (topic == "race-end" && lapsRemaining > 1)
             {
                 string n = lapsRemaining.ToString(CultureInfo.InvariantCulture);
-                return RadioLanguage.T("Noch " + n + " Runden!", n + " laps to go!", "¡Quedan " + n + " vueltas!");
+                return RadioLanguage.Format("radio_playback.laps_to_go", n);
             }
-            if (topic == "race-start") return RadioLanguage.T("Grün, los!", "Green, go!", "¡Verde, vamos!");
+            if (topic == "race-start") return RadioLanguage.Get("radio_playback.green_go");
             return null;
         }
 

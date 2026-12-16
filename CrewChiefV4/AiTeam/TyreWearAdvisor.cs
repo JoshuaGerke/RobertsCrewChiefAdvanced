@@ -20,10 +20,7 @@ namespace CrewChiefV4.AiTeam
         internal static bool Calibrated(GameType type) =>
             type == GameType.AMS2 || type == GameType.PCARS2 || type == GameType.PCARS3 || type == GameType.RACE_ROOM || type == GameType.ASSETTO;
 
-        private static readonly string[] De = { "vorne links", "vorne rechts", "hinten links", "hinten rechts" };
-        private static readonly string[] En = { "front left", "front right", "rear left", "rear right" };
-        private static readonly string[] Es = { "delantero izquierdo", "delantero derecho", "trasero izquierdo", "trasero derecho" };
-        private static string Corner(int i) => RadioLanguage.Pick(De, En, Es)[i];
+        private static string Corner(int i) => RadioLanguage.Pick("tyre_wear_advisor.corners")[i];
         private static string Pct(float v) => RadioLanguage.Num(v, v < 10 ? "0.0" : "0");
 
         /// <summary>Runden, bis die schlimmste Ecke bei gleicher Rate „am Ende“ ist; -1 ohne belastbare Rate oder Kalibrierung.</summary>
@@ -59,33 +56,25 @@ namespace CrewChiefV4.AiTeam
             switch (((variant % 5) + 5) % 5)
             {
                 case 3:
-                    text = RadioLanguage.T("Reifen-Update: " + Cap(Corner(worst)) + " ist mit " + Pct(wear[worst]) + " Prozent am stärksten abgenutzt, vorne im Schnitt " + Pct(front) + ", hinten " + Pct(rear) + ".",
-                        "Tyre update: " + Corner(worst) + " leads with " + Pct(wear[worst]) + " percent wear, front average " + Pct(front) + ", rear " + Pct(rear) + ".",
-                        "Neumáticos: el " + Corner(worst) + " va primero con " + Pct(wear[worst]) + " por ciento, delante de media " + Pct(front) + ", detrás " + Pct(rear) + ".");
+                    text = RadioLanguage.Format("tyre_wear_advisor.update_lead_wear", Corner(worst), Pct(wear[worst]), Pct(front), Pct(rear));
                     break;
                 case 4:
-                    text = RadioLanguage.T("Verschleiß im Blick: höchster Wert " + Pct(wear[worst]) + " Prozent " + Corner(worst) + ".",
-                        "Keeping an eye on wear: highest is " + Pct(wear[worst]) + " percent " + Corner(worst) + ".",
-                        "Vigilando el desgaste: el máximo es " + Pct(wear[worst]) + " por ciento en el " + Corner(worst) + ".");
+                    text = RadioLanguage.Format("tyre_wear_advisor.keeping_an_eye_on_wear_highest", Pct(wear[worst]), Corner(worst));
                     break;
                 case 0:
-                    text = RadioLanguage.T("Am stärksten abgenutzt ist der Reifen " + Corner(worst) + ": " + Pct(wear[worst]) + " Prozent Verschleiß.",
-                        "Most worn tyre is " + Corner(worst) + ": " + Pct(wear[worst]) + " percent wear.",
-                        "El neumático más gastado es el " + Corner(worst) + ": " + Pct(wear[worst]) + " por ciento de desgaste.");
+                    text = RadioLanguage.Format("tyre_wear_advisor.most_worn_tyre_is_percent_wear", Corner(worst), Pct(wear[worst]));
                     break;
                 case 1:
-                    text = RadioLanguage.T((n.Length > 0 ? n + ", ich" : "Ich") + " hab mir deine Reifen angeschaut: vorne etwa " + Pct(front) + ", hinten etwa " + Pct(rear) + " Prozent Verschleiß.",
-                        (n.Length > 0 ? n + ", I" : "I") + " had a look at your tyres: about " + Pct(front) + " percent wear at the front, about " + Pct(rear) + " at the rear.",
-                        (n.Length > 0 ? n + ", he" : "He") + " mirado tus neumáticos: delante un " + Pct(front) + ", detrás un " + Pct(rear) + " por ciento de desgaste.");
+                    text = n.Length > 0
+                        ? RadioLanguage.Format("tyre_wear_advisor.looked_at_tyres_named", n, Pct(front), Pct(rear))
+                        : RadioLanguage.Format("tyre_wear_advisor.looked_at_tyres_no_name", Pct(front), Pct(rear));
                     break;
                 default:
                     text = Math.Abs(front - rear) < 1.5f
-                        ? RadioLanguage.T("Die Reifen bauen gleichmäßig ab, rundum etwa " + Pct((front + rear) / 2) + " Prozent.",
-                            "The tyres are wearing evenly, about " + Pct((front + rear) / 2) + " percent all round.",
-                            "Los neumáticos se desgastan por igual, alrededor de un " + Pct((front + rear) / 2) + " por ciento.")
-                        : RadioLanguage.T((rear > front ? "Die Hinterachse" : "Die Vorderachse") + " arbeitet mehr: " + Corner(worst) + " liegt bei " + Pct(wear[worst]) + " Prozent.",
-                            (rear > front ? "The rear axle" : "The front axle") + " is working harder: " + Corner(worst) + " is at " + Pct(wear[worst]) + " percent.",
-                            (rear > front ? "El eje trasero" : "El eje delantero") + " trabaja más: el " + Corner(worst) + " está al " + Pct(wear[worst]) + " por ciento.");
+                        ? RadioLanguage.Format("tyre_wear_advisor.the_tyres_are_wearing_evenly_about", Pct((front + rear) / 2))
+                        : rear > front
+                            ? RadioLanguage.Format("tyre_wear_advisor.rear_axle_working_harder", Corner(worst), Pct(wear[worst]))
+                            : RadioLanguage.Format("tyre_wear_advisor.front_axle_working_harder", Corner(worst), Pct(wear[worst]));
                     break;
             }
             int laps = LapsToEnd(wear, perLap, calibrated, out int c);
@@ -101,31 +90,31 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Untergrenze aus der vorsichtigen Rate – Ben nennt eine Spanne statt einer falschen Punktzahl.</summary>
         internal static string SafeFloor(int safe)
         {
-            return RadioLanguage.T("Sicher sind auf jeden Fall noch " + safe + (safe == 1 ? " Runde." : " Runden."),
-                "You've definitely got at least " + safe + (safe == 1 ? " lap." : " laps."),
-                "Seguro que aguanta al menos " + safe + (safe == 1 ? " vuelta." : " vueltas."));
+            return safe == 1
+                ? RadioLanguage.Get("tyre_wear_advisor.safe_floor_single")
+                : RadioLanguage.Format("tyre_wear_advisor.safe_floor_plural", safe);
         }
-
-        private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
 
         internal static string Projection(int laps, int corner, string name, int variant)
         {
             string n = string.IsNullOrWhiteSpace(name) ? "" : name;
-            string runden = laps + (laps == 1 ? " Runde" : " Runden"), laps_en = laps + (laps == 1 ? " lap" : " laps"), vueltas = laps + (laps == 1 ? " vuelta" : " vueltas");
             int pv = ((variant % 4) + 4) % 4;
-            if (pv == 2) return RadioLanguage.T("Hochgerechnet ist " + Corner(corner) + " in etwa " + runden + " am Limit.",
-                "On current wear the " + Corner(corner) + " hits the limit in about " + laps_en + ".",
-                "Según el desgaste, el " + Corner(corner) + " llega al límite en unas " + vueltas + ".");
-            if (pv == 3) return RadioLanguage.T(Cap(Corner(corner)) + " reicht bei diesem Verschleiß noch für ungefähr " + runden + ".",
-                "At this rate of wear the " + Corner(corner) + " has about " + laps_en + " left.",
-                "Con este desgaste al " + Corner(corner) + " le quedan unas " + vueltas + ".");
-            return pv == 0
-                ? RadioLanguage.T("Pass auf" + (n.Length > 0 ? ", " + n : "") + ": Wenn du so weiter pushst, ist " + Corner(corner) + " in etwa " + laps + (laps == 1 ? " Runde" : " Runden") + " am Ende.",
-                    "Careful" + (n.Length > 0 ? ", " + n : "") + ": if you keep pushing like this, the " + Corner(corner) + " is finished in about " + laps + (laps == 1 ? " lap." : " laps."),
-                    "Ojo" + (n.Length > 0 ? ", " + n : "") + ": si sigues apretando así, el " + Corner(corner) + " estará acabado en unas " + laps + (laps == 1 ? " vuelta." : " vueltas."))
-                : RadioLanguage.T("Bei diesem Tempo hält " + Corner(corner) + " noch rund " + laps + (laps == 1 ? " Runde." : " Runden."),
-                    "At this pace the " + Corner(corner) + " lasts about " + laps + (laps == 1 ? " more lap." : " more laps."),
-                    "A este ritmo el " + Corner(corner) + " aguanta unas " + laps + (laps == 1 ? " vuelta más." : " vueltas más."));
+            if (pv == 2) return laps == 1
+                ? RadioLanguage.Format("tyre_wear_advisor.projection_limit_single", Corner(corner))
+                : RadioLanguage.Format("tyre_wear_advisor.projection_limit_plural", Corner(corner), laps);
+            if (pv == 3) return laps == 1
+                ? RadioLanguage.Format("tyre_wear_advisor.projection_left_single", Corner(corner))
+                : RadioLanguage.Format("tyre_wear_advisor.projection_left_plural", Corner(corner), laps);
+            if (pv == 0) return n.Length > 0
+                ? (laps == 1
+                    ? RadioLanguage.Format("tyre_wear_advisor.projection_push_named_single", n, Corner(corner))
+                    : RadioLanguage.Format("tyre_wear_advisor.projection_push_named_plural", n, Corner(corner), laps))
+                : (laps == 1
+                    ? RadioLanguage.Format("tyre_wear_advisor.projection_push_no_name_single", Corner(corner))
+                    : RadioLanguage.Format("tyre_wear_advisor.projection_push_no_name_plural", Corner(corner), laps));
+            return laps == 1
+                ? RadioLanguage.Format("tyre_wear_advisor.projection_pace_single", Corner(corner))
+                : RadioLanguage.Format("tyre_wear_advisor.projection_pace_plural", Corner(corner), laps);
         }
     }
 }
@@ -148,12 +137,10 @@ namespace CrewChiefV4.AiTeam
         {
             if (!race || lapsLeft <= 0) return "";
             return lapsLeft <= lapsToEnd
-                ? RadioLanguage.T(" Bis ins Ziel sind es noch " + lapsLeft + (lapsLeft == 1 ? " Runde" : " Runden") + ", das reicht ohne Stopp, wenn du sie etwas schonst.",
-                    " There " + (lapsLeft == 1 ? "is 1 lap" : "are " + lapsLeft + " laps") + " to go, that works without a stop if you look after them a bit.",
-                    " Quedan " + lapsLeft + (lapsLeft == 1 ? " vuelta" : " vueltas") + ", llegas sin parar si los cuidas un poco.")
-                : RadioLanguage.T(" Bis ins Ziel sind es noch " + lapsLeft + " Runden. So wird ein Reifenwechsel nötig, oder du nimmst deutlich Tempo raus.",
-                    " There are " + lapsLeft + " laps to go. Like this you'll need a tyre change, or you'll have to back off noticeably.",
-                    " Quedan " + lapsLeft + " vueltas. Así hará falta cambiar neumáticos, o bajar bastante el ritmo.");
+                ? (lapsLeft == 1
+                    ? RadioLanguage.Get("tyre_wear_advisor.advice_no_stop_single")
+                    : RadioLanguage.Format("tyre_wear_advisor.advice_no_stop_plural", lapsLeft))
+                : RadioLanguage.Format("tyre_wear_advisor.there_are_laps_to_go_like", lapsLeft);
         }
 
         internal void Observe(GameStateData gs, LapRecord lap, AiRaceMemory memory, string name, DateTime now, float[] storedRate = null)

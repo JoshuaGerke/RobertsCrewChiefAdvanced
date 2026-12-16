@@ -67,90 +67,58 @@ namespace CrewChiefV4.AiTeam
         // EN/ES nennen Positionen als "P7".
         internal static string Rank(SessionData s, int position) => RadioLanguage.IsGerman ?
             (SeparateClass(s) ? "Klassenplatz " : "Platz ") + position :
-            "P" + position + (SeparateClass(s) ? RadioLanguage.T("", " in class", " en tu clase") : "");
+            "P" + position + (SeparateClass(s) ? RadioLanguage.Get("ai_radio_schedule.in_class") : "");
 
         internal static string RaceRanks(SessionData s) => s.ClassPosition <= 0 ?
-            (s.OverallPosition > 0 ? RadioLanguage.T("Gesamtplatz " + s.OverallPosition, "P" + s.OverallPosition + " overall", "P" + s.OverallPosition + " en la general") : null) :
-            Rank(s, s.ClassPosition) + (SeparateClass(s) && s.OverallPosition > 0 ? RadioLanguage.T(", gesamt Platz " + s.OverallPosition, ", P" + s.OverallPosition + " overall", ", P" + s.OverallPosition + " en la general") : "");
+            (s.OverallPosition > 0 ? RadioLanguage.Format("race_radio_language.p_overall", s.OverallPosition) : null) :
+            Rank(s, s.ClassPosition) + (SeparateClass(s) && s.OverallPosition > 0 ? RadioLanguage.Format("ai_radio_schedule.p_overall", s.OverallPosition) : "");
 
         internal static string MeasuredGap(bool ahead, string name, string interval, bool separateClass, int variant = 0)
         {
             bool named = !string.IsNullOrWhiteSpace(name);
             if (named)
-                return (separateClass ? RadioLanguage.T("In deiner Klasse: ", "In your class: ", "En tu clase: ") : "") + RadioPhraseCatalog.Current.Format(
+                return (separateClass ? RadioLanguage.Get("race_radio_language.in_your_class") : "") + RadioPhraseCatalog.Current.Format(
                     ahead ? "gap-front-measured" : "gap-rear-measured", variant, interval, name);
-            if (RadioLanguage.Current == RadioLanguage.English)
-            {
-                if (separateClass)
-                {
-                    if ((variant & 1) == 0)
-                        return ahead ? "In your class, there's " + interval + " between you and " + (named ? name : "the car ahead") + "." :
-                            "In your class, you have " + interval + " on " + (named ? name : "the car behind") + ".";
-                    return "Class gap " + (ahead ? "ahead " : "behind ") + interval + (named ? " to " + name : "") + ".";
-                }
-                if ((variant & 1) == 1)
-                    return "Gap " + (ahead ? "ahead " : "behind ") + interval + (named ? " to " + name : "") + ".";
-                return (named ? name : ahead ? "The car ahead" : "The car behind") + " is " + interval + (ahead ? " ahead of you." : " behind you.");
-            }
-            if (RadioLanguage.Current == RadioLanguage.Spanish)
-            {
-                if (separateClass)
-                {
-                    if ((variant & 1) == 0)
-                        return ahead ? "En tu clase hay " + interval + " entre tú y " + (named ? name : "el coche de delante") + "." :
-                            "En tu clase tienes " + interval + " de ventaja sobre " + (named ? name : "el coche de detrás") + ".";
-                    return "Distancia en clase " + (ahead ? "hacia delante " : "hacia atrás ") + interval + (named ? " con " + name : "") + ".";
-                }
-                if ((variant & 1) == 1)
-                    return "Distancia " + (ahead ? "hacia delante " : "hacia atrás ") + interval + (named ? " con " + name : "") + ".";
-                return (named ? name : ahead ? "El coche de delante" : "El coche de detrás") + " está a " + interval + (ahead ? " por delante de ti." : " por detrás de ti.");
-            }
             if (separateClass)
             {
-                if ((variant & 1) == 0)
-                    return "In deiner Klasse " + (ahead ? "liegen " : "hast du ") + interval +
-                        (ahead ? " zwischen dir und " : " Vorsprung auf ") +
-                        (named ? name : ahead ? "dem Vordermann" : "den Hintermann") + ".";
-                return "Klassenabstand " + (ahead ? "nach vorn " : "nach hinten ") + interval +
-                    (named ? " zu " + name : "") + ".";
+                string key = (variant & 1) == 0
+                    ? (ahead ? "race_radio_language.class_gap_between_ahead" : "race_radio_language.class_gap_on_behind")
+                    : (ahead ? "race_radio_language.class_gap_ahead" : "race_radio_language.class_gap_behind");
+                return RadioLanguage.Format(key, interval);
             }
-            if ((variant & 1) == 1)
-                return (ahead ? "Nach vorn " : "Nach hinten ") + interval + (named ? " zu " + name : "") + ".";
-            string opponent = named ? name : ahead ? "Der Wagen vor dir" : "Der Wagen hinter dir";
-            return opponent + " liegt " + interval + (ahead ? " vor dir." : " hinter dir.");
+            string gapKey = (variant & 1) == 1
+                ? (ahead ? "race_radio_language.gap_ahead" : "race_radio_language.gap_behind")
+                : (ahead ? "race_radio_language.car_ahead_gap" : "race_radio_language.car_behind_gap");
+            return RadioLanguage.Format(gapKey, interval);
         }
 
-        internal static string DisqualificationCall => RadioLanguage.T("Die Rennleitung meldet eine Disqualifikation.",
-            "Race control has disqualified us.", "Dirección de carrera nos ha descalificado.");
+        internal static string DisqualificationCall => RadioLanguage.Get("race_radio_language.race_control_has_disqualified_us");
 
         public string Finish(SessionData s)
         {
             if (s == null || s.SessionPhase != SessionPhase.Finished) return null;
             // These flags take precedence over a numeric rank left over in the game state.
-            if (s.IsDNF) return RadioLanguage.T("Die Session ist beendet. Du bist als ausgefallen geführt.", "The session is over. You're classified as a retirement.", "La sesión ha terminado. Figuras como abandono.");
+            if (s.IsDNF) return RadioLanguage.Get("race_radio_language.the_session_is_over_you_re");
             if (s.IsDisqualified) return DisqualificationCall;
             if (s.ClassPosition == 1 && !SeparateClass(s)) return (Select("victory", CrewSpeechPolicy.FinishPhrases) + " " + Debrief(s)).TrimEnd();
             string ranks = RaceRanks(s);
-            if (ranks == null) return RadioLanguage.T("Im Ziel. Die endgültige Platzierung ist noch nicht gemeldet.", "Chequered flag. Final position isn't confirmed yet.", "En meta. La posición final aún no está confirmada.");
-            string text = RadioLanguage.T("Im Ziel! ", "Chequered flag! ", "¡En meta! ") + ranks + ".";
-            if (s.ClassPosition == 1) return (text + RadioVariants.Pick("finish-class-win", RadioLanguage.T(" Klassensieg. Stark gefahren!", " Class win. Strong drive!", " Victoria de clase. ¡Gran carrera!"), RadioLanguage.T(" Klassensieg! Das war richtig gut.", " Class win! That was really good.", " ¡Victoria de clase! Eso ha estado muy bien."), RadioLanguage.T(" Sieg in der Klasse, großartig gefahren!", " Winning the class, brilliant drive!", " Ganamos la clase, ¡carrerón!"), RadioLanguage.T(" Klassensieg, Glückwunsch vom ganzen Team!", " Class win, congratulations from the whole team!", " Victoria de clase, ¡enhorabuena de todo el equipo!"),
-                RadioLanguage.T(" Klassensieg! Ganz oben in deiner Klasse, Wahnsinn!", " Class win! Top of your class, incredible!", " ¡Victoria de clase! Lo más alto de tu clase, ¡increíble!"),
-                RadioLanguage.T(" Jaaa, Klassensieg! Was für eine Fahrt!", " Yesss, class win! What a drive!", " ¡Síii, victoria de clase! ¡Qué carrera!"),
-                RadioLanguage.T(" Klassensieg, Erster in deiner Klasse! Das ganze Team jubelt!", " Class win, first in your class! The whole team is cheering!", " ¡Victoria de clase, primero de tu clase! ¡Todo el equipo lo celebra!"),
-                RadioLanguage.T(" Klassensieg! Gänsehaut hier am Funk!", " Class win! Goosebumps on the radio here!", " ¡Victoria de clase! ¡Piel de gallina en la radio!")) + " " + Debrief(s)).TrimEnd();
+            if (ranks == null) return RadioLanguage.Get("race_radio_language.chequered_flag_final_position_isn_t");
+            string text = RadioLanguage.Get("race_radio_language.chequered_flag") + ranks + ".";
+            if (s.ClassPosition == 1) return (text + RadioVariants.Pick("finish-class-win", RadioLanguage.Get("race_radio_language.class_win_strong_drive"), RadioLanguage.Get("race_radio_language.class_win_that_was_really_good"), RadioLanguage.Get("race_radio_language.winning_the_class_brilliant_drive"), RadioLanguage.Get("race_radio_language.class_win_congratulations_from_the_whole"),
+                RadioLanguage.Get("race_radio_language.class_win_top_of_your_class"),
+                RadioLanguage.Get("race_radio_language.yesss_class_win_what_a_drive"),
+                RadioLanguage.Get("race_radio_language.class_win_first_in_your_class"),
+                RadioLanguage.Get("race_radio_language.class_win_goosebumps_on_the_radio")) + " " + Debrief(s)).TrimEnd();
             if (s.ClassPosition > 0 && s.SessionStartClassPosition > s.ClassPosition)
             {
                 int gain = s.SessionStartClassPosition - s.ClassPosition;
                 bool separate = SeparateClass(s);
-                string pl = gain + (gain == 1 ? " Platz" : " Plätze"), pe = gain + (gain == 1 ? " place" : " places"), ps = gain + (gain == 1 ? " puesto" : " puestos");
-                string inDe = separate ? " in deiner Klasse" : "", inEn = separate ? " in your class" : "", inEs = separate ? " en tu clase" : "";
-                text += RadioVariants.Pick("finish-gained",
-                    RadioLanguage.T(" " + pl + inDe + " gutgemacht.", " Gained " + pe + inEn + ".", " Has ganado " + ps + inEs + "."),
-                    RadioLanguage.T(" Seit dem Start " + pl + inDe + " nach vorn.", " " + pe + " up" + inEn + " since the start.", " " + ps + " arriba" + inEs + " desde la salida."),
-                    RadioLanguage.T(" " + pl + inDe + " gewonnen, starke Aufholjagd.", " " + pe + " gained" + inEn + ", strong comeback.", " " + ps + " ganados" + inEs + ", gran remontada."),
-                    RadioLanguage.T(" Unterm Strich " + pl + inDe + " besser als am Start.", " Net " + pe + " better than the start" + inEn + ".", " En total " + ps + " mejor que en la salida" + inEs + "."),
-                    RadioLanguage.T(" Was für eine Aufholjagd: " + pl + inDe + " nach vorn!", " What a charge: " + pe + " up" + inEn + "!", " ¡Qué remontada: " + ps + " arriba" + inEs + "!"),
-                    RadioLanguage.T(" Von Startplatz " + s.SessionStartClassPosition + " nach vorn gefahren, " + pl + inDe + " gewonnen.", " From grid slot " + s.SessionStartClassPosition + " you climbed " + pe + inEn + ".", " Desde la posición " + s.SessionStartClassPosition + " de salida, " + ps + " ganados" + inEs + "."));
+                string gainKey = separate
+                    ? (gain == 1 ? "race_radio_language.finish_gained_class_single" : "race_radio_language.finish_gained_class_plural")
+                    : (gain == 1 ? "race_radio_language.finish_gained_single" : "race_radio_language.finish_gained_plural");
+                text += " " + string.Format(RadioLanguage.Culture,
+                    RadioVariants.Pick("finish-gained", RadioLanguage.Pick(gainKey)),
+                    gain, s.SessionStartClassPosition);
             }
             // Funkfeuer 30.11. (Rob): Steigerung der Freude – Platz 3 Podium, Platz 2 noch mehr, der Sieg (oben) ganz groß.
             // Die Freude kommt vor dem Fazit, danach folgt keine zweite Podiumszeile aus dem Katalog.
@@ -166,71 +134,11 @@ namespace CrewChiefV4.AiTeam
             return variants.Length == 0 ? text : text + " " + Select(group, variants);
         }
 
-        private static readonly string[] ThirdPlaceDe = {
-            "Podium! Platz drei, das Treppchen gehört dir!",
-            "Jawohl, aufs Treppchen! Platz drei, stark gefahren!",
-            "Top drei! Da hast du dir den Pokal verdient.",
-            "Podestplatz! Ganz starke Leistung, Glückwunsch!",
-            "Ja! Platz drei! Du stehst auf dem Podium!",
-            "Das Podium ist unser! Klasse Rennen, Glückwunsch!",
-            "Bronze! Richtig gut gemacht, freu dich drüber!",
-            "Aufs Treppchen gefahren! Das ganze Team freut sich mit dir!"
-        };
-        private static readonly string[] ThirdPlaceEn = {
-            "Podium! P3, that step is yours!",
-            "Yes, onto the podium! P3, strong drive!",
-            "Top three! You've earned that trophy.",
-            "Podium finish! Really strong, congratulations!",
-            "Yes! P3! You're on the podium!",
-            "The podium is ours! Great race, congratulations!",
-            "Bronze! Really well done, enjoy that!",
-            "Onto the podium! The whole team's celebrating with you!"
-        };
-        private static readonly string[] ThirdPlaceEs = {
-            "¡Podio! Tercero, ¡ese escalón es tuyo!",
-            "¡Sí, al podio! Tercero, ¡gran carrera!",
-            "¡Top tres! Te has ganado ese trofeo.",
-            "¡Podio! Muy fuerte, ¡enhorabuena!",
-            "¡Sí! ¡Tercero! ¡Estás en el podio!",
-            "¡El podio es nuestro! Gran carrera, ¡enhorabuena!",
-            "¡Bronce! Muy bien hecho, ¡disfrútalo!",
-            "¡Al podio! ¡Todo el equipo lo celebra contigo!"
-        };
         /// <summary>Platz 3 im Ziel: Freude über das Podium (Funkfeuer 30.11.).</summary>
-        internal static string[] ThirdPlacePhrases => RadioLanguage.Pick(ThirdPlaceDe, ThirdPlaceEn, ThirdPlaceEs);
+        internal static string[] ThirdPlacePhrases => RadioLanguage.Pick("race_radio_language.third_place");
         // Platz 2: eine Stufe mehr Emotion als Platz 3, aber nie „Sieg“ oder „gewonnen“.
-        private static readonly string[] SecondPlaceDe = {
-            "Jaaa, Platz zwei! Was für ein Rennen, riesig!",
-            "Zweiter! Ganz starke Fahrt, das ist ein Mega-Ergebnis!",
-            "P2! Hammer! Du stehst ganz weit oben auf dem Podium!",
-            "Platz zwei! Wahnsinn, so knapp an der Spitze!",
-            "Ja, Zweiter! Die ganze Box jubelt hier!",
-            "Was für eine Fahrt! Platz zwei, richtig, richtig stark!",
-            "Silber! Riesenergebnis, Glückwunsch vom ganzen Team!",
-            "Zweiter Platz! Das war Weltklasse heute!"
-        };
-        private static readonly string[] SecondPlaceEn = {
-            "Yesss, P2! What a race, huge!",
-            "Second! Massive drive, that's a mega result!",
-            "P2! Awesome! You're right up there on the podium!",
-            "Second place! Incredible, so close to the top!",
-            "Yes, P2! The whole garage is cheering here!",
-            "What a drive! P2, really, really strong!",
-            "Silver! Huge result, congratulations from the whole team!",
-            "Second place! That was world class today!"
-        };
-        private static readonly string[] SecondPlaceEs = {
-            "¡Síii, segundo! ¡Qué carrera, enorme!",
-            "¡Segundo! Carrerón, ¡qué resultado!",
-            "¡P2! ¡Brutal! ¡Estás bien arriba en el podio!",
-            "¡Segundo puesto! Increíble, ¡tan cerca de lo más alto!",
-            "¡Sí, segundo! ¡Todo el box está celebrando!",
-            "¡Qué carrera! Segundo, ¡muy, muy fuerte!",
-            "¡Plata! Resultado enorme, ¡enhorabuena de todo el equipo!",
-            "¡Segundo puesto! ¡Hoy ha sido de otro nivel!"
-        };
         /// <summary>Platz 2 im Ziel: mehr Emotion als Platz 3 (Funkfeuer 30.11.).</summary>
-        internal static string[] SecondPlacePhrases => RadioLanguage.Pick(SecondPlaceDe, SecondPlaceEn, SecondPlaceEs);
+        internal static string[] SecondPlacePhrases => RadioLanguage.Pick("race_radio_language.second_place");
 
         /// <summary>Kurzes Rennfazit (Rob 16.11.2026): schnellste eigene Runde und Vorfallpunkte, nur aus bestätigten Werten.</summary>
         internal static string Debrief(SessionData s)
@@ -238,13 +146,11 @@ namespace CrewChiefV4.AiTeam
             var parts = new List<string>();
             float best = s.PlayerLapTimeSessionBest;
             if (best > 10 && best < 3600)
-                parts.Add(RadioLanguage.T("Schnellste Runde ", "Fastest lap ", "Vuelta rápida ") + LocalAnswers.LapTime(best) + ".");
+                parts.Add(RadioLanguage.Get("race_radio_language.fastest_lap") + LocalAnswers.LapTime(best) + ".");
             if (IncidentPointsWatch.Known(s))
                 parts.Add(s.CurrentIncidentCount == 0
-                    ? RadioVariants.Pick("debrief-clean", RadioLanguage.T("Ohne einen Vorfallpunkt, sauber gefahren.", "Not a single incident point, clean drive.", "Sin un solo punto de incidente, carrera limpia."), RadioLanguage.T("Null Vorfallpunkte, blitzsauber.", "Zero incident points, spotless.", "Cero puntos de incidente, impecable."), RadioLanguage.T("Kein einziger Vorfallpunkt, so muss das.", "Not one incident point, that's how it's done.", "Ni un punto de incidente, así se hace."), RadioLanguage.T("Sauber durchgefahren, keine Vorfallpunkte.", "Clean all the way, no incident points.", "Limpio de principio a fin, sin puntos de incidente."))
-                    : RadioLanguage.T("Vorfallpunkte " + s.CurrentIncidentCount + " von " + s.MaxIncidentCount + ".",
-                        "Incident points " + s.CurrentIncidentCount + " of " + s.MaxIncidentCount + ".",
-                        "Puntos de incidente " + s.CurrentIncidentCount + " de " + s.MaxIncidentCount + "."));
+                    ? RadioVariants.Pick("debrief-clean", RadioLanguage.Get("race_radio_language.not_a_single_incident_point_clean"), RadioLanguage.Get("race_radio_language.zero_incident_points_spotless"), RadioLanguage.Get("race_radio_language.not_one_incident_point_that_s"), RadioLanguage.Get("race_radio_language.clean_all_the_way_no_incident"))
+                    : RadioLanguage.Format("ai_team_service.incident_points_of", s.CurrentIncidentCount, s.MaxIncidentCount));
             return string.Join(" ", parts);
         }
 
@@ -255,7 +161,7 @@ namespace CrewChiefV4.AiTeam
             string name = new string((driverName ?? "Rob").Where(c => char.IsLetter(c) || c == ' ' || c == '-').Take(30).ToArray()).Trim();
             if (name.Length == 0) name = "Rob";
             var catalog = RadioPhraseCatalog.Current;
-            string rank = position + (classRank ? RadioLanguage.T(" in deiner Klasse", " in your class", " en tu clase") : "");
+            string rank = position + (classRank ? RadioLanguage.Get("active_race_observer.in_your_class") : "");
             if (confirmedPassCount == 1) return catalog.Format("pass-first", firstVariant, rank, name);
             string repeat = catalog.Format("pass-repeat", confirmedPassCount - 2, rank);
             // Rob 16.11.: auch beim zweiten, dritten Überholen persönlich – im Wechsel mit und ohne Namen.

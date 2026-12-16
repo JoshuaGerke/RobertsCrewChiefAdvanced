@@ -7247,6 +7247,30 @@ namespace CrewChiefV4.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Ben")]
+        public string ai_team_name_ben {
+            get { return ((string)(this["ai_team_name_ben"])); }
+            set { this["ai_team_name_ben"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Mik")]
+        public string ai_team_name_mik {
+            get { return ((string)(this["ai_team_name_mik"])); }
+            set { this["ai_team_name_mik"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Sara")]
+        public string ai_team_name_sara {
+            get { return ((string)(this["ai_team_name_sara"])); }
+            set { this["ai_team_name_sara"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
         public string ai_team_ptt_key {
             get {

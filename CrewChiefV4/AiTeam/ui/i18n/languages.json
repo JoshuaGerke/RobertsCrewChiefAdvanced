@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "default": "de",
+  "fallback": "en",
+  "languages": [
+    {
+      "code": "de",
+      "aliases": [ "de-de", "de-at", "de-ch" ],
+      "culture": "de-DE",
+      "displayName": "Deutsch",
+      "promptName": "Deutsch",
+      "promptAdjective": "deutsche",
+      "promptNumbers": "",
+      "elevenLabsCode": "de",
+      "speechCode": "de",
+      "lowerableStarts": [
+        "Du", "Wir", "Das", "Der", "Die", "Den", "Dem", "Ein", "Eine", "Einen", "Jetzt", "Und", "Noch", "Wieder",
+        "Gut", "Sauber", "Sauberer", "Stark", "Starker", "Neue", "Neuer", "Nach", "In", "Ja", "Jawohl", "Sehr",
+        "Deine", "Dein", "Da", "Von", "Mit", "Schnellste", "Persönliche", "Letzte", "Letzter", "Letztes",
+        "Erste", "Erster", "Zwei", "Drei", "Kleiner", "Kleine", "Nur", "Bleib", "Halt",
+        "Verbessert", "Auch", "Zweimal", "Im", "Lila", "Schnellster"
+      ]
+    },
+    {
+      "code": "en",
+      "aliases": [ "en-gb", "en-us", "en-au", "en-ca" ],
+      "culture": "en-GB",
+      "displayName": "English",
+      "promptName": "Englisch",
+      "promptAdjective": "englische",
+      "promptNumbers": "Schreibe Zahlen so, wie man sie auf Englisch spricht: Punkt als Dezimaltrennzeichen, Einheiten ausgeschrieben (litres, degrees, seconds), Positionen als P6 oder position six.",
+      "elevenLabsCode": "en",
+      "speechCode": "en",
+      "lowerableStarts": [
+        "Last", "Final", "First", "Just", "Stay", "Keep",
+        "You", "We", "The", "A", "And", "Another", "New", "Nice", "Good", "Great", "Strong", "Back",
+        "Fastest", "Your", "That", "Now", "One", "Clean", "Yes",
+        "Improved", "Found", "Personal", "Sector", "Two", "Purple", "Quickest"
+      ]
+    },
+    {
+      "code": "es",
+      "aliases": [ "es-es", "es-mx", "es-ar", "es-419" ],
+      "culture": "es-ES",
+      "displayName": "Español",
+      "promptName": "Spanisch",
+      "promptAdjective": "spanische",
+      "promptNumbers": "Schreibe Zahlen so, wie man sie auf Spanisch spricht: Komma als Dezimaltrennzeichen, Einheiten ausgeschrieben (litros, grados, segundos), Positionen als sexto oder posición seis.",
+      "elevenLabsCode": "es",
+      "speechCode": "es",
+      "lowerableStarts": [
+        "Última", "Último", "Primera", "Primer", "Solo", "Sigue", "Mantén",
+        "Has", "Hemos", "Otra", "Otro", "Un", "Una", "El", "La", "Los", "Nueva", "Nuevo",
+        "Bien", "Buen", "Buena", "Muy", "Ya", "Ahora", "Tu",
+        "Mejoras", "Mejor", "También", "Y", "En", "Dos", "Morado"
+      ]
+    },
+    {
+      "code": "pt",
+      "aliases": [ "pt-br", "pt-pt" ],
+      "culture": "pt-BR",
+      "displayName": "Português (Brasil)",
+      "promptName": "Brasilianisches Portugiesisch",
+      "promptAdjective": "brasilianisch-portugiesische",
+      "promptNumbers": "Schreibe Zahlen so, wie man sie auf brasilianischem Portugiesisch spricht: Komma als Dezimaltrennzeichen, Einheiten ausgeschrieben (litros, graus, segundos), Positionen als P6 ou sexta posição.",
+      "elevenLabsCode": "pt",
+      "speechCode": "pt",
+      "lowerableStarts": [
+        "Você", "Nós", "A", "O", "Os", "As", "Um", "Uma", "Agora", "E", "Mais", "Outra", "Outro",
+        "Bom", "Boa", "Ótimo", "Ótima", "Forte", "Novo", "Nova", "Em", "Sim", "Muito", "Seu", "Sua",
+        "Da", "Do", "Com", "Última", "Último", "Primeira", "Primeiro", "Dois", "Duas", "Três",
+        "Só", "Apenas", "Mantém", "Fica", "Melhor", "Também", "No", "Na", "Roxo"
+      ]
+    }
+  ]
+}

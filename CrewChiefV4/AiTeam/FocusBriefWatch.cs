@@ -57,100 +57,70 @@ namespace CrewChiefV4.AiTeam
         }
 
         private static string Gap(float s) => GermanRadioText.Interval(s);
-        private static string Who(string name, string fallbackDe, string fallbackEn, string fallbackEs) =>
-            string.IsNullOrWhiteSpace(name) ? RadioLanguage.T(fallbackDe, fallbackEn, fallbackEs) : name;
+        private static string Who(string name, string fallbackKey) =>
+            string.IsNullOrWhiteSpace(name) ? RadioLanguage.Get(fallbackKey) : name;
         private static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
 
         internal static string Compose(RaceSituation x, RaceFocus focus, RaceFocus previous, string frontName, string rearName, string driver, int variant)
         {
             string n = string.IsNullOrWhiteSpace(driver) ? "" : driver;
             int v = ((variant % 5) + 5) % 5; // Rob 17.11.: mehr Abwechslung, fünf Formulierungen je Lage
-            string front = Who(frontName, "der Vordermann", "the car ahead", "el de delante");
-            string rear = Who(rearName, "der Hintermann", "the car behind", "el de detrás");
+            string front = Who(frontName, "focus_brief_watch.front_nom");
+            string rear = Who(rearName, "focus_brief_watch.rear_nom");
             switch (focus)
             {
                 case RaceFocus.Attack:
                 {
                     if (!(x.GapAhead > 0)) return null;
-                    string rate = x.FrontRate >= GapTrendWatch.MinRate ? RadioLanguage.T(", du bist " + GapTrendWatch.Rate(x.FrontRate) + " pro Runde schneller",
-                        ", you're " + GapTrendWatch.Rate(x.FrontRate) + " a lap quicker", ", eres " + GapTrendWatch.Rate(x.FrontRate) + " por vuelta más rápido") : "";
-                    string catchUp = x.FrontLapsToCatch > 1 ? RadioLanguage.T(" Rechnerisch in etwa " + x.FrontLapsToCatch + " Runden dran.",
-                        " On paper you're on him in about " + x.FrontLapsToCatch + " laps.", " En teoría lo alcanzas en unas " + x.FrontLapsToCatch + " vueltas.") : "";
-                    if (v == 0) return RadioLanguage.T((n.Length > 0 ? n + ", jetzt" : "Jetzt") + " geht's nach vorn: " + front + " liegt " + Gap(x.GapAhead) + " vor dir" + rate + "." + catchUp + " Druck machen, aber sauber.",
-                        (n.Length > 0 ? n + ", now" : "Now") + " it's time to go forward: " + front + " is " + Gap(x.GapAhead) + " ahead" + rate + "." + catchUp + " Apply pressure, keep it clean.",
-                        (n.Length > 0 ? n + ", ahora" : "Ahora") + " toca ir hacia delante: " + front + " está a " + Gap(x.GapAhead) + rate + "." + catchUp + " Presiona, pero limpio.");
-                    if (v == 1) return RadioLanguage.T(Cap(front) + " ist in Reichweite, " + Gap(x.GapAhead) + rate + "." + catchUp + " Jetzt zählen saubere Kurvenausgänge.",
-                        Cap(front) + " is in range, " + Gap(x.GapAhead) + rate + "." + catchUp + " Clean corner exits matter now.",
-                        Cap(front) + " está a tiro, " + Gap(x.GapAhead) + rate + "." + catchUp + " Ahora cuentan las salidas limpias.");
-                    string frontAcc = Who(frontName, "den Vordermann", "the car ahead", "el de delante");
-                    if (v == 3) return RadioLanguage.T("Da vorne geht was" + (n.Length > 0 ? ", " + n : "") + ": " + Gap(x.GapAhead) + " auf " + frontAcc + rate + "." + catchUp + " Geduld, die Chance kommt.",
-                        "There's something on" + (n.Length > 0 ? ", " + n : "") + ": " + Gap(x.GapAhead) + " to " + frontAcc + rate + "." + catchUp + " Be patient, the chance will come.",
-                        "Ahí delante hay algo" + (n.Length > 0 ? ", " + n : "") + ": " + Gap(x.GapAhead) + " hasta " + frontAcc + rate + "." + catchUp + " Paciencia, la ocasión llegará.");
-                    if (v == 4) return RadioLanguage.T("Jagdmodus. " + Cap(front) + " fährt " + Gap(x.GapAhead) + " vor dir" + rate + "." + catchUp + " Bremspunkte treffen, dann kommst du ran.",
-                        "Hunting mode. " + Cap(front) + " is " + Gap(x.GapAhead) + " ahead" + rate + "." + catchUp + " Hit your braking points and you'll close in.",
-                        "Modo caza. " + Cap(front) + " va a " + Gap(x.GapAhead) + rate + "." + catchUp + " Clava las frenadas y te acercarás.");
-                    return RadioLanguage.T("Neue Lage: Angriff. " + Gap(x.GapAhead) + " auf " + frontAcc + rate + "." + catchUp + " Hol ihn dir.",
-                        "New situation: attack. " + Gap(x.GapAhead) + " to " + front + rate + "." + catchUp + " Go and get him.",
-                        "Nueva situación: ataque. " + Gap(x.GapAhead) + " hasta " + front + rate + "." + catchUp + " A por él.");
+                    string rate = x.FrontRate >= GapTrendWatch.MinRate ? RadioLanguage.Format("focus_brief_watch.you_re_a_lap_quicker", GapTrendWatch.Rate(x.FrontRate)) : "";
+                    string catchUp = x.FrontLapsToCatch > 1 ? RadioLanguage.Format("focus_brief_watch.on_paper_you_re_on_him", x.FrontLapsToCatch) : "";
+                    if (v == 0) return n.Length > 0
+                        ? RadioLanguage.Format("focus_brief_watch.attack_v0_named", n, front, Gap(x.GapAhead), rate, catchUp)
+                        : RadioLanguage.Format("focus_brief_watch.attack_v0_unnamed", front, Gap(x.GapAhead), rate, catchUp);
+                    if (v == 1) return RadioLanguage.Format("focus_brief_watch.is_in_range_clean_corner_exits", Cap(front), Gap(x.GapAhead), rate, catchUp);
+                    string frontAcc = Who(frontName, "focus_brief_watch.front_acc");
+                    if (v == 3) return RadioLanguage.Format("focus_brief_watch.there_s_something_on_to_be", (n.Length > 0 ? ", " + n : ""), Gap(x.GapAhead), frontAcc, rate, catchUp);
+                    if (v == 4) return RadioLanguage.Format("focus_brief_watch.hunting_mode_is_ahead_hit_your", Cap(front), Gap(x.GapAhead), rate, catchUp);
+                    return RadioLanguage.Format("focus_brief_watch.attack_default", Gap(x.GapAhead), frontAcc, rate, catchUp);
                 }
                 case RaceFocus.Defend:
                 {
                     if (!(x.GapBehind > 0)) return null;
-                    string rate = x.RearRate >= GapTrendWatch.MinRate ? RadioLanguage.T(" und ist " + GapTrendWatch.Rate(x.RearRate) + " pro Runde schneller",
-                        " and is " + GapTrendWatch.Rate(x.RearRate) + " a lap quicker", " y es " + GapTrendWatch.Rate(x.RearRate) + " por vuelta más rápido") : "";
-                    if (v == 0) return RadioLanguage.T("Achtung" + (n.Length > 0 ? ", " + n : "") + ": " + rear + " kommt, " + Gap(x.GapBehind) + " hinter dir" + rate + ". Saubere Linien, Bremspunkte treffen.",
-                        "Heads up" + (n.Length > 0 ? ", " + n : "") + ": " + rear + " is coming, " + Gap(x.GapBehind) + " behind" + rate + ". Clean lines, hit your braking points.",
-                        "Atención" + (n.Length > 0 ? ", " + n : "") + ": " + rear + " viene, a " + Gap(x.GapBehind) + rate + ". Trazadas limpias, clava las frenadas.");
-                    if (v == 1) return RadioLanguage.T("Jetzt heißt es verteidigen. " + Cap(rear) + " ist " + Gap(x.GapBehind) + " hinter dir" + rate + ". Keine Fehler, dann kommt er nicht vorbei.",
-                        "Time to defend. " + Cap(rear) + " is " + Gap(x.GapBehind) + " behind" + rate + ". No mistakes and he won't get by.",
-                        "Toca defender. " + Cap(rear) + " está a " + Gap(x.GapBehind) + rate + ". Sin errores no pasará.");
-                    if (v == 3) return RadioLanguage.T("Spiegel im Blick" + (n.Length > 0 ? ", " + n : "") + ". " + Cap(rear) + " ist " + Gap(x.GapBehind) + " hinter dir" + rate + ". Früh die Linie wählen und dabei bleiben.",
-                        "Eyes on the mirrors" + (n.Length > 0 ? ", " + n : "") + ". " + Cap(rear) + " is " + Gap(x.GapBehind) + " behind" + rate + ". Pick your line early and stick to it.",
-                        "Ojo a los espejos" + (n.Length > 0 ? ", " + n : "") + ". " + Cap(rear) + " está a " + Gap(x.GapBehind) + rate + ". Elige la trazada pronto y mantenla.");
-                    if (v == 4) return RadioLanguage.T("Verteidigungsmodus. " + Cap(rear) + ", " + Gap(x.GapBehind) + rate + ". Gute Ausfahrten sind deine beste Waffe.",
-                        "Defence mode. " + Cap(rear) + ", " + Gap(x.GapBehind) + rate + ". Good exits are your best weapon.",
-                        "Modo defensa. " + Cap(rear) + ", a " + Gap(x.GapBehind) + rate + ". Las buenas salidas son tu mejor arma.");
-                    return RadioLanguage.T(Cap(rear) + " macht Druck von hinten, " + Gap(x.GapBehind) + rate + ". Bleib ruhig und fahr deine Linie.",
-                        Cap(rear) + " is pushing from behind, " + Gap(x.GapBehind) + rate + ". Stay calm and drive your line.",
-                        Cap(rear) + " aprieta por detrás, " + Gap(x.GapBehind) + rate + ". Tranquilo, tu trazada.");
+                    string rate = x.RearRate >= GapTrendWatch.MinRate ? RadioLanguage.Format("focus_brief_watch.and_is_a_lap_quicker", GapTrendWatch.Rate(x.RearRate)) : "";
+                    if (v == 0) return RadioLanguage.Format("focus_brief_watch.heads_up_is_coming_behind_clean", (n.Length > 0 ? ", " + n : ""), rear, Gap(x.GapBehind), rate);
+                    if (v == 1) return RadioLanguage.Format("focus_brief_watch.time_to_defend_is_behind_no", Cap(rear), Gap(x.GapBehind), rate);
+                    if (v == 3) return RadioLanguage.Format("focus_brief_watch.eyes_on_the_mirrors_is_behind", (n.Length > 0 ? ", " + n : ""), Cap(rear), Gap(x.GapBehind), rate);
+                    if (v == 4) return RadioLanguage.Format("focus_brief_watch.defence_mode_good_exits_are_your", Cap(rear), Gap(x.GapBehind), rate);
+                    return RadioLanguage.Format("focus_brief_watch.is_pushing_from_behind_stay_calm", Cap(rear), Gap(x.GapBehind), rate);
                 }
                 case RaceFocus.Safe:
                     return v % 2 == 0
-                        ? RadioLanguage.T("Die Vorfallpunkte werden knapp. Ab jetzt zählt nur sicher ankommen, kein Risiko mehr.", "Incident points are getting tight. From now on it's only about getting home safely, no more risks.",
-                            "Los puntos de incidente van justos. Desde ahora solo cuenta llegar, sin riesgos.")
-                        : RadioLanguage.T((n.Length > 0 ? n + ", wir" : "Wir") + " schalten auf sicher: wenig Vorfallpunkte übrig. Lieber eine Zehntel liegen lassen.",
-                            (n.Length > 0 ? n + ", we" : "We") + " switch to safe mode: few incident points left. Better to leave a tenth.",
-                            (n.Length > 0 ? n + ", pasamos" : "Pasamos") + " a modo seguro: quedan pocos puntos de incidente. Mejor dejar una décima.");
+                        ? RadioLanguage.Get("focus_brief_watch.incident_points_are_getting_tight_from")
+                        : (n.Length > 0 ? RadioLanguage.Format("focus_brief_watch.safe_named", n) : RadioLanguage.Get("focus_brief_watch.safe_unnamed"));
                 case RaceFocus.BringHome:
                 {
-                    string ahead = x.GapAhead > 0 ? RadioLanguage.T(" Nach vorn " + Gap(x.GapAhead) + ".", " " + Gap(x.GapAhead) + " to the car ahead.", " " + Gap(x.GapAhead) + " al de delante.") : "";
-                    string behind = x.GapBehind > 0 ? RadioLanguage.T(" Hinten " + Gap(x.GapBehind) + " Luft.", " " + Gap(x.GapBehind) + " of margin behind.", " " + Gap(x.GapBehind) + " de margen detrás.") : "";
-                    if (v == 3) return RadioLanguage.T("Die letzten Runden laufen." + ahead + behind + " Konzentration hoch, keine unnötigen Risiken.",
-                        "The final laps are on." + ahead + behind + " Keep the concentration up, no needless risks.",
-                        "Últimas vueltas en marcha." + ahead + behind + " Concentración alta, sin riesgos innecesarios.");
-                    if (v == 4) return RadioLanguage.T((n.Length > 0 ? n + ", das" : "Das") + " Ziel ist in Sicht." + ahead + behind + " Saubere Runden, den Rest erledigen die anderen.",
-                        (n.Length > 0 ? n + ", the" : "The") + " flag is in sight." + ahead + behind + " Clean laps, let the others make the mistakes.",
-                        (n.Length > 0 ? n + ", la" : "La") + " meta está a la vista." + ahead + behind + " Vueltas limpias, que fallen los demás.");
+                    string ahead = x.GapAhead > 0 ? RadioLanguage.Format("focus_brief_watch.to_the_car_ahead", Gap(x.GapAhead)) : "";
+                    string behind = x.GapBehind > 0 ? RadioLanguage.Format("focus_brief_watch.of_margin_behind", Gap(x.GapBehind)) : "";
+                    if (v == 3) return RadioLanguage.Format("focus_brief_watch.the_final_laps_are_on_keep", ahead, behind);
+                    if (v == 4) return n.Length > 0
+                        ? RadioLanguage.Format("focus_brief_watch.bring_home_v4_named", n, ahead, behind)
+                        : RadioLanguage.Format("focus_brief_watch.bring_home_v4_unnamed", ahead, behind);
                     return v % 2 == 0
-                        ? RadioLanguage.T("Schlussphase" + (n.Length > 0 ? ", " + n : "") + "." + ahead + behind + " Jetzt sauber nach Hause bringen.",
-                            "Closing laps" + (n.Length > 0 ? ", " + n : "") + "." + ahead + behind + " Bring it home cleanly.",
-                            "Últimas vueltas" + (n.Length > 0 ? ", " + n : "") + "." + ahead + behind + " Llévalo a casa limpio.")
-                        : RadioLanguage.T("Es geht ins Ziel." + ahead + behind + " Keine Experimente mehr, den Platz sichern.",
-                            "Heading for the flag." + ahead + behind + " No experiments now, secure the place.",
-                            "Rumbo a meta." + ahead + behind + " Nada de experimentos, asegura el puesto.");
+                        ? RadioLanguage.Format("focus_brief_watch.closing_laps_bring_it_home_cleanly", (n.Length > 0 ? ", " + n : ""), ahead, behind)
+                        : RadioLanguage.Format("focus_brief_watch.heading_for_the_flag_no_experiments", ahead, behind);
                 }
                 case RaceFocus.Rhythm:
                 {
-                    string why = previous == RaceFocus.Defend ? RadioLanguage.T("Der Druck von hinten ist weg. ", "The pressure from behind is gone. ", "Ya no hay presión detrás. ")
-                        : previous == RaceFocus.Attack ? RadioLanguage.T("Vorne ist gerade nichts zu holen. ", "Nothing to gain ahead right now. ", "Ahora mismo no hay nada que ganar delante. ") : "";
-                    string ahead = x.GapAhead > 0 ? RadioLanguage.T("Vorne " + Gap(x.GapAhead), Gap(x.GapAhead) + " ahead", "Delante " + Gap(x.GapAhead)) : "";
-                    string behind = x.GapBehind > 0 ? RadioLanguage.T("hinten " + Gap(x.GapBehind), Gap(x.GapBehind) + " behind", "detrás " + Gap(x.GapBehind)) : "";
+                    string why = previous == RaceFocus.Defend ? RadioLanguage.Get("focus_brief_watch.the_pressure_from_behind_is_gone")
+                        : previous == RaceFocus.Attack ? RadioLanguage.Get("focus_brief_watch.nothing_to_gain_ahead_right_now") : "";
+                    string ahead = x.GapAhead > 0 ? RadioLanguage.Format("focus_brief_watch.ahead", Gap(x.GapAhead)) : "";
+                    string behind = x.GapBehind > 0 ? RadioLanguage.Format("focus_brief_watch.behind", Gap(x.GapBehind)) : "";
                     string gaps = ahead.Length > 0 && behind.Length > 0 ? ahead + ", " + behind + ". " : ahead.Length + behind.Length > 0 ? Cap(ahead + behind) + ". " : "";
-                    if (v == 3) return RadioLanguage.T(why + gaps + "Zeit zum Durchatmen, saubere Runden fahren.", why + gaps + "Time to breathe, string some clean laps together.", why + gaps + "Momento de respirar, encadena vueltas limpias.");
-                    if (v == 4) return RadioLanguage.T(why + gaps + "Jetzt in den Rhythmus kommen und Zeit gutmachen, wo es geht.", why + gaps + "Now settle into a rhythm and gain time where you can.", why + gaps + "Ahora a coger ritmo y ganar tiempo donde se pueda.");
+                    if (v == 3) return RadioLanguage.Format("focus_brief_watch.time_to_breathe_string_some_clean", why, gaps);
+                    if (v == 4) return RadioLanguage.Format("focus_brief_watch.now_settle_into_a_rhythm_and", why, gaps);
                     return v % 2 == 0
-                        ? RadioLanguage.T(why + gaps + "Jetzt gleichmäßige Runden, Rhythmus finden.", why + gaps + "Now consistent laps, find your rhythm.", why + gaps + "Ahora vueltas constantes, busca el ritmo.")
-                        : RadioLanguage.T(why + gaps + "Ruhig weiter, die Reifen schonen.", why + gaps + "Keep it calm, look after the tyres.", why + gaps + "Tranquilo, cuida los neumáticos.");
+                        ? RadioLanguage.Format("focus_brief_watch.now_consistent_laps_find_your_rhythm", why, gaps)
+                        : RadioLanguage.Format("focus_brief_watch.keep_it_calm_look_after_the", why, gaps);
                 }
                 default: return null;
             }

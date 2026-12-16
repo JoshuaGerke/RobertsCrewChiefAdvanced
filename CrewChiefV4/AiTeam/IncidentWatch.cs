@@ -114,15 +114,15 @@ namespace CrewChiefV4.AiTeam
         internal static string ServedText(int stillOpen)
         {
             string text = RadioVariants.Pick("incident-penalty-served",
-                RadioLanguage.T("Strafe abgesessen, das ist erledigt.", "Penalty served, that's done.", "Penalización cumplida, asunto cerrado."),
-                RadioLanguage.T("Sauber, die Strafe ist durch. Jetzt wieder Tempo.", "Good, the penalty's done. Back up to speed now.", "Bien, la penalización está cumplida. Ahora a recuperar ritmo."),
-                RadioLanguage.T("Die Rennleitung führt die Strafe als erledigt.", "Race control shows the penalty as served.", "Dirección de carrera da la penalización por cumplida."),
-                RadioLanguage.T("Strafe ist weg. Konzentrier dich wieder aufs Fahren.", "Penalty cleared. Focus back on driving.", "Penalización borrada. Vuelve a centrarte en conducir."),
-                RadioLanguage.T("Strafe erledigt. Jetzt wieder angreifen.", "Penalty done. Time to attack again.", "Sanción cumplida. A atacar de nuevo."),
-                RadioLanguage.T("Das war die Strafe, abgehakt. Kopf frei.", "That was the penalty, done with. Clear head.", "Esa era la sanción, olvidada. Cabeza despejada."));
+                RadioLanguage.Get("incident_watch.penalty_served_that_s_done"),
+                RadioLanguage.Get("incident_watch.good_the_penalty_s_done_back"),
+                RadioLanguage.Get("incident_watch.race_control_shows_the_penalty_as"),
+                RadioLanguage.Get("incident_watch.penalty_cleared_focus_back_on_driving"),
+                RadioLanguage.Get("incident_watch.penalty_done_time_to_attack_again"),
+                RadioLanguage.Get("incident_watch.that_was_the_penalty_done_with"));
             if (stillOpen > 0)
-                text += " " + (stillOpen == 1 ? RadioLanguage.T("Eine ist noch offen.", "One is still open.", "Queda una pendiente.")
-                    : RadioLanguage.T("Noch " + stillOpen + " offen.", stillOpen + " still open.", "Quedan " + stillOpen + " pendientes."));
+                text += " " + (stillOpen == 1 ? RadioLanguage.Get("incident_watch.one_is_still_open")
+                    : RadioLanguage.Format("incident_watch.still_open", stillOpen));
             return text;
         }
 
@@ -131,21 +131,21 @@ namespace CrewChiefV4.AiTeam
             string what;
             switch (type)
             {
-                case PenatiesData.DetailedPenaltyType.STOP_AND_GO: what = RadioLanguage.T("eine Stop-and-Go-Strafe", "a stop-and-go penalty", "un stop and go"); break;
-                case PenatiesData.DetailedPenaltyType.DRIVE_THROUGH: what = RadioLanguage.T("eine Durchfahrtsstrafe", "a drive-through penalty", "un drive-through"); break;
-                case PenatiesData.DetailedPenaltyType.TEN_SECONDS: what = RadioLanguage.T("eine Zehn-Sekunden-Strafe", "a ten-second penalty", "una penalización de diez segundos"); break;
-                default: what = RadioLanguage.T("eine Strafe", "a penalty", "una penalización"); break;
+                case PenatiesData.DetailedPenaltyType.STOP_AND_GO: what = RadioLanguage.Get("incident_watch.a_stop_and_go_penalty"); break;
+                case PenatiesData.DetailedPenaltyType.DRIVE_THROUGH: what = RadioLanguage.Get("incident_watch.a_drive_through_penalty"); break;
+                case PenatiesData.DetailedPenaltyType.TEN_SECONDS: what = RadioLanguage.Get("incident_watch.a_ten_second_penalty"); break;
+                default: what = RadioLanguage.Get("incident_watch.a_penalty"); break;
             }
             string why;
             switch (cause)
             {
-                case PenatiesData.DetailedPenaltyCause.SPEEDING_IN_PITLANE: why = RadioLanguage.T(" wegen zu schnell in der Boxengasse", " for speeding in the pit lane", " por exceso de velocidad en el pit lane"); break;
-                case PenatiesData.DetailedPenaltyCause.FALSE_START: why = RadioLanguage.T(" wegen Frühstart", " for a false start", " por salida en falso"); break;
-                case PenatiesData.DetailedPenaltyCause.CUT_TRACK: why = RadioLanguage.T(" wegen Abkürzen", " for cutting the track", " por recortar la pista"); break;
-                case PenatiesData.DetailedPenaltyCause.EXITING_PITS_UNDER_RED: why = RadioLanguage.T(" wegen Boxenausfahrt bei Rot", " for leaving the pits on red", " por salir de boxes en rojo"); break;
+                case PenatiesData.DetailedPenaltyCause.SPEEDING_IN_PITLANE: why = RadioLanguage.Get("incident_watch.for_speeding_in_the_pit_lane"); break;
+                case PenatiesData.DetailedPenaltyCause.FALSE_START: why = RadioLanguage.Get("incident_watch.for_a_false_start"); break;
+                case PenatiesData.DetailedPenaltyCause.CUT_TRACK: why = RadioLanguage.Get("incident_watch.for_cutting_the_track"); break;
+                case PenatiesData.DetailedPenaltyCause.EXITING_PITS_UNDER_RED: why = RadioLanguage.Get("incident_watch.for_leaving_the_pits_on_red"); break;
                 case PenatiesData.DetailedPenaltyCause.ILLEGAL_PASS_ROLLING_BEFORE_GREEN:
-                case PenatiesData.DetailedPenaltyCause.ILLEGAL_PASS_FCY_BEFORE_GREEN: why = RadioLanguage.T(" wegen Überholen vor Grün", " for passing before green", " por adelantar antes de la verde"); break;
-                case PenatiesData.DetailedPenaltyCause.IGNORED_BLUE_FLAG: why = RadioLanguage.T(" wegen ignorierter blauer Flagge", " for ignoring blue flags", " por ignorar la bandera azul"); break;
+                case PenatiesData.DetailedPenaltyCause.ILLEGAL_PASS_FCY_BEFORE_GREEN: why = RadioLanguage.Get("incident_watch.for_passing_before_green"); break;
+                case PenatiesData.DetailedPenaltyCause.IGNORED_BLUE_FLAG: why = RadioLanguage.Get("incident_watch.for_ignoring_blue_flags"); break;
                 default: why = ""; break;
             }
             return what + why;
@@ -234,16 +234,12 @@ namespace CrewChiefV4.AiTeam
                     if (before > 0 && nowPos > before)
                     {
                         report = RadioVariants.Pick("incident-dropped",
-                            RadioLanguage.T("Du bist von Platz " + before + " auf " + nowPos + " zurückgefallen. ",
-                                "You've dropped from P" + before + " to P" + nowPos + ". ", "Has caído de P" + before + " a P" + nowPos + ". "),
-                            RadioLanguage.T("Das hat Plätze gekostet, von " + before + " auf " + nowPos + ". ",
-                                "That cost us places, P" + before + " down to P" + nowPos + ". ", "Eso nos ha costado puestos, de P" + before + " a P" + nowPos + ". "),
-                            RadioLanguage.T("Wir sind jetzt Platz " + nowPos + ", vorher " + before + ". ",
-                                "We're P" + nowPos + " now, we were P" + before + ". ", "Ahora somos P" + nowPos + ", antes P" + before + ". "),
-                            RadioLanguage.T("Platz " + before + " ist weg, du bist jetzt " + nowPos + ". ",
-                                "P" + before + " is gone, you're P" + nowPos + " now. ", "Perdimos P" + before + ", ahora vas P" + nowPos + ". "),
-                                RadioLanguage.T("Von " + before + " runter auf " + nowPos + ". Das holen wir uns zurück. ", "Down from P" + before + " to P" + nowPos + ". We'll get that back. ", "De P" + before + " a P" + nowPos + ". Lo recuperaremos. "),
-                                RadioLanguage.T("Jetzt Platz " + nowPos + ", vorher " + before + ". Ruhig wieder reinfinden. ", "Now P" + nowPos + ", was P" + before + ". Settle back in calmly. ", "Ahora P" + nowPos + ", antes P" + before + ". Vuelve a entrar en ritmo con calma. ")) + report;
+                            RadioLanguage.Format("incident_watch.you_ve_dropped_from_p_to", before, nowPos),
+                            RadioLanguage.Format("incident_watch.that_cost_us_places_p_down", before, nowPos),
+                            RadioLanguage.Format("incident_watch.we_re_p_now_we_were", nowPos, before),
+                            RadioLanguage.Format("incident_watch.p_is_gone_you_re_p", before, nowPos),
+                                RadioLanguage.Format("incident_watch.down_from_p_to_p_we", before, nowPos),
+                                RadioLanguage.Format("incident_watch.now_p_was_p_settle_back", nowPos, before)) + report;
                     }
                     assessment = new DamageAssessment
                     {
@@ -268,16 +264,12 @@ namespace CrewChiefV4.AiTeam
                 {
                     string gap = SaraLocal.Seconds(behind);
                     text += RadioVariants.Pick("incident-stopped-gap",
-                        RadioLanguage.T(" Der Nächste war zuletzt etwa " + gap + " hinter dir.", " The next car was last about " + gap + " behind you.",
-                            " El siguiente iba hace un momento a unos " + gap + " detrás de ti."),
-                        RadioLanguage.T(" Hinter dir zuletzt etwa " + gap + " Luft, schau beim Anfahren.", " About " + gap + " to the car behind last time, careful rejoining.",
-                            " Hace un momento tenías unos " + gap + " al de detrás, cuidado al volver."),
-                        RadioLanguage.T(" Der Hintermann lag zuletzt rund " + gap + " zurück.", " The car behind was last around " + gap + " back.",
-                            " El de detrás estaba hace poco a unos " + gap + "."),
-                        RadioLanguage.T(" Zuletzt etwa " + gap + " bis zum nächsten Auto hinter dir.", " Last gap to the next car behind was about " + gap + ".",
-                            " La última diferencia con el siguiente coche era de unos " + gap + "."),
-                            RadioLanguage.T(" Nach hinten zuletzt rund " + gap + " Luft.", " Last gap behind was around " + gap + ".", " Detrás había unos " + gap + " de margen."),
-                            RadioLanguage.T(" Das nächste Auto lag zuletzt etwa " + gap + " zurück, vorsichtig wieder einfädeln.", " The next car was last about " + gap + " back, rejoin carefully.", " El siguiente coche iba a unos " + gap + ", reincorpórate con cuidado."));
+                        RadioLanguage.Format("incident_watch.the_next_car_was_last_about", gap),
+                        RadioLanguage.Format("incident_watch.about_to_the_car_behind_last", gap),
+                        RadioLanguage.Format("incident_watch.the_car_behind_was_last_around", gap),
+                        RadioLanguage.Format("incident_watch.last_gap_to_the_next_car", gap),
+                            RadioLanguage.Format("incident_watch.last_gap_behind_was_around", gap),
+                            RadioLanguage.Format("incident_watch.the_next_car_was_last_about_2", gap));
                 }
                 if (!RecentCheck(nowUtc)) { result.Add(Say(TeamMember.Mik, text)); lastCheckUtc = nowUtc; LastStopCheckUtc = nowUtc; }
             }
@@ -319,16 +311,16 @@ namespace CrewChiefV4.AiTeam
             if (slowDownRising) slowDownSinceUtc = nowUtc;
             bool slowDownDue = p.HasSlowDown && !slowDownAnnounced && slowDownSinceUtc != DateTime.MinValue && nowUtc - slowDownSinceUtc >= SlowDownConfirm;
             bool nativeBlack = nowUtc >= NativeRaceControl.LastBlackUtc && nowUtc - NativeRaceControl.LastBlackUtc < TimeSpan.FromSeconds(15);
-            if (p.HasDriveThrough && !pp.HasDriveThrough) penalty = RadioLanguage.T("eine Durchfahrtsstrafe", "a drive-through penalty", "un drive-through");
-            else if (p.HasStopAndGo && !pp.HasStopAndGo) penalty = RadioLanguage.T("eine Stop-and-Go-Strafe", "a stop-and-go penalty", "un stop and go");
-            else if (p.HasTimeDeduction && !pp.HasTimeDeduction) penalty = RadioLanguage.T("eine Zeitstrafe", "a time penalty", "una penalización de tiempo");
+            if (p.HasDriveThrough && !pp.HasDriveThrough) penalty = RadioLanguage.Get("incident_watch.a_drive_through_penalty");
+            else if (p.HasStopAndGo && !pp.HasStopAndGo) penalty = RadioLanguage.Get("incident_watch.a_stop_and_go_penalty");
+            else if (p.HasTimeDeduction && !pp.HasTimeDeduction) penalty = RadioLanguage.Get("incident_watch.a_time_penalty");
             // 0.52 (iRacing Montreal 08.12.): „Wir haben eine Slow-down-Strafe; reduziere das Tempo entsprechend der Spielanzeige bekommen.“
             // Die Anweisung steckte im Strafnamen und landete mitten im Satz. Name und Anweisung sind jetzt getrennt.
-            else if (slowDownDue) { slowDownAnnounced = true; penalty = RadioLanguage.T("eine Slow-down-Strafe", "a slow-down penalty", "una penalización de slow-down");
+            else if (slowDownDue) { slowDownAnnounced = true; penalty = RadioLanguage.Get("incident_watch.a_slow_down_penalty");
                 slowDownHint = RadioVariants.Pick("incident-penalty-slowdown",
-                    RadioLanguage.T(" Tempo raus, bis das Spiel sie freigibt.", " Lift until the game clears it.", " Levanta hasta que el juego la quite."),
-                    RadioLanguage.T(" Langsam machen, die Anzeige sagt, wann es reicht.", " Slow down, the display tells you when it's done.", " Baja el ritmo, la pantalla te dice cuándo basta."),
-                    RadioLanguage.T(" Kurz vom Gas, bis sie weg ist.", " Ease off until it's gone.", " Afloja hasta que desaparezca.")); }
+                    RadioLanguage.Get("incident_watch.lift_until_the_game_clears_it"),
+                    RadioLanguage.Get("incident_watch.slow_down_the_display_tells_you"),
+                    RadioLanguage.Get("incident_watch.ease_off_until_it_s_gone")); }
             // LMU 18.11. (Quali): Stop-and-go wurde nicht erkannt. LMU meldet Strafen als Spielmeldung, die Crew Chief in
             // Strafart und Grund übersetzt; die Anzahl offener Strafen bleibt dabei teils unverändert.
             else if (p.PenaltyType != pp.PenaltyType && p.PenaltyType != PenatiesData.DetailedPenaltyType.NONE) penalty = DetailedPenalty(p.PenaltyType, p.PenaltyCause);
@@ -336,7 +328,7 @@ namespace CrewChiefV4.AiTeam
             {
                 // iRacing Montreal 27.11.: „Schwarz, diese Runde an die Box“ und gleich danach „eine Strafe, die Art meldet das Spiel nicht“.
                 if (nativeBlack) LiveDiagnostics.Decision("incident-penalty", "suppressed", "same_black_flag_as_race_control", null);
-                else { penalty = RadioLanguage.T("eine Strafe", "a penalty", "una penalización"); LastGenericPenaltyUtc = nowUtc; }
+                else { penalty = RadioLanguage.Get("incident_watch.a_penalty"); LastGenericPenaltyUtc = nowUtc; }
             }
             if (penalty != null)
             {
@@ -348,22 +340,22 @@ namespace CrewChiefV4.AiTeam
                 bool serve = p.HasDriveThrough || p.HasStopAndGo || p.PenaltyType == PenatiesData.DetailedPenaltyType.STOP_AND_GO ||
                     p.PenaltyType == PenatiesData.DetailedPenaltyType.DRIVE_THROUGH;
                 string got = RadioVariants.Pick("incident-penalty",
-                    RadioLanguage.T("Wir haben " + penalty + " bekommen.", "We've got " + penalty + ".", "Nos han puesto " + penalty + "."),
-                    RadioLanguage.T("Die Rennleitung gibt uns " + penalty + ".", "Race control has given us " + penalty + ".", "Dirección de carrera nos pone " + penalty + "."),
-                    RadioLanguage.T("Schlechte Nachricht: " + penalty + " für uns.", "Bad news: " + penalty + " for us.", "Mala noticia: " + penalty + " para nosotros."),
-                    RadioLanguage.T("Es ist offiziell, " + penalty + ".", "It's official, " + penalty + ".", "Es oficial, " + penalty + "."),
-                    RadioLanguage.T("Achtung, du hast " + penalty + " bekommen.", "Heads up, you've been given " + penalty + ".", "Atención, te han puesto " + penalty + "."));
+                    RadioLanguage.Format("incident_watch.we_ve_got", penalty),
+                    RadioLanguage.Format("incident_watch.race_control_has_given_us", penalty),
+                    RadioLanguage.Format("incident_watch.bad_news_for_us", penalty),
+                    RadioLanguage.Format("incident_watch.it_s_official", penalty),
+                    RadioLanguage.Format("incident_watch.heads_up_you_ve_been_given", penalty));
                 string serveText = !serve ? "" : RadioVariants.Pick("incident-penalty-serve",
-                    RadioLanguage.T(" Sie muss in der Box abgesessen werden, ich behalte den Abstand nach hinten im Blick.", " It has to be served in the pits, I'm keeping an eye on the gap behind.", " Hay que cumplirla en boxes, vigilo la distancia por detrás."),
-                    RadioLanguage.T(" Die holen wir in der Box ab, ich rechne mit dem Abstand nach hinten.", " We'll serve it in the pits, I'm working with the gap behind.", " La cumplimos en boxes, calculo con la distancia por detrás."),
-                    RadioLanguage.T(" Muss durch die Box, ich sag dir, wann es am wenigsten kostet.", " It means a trip through the pits, I'll tell you when it costs least.", " Toca pasar por boxes, te digo cuándo cuesta menos."),
-                    RadioLanguage.T(" Wir müssen dafür in die Box, ich beobachte den Verkehr hinter dir.", " We have to take it in the pits, I'm watching the traffic behind.", " Hay que entrar a boxes para cumplirla, vigilo el tráfico detrás."),
-                    RadioLanguage.T(" Dafür müssen wir durch die Box, ich sag dir den besten Moment.", " We have to go through the pits for it, I'll tell you the best moment.", " Hay que pasar por boxes, te diré el mejor momento."),
-                    RadioLanguage.T(" Die nehmen wir in der Box mit, ich halte den Verkehr hinter dir im Auge.", " We'll take it in the pits, I'm watching the traffic behind you.", " La cumplimos en boxes, vigilo el tráfico detrás de ti."));
+                    RadioLanguage.Get("incident_watch.it_has_to_be_served_in"),
+                    RadioLanguage.Get("incident_watch.we_ll_serve_it_in_the"),
+                    RadioLanguage.Get("incident_watch.it_means_a_trip_through_the"),
+                    RadioLanguage.Get("incident_watch.we_have_to_take_it_in"),
+                    RadioLanguage.Get("incident_watch.we_have_to_go_through_the"),
+                    RadioLanguage.Get("incident_watch.we_ll_take_it_in_the"));
                 // LMU 20.11.: Die Art kam nicht an („eine Strafe für uns“). Ehrlich sagen, wo Rob sie sieht.
                 string unknownType = p.NumOutstandingPenalties > pp.NumOutstandingPenalties && !serve && !p.HasTimeDeduction && !p.HasSlowDown &&
                     p.PenaltyType == PenatiesData.DetailedPenaltyType.NONE
-                    ? RadioLanguage.T(" Die Art meldet das Spiel nicht, schau kurz aufs Display.", " The game doesn't say which kind, check your display.", " El juego no dice de qué tipo, mira la pantalla.") : "";
+                    ? RadioLanguage.Get("incident_watch.the_game_doesn_t_say_which") : "";
                 // Strafen sind Pflicht (Masterprompt Kap. 10): nicht nach 6 s verwerfen, sondern über die Warnungen, bis gesagt.
                 penaltyCall = got + slowDownHint + serveText + unknownType;
                 result.Add(Say(TeamMember.Ben, penaltyCall));
@@ -426,24 +418,24 @@ namespace CrewChiefV4.AiTeam
         {
             var parts = new List<string>();
             int invalid = recordedInvalidLaps >= 0 ? recordedInvalidLaps : InvalidLaps;
-            if (invalid > 0) parts.Add(Count(invalid, "eine ungültige Runde", " ungültige Runden", "one invalid lap", " invalid laps", "una vuelta inválida", " vueltas inválidas"));
-            if (TrackLimitWarnings > 0) parts.Add(Count(TrackLimitWarnings, "eine Tracklimit-Meldung", " Tracklimit-Meldungen", "one track limits warning", " track limits warnings", "un aviso de límites de pista", " avisos de límites de pista"));
-            if (OffTracks > 0) parts.Add(Count(OffTracks, "ein Ausritt", " Ausritte", "one trip off track", " trips off track", "una salida de pista", " salidas de pista"));
-            if (Spins > 0) parts.Add(Count(Spins, "eine starke Verzögerung", " starke Verzögerungen", "one big slowdown", " big slowdowns", "una fuerte pérdida de velocidad", " fuertes pérdidas de velocidad"));
-            if (Penalties > 0) parts.Add(Count(Penalties, "eine Strafe", " Strafen", "one penalty", " penalties", "una penalización", " penalizaciones"));
+            if (invalid > 0) parts.Add(Count(invalid, "incident_watch.invalid_lap_single", "incident_watch.invalid_lap_plural"));
+            if (TrackLimitWarnings > 0) parts.Add(Count(TrackLimitWarnings, "incident_watch.track_limit_single", "incident_watch.track_limit_plural"));
+            if (OffTracks > 0) parts.Add(Count(OffTracks, "incident_watch.off_track_single", "incident_watch.off_track_plural"));
+            if (Spins > 0) parts.Add(Count(Spins, "incident_watch.spin_single", "incident_watch.spin_plural"));
+            if (Penalties > 0) parts.Add(Count(Penalties, "incident_watch.penalty_single", "incident_watch.penalty_plural"));
             if (parts.Count == 0)
             {
                 // Absence of an observed warning does not prove a penalty/incident-free race.
                 return string.Empty;
             }
-            string list = parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + RadioLanguage.T(" und ", " and ", " y ") + parts[parts.Count - 1];
-            return RadioLanguage.T(" Bilanz: ", " Summary: ", " Balance: ") + list + "." + (InvalidLaps + OffTracks + Spins + Penalties >= 4
-                ? RadioLanguage.T(" Da ist beim nächsten Mal noch einiges drin.", " There's still plenty to gain next time.", " La próxima vez hay bastante margen de mejora.") : "");
+            string list = parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + RadioLanguage.Get("top_speed_watch.and") + parts[parts.Count - 1];
+            return RadioLanguage.Get("incident_watch.summary") + list + "." + (InvalidLaps + OffTracks + Spins + Penalties >= 4
+                ? RadioLanguage.Get("incident_watch.there_s_still_plenty_to_gain") : "");
         }
 
-        private static string Count(int n, string oneDe, string manyDe, string oneEn, string manyEn, string oneEs, string manyEs)
+        private static string Count(int n, string oneKey, string manyKey)
         {
-            return n == 1 ? RadioLanguage.T(oneDe, oneEn, oneEs) : n + RadioLanguage.T(manyDe, manyEn, manyEs);
+            return n == 1 ? RadioLanguage.Get(oneKey) : RadioLanguage.Format(manyKey, n);
         }
 
         /// <summary>Schadensbild in Worten, null wenn die Simulation keinen Schaden meldet bzw. kein Schadensmodell aktiv ist.</summary>
@@ -458,52 +450,46 @@ namespace CrewChiefV4.AiTeam
             if (numeric != null) parts.Add(numeric.TrimEnd('.'));
             bool serious = false;
             bool wheelGone = AddWheels(wheelsAlreadySaid ? new List<string>() : parts, d, ref serious);
-            Add(parts, RadioLanguage.T("Aero", "Aero", "la aerodinámica"), d.OverallAeroDamage, d.AeroDamagePercent, ref serious);
+            Add(parts, RadioLanguage.Get("incident_watch.aero"), d.OverallAeroDamage, d.AeroDamagePercent, ref serious);
             AddBody(parts, d);
-            Add(parts, RadioLanguage.T("Motor", "Engine", "el motor"), d.OverallEngineDamage, d.EngineDamagePercent, ref serious);
-            Add(parts, RadioLanguage.T("Getriebe", "Gearbox", "la caja de cambios"), d.OverallTransmissionDamage, d.TransmissionDamagePercent, ref serious);
+            Add(parts, RadioLanguage.Get("incident_watch.engine"), d.OverallEngineDamage, d.EngineDamagePercent, ref serious);
+            Add(parts, RadioLanguage.Get("incident_watch.gearbox"), d.OverallTransmissionDamage, d.TransmissionDamagePercent, ref serious);
             // rF2/LMU leiten die Aufhängung nur aus verlorenen Rädern ab – dann ist das Rad schon genannt.
             string where = wheelGone ? null : SpokenCorner(d.SuspensionDamageStatus, DamageLevel.DESTROYED) ?? SpokenCorner(d.SuspensionDamageStatus, DamageLevel.MAJOR);
             if (where != null)
             {
-                parts.Add(RadioLanguage.T("Aufhängung " + where + " stark beschädigt", "Suspension heavily damaged " + where, "Daño grave en la suspensión " + where));
+                parts.Add(RadioLanguage.Format("incident_watch.suspension_heavily_damaged", where));
                 serious = true;
             }
             else if (!wheelGone && (where = SpokenCorner(d.SuspensionDamageStatus, DamageLevel.MINOR)) != null)
             {
-                parts.Add(RadioLanguage.T("Aufhängung " + where + " leicht beschädigt", "Suspension lightly damaged " + where, "Daño leve en la suspensión " + where));
+                parts.Add(RadioLanguage.Format("incident_watch.suspension_lightly_damaged", where));
             }
             where = SpokenCorner(d.BrakeDamageStatus, DamageLevel.DESTROYED) ?? SpokenCorner(d.BrakeDamageStatus, DamageLevel.MAJOR);
             if (where != null)
             {
-                parts.Add(RadioLanguage.T("Bremse " + where + " stark beschädigt", "Brake heavily damaged " + where, "Daño grave en el freno " + where));
+                parts.Add(RadioLanguage.Format("incident_watch.brake_heavily_damaged", where));
                 serious = true;
             }
             else if ((where = SpokenCorner(d.BrakeDamageStatus, DamageLevel.MINOR)) != null)
-                parts.Add(RadioLanguage.T("Bremse " + where + " leicht beschädigt", "Brake lightly damaged " + where, "Daño leve en el freno " + where));
+                parts.Add(RadioLanguage.Format("incident_watch.brake_lightly_damaged", where));
             // LMU 21.11.: Rad und Box hat der dringende Boxenruf gerade gesagt; die Bewertung ergänzt nur, was dazukommt.
             if (wheelsAlreadySaid && parts.Count == 0) return null;
             if (wheelsAlreadySaid)
             {
                 string extra = string.Join(", ", parts) + ".";
-                return RadioLanguage.T("Dazu: ", "Also: ", "Además: ") + extra;
+                return RadioLanguage.Get("incident_watch.also") + extra;
             }
             if (parts.Count == 0)
             {
                 if(d.OverallAeroDamage==DamageLevel.UNKNOWN || d.OverallEngineDamage==DamageLevel.UNKNOWN || d.OverallTransmissionDamage==DamageLevel.UNKNOWN)
                     // Rob 16.11.: „fehlen Messwerte“ half nicht weiter. Gemeldetes sagen, Fehlendes ehrlich und mit Handlungshinweis.
                     return d.OverallAeroDamage == DamageLevel.NONE || d.OverallEngineDamage == DamageLevel.NONE || d.OverallTransmissionDamage == DamageLevel.NONE
-                        ? RadioLanguage.T("Das Spiel meldet keinen Schaden, soweit es Werte liefert. Fühlt sich das Auto komisch an, sag Bescheid.",
-                            "The game reports no damage as far as it gives data. If the car feels odd, tell me.",
-                            "El juego no indica daños hasta donde da datos. Si notas algo raro, dímelo.")
+                        ? RadioLanguage.Get("incident_watch.the_game_reports_no_damage_as")
                         // LMU 18.11.: „liefert das Spiel hier nicht“ war falsch – die Werte kamen kurz danach. Nur sagen, was gerade fehlt.
-                        : RadioLanguage.T("Gerade noch keine Schadenswerte vom Spiel. Fühlt sich das Auto komisch an, sag Bescheid.",
-                            "No damage values from the game just yet. If the car feels odd, tell me.",
-                            "Todavía no hay valores de daño del juego. Si notas algo raro, dímelo.");
-                return brief ? RadioLanguage.T("Aero, Motor und Getriebe laut Meldung unauffällig.", "Aero, engine and gearbox reported clear.", "Aerodinámica, motor y caja de cambios sin incidencias según los datos.") :
-                    RadioLanguage.T("Keine nennenswerten Schäden an Aero, Motor und Getriebe gemeldet. Bremsen und Aufhängung sind nur soweit vom Spiel gemeldet beurteilbar.",
-                        "No significant damage reported to aero, engine or gearbox. Brakes and suspension can only be judged as far as the game reports them.",
-                        "Sin daños relevantes en aerodinámica, motor y caja de cambios. Frenos y suspensión solo se pueden valorar hasta donde informa el juego.");
+                        : RadioLanguage.Get("incident_watch.no_damage_values_from_the_game");
+                return brief ? RadioLanguage.Get("incident_watch.aero_engine_and_gearbox_reported_clear") :
+                    RadioLanguage.Get("incident_watch.no_significant_damage_reported_to_aero");
             }
             string text = string.Join(", ", parts) + ".";
             text = char.ToUpper(text[0], RadioLanguage.Culture) + text.Substring(1);
@@ -514,19 +500,19 @@ namespace CrewChiefV4.AiTeam
             // dasselbe Ereignis gleich (die Gültigkeitsprüfung vergleicht den Text).
             int v = (int)((uint)Volatile.Read(ref adviceVariant) % 6);
             string[] urgent = {
-                RadioLanguage.T(" Komm sofort an die Box.", " Box now.", " Entra a boxes ya."),
-                RadioLanguage.T(" Komm sofort an die Box, wir richten das.", " Box now, we'll fix it.", " Entra a boxes ya, lo arreglamos."),
-                RadioLanguage.T(" Komm sofort an die Box, so geht es nicht weiter.", " Box now, we can't carry on like this.", " Entra a boxes ya, así no podemos seguir."),
-                RadioLanguage.T(" Komm sofort an die Box, die Crew steht bereit.", " Box now, the crew is ready.", " Entra a boxes ya, el equipo está listo."),
-                RadioLanguage.T(" Komm sofort an die Box, damit ist kein Rennen zu fahren.", " Box now, you can't race with that.", " Entra a boxes ya, así no se puede correr."),
-                RadioLanguage.T(" Komm sofort an die Box, wir kümmern uns darum.", " Box now, we'll take care of it.", " Entra a boxes ya, nos encargamos.") };
+                RadioLanguage.Get("incident_watch.box_now"),
+                RadioLanguage.Get("incident_watch.box_now_we_ll_fix_it"),
+                RadioLanguage.Get("incident_watch.box_now_we_can_t_carry"),
+                RadioLanguage.Get("incident_watch.box_now_the_crew_is_ready"),
+                RadioLanguage.Get("incident_watch.box_now_you_can_t_race"),
+                RadioLanguage.Get("incident_watch.box_now_we_ll_take_care") };
             string[] soon = {
-                RadioLanguage.T(" Sobald es passt, komm an die Box, so verlierst du viel Zeit.", " Box as soon as you can, you're losing a lot of time like this.", " En cuanto puedas, entra a boxes, así pierdes mucho tiempo."),
-                RadioLanguage.T(" Sobald es sicher geht, komm an die Box, das kostet sonst zu viel.", " Box when it's safe, otherwise it costs too much.", " Entra a boxes cuando sea seguro, si no cuesta demasiado."),
-                RadioLanguage.T(" Wenn es passt, komm an die Box, wir reparieren das.", " Box when it suits, we'll repair it.", " Entra a boxes cuando encaje, lo reparamos."),
-                RadioLanguage.T(" Bei nächster Gelegenheit komm an die Box, so ist das Auto zu langsam.", " Box at the next chance, the car is too slow like this.", " A la próxima entra a boxes, así el coche va demasiado lento."),
-                RadioLanguage.T(" Wenn sich die Chance ergibt, komm an die Box, wir bringen das in Ordnung.", " Box when the chance comes, we'll sort it out.", " Cuando tengas ocasión, entra a boxes, lo dejamos bien."),
-                RadioLanguage.T(" Plan dir den Weg ein und komm an die Box, so ist das Auto nicht konkurrenzfähig.", " Plan your way in and box, the car isn't competitive like this.", " Planifica la entrada a boxes, así el coche no es competitivo.") };
+                RadioLanguage.Get("incident_watch.box_as_soon_as_you_can"),
+                RadioLanguage.Get("incident_watch.box_when_it_s_safe_otherwise"),
+                RadioLanguage.Get("incident_watch.box_when_it_suits_we_ll"),
+                RadioLanguage.Get("incident_watch.box_at_the_next_chance_the"),
+                RadioLanguage.Get("incident_watch.box_when_the_chance_comes_we"),
+                RadioLanguage.Get("incident_watch.plan_your_way_in_and_box") };
             return text + (destroyed ? urgent[v] : soon[v]);
         }
 
@@ -593,12 +579,12 @@ namespace CrewChiefV4.AiTeam
 
         private static void Add(List<string> parts, string name, DamageLevel level, float percent, ref bool serious)
         {
-            string p = percent >= 1 ? " (" + Math.Round(percent) + RadioLanguage.T(" Prozent)", " percent)", " por ciento)") : "";
+            string p = percent >= 1 ? " (" + Math.Round(percent) + RadioLanguage.Get("incident_watch.percent") : "";
             switch (level)
             {
-                case DamageLevel.MINOR: parts.Add(RadioLanguage.T(name + " leicht beschädigt", name + " lightly damaged", "Daño leve en " + name) + p); break;
-                case DamageLevel.MAJOR: parts.Add(RadioLanguage.T(name + " stark beschädigt", name + " heavily damaged", "Daño grave en " + name) + p); serious = true; break;
-                case DamageLevel.DESTROYED: parts.Add(RadioLanguage.T(name + " kaputt", name + " destroyed", "Daño total en " + name) + p); serious = true; break;
+                case DamageLevel.MINOR: parts.Add(RadioLanguage.Format("incident_watch.lightly_damaged", name) + p); break;
+                case DamageLevel.MAJOR: parts.Add(RadioLanguage.Format("incident_watch.heavily_damaged", name) + p); serious = true; break;
+                case DamageLevel.DESTROYED: parts.Add(RadioLanguage.Format("incident_watch.destroyed", name) + p); serious = true; break;
             }
         }
 
@@ -637,10 +623,10 @@ namespace CrewChiefV4.AiTeam
         {
             switch (corner)
             {
-                case 0: return RadioLanguage.T("vorne links", "front left", "delantera izquierda");
-                case 1: return RadioLanguage.T("vorne rechts", "front right", "delantera derecha");
-                case 2: return RadioLanguage.T("hinten links", "rear left", "trasera izquierda");
-                default: return RadioLanguage.T("hinten rechts", "rear right", "trasera derecha");
+                case 0: return RadioLanguage.Get("driving_dynamics_watch.front_left");
+                case 1: return RadioLanguage.Get("driving_dynamics_watch.front_right");
+                case 2: return RadioLanguage.Get("driving_dynamics_watch.rear_left");
+                default: return RadioLanguage.Get("driving_dynamics_watch.rear_right");
             }
         }
 
@@ -652,12 +638,12 @@ namespace CrewChiefV4.AiTeam
             {
                 if (d.WheelDetached != null && d.WheelDetached.Length == 4 && d.WheelDetached[i])
                 {
-                    parts.Add(RadioLanguage.T("Rad " + WheelName(i) + " ist ab", "the " + WheelName(i) + " wheel is gone", "has perdido la rueda " + WheelName(i)));
+                    parts.Add(RadioLanguage.Format("incident_watch.the_wheel_is_gone", WheelName(i)));
                     gone = serious = true;
                 }
                 else if (d.WheelFlat != null && d.WheelFlat.Length == 4 && d.WheelFlat[i])
                 {
-                    parts.Add(RadioLanguage.T("Reifen " + WheelName(i) + " platt", "flat tyre " + WheelName(i), "pinchazo en la rueda " + WheelName(i)));
+                    parts.Add(RadioLanguage.Format("incident_watch.flat_tyre", WheelName(i)));
                     serious = true;
                 }
             }
@@ -668,14 +654,14 @@ namespace CrewChiefV4.AiTeam
         internal static void AddBody(List<string> parts, CarDamageData d)
         {
             if (d.PartsDetached == true)
-                parts.Add(RadioLanguage.T("Teile sind abgerissen", "parts have come off", "se han soltado piezas"));
+                parts.Add(RadioLanguage.Get("incident_watch.parts_have_come_off"));
             if (d.DentSeverity == null || d.DentSeverity.Length != 8) return;
             int dented = d.DentSeverity.Count(v => v > 0), heavy = d.DentSeverity.Count(v => v >= 2);
             if (dented == 0) return;
-            string where = dented == 1 ? RadioLanguage.T("eine von 8 Stellen verbeult", "one of 8 spots dented", "una de 8 zonas abollada")
-                : dented + RadioLanguage.T(" von 8 Stellen verbeult", " of 8 spots dented", " de 8 zonas abolladas");
-            if (heavy == dented) where += dented == 1 ? RadioLanguage.T(", und zwar stark", ", badly", ", y mucho") : RadioLanguage.T(", alle stark", ", all badly", ", todas mucho");
-            else if (heavy > 0) where += heavy == 1 ? RadioLanguage.T(", eine davon stark", ", one badly", ", una de ellas mucho") : ", " + heavy + RadioLanguage.T(" davon stark", " badly", " de ellas mucho");
+            string where = dented == 1 ? RadioLanguage.Get("incident_watch.one_of_8_spots_dented")
+                : dented + RadioLanguage.Get("incident_watch.of_8_spots_dented");
+            if (heavy == dented) where += dented == 1 ? RadioLanguage.Get("incident_watch.badly") : RadioLanguage.Get("incident_watch.all_badly");
+            else if (heavy > 0) where += heavy == 1 ? RadioLanguage.Get("incident_watch.one_badly") : ", " + heavy + RadioLanguage.Get("incident_watch.badly_2");
             parts.Add(where);
         }
 
@@ -704,15 +690,15 @@ namespace CrewChiefV4.AiTeam
             }
             switch (corners.getCornersForStatus(level))
             {
-                case CornerData.Corners.FRONT_LEFT: return RadioLanguage.T("", "front left", "delante a la izquierda");
-                case CornerData.Corners.FRONT_RIGHT: return RadioLanguage.T("", "front right", "delante a la derecha");
-                case CornerData.Corners.REAR_LEFT: return RadioLanguage.T("", "rear left", "detrás a la izquierda");
-                case CornerData.Corners.REAR_RIGHT: return RadioLanguage.T("", "rear right", "detrás a la derecha");
-                case CornerData.Corners.FRONTS: return RadioLanguage.T("", "at the front", "delante");
-                case CornerData.Corners.REARS: return RadioLanguage.T("", "at the rear", "detrás");
-                case CornerData.Corners.LEFTS: return RadioLanguage.T("", "on the left", "en el lado izquierdo");
-                case CornerData.Corners.RIGHTS: return RadioLanguage.T("", "on the right", "en el lado derecho");
-                case CornerData.Corners.ALL: return RadioLanguage.T("", "all round", "en las cuatro ruedas");
+                case CornerData.Corners.FRONT_LEFT: return RadioLanguage.Get("incident_watch.front_left");
+                case CornerData.Corners.FRONT_RIGHT: return RadioLanguage.Get("incident_watch.front_right");
+                case CornerData.Corners.REAR_LEFT: return RadioLanguage.Get("incident_watch.rear_left");
+                case CornerData.Corners.REAR_RIGHT: return RadioLanguage.Get("incident_watch.rear_right");
+                case CornerData.Corners.FRONTS: return RadioLanguage.Get("incident_watch.at_the_front");
+                case CornerData.Corners.REARS: return RadioLanguage.Get("incident_watch.at_the_rear");
+                case CornerData.Corners.LEFTS: return RadioLanguage.Get("incident_watch.on_the_left");
+                case CornerData.Corners.RIGHTS: return RadioLanguage.Get("incident_watch.on_the_right");
+                case CornerData.Corners.ALL: return RadioLanguage.Get("incident_watch.all_round");
                 default: return null;
             }
         }

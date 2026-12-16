@@ -94,7 +94,7 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Herkunft der Rundenzeit für den Funksatz; leer, wenn sie aus der laufenden Session stammt.</summary>
         internal static string LapBasisText(TimeBasis basis) => basis == TimeBasis.PreviousSessionSameCombination
-            ? RadioLanguage.T(" (deine Bestzeit von heute, geschätzt)", " (your best lap today, estimated)", " (tu mejor vuelta de hoy, estimado)")
+            ? RadioLanguage.Get("race_fuel_plan.your_best_lap_today_estimated")
             : "";
 
         /// <summary>
@@ -110,14 +110,10 @@ namespace CrewChiefV4.AiTeam
             if (fits == false)
             {
                 string c = RadioLanguage.Num(usable.Value, "0");
-                return RadioLanguage.T(" Das passt nicht in den Tank, da gehen " + c + " Liter rein. Du brauchst einen Stopp.",
-                    " That won't fit in the tank, it only takes " + c + " litres. You'll need a stop.",
-                    " Eso no cabe en el depósito, solo entran " + c + " litros. Necesitas una parada.");
+                return RadioLanguage.Format("race_fuel_plan.that_won_t_fit_in_the", c);
             }
             if (fits == null)
-                return RadioLanguage.T(" Die Tankgröße meldet das Spiel nicht, prüf im Setup, ob " + r + " Liter reingehen.",
-                    " The game doesn't report the tank size, check in the setup that " + r + " litres fit.",
-                    " El juego no informa del tamaño del depósito, comprueba en el reglaje que caben " + r + " litros.");
+                return RadioLanguage.Format("race_fuel_plan.the_game_doesn_t_report_the", r);
             return "";
         }
 
@@ -126,9 +122,9 @@ namespace CrewChiefV4.AiTeam
         {
             switch (source)
             {
-                case FuelEstimate.Basis.Measured: return RadioLanguage.T("gemessen", "measured", "medido");
-                case FuelEstimate.Basis.Projected: return RadioLanguage.T("hochgerechnet, noch keine volle Runde", "projected, no full lap yet", "proyectado, aún sin vuelta completa");
-                default: return RadioLanguage.T("geschätzt aus Training und Quali", "estimated from practice and qualifying", "estimado de entrenamientos y clasificación");
+                case FuelEstimate.Basis.Measured: return RadioLanguage.Get("race_fuel_plan.measured");
+                case FuelEstimate.Basis.Projected: return RadioLanguage.Get("race_fuel_plan.projected_no_full_lap_yet");
+                default: return RadioLanguage.Get("race_fuel_plan.estimated_from_practice_and_qualifying");
             }
         }
 
@@ -148,15 +144,11 @@ namespace CrewChiefV4.AiTeam
                 return null;
             string pl = RadioLanguage.Num(perLap, "0.0"), n = RadioLanguage.Num(needed, "0"), r = RadioLanguage.Num(reserve, "0");
             // Review 24.11.: Eine Schätzung der Crew hieß bisher „dein Wert“, obwohl Rob keine Zahl genannt hatte (Prüfliste 9).
-            string basis = useStated ? RadioLanguage.T("dein Wert", "your figure", "tu valor") : BasisText(source);
+            string basis = useStated ? RadioLanguage.Get("race_fuel_plan.your_figure") : BasisText(source);
             if (lapCount > 0)
-                return RadioLanguage.T(raceLaps + " Runden mit " + pl + " Litern (" + basis + ") sind " + n + " Liter. Mit einer Runde Reserve nimm " + r + " Liter mit.",
-                    raceLaps + " laps at " + pl + " litres (" + basis + ") is " + n + " litres. With one lap in reserve, take " + r + " litres.",
-                    raceLaps + " vueltas a " + pl + " litros (" + basis + ") son " + n + " litros. Con una vuelta de reserva, lleva " + r + " litros.") + TankText(reserve, gs);
+                return RadioLanguage.Format("race_fuel_plan.laps_at_litres_is_litres_with", raceLaps, pl, basis, n, r) + TankText(reserve, gs);
             string lt = LocalAnswers.LapTime(lap) + LapBasisText(lapBasis), mins = RadioLanguage.Num(seconds / 60, "0");
-            return RadioLanguage.T("Bei " + mins + " Minuten und " + lt + " pro Runde sind das " + raceLaps + " Runden, eine nach Ablauf schon eingerechnet. Mit " + pl + " Litern (" + basis + ") brauchst du " + n + " Liter, mit einer Runde Reserve " + r + " Liter.",
-                mins + " minutes at " + lt + " a lap makes " + raceLaps + " laps, including one after the clock. At " + pl + " litres (" + basis + ") you need " + n + " litres, " + r + " with one lap in reserve.",
-                "Con " + mins + " minutos y " + lt + " por vuelta son " + raceLaps + " vueltas, ya contando una tras el tiempo. Con " + pl + " litros (" + basis + ") necesitas " + n + " litros, " + r + " con una vuelta de reserva.") + TankText(reserve, gs);
+            return RadioLanguage.Format("race_fuel_plan.minutes_at_a_lap_makes_laps", mins, lt, raceLaps, pl, basis, n, r) + TankText(reserve, gs);
         }
     }
 }
