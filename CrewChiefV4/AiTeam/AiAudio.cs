@@ -382,6 +382,94 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>Pitch-preserving WSOLA time-stretch on 16-bit mono PCM.</summary>
+        public static byte[] TimeStretchPcm(byte[] pcm16Mono, int sampleRate, double speed)
+        {
+            if (pcm16Mono == null || pcm16Mono.Length < 4 || Math.Abs(speed - 1.0) < 0.01 || speed < 0.5 || speed > 2.5)
+                return pcm16Mono;
+            int totalSamples = pcm16Mono.Length / 2;
+            short[] src = new short[totalSamples];
+            Buffer.BlockCopy(pcm16Mono, 0, src, 0, totalSamples * 2);
+
+            int winLen = Math.Max(64, (sampleRate * 24 / 1000) & ~1); // ~24 ms even
+            int ha = winLen / 2;                                      // synthesis hop (50% overlap)
+            int hs = Math.Max(1, (int)Math.Round(ha * speed));        // analysis hop
+            int search = Math.Max(16, sampleRate * 8 / 1000);         // +/- 8 ms correlation search
+            if (totalSamples <= winLen + ha + search) return pcm16Mono;
+
+            double[] hann = new double[winLen];
+            for (int i = 0; i < winLen; i++)
+                hann[i] = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / winLen));
+
+            int maxOut = (int)Math.Ceiling(totalSamples / speed) + winLen * 2;
+            double[] outBuf = new double[maxOut];
+            double[] normBuf = new double[maxOut];
+
+            for (int i = 0; i < winLen; i++)
+            {
+                outBuf[i] += src[i] * hann[i];
+                normBuf[i] += hann[i];
+            }
+
+            int inPos = 0;
+            int outPos = 0;
+            while (true)
+            {
+                int naturalIn = inPos + hs;
+                int expectedIn = (int)Math.Round((outPos + ha) * speed);
+                if (expectedIn + winLen >= totalSamples || outPos + ha + winLen >= maxOut)
+                    break;
+
+                int minOffset = Math.Max(0, expectedIn - search);
+                int maxOffset = Math.Min(totalSamples - winLen - 1, expectedIn + search);
+                int bestOffset = expectedIn;
+                if (naturalIn + ha < totalSamples)
+                {
+                    double bestCorr = double.NegativeInfinity;
+                    int cmpLen = ha;
+                    for (int cand = minOffset; cand <= maxOffset; cand++)
+                    {
+                        double corr = 0;
+                        double energy = 1e-6;
+                        for (int k = 0; k < cmpLen; k++)
+                        {
+                            double a = src[naturalIn + k];
+                            double b = src[cand + k];
+                            corr += a * b;
+                            energy += b * b;
+                        }
+                        double score = corr / Math.Sqrt(energy);
+                        if (score > bestCorr)
+                        {
+                            bestCorr = score;
+                            bestOffset = cand;
+                        }
+                    }
+                }
+
+                outPos += ha;
+                inPos = bestOffset;
+                for (int i = 0; i < winLen; i++)
+                {
+                    outBuf[outPos + i] += src[inPos + i] * hann[i];
+                    normBuf[outPos + i] += hann[i];
+                }
+            }
+
+            int outSamples = outPos + winLen;
+            byte[] result = new byte[outSamples * 2];
+            for (int i = 0; i < outSamples; i++)
+            {
+                double val = normBuf[i] > 1e-6 ? outBuf[i] / normBuf[i] : outBuf[i];
+                int sample = (int)Math.Round(val);
+                if (sample > short.MaxValue) sample = short.MaxValue;
+                else if (sample < short.MinValue) sample = short.MinValue;
+                result[i * 2] = (byte)(sample & 0xFF);
+                result[i * 2 + 1] = (byte)((sample >> 8) & 0xFF);
+            }
+            return result;
+        }
+
         private static readonly object directSync = new object();
         private static WaveOutEvent directOut;
 

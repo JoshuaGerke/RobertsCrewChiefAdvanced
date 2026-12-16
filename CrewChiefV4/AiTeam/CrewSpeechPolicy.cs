@@ -562,7 +562,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         public static string CacheKey(AiTeamSettings s, TeamMember member, string text)
-        { return VoiceIdentity(s, member) + "|" + text; }
+        { return VoiceIdentity(s, member) + "|speed=" + s.TtsSpeed.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "|" + text; }
 
         public static bool IsPreparedPhrase(TeamMember member, string text)
         {

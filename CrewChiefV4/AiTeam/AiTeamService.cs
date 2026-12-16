@@ -4065,6 +4065,10 @@ namespace CrewChiefV4.AiTeam
             else if (settings.TtsProvider != AiTtsProvider.ELEVENLABS && HasApiKey)
                 pcm = await TryTtsAsync("Cloud-Stimme", t => client.SpeechPcmAsync(settings.TtsModel, settings.VoiceFor(member), spokenText, AiPersonas.VoiceInstructions(member), t), ct).ConfigureAwait(false);
             if (pcm == null || pcm.Length == 0) throw new InvalidOperationException("Gewählte Stimme nicht verfügbar. Schlüssel/Kontingent prüfen. Keine Ersatzstimme verwendet.");
+            if (Math.Abs(settings.TtsSpeed - 1.0) > 0.01)
+            {
+                pcm = AiAudio.TimeStretchPcm(pcm, AiAudio.OpenAiPcmSampleRate, settings.TtsSpeed);
+            }
             if (settings.RadioEffect)
             {
                 pcm = AiAudio.ApplyRadioEffect(pcm, AiAudio.OpenAiPcmSampleRate);
@@ -4109,7 +4113,7 @@ namespace CrewChiefV4.AiTeam
             string voice = settings.TtsProvider == AiTtsProvider.ELEVENLABS ? settings.ElevenLabsModel + "|" + settings.ElevenLabsVoiceFor(member)
                 : settings.TtsProvider == AiTtsProvider.WINDOWS ? settings.WindowsVoiceFor(member)
                 : settings.TtsModel + "|" + settings.VoiceFor(member);
-            string key = settings.TtsProvider + "|" + voice + "|radio=" + settings.RadioEffect + "|" + text;
+            string key = settings.TtsProvider + "|" + voice + "|radio=" + settings.RadioEffect + "|speed=" + settings.TtsSpeed.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "|" + text;
             using (var sha = System.Security.Cryptography.SHA1.Create())
             {
                 string hash = BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key))).Replace("-", "").ToLowerInvariant();

@@ -281,12 +281,13 @@ namespace CrewChiefV4.AiTeam
             {
                 try
                 {
+            bool useMp3 = IsOpenRouter && !(model != null && model.StartsWith("google/gemini", StringComparison.OrdinalIgnoreCase));
             var body = new JObject
             {
                 ["model"] = model,
                 ["voice"] = voice,
                 ["input"] = text,
-                ["response_format"] = IsOpenRouter ? "mp3" : "pcm",
+                ["response_format"] = useMp3 ? "mp3" : "pcm",
             };
             if (!string.IsNullOrEmpty(instructions))
             {
@@ -306,7 +307,7 @@ namespace CrewChiefV4.AiTeam
                     }
                     byte[] audio = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                     Stats.AddTts(sw.ElapsedMilliseconds);
-                    return IsOpenRouter ? AiAudio.Mp3ToPcm(audio, AiAudio.OpenAiPcmSampleRate) : audio;
+                    return useMp3 ? AiAudio.Mp3ToPcm(audio, AiAudio.OpenAiPcmSampleRate) : audio;
                 }
             }
 
