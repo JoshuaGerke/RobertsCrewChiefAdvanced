@@ -26,6 +26,7 @@ namespace CrewChiefV4.AiTeam
         public string SttModel = "openai/gpt-transcribe";
         public string TtsModel = "microsoft/mai-voice-2.1-flash";
         public AiTtsProvider TtsProvider = AiTtsProvider.ELEVENLABS;
+        public double TtsSpeed = 1.0;
         public string ElevenLabsModel = "eleven_flash_v2_5";
         // No author/account voice is shipped as a default. Select your own voices before first use.
         public string ElevenLabsVoiceBen = "";
@@ -74,6 +75,8 @@ namespace CrewChiefV4.AiTeam
             s.RadioLanguageSetting = GetString(() => u.getString("ai_team_radio_language"), s.RadioLanguageSetting);
             s.TtsModel = GetString(() => u.getString("ai_team_tts_model"), s.TtsModel);
             s.TtsProvider = GetEnum(() => u.getString("ai_team_tts_provider_listprop"), s.TtsProvider);
+            float spd = Get(() => u.getFloat("ai_team_tts_speed"), 1.0f);
+            s.TtsSpeed = spd > 0.1f ? Math.Max(0.5, Math.Min(2.5, spd)) : 1.0;
             s.ElevenLabsModel = GetString(() => u.getString("ai_team_elevenlabs_model"), s.ElevenLabsModel);
             s.ElevenLabsVoiceBen = GetString(() => u.getString("ai_team_elevenlabs_voice_ben"), s.ElevenLabsVoiceBen);
             s.ElevenLabsVoiceMik = GetString(() => u.getString("ai_team_elevenlabs_voice_mik"), s.ElevenLabsVoiceMik);
