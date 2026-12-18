@@ -1,4 +1,4 @@
-﻿using CrewChiefV4.PCars;
+using CrewChiefV4.PCars;
 using CrewChiefV4.PCars2;
 using Newtonsoft.Json;
 using SharpDX.DirectInput;
@@ -91,6 +91,7 @@ namespace CrewChiefV4
 
         // RCCA: Funktaste für das KI-Team (gedrückt halten = sprechen), wird von AiTeam.AiPushToTalk abgefragt
         public const String TALK_TO_AI_TEAM = "talk_to_ai_team";
+        public const string CYCLE_AI_RADIO_MODE = "cycle_ai_radio_mode";
 
         private ControllerData networkGamePad = new ControllerData(Configuration.getUIString("udp_network_data_buttons"), DeviceType.Gamepad, UDP_NETWORK_CONTROLLER_GUID);
 
@@ -104,6 +105,7 @@ namespace CrewChiefV4
             { VOLUME_DOWN            , volumeDown },
             { TOGGLE_MUTE            , toggleMute },
             { RESET_VR_VIEW          , resetVRview },
+            { CYCLE_AI_RADIO_MODE    , AiTeam.RadioOutput.Cycle },
             { TALK_TO_AI_TEAM        , () => { } },  // gehalten statt geklickt, siehe isActionHeld
         };
         #endregion ConcreteControllerActions

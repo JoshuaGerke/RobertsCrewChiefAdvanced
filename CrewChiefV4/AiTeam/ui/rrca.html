@@ -19,6 +19,7 @@
     </nav>
     <main class="content">
       <section id="rrca-cockpit" role="tabpanel">
+        <div class="row" style="margin-bottom:16px"><label class="field">Funkmodus<select id="rrca-output-mode"><option value="0">Normaler Funk</option><option value="1">Klassischer Crew Chief + KI nur auf Nachfrage</option><option value="2">Nur Antworten auf Nachfrage</option></select></label><small>Strg + Umschalt + F10 schaltet um. Auch als Lenkradtaste belegbar. Im Modus „Nur Antworten“ sind auch automatische Warnungen aus.</small></div>
         <div class="page-head"><div><div class="eyebrow" id="rrca-where">Kein Spiel verbunden</div><h1>Alles im Blick. Dein Team am Funk.</h1><p id="rrca-sub">Spiel starten und ins Auto setzen, die Crew legt von selbst los.</p></div><div class="row" style="justify-content:flex-end"><button class="button quiet" type="button" data-cmd="openOld">Altes Fenster</button><button class="button quiet" type="button" data-cmd="openMain">Crew-Chief-Fenster</button></div></div>
         <div class="row" style="margin-bottom:14px"><label class="field" style="min-width:240px;flex:1">Spiel<select id="rrca-game" data-no-i18n></select></label><label class="switch" title="Erkennt das laufende Spiel und startet die Crew von selbst"><input type="checkbox" id="rrca-auto"> Spiel automatisch erkennen</label><button class="button primary" type="button" id="rrca-run" data-cmd="toggleRun">Start</button></div>
         <div class="audio-levels" role="group" aria-label="Lautstärken">

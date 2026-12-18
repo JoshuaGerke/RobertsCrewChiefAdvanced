@@ -6,6 +6,8 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
+**Radio opcional bajo demanda:** Mantén los avisos clásicos de Crew Chief con IA solo cuando preguntes, o silencia todos los avisos automáticos sin perder las preguntas a la IA. [Modos de radio y controles (en inglés)](docs/radio-output-modes.md).
+
 > **Novedades de Alpha 0.53.8 – RaceRoom, AMS2 y LMU: el aviso de meta siempre llega, vueltas bien validadas, radio más tranquila.**
 >
 > - **El aviso de meta y el balance siempre llegan.** En LMU Barcelona (20.12.) el final de la sesión borró el aviso de meta que ya estaba en cola y el equipo se quedó mudo. Ahora los mensajes del equipo sobreviven al final de la sesión y los descartados ya no bloquean el balance de Ben.

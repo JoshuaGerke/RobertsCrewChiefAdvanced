@@ -6,6 +6,8 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
+**Optionaler Funk auf Nachfrage:** Klassische Crew-Chief-Ansagen behalten und die KI nur auf Fragen antworten lassen – oder alle automatischen Ansagen abschalten. [Funkmodi und Bedienung (Englisch)](docs/radio-output-modes.md).
+
 > **Neu in Alpha 0.53.8 – RaceRoom, AMS2 und LMU: Zielansage sicher, richtige Rundenwertung, ruhigerer Funk.**
 >
 > - **Zielansage und Rennbilanz kommen immer.** In LMU Barcelona (20.12.) löschte das Session-Ende die schon eingereihte Zielansage, danach blieb die Crew stumm. Jetzt bleiben die Crew-Meldungen beim Session-Ende erhalten, und verworfene Meldungen blockieren Bens Bilanz nicht mehr.

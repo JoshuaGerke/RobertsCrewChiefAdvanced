@@ -6,6 +6,8 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
+**Optional on-demand radio:** Keep classic Crew Chief announcements with AI only when asked, or silence automatic speech while retaining AI questions. [Radio modes and controls](docs/radio-output-modes.md).
+
 > **New in Alpha 0.53.8 – RaceRoom, AMS2 and LMU: the finish call always comes, correct lap validity, a calmer radio.**
 >
 > - **Finish call and race debrief always come.** At LMU Barcelona (20 Dec) the session end deleted the finish call that was already queued, and the crew went silent. Crew messages now survive the session end, and dropped messages no longer block Ben's debrief.
