@@ -6,6 +6,8 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
+**Radio opcional bajo demanda:** Mantén los avisos clásicos de Crew Chief con IA solo cuando preguntes, o silencia todos los avisos automáticos sin perder las preguntas a la IA. [Modos de radio y controles (en inglés)](docs/radio-output-modes.md).
+
 > **Novedades de Alpha 0.53 – Tiempo real en la radio: tu duelo primero, sin diferencias viejas, frases más rápidas.**
 >
 > - **Tu duelo primero.** Posición ganada, posición perdida y presión desde atrás llegan ahora justo después de los peligros y de la última vuelta, antes del tiempo restante, las noticias del pelotón y los análisis. En las carreras del 2 al 7 de diciembre estos mensajes esperaban 5,7 s de media y a veces más de 20 s (AMS2: «Jesus Castro te ha pasado» llegó 26 s tarde).

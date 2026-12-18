@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -205,6 +205,7 @@ namespace CrewChiefV4.AiTeam
             RadioPhraseCatalog.LoadForApplication();
             RaceDataTools.CrewChiefRunning = CrewIsRunning;
             pushToTalk = new AiPushToTalk(ControllerHeld, OnPushToTalkPressed, OnPushToTalkReleased);
+            RadioOutput.Changed += OnRadioOutputChanged;
             ApplySettings(settings);
             AppDomain.CurrentDomain.ProcessExit += (sender, args) => {
                 var log = Volatile.Read(ref crewLog); if (log != null) log.Dispose();
@@ -265,17 +266,38 @@ namespace CrewChiefV4.AiTeam
                 stage + ": " + e.GetType().Name + "). Die Meldung selbst läuft weiter.");
             LiveDiagnostics.Decision("native-capture", "failed", stage + ":" + e.GetType().Name, message == null ? null : message.messageName);
         }
-        private void ApplySettings(AiTeamSettings newSettings)
+        private void OnRadioOutputChanged()
         {
-            settings = newSettings;
-            RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
-            NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
+            ConfigureNativeRadio();
+            audioPlayer?.DiscardBlockedRadio();
+            SoundCache.InterruptForRadioOutputMode();
+            if (!settings.Enabled) return;
+            int generation = RadioOutput.Generation;
+            var mode = RadioOutput.Mode;
+            // Explicit feedback to the driver's switch; never an unsolicited automatic call.
+            Task.Run(async () => {
+                try
+                {
+                    await Task.Delay(200).ConfigureAwait(false);
+                    if (generation != RadioOutput.Generation) return;
+                    var speaker = TeamRouter.Available(TeamMember.Sara, settings.IsMemberEnabled, null);
+                    if (!speaker.HasValue) return;
+                    await SpeakAsync(speaker.Value, RadioOutput.Confirmation(mode), true, CancellationToken.None,
+                        _ => generation == RadioOutput.Generation, observedTopic: "radio-mode").ConfigureAwait(false);
+                }
+                catch (Exception e) { Log("Funkmodus-Bestaetigung fehlgeschlagen: " + e.Message); }
+            });
+        }
+
+        private void ConfigureNativeRadio()
+        {
+            NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && RadioOutput.AutomaticAi && settings.BenEnabled;
             NativeTrafficBridge.Clear();
-            NativeIncidentWatch.Enabled=settings.Enabled;
-            NativeIncidentWatch.Speak=settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
+            NativeIncidentWatch.Enabled=settings.Enabled && RadioOutput.AutomaticAi;
+            NativeIncidentWatch.Speak=settings.Enabled && settings.ReplaceCrewChiefVoice && RadioOutput.AutomaticAi && settings.BenEnabled;
             nativeIncidents.Reset();
             timingEvents.Reset();pendingTimingDelivery=null;
-            CrewChiefV4.Events.Timings.NativeTimingHandoff=settings.Enabled && settings.ReplaceCrewChiefVoice
+            CrewChiefV4.Events.Timings.NativeTimingHandoff=settings.Enabled && settings.ReplaceCrewChiefVoice && RadioOutput.AutomaticAi
                 ? new Func<NativeTimingFact,bool>(fact=> {
                     // RaceRoom Mantorp 22.11.: Stimme weg, Abstände weg. Während des Ausfalls spricht Crew Chief die Abstände selbst.
                     if(CrewSilenced)return false;
@@ -286,11 +308,11 @@ namespace CrewChiefV4.AiTeam
             raceTraffic.OrdinaryTrafficOn=SpotterCommand.OrdinaryTrafficOn;
             trackWatch.OrdinaryTrafficOn=SpotterCommand.OrdinaryTrafficOn;
             DriverMemory.Configure(settings.Enabled && settings.PersistentMemory);
-            ConfigureCrewLog(newSettings.WriteLog);
-            AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled;
+            ConfigureCrewLog(settings.WriteLog);
+            AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled && RadioOutput.AutomaticAi;
             NativeRaceControl.DriverName = AiPersonas.CleanForRadio(settings.RadioName ?? "Rob", 30, false);
             // "Nur noch das KI-Team spricht": Crew Chiefs eigene Ansagen nicht mehr einreihen (Spotter läuft separat weiter)
-            AudioPlayer.messageFilter = settings.Enabled && settings.ReplaceCrewChiefVoice
+            AudioPlayer.messageFilter = settings.Enabled && settings.ReplaceCrewChiefVoice && RadioOutput.AutomaticAi
                 ? new Func<QueuedMessage, bool>(m => {
                     bool allowed=CrewChiefVoiceFilter.Allow(m.messageName,m.messageFolders,settings.SaraEnabled);
                     // RaceRoom Mantorp 22.11.: Ab Rennhälfte war das ElevenLabs-Kontingent leer – Ben und Mik schwiegen, Abstände,
@@ -318,6 +340,13 @@ namespace CrewChiefV4.AiTeam
                     return allowed;
                 })
                 : null;
+        }
+
+        private void ApplySettings(AiTeamSettings newSettings)
+        {
+            settings = newSettings;
+            RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
+            ConfigureNativeRadio();
             client = new OpenAiCompatibleClient(settings.BaseUrl, () => AiSecretStore.Load(), TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
             elevenLabs = new ElevenLabsClient(AiSecretStore.LoadElevenLabs, TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
             pushToTalk.SetKey(settings.PttKey);
@@ -377,11 +406,11 @@ namespace CrewChiefV4.AiTeam
             user.saveUserSettings();
             // Keep voice caches and live telemetry intact; only change role selection.
             settings = AiTeamSettings.Load();
-            NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
+            NativeTrafficBridge.Enabled = settings.Enabled && settings.ReplaceCrewChiefVoice && RadioOutput.AutomaticAi && settings.BenEnabled;
             NativeTrafficBridge.Clear();
-            NativeIncidentWatch.Enabled=settings.Enabled;
-            NativeIncidentWatch.Speak=settings.Enabled && settings.ReplaceCrewChiefVoice && settings.BenEnabled;
-            AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled;
+            NativeIncidentWatch.Enabled=settings.Enabled && RadioOutput.AutomaticAi;
+            NativeIncidentWatch.Speak=settings.Enabled && settings.ReplaceCrewChiefVoice && RadioOutput.AutomaticAi && settings.BenEnabled;
+            AudioPlayer.aiTeamSpotterMuted = settings.Enabled && !settings.SaraEnabled && RadioOutput.AutomaticAi;
             Status(TeamRouter.DisplayName(member)+(enabled?" aktiviert.":" deaktiviert; wartende Meldungen werden verworfen."));
         }
 
@@ -551,6 +580,8 @@ namespace CrewChiefV4.AiTeam
                 current.ControlData.ThrottlePedal, current.ControlData.BrakePedal, current.SessionData.SessionRunningTime, current.PitData.InPitlane,
                 current.TransmissionData.Gear);
             if (sampleDue) Corners.SampleCarsForOpponentComparison(current);
+            // Observers must keep following the session even when their radio output is disabled.
+            // Rendering/model requests and playback are gated at their dispatch boundaries instead.
             string watchedCorner = Corners.TakeWatchedCornerCallout(current.PositionAndMotionData.DistanceRoundTrack, current.PitData.InPitlane);
             if (!string.IsNullOrEmpty(watchedCorner))
             {
@@ -1279,6 +1310,7 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Regelmäßiger Statusfunk (Einstellung "Statusfunk alle … Minuten"), auch ohne Frage des Fahrers.</summary>
         private void MaybeStatus(GameStateData gs, DateTime now)
         {
+            if (!RadioOutput.AutomaticAi) return;
             var s = gs.SessionData;
             if (settings.StatusIntervalMinutes <= 0 || settings.RadioMode == AiRadioMode.MINIMAL || !HasApiKey || proactiveRunning ||
                 s.SessionPhase != SessionPhase.Green || s.CompletedLaps < 1 || gs.PitData.InPitlane || LapWatch.OnLastLap(s) ||
@@ -2209,6 +2241,7 @@ namespace CrewChiefV4.AiTeam
 
         private void MaybeProactive(GameStateData gs, string trigger, bool isLapTrigger, TeamMember owner)
         {
+            if (!RadioOutput.AutomaticAi) return;
             if (!settings.IsMemberEnabled(owner)) return;
             if (settings.RadioMode == AiRadioMode.MINIMAL || proactiveRunning || !HasApiKey)
             {
@@ -2261,6 +2294,7 @@ namespace CrewChiefV4.AiTeam
 
         private async Task RunProactiveAsync(string trigger, TeamMember owner, int generation)
         {
+            if (!RadioOutput.AutomaticAi) return;
             if (generation != Volatile.Read(ref sessionGeneration)) return;
             var ctx = BuildContext(CrewChief.currentGameState);
             if (ctx.GameState == null || DateTime.UtcNow - Memory.LastTickUtc > TimeSpan.FromSeconds(2))
@@ -2817,6 +2851,7 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Mik meldet den Schaden. Ben folgt nach abgeschlossenem Audio mit einer belegten Boxenempfehlung.</summary>
         private async Task ReportDamageAsync(DamageAssessment damage, int generation, bool wheelsSaid = false)
         {
+            if (!RadioOutput.AutomaticAi) return;
             var current = CrewChief.currentGameState;
             if (current == null || generation != Volatile.Read(ref sessionGeneration)) return;
             string advice = damage.Serious && settings.IsMemberEnabled(TeamMember.Ben)
@@ -2874,6 +2909,7 @@ namespace CrewChiefV4.AiTeam
 
         private void RunScripted(string prompt, string label, string briefingCue = null)
         {
+            if (!RadioOutput.AutomaticAi) return;
             if (!settings.IsMemberEnabled(TeamMember.Ben) && !settings.IsMemberEnabled(TeamMember.Mik)) return;
             proactiveRunning = true;
             lastProactiveUtc = DateTime.UtcNow;
@@ -3190,6 +3226,12 @@ namespace CrewChiefV4.AiTeam
 
         private void QueueLocalRaceCall(ObservedRaceCall call)
         {
+            if (!RadioOutput.AutomaticAi)
+            {
+                radioSchedule.ReleaseBundle(call, DateTime.UtcNow);
+                call.MarkConsumed(DateTime.UtcNow);
+                return;
+            }
             // Rob 21.11.: „Ben und Sara haben bei Unfällen die gleichen Funktionen – es reicht, wenn Sara das macht.“
             call.Member = CrewSpeechPolicy.HazardSpeaker(call.Topic, call.Member, SaraSpotting() || settings.IsMemberEnabled(TeamMember.Sara));
             // Rob 23.11.: Sara meldet kein gewöhnliches Gelb mehr – nur Gefahr voraus (langsam, steht, Unfall), FCY, Safety Car usw.
@@ -3720,6 +3762,9 @@ namespace CrewChiefV4.AiTeam
             byte[] preparedSuffix = null, string baseText = null, string eventId = null, byte[] preparedPrefix = null,
             Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> playbackOutcome = null, Action workloadHeld = null)
         {
+            bool requestedByDriver = isReply && !localOnly;
+            int outputGeneration = RadioOutput.Generation;
+            if (!RadioOutput.AllowAi(requestedByDriver)) return false;
             if (!settings.IsMemberEnabled(member)) { LiveDiagnostics.Decision("radio","suppressed","member_disabled"); return false; }
             {
                 var ended = playbackEnded; string spokenText = text, spokenTopic = observedTopic;
@@ -3837,6 +3882,7 @@ namespace CrewChiefV4.AiTeam
             if (ct.IsCancellationRequested || generation != Volatile.Read(ref sessionGeneration) ||
                 (stillValid != null && !stillValid(text))) { LiveDiagnostics.Decision("radio","suppressed","validity_changed_after_wait"); return false; }
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("tts.ready",LiveDiagnostics.Data("speaker",member.ToString(),"bytes",pcm.Length));
+            if (!RadioOutput.AllowAi(requestedByDriver) || !requestedByDriver && outputGeneration != RadioOutput.Generation) return false;
             byte[] wav = AiAudio.PcmToWav(pcm, AiAudio.OpenAiPcmSampleRate);
             var mw = MainWindow.instance;
             if (mw == null || mw.crewChief == null || !mw.crewChief.running)
@@ -3884,7 +3930,8 @@ namespace CrewChiefV4.AiTeam
                 playbackOutcome?.Invoke(o);
             };
             string id = AiAudioStore.Put(wav, TeamRouter.DisplayName(member) + ": " + text, () => {
-                    string reason = !settings.IsMemberEnabled(member) ? "member_disabled" :
+                    string reason = !RadioOutput.AllowAi(requestedByDriver) || !requestedByDriver && outputGeneration != RadioOutput.Generation ? "radio_output_mode_changed" :
+                        !settings.IsMemberEnabled(member) ? "member_disabled" :
                         DateTime.UtcNow > deadline + DriverRadioGate.Credit(busyAtQueue, DateTime.UtcNow) ? "audio_deadline_expired" :
                         generation != Volatile.Read(ref sessionGeneration) ? "session_changed" :
                         stillValid != null && !stillValid(text) ? "event_or_facts_changed" :
@@ -3908,7 +3955,7 @@ namespace CrewChiefV4.AiTeam
                     if (playbackStarted != null) playbackStarted();
                 } }, discarded, playbackEnded, eventId, observedTopic,
                 cuts: isReply && localOnly && CrewSpeechPolicy.MayInterruptCrew(member) && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
-                hazard: hazard, outcome: outcome);
+                hazard: hazard, outcome: outcome, driverReply: requestedByDriver);
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("radio.enqueue",LiveDiagnostics.Data("clip_id",id,"topic",observedTopic,"speaker",member.ToString(),"text",text,"priority",localOnly?localPriority:isReply?5:SoundMetadata.DEFAULT_PRIORITY,"immediate",isReply,"event_id",eventId,
                 "utterance_sequence",isReply?answeringUtterance.Value:null),eventId);
             var fragments = new List<MessageFragment> { MessageFragment.Text(SoundCache.AI_AUDIO_IDENTIFIER + id) };

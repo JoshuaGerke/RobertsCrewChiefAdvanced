@@ -20,6 +20,7 @@ namespace CrewChiefV4.AiTeam
     {
         private class Entry
         {
+            public bool DriverReply;
             public byte[] Wav;
             public string Subtitle;
             public string EventId;
@@ -45,12 +46,12 @@ namespace CrewChiefV4.AiTeam
         private static readonly ConcurrentDictionary<string, Entry> clips = new ConcurrentDictionary<string, Entry>();
 
         public static string Put(byte[] wav, string subtitle, Func<bool> isValid = null, Action started = null, Action discarded = null, Action<bool> finished = null, string eventId = null, string topic = null, bool cuts = false,
-            Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> outcome = null)
+            Hazards.Hazard hazard = Hazards.Hazard.None, Action<PlaybackOutcome> outcome = null, bool driverReply = false)
         {
             if (wav == null || wav.Length == 0 || wav.Length > 16 * 1024 * 1024) throw new ArgumentException("Ungültiger Audioclip.");
             Cleanup();
             string id = Guid.NewGuid().ToString("N");
-            clips[id] = new Entry { Wav = wav, Subtitle = subtitle, EventId = eventId, Topic = topic, CreatedUtc = DateTime.UtcNow, BusyAtPut = DriverRadioGate.BusyTicks(DateTime.UtcNow), IsValid = isValid, Started = started, Discarded = discarded, Finished = finished, Cuts = cuts,
+            clips[id] = new Entry { DriverReply = driverReply, Wav = wav, Subtitle = subtitle, EventId = eventId, Topic = topic, CreatedUtc = DateTime.UtcNow, BusyAtPut = DriverRadioGate.BusyTicks(DateTime.UtcNow), IsValid = isValid, Started = started, Discarded = discarded, Finished = finished, Cuts = cuts,
                 Hazard = hazard, Outcome = outcome, LengthSeconds = RadioPlayback.WavSeconds(wav) };
             // Bound unplayed audio even if a backend rejects its queue entry without requesting it.
             foreach (var old in clips.OrderBy(kv => kv.Value.CreatedUtc).ToArray())
@@ -228,6 +229,11 @@ namespace CrewChiefV4.AiTeam
             System.Threading.Interlocked.Exchange(ref entry.BeforeStart,openRadio);
             return true;
         }
+
+        internal static bool IsDriverReplyId(string id) => id != null && clips.TryGetValue(id, out var entry) && entry.DriverReply;
+
+        internal static bool IsDriverReply(string messageName) => TryMessageId(messageName, false, out string id) &&
+            clips.TryGetValue(id, out var entry) && entry.DriverReply;
 
         public static bool IsMessage(string messageName, bool replyOnly = false)
         {

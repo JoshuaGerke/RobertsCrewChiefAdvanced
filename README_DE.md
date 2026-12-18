@@ -6,6 +6,8 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
+**Optionaler Funk auf Nachfrage:** Klassische Crew-Chief-Ansagen behalten und die KI nur auf Fragen antworten lassen – oder alle automatischen Ansagen abschalten. [Funkmodi und Bedienung (Englisch)](docs/radio-output-modes.md).
+
 > **Neu in Alpha 0.53 – Echtzeit am Funk: Zweikampf zuerst, keine alten Abstände, schneller formuliert.**
 >
 > - **Zweikampf zuerst.** Platz gewonnen, Platz verloren und Druck von hinten kommen jetzt direkt nach Gefahren und letzter Runde, noch vor Restzeit, Feldnachrichten und Einordnungen. In den Rennen vom 02. bis 07.12. warteten solche Meldungen im Mittel 5,7 s, manchmal über 20 s (AMS2: „Jesus Castro ist vorbei“ kam 26 s zu spät).

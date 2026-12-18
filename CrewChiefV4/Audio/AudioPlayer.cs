@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -1432,7 +1432,7 @@ namespace CrewChiefV4.Audio
                         }
 
                         Boolean messageHasExpired = queuedMessage.expiryTime != 0 && queuedMessage.expiryTime + AiTeam.AiAudioStore.PauseCreditMs(key) < milliseconds;
-                        Boolean messageIsStillValid = queuedMessage.isMessageStillValid(key, CrewChief.currentGameState) &&
+                        Boolean messageIsStillValid = RadioAllows(queuedMessage) && queuedMessage.isMessageStillValid(key, CrewChief.currentGameState) &&
                             !(aiTeamSpotterMuted && queuedMessage.metadata.type == SoundType.SPOTTER);
                         Boolean queueTooLongForMessage = queuedMessage.maxPermittedQueueLengthForMessage != 0 && willBePlayedCount > queuedMessage.maxPermittedQueueLengthForMessage;
                         Boolean hasJustPlayedAsAnImmediateMessage = !isImmediateMessages && lastImmediateMessageName != null &&
@@ -1661,6 +1661,12 @@ namespace CrewChiefV4.Audio
                     if (thisQueue.Contains(eventName))
                     {
                         QueuedMessage thisMessage = (QueuedMessage)thisQueue[eventName];
+                        if (!RadioAllows(thisMessage))
+                        {
+                            AiTeam.AiAudioStore.DiscardMessage(eventName);
+                            soundsProcessed.Add(eventName);
+                            continue;
+                        }
                         // Ein neuer Sara-Clip mit Vorrang beendet den Block vor dem nächsten Clip von Ben oder Mik; der Rest bleibt in
                         // der Warteschlange und wird gleich neu nach Stufe sortiert (Sara zuerst).
                         if (isImmediateMessages && thisMessage.metadata != null && AiTeam.AiAudioStore.IsMessage(eventName) &&
@@ -2203,8 +2209,31 @@ namespace CrewChiefV4.Audio
         public static Func<QueuedMessage, Boolean> messageFilter = null;
         public static volatile bool aiTeamSpotterMuted;
 
+        internal void DiscardBlockedRadio()
+        {
+            foreach (OrderedDictionary queue in new[] { queuedClips, immediateClips })
+                lock (queue)
+                {
+                    foreach (string key in new ArrayList(queue.Keys))
+                    {
+                        if (RadioAllows((QueuedMessage)queue[key])) continue;
+                        AiTeam.AiAudioStore.DiscardMessage(key);
+                        queue.Remove(key);
+                    }
+                }
+        }
+
+        private static bool RadioAllows(QueuedMessage message)
+        {
+            if (AiTeam.AiAudioStore.IsMessage(message.messageName))
+                return AiTeam.RadioOutput.AllowAi(AiTeam.AiAudioStore.IsDriverReply(message.messageName));
+            return AiTeam.RadioOutput.AllowNative;
+        }
+
         private static Boolean blockedByFilter(QueuedMessage queuedMessage)
         {
+            if (!RadioAllows(queuedMessage)) return true;
+            if (AiTeam.RadioOutput.Mode == AiTeam.RadioOutputMode.ClassicWithAiQuestions) return false;
             var filter = messageFilter;
             if (filter == null || filter(queuedMessage))
             {

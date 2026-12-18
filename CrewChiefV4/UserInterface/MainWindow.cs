@@ -251,6 +251,11 @@ namespace CrewChiefV4
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() == RadioModeHotkeyId)
+            {
+                AiTeam.RadioOutput.Cycle();
+                return;
+            }
             if (!MainWindow.disableControllerReacquire && this.controllerRescanThreadRunning)
             {
                 if (m.Msg == WM_DEVICECHANGE)
