@@ -194,7 +194,10 @@
     } else { left.textContent = I.pick('ElevenLabs-Abo: noch nicht abgefragt.', 'ElevenLabs plan: not checked yet.', 'Plan de ElevenLabs: aún sin consultar.'); warn.hidden = true; }
   }
 
+  $('#rrca-output-mode').addEventListener('change', e => send('setRadioOutputMode', { mode: Number(e.target.value) }));
+
   function applyLive(d) {
+    if (Number.isInteger(d.radioOutputMode)) $('#rrca-output-mode').value = String(d.radioOutputMode);
     lastLive=d;
     applyRecords(d);
     if (typeof d.autoDetect === 'boolean') $('#rrca-auto').checked = d.autoDetect;

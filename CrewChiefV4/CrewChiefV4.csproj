@@ -351,6 +351,8 @@
     <Compile Include="AiTeam\AiTeamForm.cs" />
     <Compile Include="AiTeam\RrcaForm.cs" />
     <Compile Include="AiTeam\AiTeamService.cs" />
+    <Compile Include="AiTeam\RadioOutputMode.cs" />
+    <Compile Include="UserInterface\MainWindowRadioHotkey.cs" />
     <Compile Include="AiTeam\LiveDiagnostics.cs" />
     <Compile Include="AiTeam\AiTeamSettings.cs" />
     <Compile Include="AiTeam\AiVoiceInput.cs" />

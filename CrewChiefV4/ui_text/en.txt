@@ -3476,3 +3476,5 @@ enable_ai_team_mik_category = AI_TEAM
 enable_ai_team_sara = KI-Team Sara aktiv
 enable_ai_team_sara_help = Lokale Seitenwarnungen, Flaggen und Antworten von Sara.
 enable_ai_team_sara_category = AI_TEAM
+
+cycle_ai_radio_mode = Funkmodus wechseln (Normal / klassisch + KI-Fragen / nur KI-Fragen)

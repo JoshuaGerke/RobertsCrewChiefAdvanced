@@ -1,5 +1,6 @@
 {
 	"buttonAssignments": [
+        {"action":"cycle_ai_radio_mode","deviceGuid":"","buttonIndex":-1,"opponentDataCommand":false,"availableAction":true},
 		{
 			"action": "talk_to_ai_team",
 			"deviceGuid": "",

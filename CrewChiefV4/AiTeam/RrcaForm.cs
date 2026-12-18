@@ -212,6 +212,10 @@ namespace CrewChiefV4.AiTeam
                 case "installUpdate":
                     InstallUpdate((string)m["uiLanguage"]);
                     break;
+                case "setRadioOutputMode":
+                    int radioMode = (int?)m["mode"] ?? -1;
+                    if (radioMode >= 0 && radioMode <= 2) RadioOutput.Set((RadioOutputMode)radioMode);
+                    break;
                 case "setAudioLevel":
                     SetAudioLevel((string)m["channel"], m["percent"], (bool?)m["persist"] ?? true);
                     break;
@@ -497,7 +501,7 @@ namespace CrewChiefV4.AiTeam
             var tick = service.Memory.LastTickUtc;
             bool connected = gs != null && tick != DateTime.MinValue && now >= tick && now - tick < TimeSpan.FromSeconds(5);
             string source = GameDataConnectionStatus.SourceAt(now);
-            var o = new JObject { ["type"] = "live", ["connected"] = connected, ["audioLevels"] = AudioLevels(), ["sendDriverNames"] = service.Settings.SendDriverNames,
+            var o = new JObject { ["radioOutputMode"] = (int)RadioOutput.Mode, ["type"] = "live", ["connected"] = connected, ["audioLevels"] = AudioLevels(), ["sendDriverNames"] = service.Settings.SendDriverNames,
                 ["autoDetect"] = UserSettings.GetUserSettings().getBoolean("enable_auto_detect"),
                 ["sourceStatus"] = !connected && source != null ? source + ": Datenquelle erreichbar" : null,
                 ["sourceHint"] = "Noch keine gültigen Fahrdaten. Die Simulation kann im Menü, in der Garage oder pausiert sein.",

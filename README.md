@@ -6,6 +6,8 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
+**Optional on-demand radio:** Keep classic Crew Chief announcements with AI only when asked, or silence automatic speech while retaining AI questions. [Radio modes and controls](docs/radio-output-modes.md).
+
 > **New in Alpha 0.53 – Real time on the radio: your battle first, no stale gaps, faster wording.**
 >
 > - **Your battle first.** Position gained, position lost and pressure from behind now come right after hazards and the last-lap call, ahead of time left, field news and analysis. In the races from 2 to 7 Dec these calls waited 5.7 s on average and sometimes more than 20 s (AMS2: “Jesus Castro is through” came 26 s late).

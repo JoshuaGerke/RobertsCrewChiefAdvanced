@@ -603,6 +603,14 @@ namespace CrewChiefV4.Audio
                 sound.Stop();
         }
 
+        internal static void InterruptForRadioOutputMode()
+        {
+            var sound = Volatile.Read(ref currentlyPlayingSound);
+            if (AudioPlayer.playWithNAudio && sound != null && !sound.isBleep &&
+                (sound.isAiAudio ? sound.AiAudioTopic == "radio-mode" || !AiTeam.RadioOutput.AllowAi(sound.IsDriverAnswer) : !AiTeam.RadioOutput.AllowNative))
+                sound.Stop();
+        }
+
         internal static void InterruptForSpotter()
     {
         var sound = Volatile.Read(ref currentlyPlayingSound);
@@ -1849,6 +1857,7 @@ namespace CrewChiefV4.Audio
         internal Boolean isAiAudio = false;
         internal int playbackPriority;
         private String aiAudioId;
+        internal bool IsDriverAnswer => AiTeam.AiAudioStore.IsDriverReplyId(aiAudioId);
         internal string AiAudioTopic => AiTeam.AiAudioStore.GetTopic(aiAudioId);
         private string diagnosticClip;
         private string diagnosticKey;
