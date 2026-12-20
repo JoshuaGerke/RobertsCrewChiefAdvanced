@@ -195,6 +195,7 @@
     <Compile Include="AiTeam\AudioDeliveryAccuracyTests.cs" />
     <Compile Include="AiTeam\RaceRadioLanguageTests.cs" />
     <Compile Include="AiTeam\RadioOutputModeTests.cs" />
+    <Compile Include="AiTeam\TtsSpeedTests.cs" />
     <Compile Include="AiTeam\FunkfeuerTests.cs" />
     <Compile Include="AiTeam\CrewVoiceReadinessTests.cs" />
     <Compile Include="AiTeam\LiveEventDeliveryTests.cs" />

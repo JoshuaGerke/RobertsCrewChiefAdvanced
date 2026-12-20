@@ -4160,7 +4160,7 @@ namespace CrewChiefV4.AiTeam
             string voice = settings.TtsProvider == AiTtsProvider.ELEVENLABS ? settings.ElevenLabsModel + "|" + settings.ElevenLabsVoiceFor(member)
                 : settings.TtsProvider == AiTtsProvider.WINDOWS ? settings.WindowsVoiceFor(member)
                 : settings.TtsModel + "|" + settings.VoiceFor(member);
-            string key = settings.TtsProvider + "|" + voice + "|radio=" + settings.RadioEffect + "|speed=" + settings.TtsSpeed.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "|" + text;
+            string key = settings.TtsProvider + "|" + voice + "|radio=" + settings.RadioEffect + CrewSpeechPolicy.SpeedKey(settings) + "|" + text;
             using (var sha = System.Security.Cryptography.SHA1.Create())
             {
                 string hash = BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key))).Replace("-", "").ToLowerInvariant();

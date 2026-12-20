@@ -399,7 +399,6 @@ namespace CrewChiefV4.AiTeam
 
             int winLen = Math.Max(64, (sampleRate * 24 / 1000) & ~1); // ~24 ms even
             int ha = winLen / 2;                                      // synthesis hop (50% overlap)
-            int hs = Math.Max(1, (int)Math.Round(ha * speed));        // analysis hop
             int search = Math.Max(16, sampleRate * 8 / 1000);         // +/- 8 ms correlation search
             if (totalSamples <= winLen + ha + search) return pcm16Mono;
 
@@ -421,7 +420,7 @@ namespace CrewChiefV4.AiTeam
             int outPos = 0;
             while (true)
             {
-                int naturalIn = inPos + hs;
+                int naturalIn = inPos + ha; // natürliche Fortsetzung des zuletzt gesetzten Stücks (WSOLA)
                 int expectedIn = (int)Math.Round((outPos + ha) * speed);
                 if (expectedIn + winLen >= totalSamples || outPos + ha + winLen >= maxOut)
                     break;

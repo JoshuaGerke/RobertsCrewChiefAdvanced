@@ -562,7 +562,11 @@ namespace CrewChiefV4.AiTeam
         }
 
         public static string CacheKey(AiTeamSettings s, TeamMember member, string text)
-        { return VoiceIdentity(s, member) + "|speed=" + s.TtsSpeed.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "|" + text; }
+        { return VoiceIdentity(s, member) + SpeedKey(s) + "|" + text; }
+
+        // Bei Tempo 1,0 bleibt der Schlüssel wie vorher, sonst wären alle gespeicherten Sätze weg und kosteten neu Credits.
+        public static string SpeedKey(AiTeamSettings s) =>
+            Math.Abs(s.TtsSpeed - 1.0) < 0.01 ? "" : "|speed=" + s.TtsSpeed.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
         public static bool IsPreparedPhrase(TeamMember member, string text)
         {
