@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -66,17 +66,18 @@ namespace CrewChiefV4.AiTeam.Field
                 var podiumGaps = podium.Where(c => Own(c) > 1).Select(GapToWinner).ToList();
                 bool gapsTrusted = podiumGaps.Count > 0 && podiumGaps.All(g => !float.IsNaN(g));
                 for (int i = 1; gapsTrusted && i < podiumGaps.Count; i++) if (!(podiumGaps[i] > podiumGaps[i - 1])) gapsTrusted = false;
-                string Behind(FieldCarView c)
+                string GapPart(FieldCarView c)
                 {
-                    if (string.IsNullOrWhiteSpace(N(c))) return null;
                     float g = gapsTrusted ? GapToWinner(c) : float.NaN;
-                    return !float.IsNaN(g) ? N(c) + RadioLanguage.T(" mit " , " at ", " a ") + Gap(g) : N(c);
+                    return !float.IsNaN(g) ? RadioLanguage.T(" mit " , " at ", " a ") + Gap(g) : "";
                 }
+                string Behind(FieldCarView c) => string.IsNullOrWhiteSpace(N(c)) ? null : N(c) + GapPart(c);
                 if (winner.IsPlayer)
                     parts.Add(RadioLanguage.T("Du hast gewonnen!", "You won it!", "¡Has ganado!"));
                 else
                     parts.Add(RadioLanguage.T("Gewonnen hat " + N(winner) + ".", "The win went to " + N(winner) + ".", "Ganó " + N(winner) + "."));
-                var rest = podium.Where(c => Own(c) > 1).Select(c => c.IsPlayer ? RadioLanguage.T("du", "you", "tú") + (Behind(c) is string b && b.Contains(" ") ? b.Substring(b.IndexOf(' ')) : "") : Behind(c))
+                // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „dann du Gerke“ – der Abstand wurde ab dem ersten Leerzeichen aus Robs Namen geschnitten.
+                var rest = podium.Where(c => Own(c) > 1).Select(c => c.IsPlayer ? RadioLanguage.T("du", "you", "tú") + GapPart(c) : Behind(c))
                     .Where(x => x != null).ToList();
                 if (rest.Count > 0)
                     parts.Add(RadioLanguage.T("Dahinter " + string.Join(", dann ", rest) + ".", "Behind: " + string.Join(", then ", rest) + ".", "Detrás: " + string.Join(", luego ", rest) + "."));

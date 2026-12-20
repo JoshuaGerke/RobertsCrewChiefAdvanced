@@ -118,6 +118,22 @@ namespace CrewChiefV4.AiTeam
             return v.PlayerLapsLeftUncertain && v.PlayerLapsLeft <= 2 ? -1 : v.PlayerLapsLeft;
         }
 
+        /// <summary>
+        /// 0.53.7 (RaceRoom Red Bull Ring 20.12.): An der Linie 65 s Restzeit bei 82 s Rundenzeit – die Schlussrunde. Das Lagebild
+        /// zählte die neue Runde erst eine Sekunde später; in diesem Moment galt nur Crew Chiefs Schätzung, und eine geschätzte letzte
+        /// Runde sagt Mik nicht an. Die Runde war damit verbraucht, „letzte Runde“ kam erst mit der Uhr bei null, 65 s zu spät.
+        /// Solange das Lagebild noch die alte Runde zeigt, wartet die Ansage bis zu 3 s auf die Zählung aus der Sim.
+        /// </summary>
+        internal static bool WaitForLapCount(int left, bool estimated, bool fieldLagging, float waitedSeconds) =>
+            waitedSeconds < 3 && (left < 0 || estimated && fieldLagging);
+
+        /// <summary>Lagebild vorhanden, aber noch auf der vorigen Runde des Fahrers.</summary>
+        private static bool FieldPictureLagging(SessionData s)
+        {
+            var v = Field.FieldService.Fresh(2);
+            return v != null && v.Player != null && s != null && v.Player.CompletedLaps < s.CompletedLaps;
+        }
+
         public static bool LapsAreEstimated(SessionData s)
         {
             if (FieldLapsLeft(s) >= 1) return false;
@@ -324,7 +340,7 @@ namespace CrewChiefV4.AiTeam
             }
             // die Schätzung für Zeitrennen rechnet Crew Chief im selben Moment, deshalb bis zu 3 s darauf warten
             int left = LapsLeft(s);
-            if (left < 0 && s.SessionRunningTime - pendingSince < 3)
+            if (WaitForLapCount(left, LapsAreEstimated(s), FieldPictureLagging(s), s.SessionRunningTime - pendingSince))
             {
                 return null;
             }

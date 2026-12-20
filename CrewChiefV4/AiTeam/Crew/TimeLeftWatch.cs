@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam
@@ -29,6 +29,10 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Beim Abspielen jeder Crew-Ansage: nennt sie Restminuten, beginnt die Sperre neu (Zusammenstellen allein zählt nicht).</summary>
         internal static void NoteSpoken(string text, DateTime now) { if (!string.IsNullOrEmpty(text) && ClockWords.IsMatch(text)) NoteMention(now); }
         internal static void ResetMentions() { lastMentionUtc = DateTime.MinValue; }
+        internal static readonly TimeSpan MarkAfterMention = TimeSpan.FromSeconds(60);
+        internal static bool SaidMomentsAgo(string evidence, DateTime now) =>
+            evidence != null && !evidence.EndsWith("_2_minutes", StringComparison.Ordinal) && lastMentionUtc != DateTime.MinValue &&
+            now >= lastMentionUtc && now - lastMentionUtc < MarkAfterMention;
 
         internal void Observe(GameStateData gs, DateTime now)
         {
@@ -60,6 +64,14 @@ namespace CrewChiefV4.AiTeam
         internal ObservedRaceCall Take(GameStateData gs, DateTime now, bool busy, bool enabled)
         {
             if (call == null || busy || !enabled) return null;
+            // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „10 Minuten bleiben dir noch“ im Routinebericht und 24 s später die Marke „Restzeit
+            // 10 Minuten“. Hat die Crew die Restzeit eben erst genannt, entfällt die Marke; die Zwei-Minuten-Marke bleibt.
+            if (SaidMomentsAgo(call.Evidence, now))
+            {
+                LiveDiagnostics.Decision(call.Topic, "suppressed", "time_left_said_moments_ago", call.Text, call.EventId);
+                call = null;
+                return null;
+            }
             if (!call.IsValid(gs, now))
             {
                 if (now > call.ExpiresUtc) { LiveDiagnostics.Decision(call.Topic, "suppressed", "expired", call.Text, call.EventId); call = null; }

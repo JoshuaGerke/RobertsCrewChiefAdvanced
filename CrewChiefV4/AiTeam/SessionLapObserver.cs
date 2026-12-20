@@ -440,7 +440,9 @@ namespace CrewChiefV4.AiTeam
                 if (race && green && !ownCall && !completed.InPitLap && !gs.PitData.InPitlane && completed.LapNumber >= 2)
                 {
                     bool saidInvalid = !completed.Valid && InvalidLapAnnounced.For(gs.SessionData.SessionId, gs.SessionData.SessionType, completed.LapNumber - 1, now);
-                    string comment = RaceLapComment(completed.Valid, completed.LapTime, completed.ClockLapTime, bestBefore, raceLapVariant++, saidInvalid);
+                    // 0.53.7 (Red Bull Ring 20.12.): „die 1:25,865 wäre deine schnellste Rennrunde gewesen“ – verglichen nur mit der Startrunde.
+                    float reference = saidInvalid && completed.LapNumber < 3 ? -1 : bestBefore;
+                    string comment = RaceLapComment(completed.Valid, completed.LapTime, completed.ClockLapTime, reference, raceLapVariant++, saidInvalid);
                     if (comment == null && saidInvalid) LiveDiagnostics.Decision("race-lap", "suppressed", "invalid_lap_already_announced_not_faster");
                     if (comment != null)
                     {

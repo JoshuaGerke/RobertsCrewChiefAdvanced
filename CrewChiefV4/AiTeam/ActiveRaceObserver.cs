@@ -107,7 +107,10 @@ namespace CrewChiefV4.AiTeam
                 var gap = RaceDataTools.ReadGap(context, front, true);
                 string statusRivalName = context.SendDriverNames && front?.CanUseName == true ?
                     RadioPhraseCatalog.SafeRivalName(front.DriverRawName) : "";
-                if (statusRivalName.Length > 0 && gap.Kind == RaceGapKind.SimulatorTiming && gap.Seconds >= .1f && gap.Seconds <= 2.5f)
+                // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „Lewis Sais liegt 2,1 Sekunden vor dir. Auf Lewis Sais fehlen 2,1 Sekunden.“ –
+                // steht der Vordermann schon im Satz, kommt sein Abstand nicht ein zweites Mal dazu.
+                if (statusRivalName.Length > 0 && gap.Kind == RaceGapKind.SimulatorTiming && gap.Seconds >= .1f && gap.Seconds <= 2.5f &&
+                    (Text ?? "").IndexOf(statusRivalName, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     string frontKey = stateForStatus.SessionData.OpponentKeyInFront;
                     string statusRivalIdentity = RaceReader.Identity(frontKey, front);
@@ -839,6 +842,24 @@ namespace CrewChiefV4.AiTeam
         /// <summary>So viel darf der Hintermann zwischen Erkennen und Sprechen wieder zurückfallen, bevor „schließt auf“ nicht mehr stimmt.</summary>
         internal const float RearPressureReopenS = .2f;
 
+        // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „Du bekommst Gesellschaft, Emilio Castellano ist 2,0 Sekunden hinter dir“ – er war eben
+        // von 0,6 auf 2,0 bis 2,8 s zurückgefallen, die Ausgangsmarke kam aus einem Ausreißer. 9 s später: „Der Druck von hinten ist weg.“
+        // Schließt er wirklich auf, liegt der Abstand nahe am kleinsten Wert der letzten 40 s.
+        internal static readonly TimeSpan RearLowWindow = TimeSpan.FromSeconds(40);
+        internal const float RearLowTolerance = .3f;
+        private readonly Queue<KeyValuePair<DateTime, float>> rearGaps = new Queue<KeyValuePair<DateTime, float>>();
+        private string rearGapsRival;
+
+        internal static bool RearGapNearRecentLow(float gap, float recentMin) => !(gap > recentMin + RearLowTolerance);
+
+        private float RecentRearMinimum(string identity, float gap, DateTime now)
+        {
+            if (identity != rearGapsRival) { rearGaps.Clear(); rearGapsRival = identity; }
+            while (rearGaps.Count > 0 && (now < rearGaps.Peek().Key || now - rearGaps.Peek().Key > RearLowWindow)) rearGaps.Dequeue();
+            if (rearGaps.Count < 400) rearGaps.Enqueue(new KeyValuePair<DateTime, float>(now, gap));
+            return rearGaps.Min(p => p.Value);
+        }
+
         internal void ObserveRearPressure(RaceDataContext context, RaceGapMeasurement gap)
         {
             var state = context.GameState;
@@ -864,6 +885,7 @@ namespace CrewChiefV4.AiTeam
                 return;
             }
             string identity = RaceReader.Identity(s.OpponentKeyBehind, rival);
+            float recentMin = RecentRearMinimum(identity, gap.Seconds, now);
             if (pressureRival != identity || pressureKind != gap.Kind || now < pressureAt ||
                 gap.Seconds > pressureBaseline + .2f || now - pressureAt > TimeSpan.FromSeconds(15))
             {
@@ -876,6 +898,7 @@ namespace CrewChiefV4.AiTeam
             if ((gap.Seconds > 2.2f && pressureBaseline - gap.Seconds < .9f) ||
                 gap.Seconds > 2.6f || pressureBaseline - gap.Seconds < (gap.Seconds > 1.2f ? .30f : .45f) ||
                 now - pressureAt < TimeSpan.FromSeconds(1.5) ||
+                !RearGapNearRecentLow(gap.Seconds, recentMin) ||
                 identity == reportedPressureRival && now - reportedPressureAt < TimeSpan.FromSeconds(45) ||
                 pending.Any(call => call.Topic == "rear-pressure" && call.IsValid(state, now))) return;
 
