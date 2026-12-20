@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using CrewChiefV4.GameState;
@@ -69,6 +69,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>0.43 (A6): letzter Takt in der Boxengasse. Eine Runde, die bis 10 s danach beginnt, ist eine Outlap.</summary>
         private DateTime lastInPitUtc = DateTime.MinValue;
         private bool invalidDuringLap;
+        // LMU: Rundenzeit > 0 heisst gewertet (Ergebnis-XML bestaetigt), sonst die CC-Logik.
+        internal static bool LapValid(bool lmu, float lapTime, bool previousValid, bool invalidDuringLap) =>
+            lmu ? lapTime > 0 : previousValid && !invalidDuringLap;
         private bool greenDuringLap;
         private SessionType lastSessionType = SessionType.Unavailable;
         private int lastRecordedLap = -1;
@@ -199,7 +202,7 @@ namespace CrewChiefV4.AiTeam
                     {
                         LapNumber = current.SessionData.CompletedLaps,
                         LapTime = current.SessionData.LapTimePrevious,
-                        Valid = current.SessionData.PreviousLapWasValid && !invalidDuringLap,
+                        Valid = LapValid(Game.LMU, current.SessionData.LapTimePrevious, current.SessionData.PreviousLapWasValid, invalidDuringLap),
                         Green = greenDuringLap,
                         Position = current.SessionData.ClassPosition,
                         GapAhead = front == null ? current.SessionData.TimeDeltaFront : front.IsRaceGap ? front.Seconds : -1,

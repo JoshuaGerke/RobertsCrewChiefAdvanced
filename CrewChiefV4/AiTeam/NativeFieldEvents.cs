@@ -418,6 +418,9 @@ namespace CrewChiefV4.AiTeam
         // 0.48 (LMU Paul Ricard 05.12.): „Daniel Dias3584 setzt die Klassenbestzeit“, „Ricky Bobby2414 ist in der Boxengasse“ –
         // die Online-Kennung (#3584) blieb als Ziffernfolge stehen. Derselbe Reiniger wie überall für Gegnernamen.
         private static string Name(string text) => RadioPhraseCatalog.SafeRivalName(text);
+        internal static bool SameClassAsPlayer(GameStateData gs, string key) =>
+            gs != null && key != null && gs.carClass != null && gs.OpponentData.TryGetValue(key, out var o) && o != null && o.CarClass != null &&
+            CarData.IsCarClassEqual(gs.carClass, o.CarClass, false);
         public void Observe(GameStateData gs,DateTime now,AiRaceMemory memory,bool names)
         {
             NativeFieldFact f;
@@ -443,6 +446,10 @@ namespace CrewChiefV4.AiTeam
                 if(seen.Count>=128)seen.Remove(seen.OrderBy(p=>p.Value).First().Key);
                 if(f.Type==SessionType.Race)Chronicle(f,gs,now);
                 seen[id]=now;
+                // LMU Barcelona 20.12.: Ben meldete zweimal die Gesamtbestzeit eines LMP2 – für Rob im GT3 ohne Bedeutung.
+                // Bei mehreren Klassen zählen nur Bestzeiten aus Robs Klasse; der Rest steht in der Chronik.
+                if (f.Kind == "fastest-overall" && RaceRadioLanguage.SeparateClass(gs.SessionData) && !SameClassAsPlayer(gs, f.Key))
+                { LiveDiagnostics.Decision("field-fastest-overall", "suppressed", "other_class_overall_best", f.Name); continue; }
                 string group = f.Kind == "fastest-overall" ? "race-overall-best" : "race-class-best";
                 int variant = fastest ? fastestVariants.Select(group, RadioPhraseCatalog.Current.Count(group)) : 0;
                 // Rob 16.11.: Gegner-Bestzeiten klangen jedes Mal gleich. Auch ohne Rückmeldung der Wiedergabe weiterdrehen.
@@ -451,6 +458,10 @@ namespace CrewChiefV4.AiTeam
                 if(text==null)continue;
                 // 0.46 (Buenos Aires 04.12.): achtmal „X fährt die schnellste Runde“ in 22 Minuten. Derselbe Halter wird erst wieder
                 // genannt, wenn er seit der letzten Ansage mindestens 0,3 s schneller ist; ein neuer Halter immer.
+                // 0.53.6 (RaceRoom Watkins Glen 15.12.): „AZ Zetina setzt die Klassenbestzeit: 1:18,726. Das ist die Messlatte.“ – die
+                // Startrunde aus dem Stand, 6 s langsamer als das Renntempo. Die erste Rennrunde eines Gegners ist keine Bestzeit-Meldung.
+                if (fastest && f.Type == SessionType.Race && f.Lap >= 0 && f.Lap < 2)
+                { LiveDiagnostics.Decision("field-"+f.Kind,"stored","rival_standing_start_lap",text); continue; }
                 if (fastest && !bestGate.Worth(f.Session, group, f.Key ?? f.Name, f.Seconds, out string smallGain))
                 { LiveDiagnostics.Decision("field-"+f.Kind,"stored",smallGain,text); continue; }
                 if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant);
@@ -497,6 +508,11 @@ namespace CrewChiefV4.AiTeam
         internal sealed class RivalBestGate
         {
             internal const double MinGain = .3;
+            /// <summary>
+            /// 0.53.6 (RaceRoom Watkins Glen 15.12.): fünf Klassenbestzeiten in fünf Minuten, darunter 1:12,211 → 1:12,179 → 1:12,161
+            /// (drei Fahrer, zusammen fünf Hundertstel). Ein neuer Halter wird erst ab einer Zehntel Verbesserung genannt.
+            /// </summary>
+            internal const double NewHolderMinGain = .1;
             private readonly object gate = new object();
             private readonly Dictionary<string, KeyValuePair<string, double>> last = new Dictionary<string, KeyValuePair<string, double>>();
 
@@ -511,6 +527,8 @@ namespace CrewChiefV4.AiTeam
                     if (last.TryGetValue(key, out var before) && holder != null && string.Equals(before.Key, holder, StringComparison.OrdinalIgnoreCase) &&
                         before.Value - seconds < MinGain)
                     { reason = "same_holder_gain_below_0.3s"; return false; }
+                    if (last.TryGetValue(key, out before) && before.Value - seconds < NewHolderMinGain)
+                    { reason = "new_holder_gain_below_0.1s"; return false; }
                     last[key] = new KeyValuePair<string, double>(holder, seconds);
                     return true;
                 }

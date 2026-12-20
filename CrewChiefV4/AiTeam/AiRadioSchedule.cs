@@ -709,6 +709,10 @@ namespace CrewChiefV4.AiTeam
         internal static string Of(int variant, params string[] options) => RadioVariants.At(variant, options);
 
         /// <summary>0.49: Der Tank reicht mit gemessenem Verbrauch mehr als doppelt (plus zwei Runden) bis ins Ziel – Reichweite sagt dann nichts.</summary>
+        internal static bool BothReachFinish(float fuelLaps, float energyLaps, FuelEstimate outlook) =>
+            outlook != null && !outlook.ProvisionalConsumption && outlook.LapsRemaining > 0 && outlook.LapsRemaining < 1000 &&
+            !float.IsNaN(fuelLaps) && fuelLaps >= outlook.LapsRemaining + 1 && !float.IsNaN(energyLaps) && energyLaps >= outlook.LapsRemaining + 1;
+
         internal static bool PlentyOfFuel(float rangeLaps, FuelEstimate outlook) =>
             outlook != null && !outlook.ProvisionalConsumption && outlook.LapsRemaining > 0 && outlook.LapsRemaining < 1000 &&
             !float.IsNaN(rangeLaps) && rangeLaps >= 2 * outlook.LapsRemaining + 2;
@@ -1001,6 +1005,16 @@ namespace CrewChiefV4.AiTeam
                 string verdict = outlook?.Verdict();
                 // LMU mit Energie-Limit: Energie gehört in dieselbe Meldung, inklusive was zuerst knapp wird.
                 var energy = VirtualEnergyWatch.Current;
+                // LMU Barcelona 20.12.: siebenmal „Hier ist der Sprit knapper als die Energie“, obwohl beides klar bis ins Ziel reichte.
+                // Reichen Sprit und Energie mit einer Runde Luft, ist das die ganze Meldung.
+                float energyLaps = energy.Level >= 0 && energy.PerLap > .05f ? energy.Level / energy.PerLap : float.NaN;
+                if (energy.Level >= 0 && BothReachFinish(range, energyLaps, outlook))
+                    return Of(variant, RadioLanguage.T("Sprit und Energie reichen bis ins Ziel, " + litres + " Liter und " + RadioLanguage.Num(energy.Level, "0") + " Prozent Energie.",
+                            "Fuel and energy both make the finish, " + litres + " litres and " + RadioLanguage.Num(energy.Level, "0") + " percent energy.",
+                            "Combustible y energía llegan a meta, " + litres + " litros y " + RadioLanguage.Num(energy.Level, "0") + " por ciento de energía."),
+                        RadioLanguage.T("Sprit und Energie passen bis zur Flagge, kein Sparen nötig.", "Fuel and energy are fine to the flag, no saving needed.", "Combustible y energía bien hasta la bandera, sin ahorrar."),
+                        RadioLanguage.T("Beim Sprit und bei der Energie alles im grünen Bereich bis ins Ziel.", "Fuel and energy all in the green to the finish.", "Combustible y energía en verde hasta meta."),
+                        RadioLanguage.T("Energie " + RadioLanguage.Num(energy.Level, "0") + " Prozent, Sprit " + litres + " Liter – beides reicht bis ins Ziel.", "Energy " + RadioLanguage.Num(energy.Level, "0") + " percent, fuel " + litres + " litres – both last to the end.", "Energía " + RadioLanguage.Num(energy.Level, "0") + " por ciento, combustible " + litres + " litros: ambos llegan al final."));
                 string energyLine = energy.Level >= 0 ? VirtualEnergyWatch.Report(energy.Level, energy.PerLap, gs.FuelData.FuelLeft / perLap, variant) : null;
                 return catalog.Format("fuel-range", variant, litres, laps) + (verdict == null ? "" : " " + verdict) + (energyLine == null ? "" : " " + energyLine);
             }

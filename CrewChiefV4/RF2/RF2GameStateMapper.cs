@@ -2703,7 +2703,9 @@ namespace CrewChiefV4.rFactor2
                         csd.OverallPosition,
                         csd.SessionRunningTime,
                         csd.LapTimePrevious,
-                        csd.CurrentLapIsValid,
+                        // RRCA: LMU wertet eine Runde, sobald es eine Rundenzeit liefert; Tracklimit-Warnungen
+                        // oder ein kurz gesetztes CountLapFlag streichen sie nicht (LMU Barcelona 20.12.).
+                        Game.LMU ? csd.LapTimePrevious > 0 : csd.CurrentLapIsValid,
                         playerScoring.mInPits == 1,
                         scoring.mScoringInfo.mRaining > minRainThreshold,
                         (float)scoring.mScoringInfo.mTrackTemp,

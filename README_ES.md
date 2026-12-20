@@ -6,16 +6,18 @@
 
 [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
-> **Novedades de Alpha 0.53 – Tiempo real en la radio: tu duelo primero, sin diferencias viejas, frases más rápidas.**
+> **Novedades de Alpha 0.53.8 – RaceRoom, AMS2 y LMU: el aviso de meta siempre llega, vueltas bien validadas, radio más tranquila.**
 >
-> - **Tu duelo primero.** Posición ganada, posición perdida y presión desde atrás llegan ahora justo después de los peligros y de la última vuelta, antes del tiempo restante, las noticias del pelotón y los análisis. En las carreras del 2 al 7 de diciembre estos mensajes esperaban 5,7 s de media y a veces más de 20 s (AMS2: «Jesus Castro te ha pasado» llegó 26 s tarde).
-> - **Defender sin esperar.** El aviso de que alguien se acerca por detrás ya no espera a que baje la «tensión», porque la tensión es el propio duelo. Rueda con rueda, el equipo sigue callado. Las comparaciones por sectores y los análisis siguen siendo uno por vuelta, para que un duelo largo no se llene de charla.
-> - **Nunca más diferencias viejas.** Un informe de diferencias que espera más de 8 s se rehace con valores frescos antes de decirlo. Los demás mensajes de diferencias con más de 12 s se descartan. En LMU Paul Ricard, «1,3 segundos por detrás» aún se dijo 53 s después de medirlo.
-> - **Frases más rápidas.** Para cambios de posición y presión desde atrás, la redacción de la IA tiene como máximo 1,5 s y ya no piensa largo rato. Si no basta, sale al instante una frase fija entre muchas variantes.
-> - **Memoria de frases más grande.** Las frases fijas sin números de hasta unos 110 caracteres, por ejemplo los avisos de límites de pista, se guardan y solo cuestan créditos de ElevenLabs la primera vez. La memoria guarda 6000 frases. El aviso por debajo del 10 % de saldo se mantiene.
-> - **«¿Qué hora es?»** El equipo conoce ahora la hora de tu PC.
+> - **El aviso de meta y el balance siempre llegan.** En LMU Barcelona (20.12.) el final de la sesión borró el aviso de meta que ya estaba en cola y el equipo se quedó mudo. Ahora los mensajes del equipo sobreviven al final de la sesión y los descartados ya no bloquean el balance de Ben.
+> - **LMU valida bien las vueltas.** Una vuelta para la que LMU da un tiempo cuenta. Los avisos de límites de pista por sí solos ya no anulan una vuelta. Tu mejor vuelta 1:44,872 se dio como «no cuenta» y el balance contó 9 vueltas inválidas en vez de 6.
+> - **Menos radio de límites y combustible en LMU.** Mik avisa de los puntos de límites solo en cada punto entero y antes de la sanción, no en cada paso, y ya no dos veces. Si combustible y energía llegan a meta, oyes una frase corta en vez de una larga comparación.
+> - **Posiciones correctas en la salida.** Nada de «hemos caído» en los primeros 20 s tras la verde; la base es tu puesto en parrilla. El resultado de la clasificación en LMU espera a que la posición sea firme. El saludo da tu puesto de salida solo cuando es correcto tras el cambio de sesión (RaceRoom Watkins Glen: «puesto 20» en vez de 23).
+> - **Sin números falsos.** Sin duración de carrera tomada del reloj del garaje de LMU («carrera de 1 minutos»), sin diferencias mayores que un tiempo de vuelta («155 segundos delante»), pérdida por daños solo con vueltas que encajan.
+> - **Última vuelta a tiempo.** El aviso de última vuelta espera un momento en la línea al contador de la simulación en vez de llegar 65 s tarde (RaceRoom Red Bull Ring).
+> - **Menos repeticiones.** Las mejores vueltas absolutas de otras clases (LMP2 para un piloto de GT3) ya no salen por radio, ni las de clase en la vuelta de salida o por centésimas. Mik dice una vuelta anulada una sola vez. Nada de «tienes compañía» si el de atrás se está alejando, ni «se ha parado uno detrás» para un coche del que ya te avisaron delante.
+> - **Además desde Alpha 0.53:** la referencia de tu mejor vuelta (tiempo, combustible, tiempo atmosférico) llega en libres y clasificación junto con el saludo en boxes, si se acaba tu saldo de ElevenLabs el equipo sigue con la voz de Windows en tu idioma de radio, e iRacing nombra las paradas de los rivales.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.52, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.53, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -256,7 +258,16 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.53 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.53.8 está al principio de esta página.
+
+### Alpha 0.53: Tiempo real en la radio – tu duelo primero, sin diferencias viejas, frases más rápidas
+
+- **Tu duelo primero.** Posición ganada, posición perdida y presión desde atrás llegan ahora justo después de los peligros y de la última vuelta, antes del tiempo restante, las noticias del pelotón y los análisis. En las carreras del 2 al 7 de diciembre estos mensajes esperaban 5,7 s de media y a veces más de 20 s (AMS2: «Jesus Castro te ha pasado» llegó 26 s tarde).
+- **Defender sin esperar.** El aviso de que alguien se acerca por detrás ya no espera a que baje la «tensión», porque la tensión es el propio duelo. Rueda con rueda, el equipo sigue callado. Las comparaciones por sectores y los análisis siguen siendo uno por vuelta, para que un duelo largo no se llene de charla.
+- **Nunca más diferencias viejas.** Un informe de diferencias que espera más de 8 s se rehace con valores frescos antes de decirlo. Los demás mensajes de diferencias con más de 12 s se descartan. En LMU Paul Ricard, «1,3 segundos por detrás» aún se dijo 53 s después de medirlo.
+- **Frases más rápidas.** Para cambios de posición y presión desde atrás, la redacción de la IA tiene como máximo 1,5 s y ya no piensa largo rato. Si no basta, sale al instante una frase fija entre muchas variantes.
+- **Memoria de frases más grande.** Las frases fijas sin números de hasta unos 110 caracteres, por ejemplo los avisos de límites de pista, se guardan y solo cuestan créditos de ElevenLabs la primera vez. La memoria guarda 6000 frases. El aviso por debajo del 10 % de saldo se mantiene.
+- **«¿Qué hora es?»** El equipo conoce ahora la hora de tu PC.
 
 ### Alpha 0.52: iRacing a punto para carrera – balance en meta, sanciones claras y resumen de costes
 

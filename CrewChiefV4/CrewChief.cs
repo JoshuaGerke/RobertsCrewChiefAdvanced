@@ -1140,7 +1140,7 @@ namespace CrewChiefV4
                                     positionMsg = currentGameState.SessionData.ClassPosition.ToString();
                                 }
                                 Console.WriteLine("Session finished, position = " + positionMsg);
-                                audioPlayer.purgeQueues();
+                                audioPlayer.purgeQueues(retainAiTeam: true);
                                 if (displaySessionLapTimes)
                                 {
                                     if (currentGameState.SessionData.formattedPlayerLapTimes.Count > 0)

@@ -6,16 +6,18 @@
 
 **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-> **New in Alpha 0.53 – Real time on the radio: your battle first, no stale gaps, faster wording.**
+> **New in Alpha 0.53.8 – RaceRoom, AMS2 and LMU: the finish call always comes, correct lap validity, a calmer radio.**
 >
-> - **Your battle first.** Position gained, position lost and pressure from behind now come right after hazards and the last-lap call, ahead of time left, field news and analysis. In the races from 2 to 7 Dec these calls waited 5.7 s on average and sometimes more than 20 s (AMS2: “Jesus Castro is through” came 26 s late).
-> - **Defending without waiting.** The warning that someone is closing from behind no longer waits for the “tension” to drop, because the tension is the battle itself. Side by side, the crew still stays quiet. Sector comparisons and analysis stay at one per lap, so a long duel does not turn into chatter.
-> - **No more stale gaps.** A gap report that has waited longer than 8 s is rebuilt with fresh numbers before it is spoken. Other gap calls older than 12 s are dropped. At LMU Paul Ricard, “1.3 seconds behind” was still spoken 53 s after it was measured.
-> - **Faster wording.** For position changes and pressure from behind, the AI wording gets at most 1.5 s and no longer thinks at length. If that is not enough, a fixed line from many variants goes out at once.
-> - **Bigger phrase cache.** Fixed sentences without numbers up to about 110 characters, such as track limit warnings, are stored and cost ElevenLabs credits only the first time. The cache holds 6000 sentences. The warning below 10 % of your remaining credits stays.
-> - **“What time is it?”** The crew now knows the time on your PC.
+> - **Finish call and race debrief always come.** At LMU Barcelona (20 Dec) the session end deleted the finish call that was already queued, and the crew went silent. Crew messages now survive the session end, and dropped messages no longer block Ben's debrief.
+> - **LMU lap validity is right.** A lap that LMU gives a time for counts. Track limit warnings alone no longer strike a lap. Your best lap 1:44.872 was called “not counted”, and the debrief counted 9 invalid laps instead of 6.
+> - **Less track limit and fuel talk in LMU.** Mik reports track limit points only at each full point and before a penalty, not every step, and no longer twice. When fuel and energy both last to the flag, you get one short sentence instead of a long comparison.
+> - **Right positions at the start.** No “we dropped back” call in the first 20 s after green; the baseline is your grid slot. The LMU qualifying result waits until the position is final. The greeting names your grid slot only once it is right after the session change (RaceRoom Watkins Glen: “grid 20” instead of 23).
+> - **No wrong numbers.** No race length from the LMU garage timer (“a 1 minutes race”), no gap longer than a lap time (“155 seconds ahead”), damage time loss only from laps that match.
+> - **Last lap on time.** The last-lap call waits a moment at the line for the sim's lap counter instead of coming 65 s late (RaceRoom Red Bull Ring).
+> - **Fewer repeats.** Overall best laps of other classes (LMP2 for a GT3 driver) stay off the radio, and so do class bests in the standing-start lap or by hundredths. Mik says a struck lap only once. No “you've got company” while the car behind is falling back, and no “car stopped behind you” for a car you were already warned about ahead.
+> - **Also since Alpha 0.53:** the best-lap reference (time, fuel, weather) comes in practice and qualifying together with the greeting in the pits, when your ElevenLabs credits run out the crew carries on with the Windows voice in your radio language, and iRacing names opponents' pit stops.
 >
-> Older changes from Alpha 0.32 to 0.52 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.53 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -256,7 +258,16 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.53 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.53.8 is at the top of this page.
+
+### Alpha 0.53: Real time on the radio – your battle first, no stale gaps, faster wording
+
+- **Your battle first.** Position gained, position lost and pressure from behind now come right after hazards and the last-lap call, ahead of time left, field news and analysis. In the races from 2 to 7 Dec these calls waited 5.7 s on average and sometimes more than 20 s (AMS2: “Jesus Castro is through” came 26 s late).
+- **Defending without waiting.** The warning that someone is closing from behind no longer waits for the “tension” to drop, because the tension is the battle itself. Side by side, the crew still stays quiet. Sector comparisons and analysis stay at one per lap, so a long duel does not turn into chatter.
+- **No more stale gaps.** A gap report that has waited longer than 8 s is rebuilt with fresh numbers before it is spoken. Other gap calls older than 12 s are dropped. At LMU Paul Ricard, “1.3 seconds behind” was still spoken 53 s after it was measured.
+- **Faster wording.** For position changes and pressure from behind, the AI wording gets at most 1.5 s and no longer thinks at length. If that is not enough, a fixed line from many variants goes out at once.
+- **Bigger phrase cache.** Fixed sentences without numbers up to about 110 characters, such as track limit warnings, are stored and cost ElevenLabs credits only the first time. The cache holds 6000 sentences. The warning below 10 % of your remaining credits stays.
+- **“What time is it?”** The crew now knows the time on your PC.
 
 ### Alpha 0.52: iRacing race-ready – debrief at the flag, clean penalty calls and a cost overview
 

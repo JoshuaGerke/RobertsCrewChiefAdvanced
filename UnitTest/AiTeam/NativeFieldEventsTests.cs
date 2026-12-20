@@ -83,7 +83,7 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
-        public void Overall_fastest_lap_can_belong_to_a_different_class()
+        public void Overall_fastest_lap_of_a_different_class_stays_off_the_radio()
         {
             var before = State();
             var after = State();
@@ -105,11 +105,8 @@ namespace UnitTest.AiTeamTests
             rival.CurrentBestLapTime = rival.LastLapTime = 117.5f;
             events.CaptureMappedFastestLap(before, after);
             events.Observe(after, T, null, true);
-            var call = events.Take(after, T, false, true, false);
-            Assert.IsNotNull(call);
-            Assert.AreEqual("field-fastest-overall", call.Topic);
-            StringAssert.Contains("Nick Heidfeld", call.Text);
-            StringAssert.Contains("1:57,500", call.Text);
+            // 0.53.8 (LMU Barcelona 20.12.): LMP2-Gesamtbestzeiten sind für Rob im GT3 ohne Bedeutung.
+            Assert.IsNull(events.Take(after, T, false, true, false));
         }
 
         [TestCase(true, true)]

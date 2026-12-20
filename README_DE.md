@@ -6,16 +6,18 @@
 
 [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
-> **Neu in Alpha 0.53 – Echtzeit am Funk: Zweikampf zuerst, keine alten Abstände, schneller formuliert.**
+> **Neu in Alpha 0.53.8 – RaceRoom, AMS2 und LMU: Zielansage sicher, richtige Rundenwertung, ruhigerer Funk.**
 >
-> - **Zweikampf zuerst.** Platz gewonnen, Platz verloren und Druck von hinten kommen jetzt direkt nach Gefahren und letzter Runde, noch vor Restzeit, Feldnachrichten und Einordnungen. In den Rennen vom 02. bis 07.12. warteten solche Meldungen im Mittel 5,7 s, manchmal über 20 s (AMS2: „Jesus Castro ist vorbei“ kam 26 s zu spät).
-> - **Verteidigen ohne Warten.** Die Warnung, dass jemand von hinten näher kommt, wartet nicht mehr, bis die „Anspannung“ sinkt, denn die Anspannung ist ja der Zweikampf. Seite an Seite schweigt die Crew weiter. Sektorvergleiche und Einordnungen bleiben bei einer pro Runde, damit es im Dauerduell nicht zu viel wird.
-> - **Nie mehr alte Abstände.** Ein Abstandsbericht, der länger als 8 s wartet, wird vor dem Sprechen mit frischen Werten neu gebaut. Andere Abstandsmeldungen, die älter als 12 s sind, entfallen. In LMU Paul Ricard kam „1,3 Sekunden nach hinten“ noch 53 s nach der Messung.
-> - **Schneller formuliert.** Für Platzwechsel und Druck von hinten hat die KI-Formulierung höchstens 1,5 s und denkt nicht mehr lange nach. Reicht das nicht, kommt sofort ein fester Satz aus vielen Fassungen.
-> - **Größerer Satz-Speicher.** Feste Sätze ohne Zahlen bis etwa 110 Zeichen, zum Beispiel Tracklimit-Warnungen, werden gespeichert und kosten nur beim ersten Mal ElevenLabs-Credits. Der Speicher fasst 6000 Sätze. Die Warnung unter 10 % Restguthaben bleibt.
-> - **„Wie spät ist es?“** Die Crew kennt jetzt die Uhrzeit an deinem PC.
+> - **Zielansage und Rennbilanz kommen immer.** In LMU Barcelona (20.12.) löschte das Session-Ende die schon eingereihte Zielansage, danach blieb die Crew stumm. Jetzt bleiben die Crew-Meldungen beim Session-Ende erhalten, und verworfene Meldungen blockieren Bens Bilanz nicht mehr.
+> - **LMU wertet richtig.** Eine Runde, für die LMU eine Zeit liefert, gilt als gewertet. Tracklimit-Warnungen allein streichen keine Runde mehr. Deine Bestzeit 1:44,872 hieß vorher „ohne Wertung“, die Bilanz zählte 9 statt 6 ungültige Runden.
+> - **Weniger Tracklimit- und Spritfunk in LMU.** Mik meldet Tracklimit-Punkte nur noch bei jedem vollen Punkt und vor der Strafe, nicht jeden Zwischenstand, und nicht mehr doppelt. Reichen Sprit und Energie bis ins Ziel, kommt ein kurzer Satz statt eines langen Vergleichs.
+> - **Richtige Plätze am Start.** In den ersten 20 s nach Grün gibt es keine Meldung „zurückgefallen“, die Basis ist deine Startaufstellung. Das Quali-Ende in LMU wartet, bis der Platz feststeht. Die Begrüßung nennt die Startposition erst, wenn sie nach dem Sessionwechsel stimmt (RaceRoom Watkins Glen: „Startplatz 20“ statt 23).
+> - **Keine falschen Zahlen.** Keine Renndauer aus der LMU-Garagenzeit („Rennen über 1 Minuten“), kein Abstand größer als eine Rundenzeit („vorne 155 Sekunden“), Zeitverlust durch Schaden nur aus Runden, die zueinander passen.
+> - **Letzte Runde pünktlich.** Die Ansage der letzten Runde wartet an der Linie kurz auf den Rundenzähler der Sim statt 65 s zu spät zu kommen (RaceRoom Red Bull Ring).
+> - **Weniger Wiederholungen.** Gesamtbestzeiten anderer Klassen (LMP2 für GT3-Fahrer) bleiben aus dem Funk, Klassen-Bestzeiten in der Startrunde und um Hundertstel auch. Eine gestrichene Runde sagt Mik nur einmal. Kein „Du bekommst Gesellschaft“, wenn der Hintermann gerade zurückfällt, und kein „hinter dir steht einer“ für ein Auto, das du schon vorn als Gefahr gemeldet bekommen hast.
+> - **Seit Alpha 0.53 außerdem:** die Bestzeit-Referenz (Zeit, Sprit, Wetter) kommt in Training und Quali zusammen mit der Begrüßung in der Box, bei leerem ElevenLabs-Guthaben spricht die Crew mit der Windows-Stimme in deiner Funksprache weiter, und iRacing meldet Gegner-Boxenstopps mit Namen.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.52 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.53 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -256,7 +258,16 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.53 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.53.8 neu ist, steht ganz oben.
+
+### Alpha 0.53: Echtzeit am Funk – Zweikampf zuerst, keine alten Abstände, schneller formuliert
+
+- **Zweikampf zuerst.** Platz gewonnen, Platz verloren und Druck von hinten kommen jetzt direkt nach Gefahren und letzter Runde, noch vor Restzeit, Feldnachrichten und Einordnungen. In den Rennen vom 02. bis 07.12. warteten solche Meldungen im Mittel 5,7 s, manchmal über 20 s (AMS2: „Jesus Castro ist vorbei“ kam 26 s zu spät).
+- **Verteidigen ohne Warten.** Die Warnung, dass jemand von hinten näher kommt, wartet nicht mehr, bis die „Anspannung“ sinkt, denn die Anspannung ist ja der Zweikampf. Seite an Seite schweigt die Crew weiter. Sektorvergleiche und Einordnungen bleiben bei einer pro Runde, damit es im Dauerduell nicht zu viel wird.
+- **Nie mehr alte Abstände.** Ein Abstandsbericht, der länger als 8 s wartet, wird vor dem Sprechen mit frischen Werten neu gebaut. Andere Abstandsmeldungen, die älter als 12 s sind, entfallen. In LMU Paul Ricard kam „1,3 Sekunden nach hinten“ noch 53 s nach der Messung.
+- **Schneller formuliert.** Für Platzwechsel und Druck von hinten hat die KI-Formulierung höchstens 1,5 s und denkt nicht mehr lange nach. Reicht das nicht, kommt sofort ein fester Satz aus vielen Fassungen.
+- **Größerer Satz-Speicher.** Feste Sätze ohne Zahlen bis etwa 110 Zeichen, zum Beispiel Tracklimit-Warnungen, werden gespeichert und kosten nur beim ersten Mal ElevenLabs-Credits. Der Speicher fasst 6000 Sätze. Die Warnung unter 10 % Restguthaben bleibt.
+- **„Wie spät ist es?“** Die Crew kennt jetzt die Uhrzeit an deinem PC.
 
 ### Alpha 0.52: iRacing rennfertig – Bilanz im Ziel, saubere Strafansagen und Kostenübersicht
 

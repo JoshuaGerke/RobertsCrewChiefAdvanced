@@ -250,7 +250,7 @@ namespace CrewChiefV4.AiTeam
             return true;
         }
 
-        public static int Count { get { return clips.Count; } }
+        public static int Count { get { Cleanup(); return clips.Count; } }
 
         // Nie abgespielte Clips (verworfen, Session-Ende) nach zwei Minuten freigeben
         private static void Cleanup()

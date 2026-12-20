@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using CrewChiefV4.GameState;
@@ -165,7 +165,11 @@ namespace CrewChiefV4.AiTeam
             float ahead = s.TimeDeltaFront, behind = s.TimeDeltaBehind;
             bool middle = mind == null || mind.Phase == RacePhase.Middle;
             bool pullingAway = mind == null || mind.RearRate <= 0;
-            if (middle && lap - lastFreeAirLap >= 15 && (ahead <= 0 || ahead >= FreeAir) && behind >= FreeAir && pullingAway && s.ClassPosition > 0)
+            // LMU Barcelona 20.12.: nach dem Crash „Vorne 155,4 Sekunden“ – 13 s später lag Raven Halley 2,1 s vor Rob. Ein Abstand
+            // auf derselben Runde kann nicht größer sein als eine Rundenzeit; dann ist der Wert nicht nachgeführt.
+            float lapRef = s.PlayerLapTimeSessionBest > 10 ? s.PlayerLapTimeSessionBest : s.LapTimePrevious;
+            bool gapsPlausible = PlausibleGap(ahead, lapRef) && PlausibleGap(behind, lapRef);
+            if (middle && gapsPlausible && lap - lastFreeAirLap >= 15 && (ahead <= 0 || ahead >= FreeAir) && behind >= FreeAir && pullingAway && s.ClassPosition > 0)
             {
                 lastFreeAirLap = lap;
                 Offer(gs, now, lap, "insight-free-air", FreeAirText(n, ahead, behind, Variant("free", 4)), "gaps_both_ways_at_least_six_seconds", 2);
@@ -183,7 +187,10 @@ namespace CrewChiefV4.AiTeam
         {
             if (lap < 3 || gs.PitData.OnOutLap || gs.PitData.OnInLap) return false;
             var ahead = StopDifference(gs, true, pitLoss);
-            var behind = ahead.Count == 0 ? StopDifference(gs, false, pitLoss) : new List<KeyValuePair<OpponentData, float>>();
+            // LMU Barcelona 20.12.: „Der Abstand nach hinten täuscht … du noch nicht“ in einem Sprint ohne Pflichtstopp, Rob fuhr
+            // ohne Stopp durch. Die Stopps der Hinterleute zählen nur, wenn Rob selbst noch einen Pflichtstopp vor sich hat.
+            bool ownStopPending = gs.PitData.HasMandatoryPitStop && !gs.PitData.MandatoryPitStopCompleted;
+            var behind = ahead.Count == 0 && ownStopPending ? StopDifference(gs, false, pitLoss) : new List<KeyValuePair<OpponentData, float>>();
             var list = ahead.Count > 0 ? ahead : behind;
             if (list.Count == 0) return false;
             string key = (ahead.Count > 0 ? "a:" : "b:") + string.Join("|", list.Select(p => (p.Key.DriverRawName ?? "?") + "#" + p.Key.NumPitStops).OrderBy(x => x, StringComparer.Ordinal)) + "/" + gs.PitData.NumPitStops;
@@ -400,11 +407,13 @@ namespace CrewChiefV4.AiTeam
                 case 3: return RadioLanguage.T("Strategie-Blick" + (n != null ? ", " + n : "") + ": " + list + " hinter dir " + (many ? "sind" : "ist") + " schon einmal öfter rein." + calc,
                     "Strategy check" + (n != null ? ", " + n : "") + ": " + list + " behind you " + (many ? "have" : "has") + " already pitted once more." + calc,
                     "Vistazo a la estrategia" + (n != null ? ", " + n : "") + ": " + list + " detrás de ti ya " + (many ? "han" : "ha") + " parado una vez más." + calc);
-                default: return RadioLanguage.T("Blick auf die Stopps: " + list + " war schon öfter an der Box als du." + calc,
+                default: return RadioLanguage.T("Blick auf die Stopps: " + list + (many ? " waren" : " war") + " schon öfter an der Box als du." + calc,
                     "Watch the stops: " + list + (many ? " have" : " has") + " pitted more often than you." + calc,
                     "Ojo a las paradas: " + list + (many ? " han" : " ha") + " entrado en boxes más veces que tú." + calc);
             }
         }
+
+        internal static bool PlausibleGap(float gap, float lapTime) => !(gap > 0) || lapTime > 10 && gap < lapTime * .9f;
 
         internal static string FreeAirText(string driver, float ahead, float behind, int variant)
         {

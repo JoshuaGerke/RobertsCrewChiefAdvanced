@@ -629,6 +629,10 @@ namespace CrewChiefV4.AiTeam
                     { LiveDiagnostics.Decision("warning-invalid-lap", "suppressed", "repair_flag_heading_to_pits", radio.Value); continue; }
                     int warningLap=current.SessionData.CompletedLaps;
                     bool invalid=IncidentWatch.CurrentLapInvalid(current,now);
+                    // LMU 20.12.: Crew-Chief-Schnitterkennung und LMU-Punkte meldeten dieselben Tracklimits doppelt. Bei LMU zählt
+                    // die native Punkteliste der Rennkommissare; die Crew-Chief-Ermahnung entfällt.
+                    if (Game.LMU && !invalid && LMUNativeSnapshot.Fresh(now) != null)
+                    { LiveDiagnostics.Decision("warning-tracklimit", "suppressed", "lmu_native_points_authoritative", radio.Value); continue; }
                     int cuts=current.PenaltiesData.CutTrackWarnings;
                     liveWarnings.Offer(invalid?"warning-invalid-lap":"warning-tracklimit",radio.Value,radio.Key,7,current,now,
                         live=>!live.PitData.InPitlane && live.SessionData.CompletedLaps==warningLap &&
@@ -929,9 +933,15 @@ namespace CrewChiefV4.AiTeam
             while (LMURaceControlStream.TryTake(out raceControl))
             {
                 string kind = LMURaceControlStream.Classify(raceControl);
-                LiveDiagnostics.Decision("lmu-race-control", kind == null ? "logged" : "classified", (raceControl.Tag ?? "line") + (kind == null ? "" : ";" + kind),
-                    LMURaceControlStream.Plain(raceControl.Text));
-                Memory.AddObservation(RadioLanguage.T("Rennleitung: ", "Race control: ", "Dirección de carrera: ") + LMURaceControlStream.Plain(raceControl.Text), now, "race-control");
+                // LMU 20.12.: jede Zeitenzeile („Score“) jedes Gegners landete im Log und im Gedächtnis – 1792× in 30 min, die
+                // Aufzeichnung lief mitten im Rennen voll. Zeitenzeilen ohne Einordnung gehen nur noch an die Rennleitungs-Auswertung.
+                bool scoreLine = kind == null && string.Equals(raceControl.Tag, "Score", StringComparison.OrdinalIgnoreCase);
+                if (!scoreLine)
+                {
+                    LiveDiagnostics.Decision("lmu-race-control", kind == null ? "logged" : "classified", (raceControl.Tag ?? "line") + (kind == null ? "" : ";" + kind),
+                        LMURaceControlStream.Plain(raceControl.Text));
+                    Memory.AddObservation(RadioLanguage.T("Rennleitung: ", "Race control: ", "Dirección de carrera: ") + LMURaceControlStream.Plain(raceControl.Text), now, "race-control");
+                }
                 raceControlFeed.ObserveLmuLine(raceControl, current, now);
                 if (kind != null && now >= raceControl.Utc && now - raceControl.Utc < TimeSpan.FromSeconds(5) && current.SessionData.SessionPhase == SessionPhase.Green)
                     liveWarnings.OfferRaceControl(kind, current, now, raceControl.Tag ?? "line");
@@ -2338,7 +2348,7 @@ namespace CrewChiefV4.AiTeam
                     s.ClassPosition <= 3 ? RadioLanguage.T("Glückwunsch zum Podium.", "Congratulations on the podium.", "Enhorabuena por el podio.") :
                     RadioLanguage.T("Gut zu Ende gebracht.", "Well brought home.", "Bien terminado.");
                 pitFinishCall = new ObservedRaceCall {
-                    Topic = "pit-finish", Text = name + ", " + finish + RadioLanguage.T(" Stell den Wagen an deiner Box ab.", " Park the car in your pit box.", " Deja el coche en tu box."),
+                    Topic = "pit-finish", Text = RadioPhraseCatalog.Address(finish, name) + RadioLanguage.T(" Stell den Wagen an deiner Box ab.", " Park the car in your pit box.", " Deja el coche en tu box."),
                     Member = TeamMember.Ben, Priority = 3, Position = s.ClassPosition,
                     SessionId = s.SessionId, SessionType = s.SessionType, AllowPitlane = true,
                     DetectedUtc = now, ExpiresUtc = now.AddSeconds(20), Evidence = "finished_race_confirmed_pitlane_and_result",

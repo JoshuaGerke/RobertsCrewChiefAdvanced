@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using CrewChiefV4.AiTeam.Field;
@@ -41,7 +41,21 @@ namespace CrewChiefV4.AiTeam
         private DateTime lastCall = DateTime.MinValue;
         private int session = int.MinValue, variant;
 
-        internal void Reset() { called.Clear(); lastCall = DateTime.MinValue; session = int.MinValue; }
+        internal void Reset() { called.Clear(); seenAhead.Clear(); lastCall = DateTime.MinValue; session = int.MinValue; }
+
+        internal static readonly TimeSpan AheadMemory = TimeSpan.FromSeconds(60);
+        private readonly Dictionary<string, DateTime> seenAhead = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Gedrehte, stehende oder kriechende Wagen vor Rob (bis 400 m): an denen fährt er gleich vorbei.</summary>
+        private void NoteAhead(FieldView view, DateTime now)
+        {
+            if (view?.Cars == null) return;
+            if (seenAhead.Count > 64) seenAhead.Clear();
+            foreach (var c in view.Cars)
+                if (c != null && !c.IsPlayer && !string.IsNullOrWhiteSpace(c.Name) && !float.IsNaN(c.GapM) && c.GapM > 0 && c.GapM <= 400 &&
+                    (c.Motion == CarMotion.Spun || c.Motion == CarMotion.Stopped || c.Motion == CarMotion.Slow))
+                    seenAhead[c.Name] = now;
+        }
 
         internal static bool Relevant(FieldCarView c, DateTime now) =>
             c != null && !c.IsPlayer && !c.InPit && !string.IsNullOrWhiteSpace(c.Name) && c.LapDelta == 0 &&
@@ -67,12 +81,22 @@ namespace CrewChiefV4.AiTeam
         internal Incident Take(FieldView view, GameStateData gs, DateTime now)
         {
             if (gs == null) return null;
-            if (gs.SessionData.SessionId != session) { called.Clear(); lastCall = DateTime.MinValue; session = gs.SessionData.SessionId; }
+            if (gs.SessionData.SessionId != session) { called.Clear(); seenAhead.Clear(); lastCall = DateTime.MinValue; session = gs.SessionData.SessionId; }
             if (gs.SessionData.SessionType != SessionType.Race || gs.PitData.InPitlane || gs.SessionData.SessionPhase != SessionPhase.Green) return null;
             if (lastCall != DateTime.MinValue && now >= lastCall && now - lastCall < AnyAgain) return null;
+            NoteAhead(view, now);
             var incident = Nearest(view, now);
             if (incident == null) return null;
+            // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „Vorsicht, in etwa 200 Metern steht ein Fahrzeug. Das ist Vladislav Churilov.“ und
+            // 7 s später „Vladislav Churilov hinter dir steht, der Druck ist weg“ – Rob war nur an ihm vorbeigefahren, Druck gab es nie.
             if (called.TryGetValue(incident.Name, out var at) && now >= at && now - at < SameCarAgain) return null;
+            if (seenAhead.TryGetValue(incident.Name, out var aheadAt) && now >= aheadAt && now - aheadAt < AheadMemory)
+            {
+                // Erst nach der Sperre prüfen: sonst landet die Entscheidung jeden Tick im Log (LMU 20.12.: 283×).
+                called[incident.Name] = now;
+                LiveDiagnostics.Decision("rear-incident", "suppressed", "same_car_was_hazard_ahead", incident.Name);
+                return null;
+            }
             called[incident.Name] = now; lastCall = now;
             foreach (var other in incident.Others) called[other] = now;
             return incident;
@@ -115,7 +139,7 @@ namespace CrewChiefV4.AiTeam
                 return RadioVariants.At(v,
                     RadioLanguage.T(who + " steht hinter dir.", who + " has stopped behind you.", who + " se ha parado detrás de ti."),
                     RadioLanguage.T("Hinter dir: " + who + " ist stehen geblieben.", "Behind you: " + who + " has come to a stop.", "Detrás: " + who + " se ha quedado parado."),
-                    RadioLanguage.T(who + " hinter dir steht, der Druck ist weg.", who + " behind you is stopped, the pressure's off.", who + " está parado detrás, se acabó la presión."),
+                    RadioLanguage.T(who + " hinter dir ist stehen geblieben, der Druck ist weg.", who + " behind you is stopped, the pressure's off.", who + " está parado detrás, se acabó la presión."),
                     RadioLanguage.T("Unfall hinter dir, " + who + " steht.", "Incident behind you, " + who + " is stopped.", "Incidente detrás, " + who + " está parado."));
             return RadioVariants.At(v,
                 RadioLanguage.T(who + " hat sich hinter dir gedreht.", who + " has spun behind you.", who + " ha hecho un trompo detrás de ti."),

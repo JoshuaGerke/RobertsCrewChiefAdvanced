@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using CrewChiefV4.GameState;
 
@@ -181,6 +181,7 @@ namespace CrewChiefV4.AiTeam
         public ObservedRaceCall CreateCall(RaceDataContext context, DateTime windowEnd, string driverName, TeamMember speaker, string bestLapLine = null)
         {
             var gs = context == null ? null : context.GameState;
+            if (gs != null && !GridSettled(gs, context.NowUtc) && gs.SessionData.SessionType == SessionType.Race) return null;
             if (gs == null || context.TelemetryAgeSeconds < 0 || context.TelemetryAgeSeconds > 1 ||
                 context.NowUtc > windowEnd || !SafeToGreet(gs.SessionData.SessionType, gs.SessionData.SessionPhase,
                     gs.PitData.InPitlane, gs.PositionAndMotionData.CarSpeed)) return null;
@@ -223,6 +224,27 @@ namespace CrewChiefV4.AiTeam
             };
         }
 
+        // 0.53.6 (RaceRoom Watkins Glen 15.12.): „Startplatz 20 von 26“ – Rob stand auf 23. Der erste Tick der Startaufstellung trug noch
+        // den Trainingsplatz, eine Sekunde später kam 23. Nach einem Sessionwechsel nennt Ben den Startplatz erst, wenn er eine Sekunde steht.
+        internal static readonly TimeSpan GridSettle = TimeSpan.FromSeconds(1);
+        private SessionType gridType = SessionType.Unavailable;
+        private int gridPosition = -1;
+        private DateTime gridSinceUtc = DateTime.MinValue;
+        private bool sessionChanged;
+
+        internal bool GridSettled(GameStateData gs, DateTime now)
+        {
+            var type = gs.SessionData.SessionType;
+            int position = gs.SessionData.ClassPosition;
+            if (type != gridType)
+            {
+                sessionChanged |= gridType != SessionType.Unavailable;
+                gridType = type; gridPosition = position; gridSinceUtc = now;
+            }
+            else if (position != gridPosition) { gridPosition = position; gridSinceUtc = now; }
+            return !sessionChanged || now < gridSinceUtc || now - gridSinceUtc >= GridSettle;
+        }
+
         /// <summary>Nur der erste Satz der Begrüßung („Okay Rob, Ben hier.“) – vor dem Rennen zählt die Zeit bis Grün.</summary>
         internal static string ShortOpening(string opening, string speakerName = "Ben")
         {
@@ -249,7 +271,11 @@ namespace CrewChiefV4.AiTeam
         internal static string RaceDistance(SessionData s)
         {
             if (s == null) return "";
-            if (s.SessionHasFixedTime && s.SessionTotalRunTime >= 60 && s.SessionTotalRunTime < 48 * 3600)
+            // LMU meldet in Garage/Gridwalk die Wartezeit bis zum Start als Sessiondauer („über 1 Minuten“,
+            // Barcelona 20.12.). Vor Formation/Grün gilt die Dauer dort nicht; ein Rennen unter 3 Minuten gibt es nicht.
+            bool lmuPreStart = CrewChiefV4.Game.LMU && s.SessionPhase != SessionPhase.Formation && s.SessionPhase != SessionPhase.Green &&
+                s.SessionPhase != SessionPhase.FullCourseYellow;
+            if (s.SessionHasFixedTime && s.SessionTotalRunTime >= 180 && s.SessionTotalRunTime < 48 * 3600 && !lmuPreStart)
             {
                 int minutes = (int)Math.Round(s.SessionTotalRunTime / 60.0);
                 if (minutes >= 120 && minutes % 60 == 0)
@@ -260,6 +286,7 @@ namespace CrewChiefV4.AiTeam
                 string m = minutes.ToString(RadioLanguage.Culture);
                 return RadioLanguage.T(" über " + m + " Minuten", ", " + m + " minutes", " de " + m + " minutos");
             }
+            if (s.SessionHasFixedTime) return "";
             int laps = RaceRhythm.SessionLaps(s);
             if (laps <= 0) return "";
             string l = laps.ToString(RadioLanguage.Culture);

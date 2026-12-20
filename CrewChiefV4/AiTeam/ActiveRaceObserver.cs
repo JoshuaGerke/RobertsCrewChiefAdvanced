@@ -107,7 +107,10 @@ namespace CrewChiefV4.AiTeam
                 var gap = RaceDataTools.ReadGap(context, front, true);
                 string statusRivalName = context.SendDriverNames && front?.CanUseName == true ?
                     RadioPhraseCatalog.SafeRivalName(front.DriverRawName) : "";
-                if (statusRivalName.Length > 0 && gap.Kind == RaceGapKind.SimulatorTiming && gap.Seconds >= .1f && gap.Seconds <= 2.5f)
+                // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „Lewis Sais liegt 2,1 Sekunden vor dir. Auf Lewis Sais fehlen 2,1 Sekunden.“ –
+                // steht der Vordermann schon im Satz, kommt sein Abstand nicht ein zweites Mal dazu.
+                if (statusRivalName.Length > 0 && gap.Kind == RaceGapKind.SimulatorTiming && gap.Seconds >= .1f && gap.Seconds <= 2.5f &&
+                    (Text ?? "").IndexOf(statusRivalName, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     string frontKey = stateForStatus.SessionData.OpponentKeyInFront;
                     string statusRivalIdentity = RaceReader.Identity(frontKey, front);
@@ -486,6 +489,9 @@ namespace CrewChiefV4.AiTeam
         }
         private bool wasGreen, startVerdictDone;
         private int startPosition;
+        private DateTime greenSinceUtc = DateTime.MinValue; private bool sawNonGreen;
+        internal static bool StartScrum(bool race, int completedLaps, TimeSpan sinceGreen) =>
+            race && completedLaps == 0 && sinceGreen >= TimeSpan.Zero && sinceGreen < TimeSpan.FromSeconds(20);
         private int lastCutWarnings, lastCompletedLaps;
         private bool lastLapValid;
         private DateTime lastConductIssue = DateTime.MinValue;
@@ -498,7 +504,7 @@ namespace CrewChiefV4.AiTeam
 
         public void Reset()
         {
-            previousCars.Clear(); pending.Clear(); stablePosition = candidatePosition = candidateSamples = startPosition = 0;
+            previousCars.Clear(); pending.Clear(); stablePosition = candidatePosition = candidateSamples = startPosition = 0; greenSinceUtc = DateTime.MinValue; sawNonGreen = false;
             lossFrom = 0; lossStarted = DateTime.MinValue; lossCall = null;
             pressureRival = reportedPressureRival = null;
             pressureCall = null; pendingPressureRival = null;
@@ -540,6 +546,9 @@ namespace CrewChiefV4.AiTeam
             if (!green || gs.PitData.InPitlane || previousInPits) recentFrontPit = null;
             int latchedStart = RaceStartLatch.Position(s); // vor Grün läuft der Platz in der Startaufstellung mit (Hockenheim 25.11.)
             if (latchedStart > 0) startPosition = latchedStart;
+            // Nur ein echter Start (vorher Formation/Startaufstellung gesehen) öffnet die Sperre.
+            if (!green) sawNonGreen = true;
+            if (green && !wasGreen && sawNonGreen) greenSinceUtc = now;
             // Kurzes Startfazit nach der ersten halben Runde (Robs Wunsch), einmal pro Rennen, in wechselnden Formulierungen
             float trackLength = s.TrackDefinition == null ? 0 : s.TrackDefinition.trackLength;
             float lapDistance = gs.PositionAndMotionData.DistanceRoundTrack;
@@ -585,6 +594,13 @@ namespace CrewChiefV4.AiTeam
                 pending.RemoveAll(c => c.Topic != "formation" || !RaceSituationWatch.InFormation(gs, now) || gs.PitData.InPitlane);
             }
             else if (stablePosition <= 0) stablePosition = s.ClassPosition;
+            // LMU Barcelona 20.12.: 4 s nach Grün „von Platz 10 auf 14 zurückgefallen“ – Start war 12, die Plätze flackerten im
+            // Startgetümmel. In den ersten 20 s nach Grün wird nichts gemeldet; die Basis bleibt die Startaufstellung.
+            else if (StartScrum(s.SessionType == SessionType.Race, s.CompletedLaps, now - greenSinceUtc))
+            {
+                if (startPosition > 0) stablePosition = startPosition;
+                candidatePosition = 0;
+            }
             else if (s.ClassPosition == stablePosition) candidatePosition = 0;
             else
             {
@@ -795,6 +811,18 @@ namespace CrewChiefV4.AiTeam
             previousInPits = gs.PitData.InPitlane; wasGreen = green;
         }
 
+        // LMU 20.12.: „… Ruhig bleiben und neu sortieren. In deiner Klasse.“ klang angehängt. Die Klasse steht jetzt beim Platz.
+        internal static string InClass(string text, bool separateClass)
+        {
+            if (!separateClass || string.IsNullOrEmpty(text)) return text;
+            if (!RadioLanguage.IsGerman) return text + RadioLanguage.T(" In deiner Klasse.", " In your class.", " En tu clase.");
+            var platz = new System.Text.RegularExpressions.Regex(@"\bPlatz (?=\d)");
+            if (platz.IsMatch(text)) return platz.Replace(text, "Klassenplatz ", 1);
+            var auf = new System.Text.RegularExpressions.Regex(@"\bauf (?=\d)");
+            if (auf.IsMatch(text)) return auf.Replace(text, "auf Klassenplatz ", 1);
+            return text + " In deiner Klasse.";
+        }
+
         private void ObservePositionLoss(GameStateData state, DateTime now, bool green)
         {
             if (lossFrom == 0 || !green) return;
@@ -819,9 +847,8 @@ namespace CrewChiefV4.AiTeam
             int from = lossFrom;
             // Rob 16.11.: im Wechsel persönlich angesprochen.
             string lossName = lossCount++ % 2 == 0 ? AiPersonas.CleanForRadio(lossDriverName ?? "", 30, false) : "";
-            string text = RadioPhraseCatalog.Address(catalog.Format(group, variant,
-                lossFrom.ToString(CultureInfo.InvariantCulture), position.ToString(CultureInfo.InvariantCulture)), lossName) +
-                (separateClass ? " In deiner Klasse." : "");
+            string text = InClass(RadioPhraseCatalog.Address(catalog.Format(group, variant,
+                lossFrom.ToString(CultureInfo.InvariantCulture), position.ToString(CultureInfo.InvariantCulture)), lossName), separateClass);
             Add("position-loss", text, state, now, 12, 4, "confirmed_grouped_class_position_loss;places=" + (position - from).ToString(CultureInfo.InvariantCulture));
             lossCall = pending.Last();
             var positionCall = lossCall;
@@ -831,13 +858,31 @@ namespace CrewChiefV4.AiTeam
                 int rank = snapshot.ClassPosition;
                 if (rank < from + 2 || rank != Volatile.Read(ref stablePosition)) return null;
                 positionCall.Position = rank;
-                return RadioPhraseCatalog.Address(catalog.Format(group, variant, from.ToString(CultureInfo.InvariantCulture),
-                    rank.ToString(CultureInfo.InvariantCulture)), lossName) + (RaceRadioLanguage.SeparateClass(snapshot) ? " In deiner Klasse." : "");
+                return InClass(RadioPhraseCatalog.Address(catalog.Format(group, variant, from.ToString(CultureInfo.InvariantCulture),
+                    rank.ToString(CultureInfo.InvariantCulture)), lossName), RaceRadioLanguage.SeparateClass(snapshot));
             };
         }
 
         /// <summary>So viel darf der Hintermann zwischen Erkennen und Sprechen wieder zurückfallen, bevor „schließt auf“ nicht mehr stimmt.</summary>
         internal const float RearPressureReopenS = .2f;
+
+        // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „Du bekommst Gesellschaft, Emilio Castellano ist 2,0 Sekunden hinter dir“ – er war eben
+        // von 0,6 auf 2,0 bis 2,8 s zurückgefallen, die Ausgangsmarke kam aus einem Ausreißer. 9 s später: „Der Druck von hinten ist weg.“
+        // Schließt er wirklich auf, liegt der Abstand nahe am kleinsten Wert der letzten 40 s.
+        internal static readonly TimeSpan RearLowWindow = TimeSpan.FromSeconds(40);
+        internal const float RearLowTolerance = .3f;
+        private readonly Queue<KeyValuePair<DateTime, float>> rearGaps = new Queue<KeyValuePair<DateTime, float>>();
+        private string rearGapsRival;
+
+        internal static bool RearGapNearRecentLow(float gap, float recentMin) => !(gap > recentMin + RearLowTolerance);
+
+        private float RecentRearMinimum(string identity, float gap, DateTime now)
+        {
+            if (identity != rearGapsRival) { rearGaps.Clear(); rearGapsRival = identity; }
+            while (rearGaps.Count > 0 && (now < rearGaps.Peek().Key || now - rearGaps.Peek().Key > RearLowWindow)) rearGaps.Dequeue();
+            if (rearGaps.Count < 400) rearGaps.Enqueue(new KeyValuePair<DateTime, float>(now, gap));
+            return rearGaps.Min(p => p.Value);
+        }
 
         internal void ObserveRearPressure(RaceDataContext context, RaceGapMeasurement gap)
         {
@@ -864,6 +909,7 @@ namespace CrewChiefV4.AiTeam
                 return;
             }
             string identity = RaceReader.Identity(s.OpponentKeyBehind, rival);
+            float recentMin = RecentRearMinimum(identity, gap.Seconds, now);
             if (pressureRival != identity || pressureKind != gap.Kind || now < pressureAt ||
                 gap.Seconds > pressureBaseline + .2f || now - pressureAt > TimeSpan.FromSeconds(15))
             {
@@ -876,6 +922,7 @@ namespace CrewChiefV4.AiTeam
             if ((gap.Seconds > 2.2f && pressureBaseline - gap.Seconds < .9f) ||
                 gap.Seconds > 2.6f || pressureBaseline - gap.Seconds < (gap.Seconds > 1.2f ? .30f : .45f) ||
                 now - pressureAt < TimeSpan.FromSeconds(1.5) ||
+                !RearGapNearRecentLow(gap.Seconds, recentMin) ||
                 identity == reportedPressureRival && now - reportedPressureAt < TimeSpan.FromSeconds(45) ||
                 pending.Any(call => call.Topic == "rear-pressure" && call.IsValid(state, now))) return;
 
