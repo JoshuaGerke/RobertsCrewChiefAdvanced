@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using CrewChiefV4.GameState;
 
@@ -271,7 +271,11 @@ namespace CrewChiefV4.AiTeam
         internal static string RaceDistance(SessionData s)
         {
             if (s == null) return "";
-            if (s.SessionHasFixedTime && s.SessionTotalRunTime >= 60 && s.SessionTotalRunTime < 48 * 3600)
+            // LMU meldet in Garage/Gridwalk die Wartezeit bis zum Start als Sessiondauer („über 1 Minuten“,
+            // Barcelona 20.12.). Vor Formation/Grün gilt die Dauer dort nicht; ein Rennen unter 3 Minuten gibt es nicht.
+            bool lmuPreStart = CrewChiefV4.Game.LMU && s.SessionPhase != SessionPhase.Formation && s.SessionPhase != SessionPhase.Green &&
+                s.SessionPhase != SessionPhase.FullCourseYellow;
+            if (s.SessionHasFixedTime && s.SessionTotalRunTime >= 180 && s.SessionTotalRunTime < 48 * 3600 && !lmuPreStart)
             {
                 int minutes = (int)Math.Round(s.SessionTotalRunTime / 60.0);
                 if (minutes >= 120 && minutes % 60 == 0)
@@ -282,6 +286,7 @@ namespace CrewChiefV4.AiTeam
                 string m = minutes.ToString(RadioLanguage.Culture);
                 return RadioLanguage.T(" über " + m + " Minuten", ", " + m + " minutes", " de " + m + " minutos");
             }
+            if (s.SessionHasFixedTime) return "";
             int laps = RaceRhythm.SessionLaps(s);
             if (laps <= 0) return "";
             string l = laps.ToString(RadioLanguage.Culture);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using CrewChiefV4.GameState;
 
@@ -503,6 +503,9 @@ namespace CrewChiefV4.AiTeam
         private int lapStartIncidents = -1;
         private bool limiterOnTrackThisLap;
 
+        internal static bool ConsistentAfterLaps(System.Collections.Generic.IList<float> laps) =>
+            laps != null && laps.Count >= 2 && Math.Abs(laps[laps.Count - 1] - laps[laps.Count - 2]) <= 1.5f;
+
         private void ObserveImpactLoss(GameStateData gs, DateTime now, bool inPit, bool race, bool green)
         {
             var s = gs.SessionData;
@@ -530,7 +533,9 @@ namespace CrewChiefV4.AiTeam
                 if (impactLap < 0) { if (clean) { cleanLaps.Add(t); cleanTops.Add(top); if (cleanLaps.Count > 4) { cleanLaps.RemoveAt(0); cleanTops.RemoveAt(0); } } }
                 else if (clean && s.CompletedLaps > impactLap + 1) { afterLaps.Add(t); afterTops.Add(top); }
             }
-            if (impactLap >= 0 && !lossSpoken && afterLaps.Count >= 2 && !float.IsNaN(impactReference) && call == null && !inPit && green)
+            // LMU Barcelona 20.12.: „8,6 s pro Runde durch den Schaden“ aus 123,9 und 105,5 s – die Runde danach war Robs schnellste.
+            // Gemessen wird nur, wenn die letzten zwei Runden nach dem Treffer zueinander passen.
+            if (impactLap >= 0 && !lossSpoken && afterLaps.Count >= 2 && ConsistentAfterLaps(afterLaps) && !float.IsNaN(impactReference) && call == null && !inPit && green)
             {
                 lossSpoken = true;
                 float after = afterLaps.Skip(afterLaps.Count - 2).Average(), loss = after - impactReference;

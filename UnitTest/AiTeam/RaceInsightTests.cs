@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using CrewChiefV4;
@@ -256,6 +256,7 @@ namespace UnitTest.AiTeamTests
         {
             var gs = Race(4, 18, 90.5f); gs.SessionData.TimeDeltaFront = 9f; gs.SessionData.TimeDeltaBehind = 12f;
             var mayer = Rival(gs, "Mayer", 5, 90.4f); mayer.NumPitStops = 1;
+            gs.PitData.HasMandatoryPitStop = true; // 0.53.8: nur relevant, wenn Rob selbst noch stoppen muss
             var watch = new RaceInsightWatch(3) { Gap = (a, b) => -1, GapToRob = (g, o) => 12f };
             watch.Observe(gs, null, "Rob", true, T, true);
             var call = watch.Take(gs, T, false, true);

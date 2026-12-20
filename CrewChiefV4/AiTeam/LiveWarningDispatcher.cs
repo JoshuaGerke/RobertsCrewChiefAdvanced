@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -274,7 +274,7 @@ namespace CrewChiefV4.AiTeam
         {
             if(gs==null || string.IsNullOrWhiteSpace(text) || relevant==null || !relevant(gs))return;
             DateTime last;
-            if(delivered.TryGetValue(topic,out last) && now>=last && now-last<TimeSpan.FromSeconds(topic=="warning-tracklimit"?15:30))return;
+            if(delivered.TryGetValue(topic,out last) && now>=last && now-last<TimeSpan.FromSeconds(topic=="warning-tracklimit"?60:30))return;
             // 0.48 (LMU Paul Ricard 05.12.): „Eine Strafe, die Art meldet das Spiel nicht“ und Sekunden später von der Rennleitung
             // „Durchfahrtsstrafe“ – dieselbe Strafe zweimal. Die Strafe mit Art ersetzt die ohne Art; die ohne Art wartet kurz.
             bool genericPenalty=topic=="warning-penalty" && GenericPenaltyJustNow(now);

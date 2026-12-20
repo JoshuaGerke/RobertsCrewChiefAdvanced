@@ -154,6 +154,7 @@
     <Compile Include="AiTeam\Rrca0534OultonTests.cs" />
     <Compile Include="AiTeam\Rrca0536WatkinsGlenTests.cs" />
     <Compile Include="AiTeam\Rrca0537RedBullRingTests.cs" />
+    <Compile Include="AiTeam\Rrca0538LmuBarcelonaTests.cs" />
     <Compile Include="AiTeam\LmuRaceFindingsTests.cs" />
     <Compile Include="AiTeam\FuelProjectionTests.cs" />
     <Compile Include="AiTeam\PitAndFieldFindingsTests.cs" />

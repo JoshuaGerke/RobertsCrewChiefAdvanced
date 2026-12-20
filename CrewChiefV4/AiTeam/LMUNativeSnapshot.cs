@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -148,18 +148,31 @@ namespace CrewChiefV4.AiTeam
     /// </summary>
     internal sealed class LMUTrackLimitPoints
     {
-        private int lastSteps = -1, session = int.MinValue;
+        private int lastSteps = -1, session = int.MinValue, spokenLevel = 0;
 
         internal string Observe(LMUNativeSnapshot s, GameState.GameStateData gs)
         {
             if (s == null || gs == null) return null;
-            if (gs.SessionData.SessionId != session) { session = gs.SessionData.SessionId; lastSteps = -1; }
+            if (gs.SessionData.SessionId != session) { session = gs.SessionData.SessionId; lastSteps = -1; spokenLevel = 0; }
             int steps = s.TrackLimitsSteps;
             bool increased = lastSteps >= 0 && steps > lastSteps;
             lastSteps = steps;
             if (!increased || s.StepsPerPoint <= 0) return null;
+            bool lastBeforePenalty = s.StepsPerPenalty > 0 && steps + s.StepsPerPoint >= s.StepsPerPenalty && steps < s.StepsPerPenalty;
+            int level = Level(s.LimitPoints);
+            // LMU Barcelona 20.12.: ~20 Tracklimit-Ansagen in 30 min („0,2 von 3“, „1,5 von 3“). Mik meldet nur einen neuen vollen
+            // Punkt und die letzte Stufe vor der Strafe; Zwischenstände bleiben im Log.
+            if (!SpeakStep(level, spokenLevel, lastBeforePenalty))
+            {
+                LiveDiagnostics.Decision("warning-tracklimit", "suppressed", "lmu_points_below_next_full_point", s.LimitPoints.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+                return null;
+            }
+            spokenLevel = Math.Max(spokenLevel, level);
             return Text(s.LimitPoints, s.PointsPerPenalty, s.StepsPerPoint, s.StepsPerPenalty, steps);
         }
+
+        internal static int Level(double points) => double.IsNaN(points) || points < 0 ? 0 : (int)Math.Floor(points + .05);
+        internal static bool SpeakStep(int level, int spokenLevel, bool lastBeforePenalty) => lastBeforePenalty || level > spokenLevel;
 
         private static string N(double v) => Math.Abs(v - Math.Round(v)) < .05 ? ((int)Math.Round(v)).ToString(System.Globalization.CultureInfo.InvariantCulture) : RadioLanguage.Num(v, "0.0");
 

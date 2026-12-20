@@ -1991,12 +1991,19 @@ namespace CrewChiefV4.Audio
             }
         }
 
-        public int purgeQueues(int retainMessagesWithSreSessionId = -1)
+        public int purgeQueues(int retainMessagesWithSreSessionId = -1, bool retainAiTeam = false)
         {
-            return purgeQueue(queuedClips, false) + purgeQueue(immediateClips, true, retainMessagesWithSreSessionId);
+            return purgeQueue(queuedClips, false, -1, retainAiTeam) + purgeQueue(immediateClips, true, retainMessagesWithSreSessionId, retainAiTeam);
         }
 
-        private int purgeQueue(OrderedDictionary queue, bool isImmediateQueue, int retainMessagesWithSreSessionId = -1)
+        // RRCA: Beim Session-Ende bleiben KI-Clips (Zielansage, Bilanz) in der Queue. Wird ein KI-Clip
+        // doch verworfen, muss er auch aus dem AiAudioStore raus, sonst blockiert er Debrief und Routine.
+        internal static bool KeepOnPurge(string key, bool retainAiTeam) =>
+            key.Contains(SessionEndMessages.sessionEndMessageIdentifier) || key.Contains(SmokeTest.SMOKE_TEST) ||
+            key.Contains(SmokeTest.SMOKE_TEST_SPOTTER) || key.Contains(AudioPlayer.RETAIN_ON_SESSION_END) ||
+            retainAiTeam && CrewChiefV4.AiTeam.AiAudioStore.IsMessage(key);
+
+        private int purgeQueue(OrderedDictionary queue, bool isImmediateQueue, int retainMessagesWithSreSessionId = -1, bool retainAiTeam = false)
         {
             Log.SoundDebug(() => "Purging " + (isImmediateQueue ? "immediate" : "regular") + " queue" );
             int purged = 0;
@@ -2017,12 +2024,10 @@ namespace CrewChiefV4.Audio
                             }
                         }
 
-                        if (!keyStr.Contains(SessionEndMessages.sessionEndMessageIdentifier) &&
-                            !keyStr.Contains(SmokeTest.SMOKE_TEST) &&
-                            !keyStr.Contains(SmokeTest.SMOKE_TEST_SPOTTER) &&
-                            !keyStr.Contains(AudioPlayer.RETAIN_ON_SESSION_END))
+                        if (!KeepOnPurge(keyStr, retainAiTeam))
                         {
                             queue.Remove(keyStr);
+                            CrewChiefV4.AiTeam.AiAudioStore.DiscardMessage(keyStr);
                             purged++;
                         }
                     }

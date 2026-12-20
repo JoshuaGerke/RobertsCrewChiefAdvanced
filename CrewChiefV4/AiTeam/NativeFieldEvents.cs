@@ -418,6 +418,9 @@ namespace CrewChiefV4.AiTeam
         // 0.48 (LMU Paul Ricard 05.12.): „Daniel Dias3584 setzt die Klassenbestzeit“, „Ricky Bobby2414 ist in der Boxengasse“ –
         // die Online-Kennung (#3584) blieb als Ziffernfolge stehen. Derselbe Reiniger wie überall für Gegnernamen.
         private static string Name(string text) => RadioPhraseCatalog.SafeRivalName(text);
+        internal static bool SameClassAsPlayer(GameStateData gs, string key) =>
+            gs != null && key != null && gs.carClass != null && gs.OpponentData.TryGetValue(key, out var o) && o != null && o.CarClass != null &&
+            CarData.IsCarClassEqual(gs.carClass, o.CarClass, false);
         public void Observe(GameStateData gs,DateTime now,AiRaceMemory memory,bool names)
         {
             NativeFieldFact f;
@@ -443,6 +446,10 @@ namespace CrewChiefV4.AiTeam
                 if(seen.Count>=128)seen.Remove(seen.OrderBy(p=>p.Value).First().Key);
                 if(f.Type==SessionType.Race)Chronicle(f,gs,now);
                 seen[id]=now;
+                // LMU Barcelona 20.12.: Ben meldete zweimal die Gesamtbestzeit eines LMP2 – für Rob im GT3 ohne Bedeutung.
+                // Bei mehreren Klassen zählen nur Bestzeiten aus Robs Klasse; der Rest steht in der Chronik.
+                if (f.Kind == "fastest-overall" && RaceRadioLanguage.SeparateClass(gs.SessionData) && !SameClassAsPlayer(gs, f.Key))
+                { LiveDiagnostics.Decision("field-fastest-overall", "suppressed", "other_class_overall_best", f.Name); continue; }
                 string group = f.Kind == "fastest-overall" ? "race-overall-best" : "race-class-best";
                 int variant = fastest ? fastestVariants.Select(group, RadioPhraseCatalog.Current.Count(group)) : 0;
                 // Rob 16.11.: Gegner-Bestzeiten klangen jedes Mal gleich. Auch ohne Rückmeldung der Wiedergabe weiterdrehen.

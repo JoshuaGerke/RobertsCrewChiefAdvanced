@@ -89,13 +89,14 @@ namespace CrewChiefV4.AiTeam
             if (incident == null) return null;
             // 0.53.7 (RaceRoom Red Bull Ring 20.12.): „Vorsicht, in etwa 200 Metern steht ein Fahrzeug. Das ist Vladislav Churilov.“ und
             // 7 s später „Vladislav Churilov hinter dir steht, der Druck ist weg“ – Rob war nur an ihm vorbeigefahren, Druck gab es nie.
+            if (called.TryGetValue(incident.Name, out var at) && now >= at && now - at < SameCarAgain) return null;
             if (seenAhead.TryGetValue(incident.Name, out var aheadAt) && now >= aheadAt && now - aheadAt < AheadMemory)
             {
+                // Erst nach der Sperre prüfen: sonst landet die Entscheidung jeden Tick im Log (LMU 20.12.: 283×).
                 called[incident.Name] = now;
                 LiveDiagnostics.Decision("rear-incident", "suppressed", "same_car_was_hazard_ahead", incident.Name);
                 return null;
             }
-            if (called.TryGetValue(incident.Name, out var at) && now >= at && now - at < SameCarAgain) return null;
             called[incident.Name] = now; lastCall = now;
             foreach (var other in incident.Others) called[other] = now;
             return incident;

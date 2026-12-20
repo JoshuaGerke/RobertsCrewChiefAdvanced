@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using CrewChiefV4.GameState;
 
 namespace CrewChiefV4.AiTeam
@@ -21,7 +21,7 @@ namespace CrewChiefV4.AiTeam
         internal static readonly TimeSpan FinishSettle = TimeSpan.FromSeconds(2);
         public void Reset()
         {pending=null;seenQualifying=provisionalDelivered=finalDelivered=unknownFinalDelivered=playerFinished=false;session=int.MinValue;sessionType=SessionType.Unavailable;lastTick=retryAfter=DateTime.MinValue;
-         lastPhase=SessionPhase.Unavailable;lastLapCount=finishHoldLap=-1;lastLapChangeUtc=finishHoldSince=finishCrossedUtc=DateTime.MinValue;}
+         lastPhase=SessionPhase.Unavailable;lastLapCount=finishHoldLap=-1;lastLapChangeUtc=finishHoldSince=finishCrossedUtc=DateTime.MinValue;seenPosition=-2;seenPositionSince=DateTime.MinValue;}
 
         /// <summary>Der Fahrer ist auf einer laufenden, gültigen Runde unterwegs (nicht Box, nicht Out-Lap).</summary>
         internal static bool OnRunningLap(GameStateData gs) => !gs.PitData.InPitlane && !gs.PitData.OnOutLap &&
@@ -64,6 +64,8 @@ namespace CrewChiefV4.AiTeam
             }
             return true;
         }
+        private int seenPosition=-2; private DateTime seenPositionSince=DateTime.MinValue;
+        internal static bool PositionSettled(TimeSpan stable,bool lmu) => !lmu || stable>=TimeSpan.FromSeconds(20);
         internal static bool Supported(SessionType type) => type==SessionType.Qualify || type==SessionType.PrivateQualify;
         private static int ResultPosition(SessionData s) => s.ClassPosition>0 && s.ClassPosition<=TrackAwareness.MaxCars?s.ClassPosition:0;
         public void Observe(GameStateData gs,DateTime now,string driver,GameStateData previous=null)
@@ -104,6 +106,9 @@ namespace CrewChiefV4.AiTeam
             {pending=null;retryAfter=now.AddSeconds(15);return;}
             if(now<retryAfter)return;
             int position=ResultPosition(s);
+            // LMU Barcelona 20.12.: nach der letzten Quali-Runde stand 17 s lang Klasse 11, dann die echte 12 – Ben sagte 11.
+            if(position!=seenPosition){seenPosition=position;seenPositionSince=now;}
+            if(!PositionSettled(now-seenPositionSince,CrewChiefV4.Game.LMU)){pending=null;return;}
             bool separateClass=RaceRadioLanguage.SeparateClass(s);
             bool useTemplate = !final || officialFinish;
             string group = Group(position, final);
