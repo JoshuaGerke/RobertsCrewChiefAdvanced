@@ -14,6 +14,22 @@ namespace UnitTest.AiTeamTests
         private static readonly DateTime T = new DateTime(2026, 12, 21, 19, 43, 0, DateTimeKind.Utc);
 
         [Test]
+        public void Long_pauses_of_the_stand_in_are_shortened_and_speech_stays()
+        {
+            // Gemessen am 23.12.2026: Pausen von 0,4 bis 1,1 s zwischen zwei Sätzen.
+            const int rate = 24000;
+            var parts = new[] { Tuple.Create(1.0, 4000), Tuple.Create(1.1, 0), Tuple.Create(.5, 4000), Tuple.Create(.2, 0), Tuple.Create(.5, 4000), Tuple.Create(.9, 0) };
+            var pcm = new System.IO.MemoryStream(); int loud = 0;
+            foreach (var p in parts)
+                for (int i = 0; i < rate * p.Item1; i++) { pcm.Write(BitConverter.GetBytes((short)p.Item2), 0, 2); if (p.Item2 > 0) loud++; }
+            byte[] shorter = AiAudio.ShortenPauses(pcm.ToArray(), rate);
+            Assert.AreEqual(1.0 + .3 + .5 + .2 + .5 + .3, shorter.Length / 2.0 / rate, .01);
+            int kept = 0; for (int i = 0; i < shorter.Length; i += 2) if (BitConverter.ToInt16(shorter, i) == 4000) kept++;
+            Assert.AreEqual(loud, kept, "kein Wort geht verloren");
+            byte[] brief = new byte[rate / 5]; Assert.AreSame(brief, AiAudio.ShortenPauses(brief, rate), "kurze Pausen bleiben");
+        }
+
+        [Test]
         public void German_radio_uses_the_configured_voice_of_each_member()
         {
             var s = new AiTeamSettings();

@@ -4272,7 +4272,7 @@ namespace CrewChiefV4.AiTeam
                     byte[] pcm = await client.SpeechPcmAsync(settings.TtsModel, voice, spokenText, AiPersonas.VoiceInstructions(member), timeout.Token).ConfigureAwait(false);
                     if (pcm == null || pcm.Length == 0) { cloudStandIn.Failed(0, DateTime.UtcNow); return null; }
                     cloudStandIn.Worked();
-                    return pcm;
+                    return AiAudio.ShortenPauses(pcm, AiAudio.OpenAiPcmSampleRate);
                 }
             }
             catch (Exception e) when (!ct.IsCancellationRequested)

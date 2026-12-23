@@ -360,6 +360,35 @@ namespace CrewChiefV4.AiTeam
             return result;
         }
 
+        /// <summary>
+        /// 0.54: Die OpenRouter-Stimme macht zwischen zwei Sätzen mal 0,4, mal 1,1 s Pause (gemessen 23.12.2026). Am Funk reichen 0,3 s; was
+        /// länger still ist, wird in der Mitte gekürzt, auch am Anfang und am Ende. Gesprochenes bleibt unverändert.
+        /// </summary>
+        public static byte[] ShortenPauses(byte[] pcm16Mono, int sampleRate, double maxSeconds = .3, short threshold = 500)
+        {
+            if (pcm16Mono == null || pcm16Mono.Length < 4) return pcm16Mono;
+            int count = pcm16Mono.Length / 2, keep = Math.Max(2, (int)(sampleRate * maxSeconds)), quiet = 0;
+            using (var output = new MemoryStream(pcm16Mono.Length))
+            {
+                int written = 0; // bis hierhin übernommen
+                for (int i = 0; i <= count; i++)
+                {
+                    bool silent = i < count && Math.Abs((int)BitConverter.ToInt16(pcm16Mono, i * 2)) <= threshold;
+                    if (silent) { quiet++; continue; }
+                    if (quiet > keep)
+                    {
+                        int start = i - quiet, head = start + keep / 2, tail = i - (keep - keep / 2);
+                        output.Write(pcm16Mono, written * 2, (head - written) * 2);
+                        written = tail;
+                    }
+                    quiet = 0;
+                }
+                if (written == 0) return pcm16Mono;
+                output.Write(pcm16Mono, written * 2, (count - written) * 2);
+                return output.ToArray();
+            }
+        }
+
         /// <summary>MP3 beliebiger Abtastrate → PCM 16 Bit mono mit der gewünschten Rate.</summary>
         public static byte[] Mp3ToPcm(byte[] mp3, int targetSampleRate)
         {
