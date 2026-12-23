@@ -8,18 +8,16 @@
 
 **Radio opcional bajo demanda:** Mantén los avisos clásicos de Crew Chief con IA solo cuando preguntes, o silencia todos los avisos automáticos sin perder las preguntas a la IA. [Modos de radio y controles (en inglés)](docs/radio-output-modes.md).
 
-> **Novedades de Alpha 0.53.8 – RaceRoom, AMS2 y LMU: el aviso de meta siempre llega, vueltas bien validadas, radio más tranquila.**
+> **Novedades de Alpha 0.54 – más rápido, más exacto, más variado: posiciones al instante, datos comprobados al hablar, menos radio.**
 >
-> - **El aviso de meta y el balance siempre llegan.** En LMU Barcelona (20.12.) el final de la sesión borró el aviso de meta que ya estaba en cola y el equipo se quedó mudo. Ahora los mensajes del equipo sobreviven al final de la sesión y los descartados ya no bloquean el balance de Ben.
-> - **LMU valida bien las vueltas.** Una vuelta para la que LMU da un tiempo cuenta. Los avisos de límites de pista por sí solos ya no anulan una vuelta. Tu mejor vuelta 1:44,872 se dio como «no cuenta» y el balance contó 9 vueltas inválidas en vez de 6.
-> - **Menos radio de límites y combustible en LMU.** Mik avisa de los puntos de límites solo en cada punto entero y antes de la sanción, no en cada paso, y ya no dos veces. Si combustible y energía llegan a meta, oyes una frase corta en vez de una larga comparación.
-> - **Posiciones correctas en la salida.** Nada de «hemos caído» en los primeros 20 s tras la verde; la base es tu puesto en parrilla. El resultado de la clasificación en LMU espera a que la posición sea firme. El saludo da tu puesto de salida solo cuando es correcto tras el cambio de sesión (RaceRoom Watkins Glen: «puesto 20» en vez de 23).
-> - **Sin números falsos.** Sin duración de carrera tomada del reloj del garaje de LMU («carrera de 1 minutos»), sin diferencias mayores que un tiempo de vuelta («155 segundos delante»), pérdida por daños solo con vueltas que encajan.
-> - **Última vuelta a tiempo.** El aviso de última vuelta espera un momento en la línea al contador de la simulación en vez de llegar 65 s tarde (RaceRoom Red Bull Ring).
-> - **Menos repeticiones.** Las mejores vueltas absolutas de otras clases (LMP2 para un piloto de GT3) ya no salen por radio, ni las de clase en la vuelta de salida o por centésimas. Mik dice una vuelta anulada una sola vez. Nada de «tienes compañía» si el de atrás se está alejando, ni «se ha parado uno detrás» para un coche del que ya te avisaron delante.
-> - **Además desde Alpha 0.53:** la referencia de tu mejor vuelta (tiempo, combustible, tiempo atmosférico) llega en libres y clasificación junto con el saludo en boxes, si se acaba tu saldo de ElevenLabs el equipo sigue con la voz de Windows en tu idioma de radio, e iRacing nombra las paradas de los rivales.
+> - **Las posiciones perdidas y ganadas siempre te llegan.** Un cambio de posición va ahora antes que los doblados, la técnica y los tiempos. Si no lo oíste porque Sara interrumpió o el mensaje caducó, vuelve a los cinco segundos con tu posición actual. En Mantorp y Daytona (21.12.) las posiciones perdidas llegaron hasta 40 s tarde o no llegaron, y en Mantorp (23.12.) «P9» se cortó a los 0,01 s.
+> - **Datos comprobados justo antes de hablar.** Los segundos hasta un doblado, las diferencias, las mejores vueltas y las comparaciones por sectores se miden de nuevo en el momento del aviso. Si ya has pasado al doblado, el aviso se omite. Un valor atípico en un sector («2,8 segundos en el sector 1») o una mejor vuelta que no encaja ya no se dice, y una vuelta anulada nunca cuenta como tu mejor vuelta.
+> - **Menos radio, tu duelo primero.** En las carreras del 21.12. el equipo habló entre el 37 y el 47 % del tiempo. Ahora hay un límite para los temas secundarios, los informes combinados son más cortos y en un duelo cerrado solo oyes diferencias. La distancia con el de delante y el de detrás ya no espera a una pausa en el duelo. Las paradas y los abandonos de la parrilla se mantienen, y las tres mayores velocidades punta llegan en una frase.
+> - **Más variedad.** Nuevas frases para temperaturas de neumáticos y frenos, daños, sectores, doblados, velocidad punta y el balance de media carrera, en alemán, inglés y español. «En tu clase» ya no acompaña a cada frase.
+> - **Última vuelta y meta.** «¡Última vuelta!» y «¡En meta!» vuelven una vez en versión corta si se cortaron. El aviso de meta y el balance de Ben ya no se repiten.
+> - **Una voz de reserva más natural.** Si se acaba tu saldo de ElevenLabs o el servicio no responde, el equipo habla primero con una voz de OpenRouter (medido: de 0,4 a 1,1 s hasta la frase completa) y solo después con la voz de Windows. Usa tu clave de OpenRouter y allí tiene un pequeño coste.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.53, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.53.8, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -260,7 +258,18 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.53.8 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.54 está al principio de esta página.
+
+### Alpha 0.53.8: RaceRoom, AMS2 y LMU – el aviso de meta siempre llega, vueltas bien validadas, radio más tranquila
+
+- **El aviso de meta y el balance siempre llegan.** En LMU Barcelona (20.12.) el final de la sesión borró el aviso de meta que ya estaba en cola y el equipo se quedó mudo. Ahora los mensajes del equipo sobreviven al final de la sesión y los descartados ya no bloquean el balance de Ben.
+- **LMU valida bien las vueltas.** Una vuelta para la que LMU da un tiempo cuenta. Los avisos de límites de pista por sí solos ya no anulan una vuelta. Tu mejor vuelta 1:44,872 se dio como «no cuenta» y el balance contó 9 vueltas inválidas en vez de 6.
+- **Menos radio de límites y combustible en LMU.** Mik avisa de los puntos de límites solo en cada punto entero y antes de la sanción, no en cada paso, y ya no dos veces. Si combustible y energía llegan a meta, oyes una frase corta en vez de una larga comparación.
+- **Posiciones correctas en la salida.** Nada de «hemos caído» en los primeros 20 s tras la verde; la base es tu puesto en parrilla. El resultado de la clasificación en LMU espera a que la posición sea firme. El saludo da tu puesto de salida solo cuando es correcto tras el cambio de sesión (RaceRoom Watkins Glen: «puesto 20» en vez de 23).
+- **Sin números falsos.** Sin duración de carrera tomada del reloj del garaje de LMU («carrera de 1 minutos»), sin diferencias mayores que un tiempo de vuelta («155 segundos delante»), pérdida por daños solo con vueltas que encajan.
+- **Última vuelta a tiempo.** El aviso de última vuelta espera un momento en la línea al contador de la simulación en vez de llegar 65 s tarde (RaceRoom Red Bull Ring).
+- **Menos repeticiones.** Las mejores vueltas absolutas de otras clases (LMP2 para un piloto de GT3) ya no salen por radio, ni las de clase en la vuelta de salida o por centésimas. Mik dice una vuelta anulada una sola vez. Nada de «tienes compañía» si el de atrás se está alejando, ni «se ha parado uno detrás» para un coche del que ya te avisaron delante.
+- **Además desde Alpha 0.53:** la referencia de tu mejor vuelta (tiempo, combustible, tiempo atmosférico) llega en libres y clasificación junto con el saludo en boxes, si se acaba tu saldo de ElevenLabs el equipo sigue con la voz de Windows en tu idioma de radio, e iRacing nombra las paradas de los rivales.
 
 ### Alpha 0.53: Tiempo real en la radio – tu duelo primero, sin diferencias viejas, frases más rápidas
 

@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.53.8"
+VERSION = "0.54"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -40,10 +40,10 @@ WHITE = Color(1, 1, 1)
 TEXT = {
     "de": {
         "file": "ANLEITUNG_RRCA_DE.pdf",
-        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 20. Dezember 2026",
-        "cover_footer": "RRCA Alpha {v} | 20.12.2026",
+        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 23. Dezember 2026",
+        "cover_footer": "RRCA Alpha {v} | 23.12.2026",
         "cover_title": "Bitte zuerst lesen",
-        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 20. Dezember 2026",
+        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 23. Dezember 2026",
         "cover": [
             ("Diese Anleitung",
              "Die folgenden 16 Seiten zeigen Schritt für Schritt Einrichtung und Bedienung. Seite 2 fasst zusammen, was seit Alpha 0.32 "
@@ -106,17 +106,17 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": ("<b>Neu in Alpha {v}:</b> Zielansage und Rennbilanz gehen beim Session-Ende nicht mehr verloren. LMU wertet "
-                    "Runden mit Zeit als gültig, Tracklimit-Punkte kommen nur bei vollen Punkten und vor der Strafe. Keine "
-                    "Verlust-Meldung in den ersten 20 s nach Grün, keine Abstände über eine Rundenzeit, letzte Runde pünktlich. "
+        "new_box": ("<b>Neu in Alpha {v}:</b> Verlorene und gewonnene Plätze kommen sofort und werden nachgereicht, wenn du sie nicht "
+                    "gehört hast. Sekunden und Abstände werden im Moment des Sprechens neu gemessen. Weniger Funk, der eigene Kampf "
+                    "zuerst, mehr Abwechslung. Ohne ElevenLabs-Guthaben spricht zuerst eine OpenRouter-Stimme. "
                     "Alle Neuerungen: README_DE.md."),
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
-        "footer": "RRCA Alpha {v} | Free test version | 20 December 2026",
-        "cover_footer": "RRCA Alpha {v} | 20 Dec 2026",
+        "footer": "RRCA Alpha {v} | Free test version | 23 December 2026",
+        "cover_footer": "RRCA Alpha {v} | 23 Dec 2026",
         "cover_title": "Read this first",
-        "cover_sub": "Free test version Alpha {v} | 20 December 2026",
+        "cover_sub": "Free test version Alpha {v} | 23 December 2026",
         "cover": [
             ("About this guide",
              "The following 16 pages walk you through setup and use step by step. Page 2 sums up what has been added since Alpha "
@@ -178,17 +178,16 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": ("<b>New in Alpha {v}:</b> The finish call and race debrief are no longer lost at the session end. LMU "
-                    "counts laps that have a time, and track limit points come only at full points and before a penalty. No "
-                    "position-loss call in the first 20 s after green, no gaps longer than a lap time, last lap on time. "
-                    "Every change: README.md."),
+        "new_box": ("<b>New in Alpha {v}:</b> Lost and gained places come at once and are repeated if you did not hear them. Seconds "
+                    "and gaps are measured again as the call is spoken. Less radio, your own battle first, more variety. Without "
+                    "ElevenLabs credits an OpenRouter voice speaks first. Every change: README.md."),
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
-        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 20 de diciembre de 2026",
-        "cover_footer": "RRCA Alpha {v} | 20.12.2026",
+        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 23 de diciembre de 2026",
+        "cover_footer": "RRCA Alpha {v} | 23.12.2026",
         "cover_title": "Lee esto primero",
-        "cover_sub": "Versión de prueba gratuita Alpha {v} | 20 de diciembre de 2026",
+        "cover_sub": "Versión de prueba gratuita Alpha {v} | 23 de diciembre de 2026",
         "cover": [
             ("Sobre esta guía",
              "Las 16 páginas siguientes explican paso a paso la configuración y el uso. La página 2 resume lo que se ha añadido desde "
@@ -252,10 +251,9 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": ("<b>Novedad en Alpha {v}:</b> El aviso de meta y el balance ya no se pierden al final de la sesión. LMU "
-                    "da por válidas las vueltas con tiempo, y los puntos de límites de pista solo se avisan en puntos enteros y antes "
-                    "de la sanción. Sin avisos de pérdida en los primeros 20 s tras la verde, sin diferencias mayores que una vuelta, "
-                    "última vuelta a tiempo. Todas las novedades: README_ES.md."),
+        "new_box": ("<b>Novedad en Alpha {v}:</b> Las posiciones perdidas y ganadas llegan al instante y se repiten si no las oíste. "
+                    "Los segundos y las diferencias se miden de nuevo al hablar. Menos radio, tu duelo primero, más variedad. Sin "
+                    "saldo de ElevenLabs habla primero una voz de OpenRouter. Todas las novedades: README_ES.md."),
     },
 }
 
