@@ -189,6 +189,31 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void A_gained_place_nobody_heard_comes_again()
+        {
+            // RaceRoom Mantorp 23.12., 21:35:43: „Es geht vorwärts, Rob: Platz 9.“ nach 0,01 s abgeschnitten, danach nie wieder.
+            var observer = new ActiveRaceObserver();
+            var gs = Race(11);
+            Hold(observer, gs, 11, 0, .2);
+            Hold(observer, gs, 9, .3, .7);
+            var call = observer.TakeFight(gs, T.AddSeconds(.8), false);
+            Assert.IsNotNull(call);
+            call.MarkPlaybackStarted(T.AddSeconds(1));
+            observer.NotePositionHeard(call.StatedPosition, Session, call.DeliveryStartedUtc);
+            call.MarkPlaybackFinished(T.AddSeconds(1.1), true);
+            observer.NotePositionCut(call.DeliveryStartedUtc);
+            Assert.AreEqual(11, observer.KnownPosition);
+            Hold(observer, gs, 9, 1.2, 7);
+            var again = observer.TakeFight(gs, T.AddSeconds(7.1), false);
+            Assert.IsNotNull(again);
+            StringAssert.IsMatch("(?i)platz 9", again.Text); StringAssert.DoesNotContain("Einen Platz", again.Text, "es waren zwei");
+            Assert.AreEqual("stable_rank_gain_catch_up_unheard", again.Evidence);
+            again.MarkPlaybackStarted(T.AddSeconds(7.5));
+            Hold(observer, gs, 9, 7.6, 30);
+            Assert.IsNull(observer.TakeFight(gs, T.AddSeconds(30), false), "gehört: keine Wiederholung");
+        }
+
+        [Test]
         public void Place_news_stands_before_backmarkers_in_the_queue()
         {
             // Mantorp 19:45:21: nach 1,1 s fertig, nach 40 s gehört – zwei Ansagen zu Überrundeten (5) standen davor.

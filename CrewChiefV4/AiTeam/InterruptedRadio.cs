@@ -25,7 +25,7 @@ namespace CrewChiefV4.AiTeam
         private static readonly string[] TimeCritical =
         {
             "race-hazard", "race-traffic", "race-class", "warning-", "traffic-", "spotter", "pit-limit", "pit-exit", "position", "ahead", "behind",
-            "rear-pressure", "status", "formation", "race-start", "start-verdict", "qualifying-last", "practice-last", "lap-", "greeting",
+            "rear-pressure", "status", "formation", "race-start", "start-verdict", "qualifying-last", "practice-last", "lap-", "race-finish", "race-end", "greeting",
             "track-welcome", "near-best", "sector-best", "native-gap-", "resume", "race-disqualified", "pit-finish", "endgame"
         };
 

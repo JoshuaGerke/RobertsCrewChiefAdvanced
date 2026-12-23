@@ -15,6 +15,18 @@ namespace CrewChiefV4.AiTeam
         private int lastCalledLap = -1;
         /// <summary>Runde, in der „letzte Runde“ schon angesagt wurde (über Rundenzahl oder Uhr).</summary>
         private int lastLapAnnounced = -1;
+        /// <summary>Runde, für die zuletzt „Letzte Runde“ gerufen wurde; -1 = noch nicht.</summary>
+        internal int LastLapAnnounced => lastLapAnnounced;
+        /// <summary>
+        /// 0.54 (RaceRoom Mantorp 23.12.): Zielansage (19 s) und Rennbilanz (44 s) nannten beide Sieger, Zweiten, Dritten und Robs beste
+        /// Runde. Kommt gleich Bens Bilanz, sagt die Zielansage nur Platz, Vorfälle und ein Wort dazu.
+        /// </summary>
+        internal bool DebriefFollows { get; set; }
+
+        private static readonly System.Text.RegularExpressions.Regex PlaceName = new System.Text.RegularExpressions.Regex(
+            @"\b(Platz|Klassenplatz|Position|P|posición|puesto)\s?\d|\bführst\b|\bleading\b|\blíder|\d\.?º", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        /// <summary>Nennt die Ansage einen Platz? Nur dann macht ein Platzwechsel sie ungültig.</summary>
+        internal static bool NamesPlace(string text) => PlaceName.IsMatch(text ?? "");
         private int pendingLap = -1;
         private float pendingSince;
         private bool finishCalled, timedClockCalled;
@@ -252,8 +264,8 @@ namespace CrewChiefV4.AiTeam
             if (s.SessionPhase == SessionPhase.Finished && ps.SessionPhase != SessionPhase.Finished && !finishCalled)
             {
                 finishCalled = true;
-                string finish = language.Finish(s);
-                return finish == null ? null : finish + (s.IsDNF || s.IsDisqualified ? "" : Podium(current, SendDriverNames));
+                string finish = language.Finish(s, !DebriefFollows);
+                return finish == null ? null : finish + (s.IsDNF || s.IsDisqualified || DebriefFollows ? "" : Podium(current, SendDriverNames));
             }
             // 0.53.3 (iRacing Summit Point 12.12.): „Zielflagge! Jetzt nur noch sauber über die Linie. Platz 15.“ – Rob stand seit sieben
             // Minuten mit dem kaputten Auto in der Box.

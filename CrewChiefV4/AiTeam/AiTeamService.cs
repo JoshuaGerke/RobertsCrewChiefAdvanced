@@ -706,6 +706,11 @@ namespace CrewChiefV4.AiTeam
             string closingName = settings.SendDriverNames && closingRival?.CanUseName == true ?
                 RadioPhraseCatalog.SafeRivalName(closingRival.DriverRawName) : null;
             lapWatch.SendDriverNames = settings.SendDriverNames;
+            var finishView = Field.FieldPicture.Shared.Current;
+            lapWatch.DebriefFollows = settings.SendDriverNames && settings.IsMemberEnabled(TeamMember.Ben) && finishView?.Player != null &&
+                finishView.Session == Field.FieldSession.Race && now - finishView.Utc < TimeSpan.FromSeconds(3) &&
+                finishView.Cars.Any(c => c != null && !c.IsPlayer && !string.IsNullOrWhiteSpace(c.Name));
+            int lastLapBefore = lapWatch.LastLapAnnounced;
             string lapCall = lapWatch.Evaluate(previous, current,
                 measuredFront.Kind == RaceGapKind.SimulatorTiming && (!lateRace || closingRival != null) ? measuredFront.Seconds : -1,
                 measuredRear.Kind == RaceGapKind.SimulatorTiming ? measuredRear.Seconds : -1,
@@ -724,8 +729,15 @@ namespace CrewChiefV4.AiTeam
                 bool includesFront = lapWatch.IncludesFrontGap;
                 int closingLap = current.SessionData.CompletedLaps;
                 string coreLapCall = includesFront ? lapWatch.CoreCall : null;
+                // 0.54 (RaceRoom Mantorp 23.12.): „Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde.“ verfiel, weil Rob in dem
+                // Moment einen Platz gewann. Der Platz zählt nur, wenn die Ansage ihn nennt.
+                bool namesPlace = LapWatch.NamesPlace(lapCall);
+                bool finishCall = current.SessionData.SessionPhase == SessionPhase.Finished;
+                bool lastLapCall = !finishCall && lapWatch.LastLapAnnounced != lastLapBefore && lapWatch.LastLapAnnounced == current.SessionData.CompletedLaps;
+                // Eigene Themen statt „ohne Thema“: Ohne Thema galt die Ansage als Antwort an Rob und kam als „Noch mal von eben …“ wieder.
+                string lapTopic = finishCall ? "race-finish" : lastLapCall ? "race-end" : "lap-count";
                 var valid = TimelyValidity(current, now, 12, live => live.SessionData.SessionPhase == current.SessionData.SessionPhase &&
-                    live.SessionData.ClassPosition == current.SessionData.ClassPosition && live.SessionData.OverallPosition == current.SessionData.OverallPosition &&
+                    (!namesPlace || live.SessionData.ClassPosition == current.SessionData.ClassPosition && live.SessionData.OverallPosition == current.SessionData.OverallPosition) &&
                     (current.SessionData.SessionPhase != SessionPhase.Green || live.SessionData.CompletedLaps == closingLap));
                 var detailValid = TimelyValidity(current, now, 12, live => !live.FlagData.isLocalYellow &&
                     (closingName == null || settings.SendDriverNames) &&
@@ -755,20 +767,35 @@ namespace CrewChiefV4.AiTeam
                 };
                 Task.Run(async () =>
                 {
+                    // „Rob, letzte Runde, los!“ schnitt Sara nach 0,7 s ab, danach kam nichts mehr (Mantorp 23.12.). Letzte Runde und Zielankunft
+                    // kommen einmal kurz wieder, wenn Rob sie nicht hören konnte.
+                    int shortSaid = 0;
+                    string shortForm = finishCall ? RaceRadioLanguage.FinishShort(current.SessionData) : lastLapCall ? RadioPlayback.ShortForm("race-end", 1) : null;
+                    var stillThisLap = TimelyValidity(current, now, 20, live => live.SessionData.SessionPhase == current.SessionData.SessionPhase &&
+                        (finishCall || live.SessionData.CompletedLaps == closingLap));
+                    Action sayShort = () =>
+                    {
+                        if (shortForm == null || !stillThisLap(shortForm) || Interlocked.Exchange(ref shortSaid, 1) != 0) return;
+                        Task.Run(() => SpeakAsync(TeamMember.Mik, shortForm, true, CancellationToken.None, stillThisLap, true, 6, onPlayed, observedTopic: lapTopic));
+                    };
+                    Action<PlaybackOutcome> cutOff = o => { if (o.State == Hazards.AudioState.Interrupted && !o.Heard) sayShort(); };
                     if (coreLapCall != null && !detailValid(lapCall))
                     {
-                        await SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed).ConfigureAwait(false);
+                        if (!await SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed, discarded: sayShort,
+                            observedTopic: lapTopic, playbackOutcome: cutOff).ConfigureAwait(false)) sayShort();
                         return;
                     }
-                    Action discarded = coreLapCall == null ? (Action)null : () =>
+                    Action discarded = coreLapCall == null ? sayShort : () =>
                     {
                         if (valid(coreLapCall) && !detailValid(lapCall))
-                            Task.Run(() => SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed));
+                            Task.Run(() => SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed, discarded: sayShort,
+                                observedTopic: lapTopic, playbackOutcome: cutOff));
+                        else sayShort();
                     };
                     bool queued = await SpeakAsync(TeamMember.Mik, lapCall, true, CancellationToken.None,
                         text => valid(text) && (!includesFront || detailValid(text)), true, 4, onPlayed,
-                        discarded: discarded, playbackEnded: afterFinish).ConfigureAwait(false);
-                    if (!queued) discarded?.Invoke();
+                        discarded: discarded, playbackEnded: afterFinish, observedTopic: lapTopic, playbackOutcome: cutOff).ConfigureAwait(false);
+                    if (!queued) discarded();
                 });
             }
             var damage = incidentWatch.TakeDamageAssessment();

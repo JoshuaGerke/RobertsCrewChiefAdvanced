@@ -381,7 +381,8 @@ namespace CrewChiefV4.AiTeam
                 if (x.Attention == RaceAttention.Caution || x.Attention == RaceAttention.Pit || x.Phase == RacePhase.PreStart)
                 { reason = "caution_or_pit_waits"; return MindVerdict.Hold; }
                 bool battleWaited = call.DetectedUtc != DateTime.MinValue && now >= call.DetectedUtc && now - call.DetectedUtc >= RoutineBattleHold;
-                if (x.Attention == RaceAttention.Battle && !battleWaited) { reason = "routine_waits_for_battle_gap"; return MindVerdict.Hold; }
+                // 0.54: Der Abstand zum direkten Gegner ist der Zweikampf, nicht das, was ihn stört; er wartet nicht hinter ihm.
+                if (x.Attention == RaceAttention.Battle && !battleWaited && !AiRadioSchedule.FightGap(call.Topic)) { reason = "routine_waits_for_battle_gap"; return MindVerdict.Hold; }
                 return MindVerdict.Admit;
             }
             bool driverBusy = x.Attention == RaceAttention.Battle || x.Attention == RaceAttention.Caution;

@@ -158,13 +158,22 @@ namespace CrewChiefV4.AiTeam
         internal static string DisqualificationCall => RadioLanguage.T("Die Rennleitung meldet eine Disqualifikation.",
             "Race control has disqualified us.", "Dirección de carrera nos ha descalificado.");
 
-        public string Finish(SessionData s)
+        /// <summary>Kurze Zielansage, wenn die ausführliche abgeschnitten wurde.</summary>
+        internal static string FinishShort(SessionData s)
+        {
+            if (s == null || s.IsDNF || s.IsDisqualified) return null;
+            string ranks = RaceRanks(s);
+            return ranks == null ? null : RadioLanguage.T("Im Ziel! ", "Chequered flag! ", "¡En meta! ") + ranks + ".";
+        }
+
+        /// <param name="ownBest">Beste eigene Runde nennen; false, wenn Bens Rennbilanz sie gleich nennt.</param>
+        public string Finish(SessionData s, bool ownBest = true)
         {
             if (s == null || s.SessionPhase != SessionPhase.Finished) return null;
             // These flags take precedence over a numeric rank left over in the game state.
             if (s.IsDNF) return RadioLanguage.T("Die Session ist beendet. Du bist als ausgefallen geführt.", "The session is over. You're classified as a retirement.", "La sesión ha terminado. Figuras como abandono.");
             if (s.IsDisqualified) return DisqualificationCall;
-            if (s.ClassPosition == 1 && !SeparateClass(s)) return (Select("victory", CrewSpeechPolicy.FinishPhrases) + " " + Debrief(s)).TrimEnd();
+            if (s.ClassPosition == 1 && !SeparateClass(s)) return (Select("victory", CrewSpeechPolicy.FinishPhrases) + " " + Debrief(s, ownBest)).TrimEnd();
             string ranks = RaceRanks(s);
             if (ranks == null) return RadioLanguage.T("Im Ziel. Die endgültige Platzierung ist noch nicht gemeldet.", "Chequered flag. Final position isn't confirmed yet.", "En meta. La posición final aún no está confirmada.");
             string text = RadioLanguage.T("Im Ziel! ", "Chequered flag! ", "¡En meta! ") + ranks + ".";
@@ -172,7 +181,7 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T(" Klassensieg! Ganz oben in deiner Klasse, Wahnsinn!", " Class win! Top of your class, incredible!", " ¡Victoria de clase! Lo más alto de tu clase, ¡increíble!"),
                 RadioLanguage.T(" Jaaa, Klassensieg! Was für eine Fahrt!", " Yesss, class win! What a drive!", " ¡Síii, victoria de clase! ¡Qué carrera!"),
                 RadioLanguage.T(" Klassensieg, Erster in deiner Klasse! Das ganze Team jubelt!", " Class win, first in your class! The whole team is cheering!", " ¡Victoria de clase, primero de tu clase! ¡Todo el equipo lo celebra!"),
-                RadioLanguage.T(" Klassensieg! Gänsehaut hier am Funk!", " Class win! Goosebumps on the radio here!", " ¡Victoria de clase! ¡Piel de gallina en la radio!")) + " " + Debrief(s)).TrimEnd();
+                RadioLanguage.T(" Klassensieg! Gänsehaut hier am Funk!", " Class win! Goosebumps on the radio here!", " ¡Victoria de clase! ¡Piel de gallina en la radio!")) + " " + Debrief(s, ownBest)).TrimEnd();
             if (s.ClassPosition > 0 && s.SessionStartClassPosition > s.ClassPosition)
             {
                 int gain = s.SessionStartClassPosition - s.ClassPosition;
@@ -191,7 +200,7 @@ namespace CrewChiefV4.AiTeam
             // Die Freude kommt vor dem Fazit, danach folgt keine zweite Podiumszeile aus dem Katalog.
             bool podium = s.ClassPosition == 2 || s.ClassPosition == 3;
             if (podium) text += " " + (s.ClassPosition == 2 ? Select("finish-p2", SecondPlacePhrases) : Select("finish-p3", ThirdPlacePhrases));
-            string debrief = Debrief(s);
+            string debrief = Debrief(s, ownBest);
             if (debrief.Length > 0) text += " " + debrief;
             if (podium) return text;
             string group = s.ClassPosition > 0 && s.ClassPosition <= 3 ? "finish-podium" : "finish-other";
@@ -268,11 +277,11 @@ namespace CrewChiefV4.AiTeam
         internal static string[] SecondPlacePhrases => RadioLanguage.Pick(SecondPlaceDe, SecondPlaceEn, SecondPlaceEs);
 
         /// <summary>Kurzes Rennfazit (Rob 16.11.2026): schnellste eigene Runde und Vorfallpunkte, nur aus bestätigten Werten.</summary>
-        internal static string Debrief(SessionData s)
+        internal static string Debrief(SessionData s, bool ownBest = true)
         {
             var parts = new List<string>();
             float best = s.PlayerLapTimeSessionBest;
-            if (best > 10 && best < 3600)
+            if (ownBest && best > 10 && best < 3600)
                 parts.Add(RadioLanguage.T("Schnellste Runde ", "Fastest lap ", "Vuelta rápida ") + LocalAnswers.LapTime(best) + ".");
             if (IncidentPointsWatch.Known(s))
                 parts.Add(s.CurrentIncidentCount == 0

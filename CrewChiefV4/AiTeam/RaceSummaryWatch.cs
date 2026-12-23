@@ -362,11 +362,14 @@ namespace CrewChiefV4.AiTeam
             Mood mood = x != null && x.SessionId == s.SessionId && x.Fresh(ctx.NowUtc) && x.Focus != RaceFocus.None
                 ? MoodOf(x.Focus, s.ClassPosition)
                 : ChooseMood(s, ahead, behind, frontTrend, rearTrend, frontGaps.Count, rearGaps.Count, incidentsTight);
-            // 0.54 (Mantorp 21.12.): Der Zwischenstand dauerte 37,8 s. Höchstens drei Sätze: Platz, der eigene Kampf (der nähere Gegner, beim
-            // Verteidigen der Hintermann), dann genau ein weiterer Punkt – Strafe oder Vorfallpunkte, knapper Sprit, ein Fakt zum Rennen, sonst Zuspruch.
+            // 0.54 (Mantorp 21.12.): Der Zwischenstand dauerte 37,8 s. Höchstens drei Sätze: Platz, der eigene Kampf (der nähere Gegner; wer
+            // aufholt, hört den Vordermann), dann genau ein weiterer Punkt – Strafe oder Vorfallpunkte, knapper Sprit, ein Fakt zum Rennen, sonst Zuspruch.
             // Reifen, Sprit und Abstände haben eigene Berichte.
-            string fight = rearLine != null && (frontLine == null || mood == Mood.Defend || behind < ahead && mood != Mood.Attack) ? rearLine : frontLine;
+            bool closing = frontGaps.Count >= 2 && frontTrend < -.3f;
+            bool rearCounts = rearLine != null && (frontLine == null || mood == Mood.Defend || behind < ahead && !closing);
+            string fight = rearCounts ? rearLine : frontLine;
             if (fight != null) parts.Add(fight);
+            if (rearCounts && mood == Mood.Attack) mood = behind < 3 ? Mood.Defend : Mood.Steady; // Zuspruch passt zum genannten Gegner
             string fuelLine = x != null && x.SessionId == s.SessionId && x.FuelShort ? verdict : null;
             string fact = delivered % 2 == 0 ? pace ?? (tally.Length > 0 ? tally : null) : tally.Length > 0 ? tally : null;
             foreach (string third in new[] { urgent, fuelLine, fact })

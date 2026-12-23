@@ -146,7 +146,8 @@ namespace CrewChiefV4.AiTeam.Field
             public int LastLaps = -1;
             public float LastCurrent = float.NaN;
             public bool LastValid = true;
-            public float LastLap = float.NaN, FastestAny = float.NaN;
+            public float LastLap = float.NaN, FastestAny = float.NaN, FastestValid = float.NaN;
+            public readonly List<float> Struck = new List<float>();
             public bool LastLapValid;
             public float DataX = float.NaN, DataDist = float.NaN;
             public DateTime DataUtc;
@@ -553,6 +554,7 @@ namespace CrewChiefV4.AiTeam.Field
                     s.LastLap = t; s.LastLapValid = s.LastValid; s.Laps.Add(t);
                     if (s.Laps.Count > 8) s.Laps.RemoveAt(0);
                     if (float.IsNaN(s.FastestAny) || t < s.FastestAny) s.FastestAny = t;
+                    if (!s.LastValid) s.Struck.Add(t); else if (float.IsNaN(s.FastestValid) || t < s.FastestValid) s.FastestValid = t;
                 }
             }
             s.LastLaps = c.CompletedLaps;
@@ -565,7 +567,7 @@ namespace CrewChiefV4.AiTeam.Field
                 InPitZone = pitZone,
                 Slot = c.Slot, Name = c.Name, ClassId = c.ClassId, Place = c.Place, PlaceClass = c.PlaceClass, CompletedLaps = c.CompletedLaps,
                 IsPlayer = c.IsPlayer, InPit = c.InPit, LapDistance = c.LapDistance, Speed = c.Speed, ExpectedSpeed = expected, OffTrack = c.OffTrack,
-                Motion = m, MotionSinceUtc = s.MotionSince, TopSpeed = s.Top, TopSpeedAtM = s.TopAt, BestLap = c.BestLap,
+                Motion = m, MotionSinceUtc = s.MotionSince, TopSpeed = s.Top, TopSpeedAtM = s.TopAt, BestLap = c.IsPlayer ? OwnBest(c.BestLap, s.FastestValid, s.Struck) : c.BestLap,
                 LastLap = s.LastLap, LastLapValid = s.LastLapValid, FastestAnyLap = s.FastestAny, LapsTimed = s.Laps.Count,
                 DataUtc = s.DataUtc, Extrapolated = c.Extrapolated, EstTime = c.EstTime, FastRepairsUsed = c.FastRepairsUsed
             };
@@ -580,6 +582,16 @@ namespace CrewChiefV4.AiTeam.Field
                 if (!float.IsNaN(c.BestLap) && c.BestLap > 0 && !float.IsNaN(c.BestS12) && c.BestS12 > 0) r.BestS3 = c.BestLap - c.BestS12;
             }
             return r;
+        }
+
+        /// <summary>
+        /// RaceRoom Mantorp 23.12.: Mik sagte „49,310, aber gestrichen“, die Bilanz nannte 49,310 als Robs beste – RaceRoom führt im Rennen
+        /// auch gestrichene Runden als Bestzeit. Ist die gemeldete Bestzeit eine gestrichene Runde, gilt Robs schnellste gültige.
+        /// </summary>
+        internal static float OwnBest(float reported, float fastestValid, IReadOnlyCollection<float> struck)
+        {
+            if (float.IsNaN(reported) || reported <= 0 || !struck.Any(t => Math.Abs(t - reported) < .0015f)) return reported;
+            return fastestValid <= reported + .0015f ? reported : fastestValid;
         }
 
         private static long PitKey(int ix, int iz) => ((long)ix << 32) ^ (uint)iz;

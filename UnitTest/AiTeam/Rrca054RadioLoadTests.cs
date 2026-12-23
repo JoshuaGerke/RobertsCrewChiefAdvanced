@@ -120,9 +120,46 @@ namespace UnitTest.AiTeamTests
             }
             foreach (string t in new[] { "position", "position-loss", "ahead", "behind", "rear-pressure", "own-lap", "field-pit", "field-pit-exit", "field-retired", "race-hazard-ahead" })
                 Assert.IsTrue(load.Allows(t, t == "race-hazard-ahead" ? 7 : 4, now, out string why), t + ": " + why);
-            Assert.IsTrue(load.Allows("field-topspeed", 4, now.AddSeconds(60), out _), "nach einer ruhigen Minute wieder");
             Assert.IsFalse(load.Allows("field-topspeed", 4, now, out _, now.AddSeconds(-30)));
             Assert.IsTrue(load.Allows("field-topspeed", 4, now, out _, now.AddSeconds(-61)), "Rob 24.11.: Topspeed kommt in jedem Rennen zweimal");
+            Assert.IsTrue(load.Allows("field-topspeed", 4, now.AddSeconds(80), out _), "nach einer ruhigen Weile wieder");
+        }
+
+        [Test]
+        public void Finish_call_leaves_the_podium_and_the_own_best_lap_to_the_debrief()
+        {
+            // RaceRoom Mantorp 23.12.: Sieger, Zweiter, Dritter und Robs beste Runde kamen in 63 s zweimal.
+            GameStateData State(SessionPhase phase)
+            {
+                var gs = new GameStateData(T.Ticks) { carClass = new CarData.CarClass() };
+                var s = gs.SessionData; s.SessionId = 54; s.SessionType = SessionType.Race; s.SessionPhase = phase;
+                s.ClassPosition = s.OverallPosition = 15; s.SessionStartClassPosition = 14; s.PlayerLapTimeSessionBest = 49.415f;
+                gs.OpponentData["a"] = new OpponentData { DriverRawName = "Szymon Grad", CanUseName = true, ClassPosition = 1, IsActive = true };
+                return gs;
+            }
+            foreach (bool debrief in new[] { true, false })
+            {
+                string text = new LapWatch { DebriefFollows = debrief }.Evaluate(State(SessionPhase.Green), State(SessionPhase.Finished), -1, -1, false);
+                StringAssert.StartsWith("Im Ziel! Platz 15.", text);
+                Assert.AreEqual(!debrief, text.Contains("49,415"), text);
+                Assert.AreEqual(!debrief, text.Contains("Szymon Grad"), text);
+            }
+            Assert.AreEqual("Im Ziel! Platz 15.", RaceRadioLanguage.FinishShort(State(SessionPhase.Finished).SessionData));
+            Assert.IsFalse(InterruptedRadio.Resumable("race-finish", TeamMember.Mik, "Im Ziel! Platz 15. Das Rennen ist vorbei, gut gemacht."));
+            Assert.IsFalse(InterruptedRadio.Resumable("lap-count", TeamMember.Mik, "Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde."));
+        }
+
+        [Test]
+        public void Lap_countdown_only_depends_on_the_place_when_it_names_one()
+        {
+            Assert.IsFalse(LapWatch.NamesPlace("Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde."));
+            Assert.IsFalse(LapWatch.NamesPlace("Time's up. This lap, then the final lap."));
+            Assert.IsFalse(LapWatch.NamesPlace("Tiempo cumplido. Esta vuelta y luego la final."));
+            foreach (string t in new[] { "Vorletzte Runde, Platz 17.", "Letzte Runde! Klassenplatz 3.", "Last lap! P5.", "¡Última vuelta! P5 en tu clase.", "Du führst, jetzt konzentriert." })
+                Assert.IsTrue(LapWatch.NamesPlace(t), t);
+            Assert.IsTrue(RadioPlayback.MentionsLastLap("Rob, letzte Runde, los!")); Assert.IsTrue(RadioPlayback.MentionsLastLap("¡Última vuelta!"));
+            Assert.IsTrue(RadioPlayback.MentionsLastLap("Last lap, everything now!"));
+            Assert.IsFalse(RadioPlayback.MentionsLastLap("Vorletzte Runde, Platz 17.")); Assert.IsFalse(RadioPlayback.MentionsLastLap("Penúltima vuelta."));
         }
 
         [Test]

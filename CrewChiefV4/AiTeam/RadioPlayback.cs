@@ -78,8 +78,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Nennt dieser Satz die letzte Runde?</summary>
         internal static bool MentionsLastLap(string text)
         {
-            string t = (text ?? "").ToLowerInvariant();
-            return t.Contains("letzte runde") || t.Contains("last lap") || t.Contains("última vuelta") || t.Contains("ultima vuelta");
+            // „Vorletzte Runde“ und „penúltima vuelta“ enthalten den Wortlaut, meinen aber nicht die letzte.
+            return System.Text.RegularExpressions.Regex.IsMatch(text ?? "", @"\b(letzte runde|(?<!second to )last lap|[uú]ltima vuelta)\b",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         }
 
         /// <summary>„vor 65 s (Ausgabe unterbrochen nach 0,1 s): Ben: Rob, letzte Runde!“ für den Funkverlauf des Sprachmodells.</summary>

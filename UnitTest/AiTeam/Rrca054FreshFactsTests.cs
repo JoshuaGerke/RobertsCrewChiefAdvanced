@@ -26,6 +26,17 @@ namespace UnitTest.AiTeamTests
             Assert.AreEqual(-1, BattleSectorWatch.DecisiveBestSector(new[] { 18f, 16.2f, 18.4f }, new[] { 15.1f, 16.2f, 18.4f }, false, out _));
         }
 
+        [Test]
+        public void A_struck_lap_is_never_the_own_best_lap()
+        {
+            // RaceRoom Mantorp 23.12.: „49,310, aber gestrichen“, in der Bilanz „Deine beste: 49,310, Rang 19“. Gültig war 49,415.
+            var struck = new[] { 49.31f, 48.9f };
+            Assert.AreEqual(49.415f, CrewChiefV4.AiTeam.Field.FieldPicture.OwnBest(49.3101f, 49.415f, struck));
+            Assert.AreEqual(49.415f, CrewChiefV4.AiTeam.Field.FieldPicture.OwnBest(49.415f, 49.415f, struck), "die gültige Zeit bleibt");
+            Assert.AreEqual(49.31f, CrewChiefV4.AiTeam.Field.FieldPicture.OwnBest(49.31f, 49.31f, struck), "dieselbe Zeit einmal gültig gefahren");
+            Assert.IsNaN(CrewChiefV4.AiTeam.Field.FieldPicture.OwnBest(49.31f, float.NaN, struck), "keine gültige Runde");
+        }
+
         private static readonly DateTime T = new DateTime(2026, 12, 21, 19, 45, 0, DateTimeKind.Utc);
         private bool wasDeterministic; private string wasLanguage;
 
@@ -38,7 +49,7 @@ namespace UnitTest.AiTeamTests
             s.SessionData.SessionId = 54; s.SessionData.SessionType = type; s.SessionData.SessionPhase = SessionPhase.Green;
             s.SessionData.TrackDefinition = new TrackDefinition("Mantorp", 0, 3106, new float[] { 0, 0 }, new float[] { 0, 0 });
             s.SessionData.ClassPosition = s.SessionData.OverallPosition = place; s.SessionData.CompletedLaps = 10; s.SessionData.CurrentLapIsValid = true;
-            s.PositionAndMotionData.CarSpeed = 40;
+            s.PositionAndMotionData.CarSpeed = 40; s.SessionData.LapsDeltaFront = s.SessionData.LapsDeltaBehind = 0;
             return s;
         }
 
@@ -104,7 +115,7 @@ namespace UnitTest.AiTeamTests
             var tracks = new TrackAwareness(); var watch = new BackmarkerWatch();
             var call = Approach(s, lapped, tracks, watch, null, out double at);
             StringAssert.Contains("12 Sekunden", call.Text);
-            for (double t = at + .1; t <= at + 3.05; t += .1) { Step(s, lapped, tracks, watch, null, t); if (t > at + 2.95) at = t; }
+            for (int i = 0; i < 30; i++) { at += .1; Step(s, lapped, tracks, watch, null, at); }
             Assert.IsTrue(call.RefreshBeforeSpeak(Context(s, T.AddSeconds(at))));
             StringAssert.Contains("9 Sekunden", call.Text, "drei Sekunden später sind es neun, nicht zwölf");
             Assert.IsTrue(call.IsValid(s, T.AddSeconds(at)));

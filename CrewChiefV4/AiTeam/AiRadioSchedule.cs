@@ -877,7 +877,8 @@ namespace CrewChiefV4.AiTeam
                     p.Value <= now.AddSeconds(BundleAheadSeconds) && (memberEnabled == null || memberEnabled(member)) &&
                     // Normal bündelt unveränderte Technik und Wetter ohnehin; dort keine Technik zusätzlich mitsagen.
                     !(filterUnchanged && !prefs.Automatic && IsTechnical(p.Key)))
-                .OrderBy(p => p.Value).Select(p => p.Key).ToArray();
+                // 0.54: Der Satz ist kurz, also kommt der eigene Zweikampf (Vorder-/Hintermann) zuerst hinein und nicht das, was am längsten wartet.
+                .OrderBy(p => FightGap(p.Key) ? 0 : 1).ThenBy(p => p.Value).Select(p => p.Key).ToArray();
             foreach (string extra in candidates)
             {
                 if (outstandingBundle.Count >= MaxBundle - 1) break;
