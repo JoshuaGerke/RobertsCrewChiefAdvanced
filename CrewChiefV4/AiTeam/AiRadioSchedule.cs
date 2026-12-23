@@ -94,7 +94,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Im selben Funkspruch mitgesagte, ebenfalls fällige Berichte desselben Sprechers (Thema, geplanter Zeitpunkt, Text).</summary>
         private readonly List<Tuple<string, DateTime, string, int>> outstandingBundle = new List<Tuple<string, DateTime, string, int>>();
         /// <summary>Höchstens so viele Berichte in einem Funkspruch und so lang darf er werden.</summary>
-        internal const int MaxBundle = 3, MaxBundleChars = 240;
+        internal const int MaxBundle = 3, MaxBundleChars = 170;
+        /// <summary>0.54 (Mantorp 21.12.: ein Bericht dauerte 18,8 s): im engen Zweikampf nur der andere Gegner dazu, und das kurz.</summary>
+        internal const int MaxFightBundleChars = 110;
         /// <summary>Ein Bericht, der in dieser Zeit ohnehin fällig wird, darf schon mitgesagt werden.</summary>
         internal const int BundleAheadSeconds = 20;
         private readonly RadioVariantCursor fuelVariants = new RadioVariantCursor();
@@ -869,7 +871,9 @@ namespace CrewChiefV4.AiTeam
             var gs = ctx.GameState;
             if (gs == null || gs.SessionData.SessionType != SessionType.Race || string.IsNullOrEmpty(text)) return text;
             var member = MemberFor(primary);
-            var candidates = due.Where(p => p.Key != primary && prefs[p.Key] > 0 && MemberFor(p.Key) == member && BundleCompatible(primary, p.Key) &&
+            bool closeFight = RadioVariants.Brief;
+            int maxChars = closeFight ? MaxFightBundleChars : MaxBundleChars;
+            var candidates = due.Where(p => p.Key != primary && (!closeFight || FightGap(p.Key)) && prefs[p.Key] > 0 && MemberFor(p.Key) == member && BundleCompatible(primary, p.Key) &&
                     p.Value <= now.AddSeconds(BundleAheadSeconds) && (memberEnabled == null || memberEnabled(member)) &&
                     // Normal bündelt unveränderte Technik und Wetter ohnehin; dort keine Technik zusätzlich mitsagen.
                     !(filterUnchanged && !prefs.Automatic && IsTechnical(p.Key)))
@@ -888,7 +892,7 @@ namespace CrewChiefV4.AiTeam
                 }
                 int variant = NextTurn(extra);
                 string part = Compose(extra, ctx, variant);
-                if (string.IsNullOrEmpty(part) || text.Length + 1 + part.Length > MaxBundleChars) continue;
+                if (string.IsNullOrEmpty(part) || text.Length + 1 + part.Length > maxChars) continue;
                 outstandingBundle.Add(Tuple.Create(extra, planned, part, variant));
                 // Bis zur Wiedergabe nicht erneut einplanen; kommt der Funkspruch nicht, ist der Bericht nach 5 s wieder dran.
                 due[extra] = now.AddSeconds(Math.Max(30, IntervalOf(prefs, extra) / 2));

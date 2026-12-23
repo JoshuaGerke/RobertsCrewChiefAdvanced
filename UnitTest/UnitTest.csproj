@@ -157,6 +157,7 @@
     <Compile Include="AiTeam\Rrca0538LmuBarcelonaTests.cs" />
     <Compile Include="AiTeam\Rrca054FreshFactsTests.cs" />
     <Compile Include="AiTeam\Rrca054LostPlacesTests.cs" />
+    <Compile Include="AiTeam\Rrca054RadioLoadTests.cs" />
     <Compile Include="AiTeam\Rrca054VariantsTests.cs" />
     <Compile Include="AiTeam\LmuRaceFindingsTests.cs" />
     <Compile Include="AiTeam\FuelProjectionTests.cs" />

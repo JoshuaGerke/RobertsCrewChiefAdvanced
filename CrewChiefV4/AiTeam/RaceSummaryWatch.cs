@@ -19,10 +19,10 @@ namespace CrewChiefV4.AiTeam
         internal const float CalmSeconds = 3f;
         /// <summary>
         /// LMU 21.11.: 41 Autos, Rob immer im Pulk – in 15 Minuten kein einziges Zwischenfazit, jede Gelegenheit verfiel. Wer schon
-        /// eine Weile auf die ruhige Minute wartet, braucht nur noch eine Sekunde Luft (kein Zweikampf); die Gelegenheit verfällt
+        /// eine Weile auf die ruhige Minute wartet, braucht nur noch 1,5 Sekunden Luft (kein Zweikampf); die Gelegenheit verfällt
         /// erst später.
         /// </summary>
-        internal const float LateCalmSeconds = 1f;
+        internal const float LateCalmSeconds = 1.5f;
         internal const double LateAfter = .06, GiveUpAfter = .2;
         /// <summary>Lebensdauer eines Zwischenstands; Platz und Abstände werden beim Sprechen ohnehin neu gelesen.</summary>
         internal const int SummarySeconds = 30;
@@ -209,12 +209,16 @@ namespace CrewChiefV4.AiTeam
 
         internal enum Mood { Attack, Defend, Safe, Steady, Leading }
 
+        /// <summary>So viele Aussagen hat ein Zwischenstand höchstens (0.54).</summary>
+        internal const int MaxSentences = 3;
+
         internal string Compose(RaceDataContext ctx, float ahead, float behind)
         {
             var gs = ctx.GameState; var s = gs.SessionData;
             bool half = halfWindow >= 0 && delivered == halfWindow;
             if (s.ClassPosition <= 0) return null;
             var parts = new List<string>();
+            string pace = null, urgent = null, frontLine = null, rearLine = null;
             string name = AiPersonas.CleanForRadio(ctx.DriverName ?? "", 30, false);
             string rank = RaceRadioLanguage.Rank(s, s.ClassPosition);
             int start = startPosition > 0 ? startPosition : RaceStartLatch.Position(s);
@@ -259,35 +263,35 @@ namespace CrewChiefV4.AiTeam
             if (pb > 10 && pb < 3600 && !SessionLapObserver.RaceLapRepresentative(pb, today))
             {
                 string ref0 = LocalAnswers.LapTime(today);
-                parts.Add(RadioVariants.Pick("summary-pace-noref",
+                pace = (RadioVariants.Pick("summary-pace-noref",
                     RadioLanguage.T("Eine saubere Rennrunde fehlt noch, dein Maßstab bleibt die " + ref0 + " von heute.", "No clean race lap yet, your benchmark stays the " + ref0 + " from today.", "Aún no hay una vuelta limpia en carrera, tu referencia sigue siendo el " + ref0 + " de hoy."),
                     RadioLanguage.T("Rundenzeiten im Rennen noch nicht aussagekräftig, heute ging schon " + ref0 + ".", "Race lap times aren't telling yet, you already did " + ref0 + " today.", "Los tiempos de carrera aún no dicen mucho, hoy ya hiciste " + ref0 + "."),
                     RadioLanguage.T("Noch keine saubere Rennrunde, Referenz bleibt " + ref0 + ".", "No clean race lap yet, reference stays " + ref0 + ".", "Aún sin vuelta limpia en carrera, la referencia sigue en " + ref0 + "."),
                     RadioLanguage.T("Die Rennrunden sagen noch wenig, deine " + ref0 + " von heute zählt.", "Race laps don't say much yet, your " + ref0 + " from today counts.", "Las vueltas de carrera aún dicen poco, cuenta tu " + ref0 + " de hoy."),
-                    RadioLanguage.T("Pace-Vergleich kommt, sobald eine saubere Runde steht. Heute schon " + ref0 + ".", "Pace comparison once there's a clean lap. Already " + ref0 + " today.", "Comparamos ritmo cuando haya una vuelta limpia. Hoy ya " + ref0 + "."),
-                    RadioLanguage.T("Maßstab von heute: " + ref0 + ". Im Rennen fehlt noch eine saubere Runde.", "Today's benchmark: " + ref0 + ". Still waiting for a clean race lap.", "Referencia de hoy: " + ref0 + ". Falta una vuelta limpia en carrera.")));
+                    RadioLanguage.T("Pace-Vergleich kommt, sobald eine saubere Runde steht, heute schon " + ref0 + ".", "Pace comparison once there's a clean lap, already " + ref0 + " today.", "Comparamos ritmo cuando haya una vuelta limpia, hoy ya " + ref0 + "."),
+                    RadioLanguage.T("Maßstab von heute: " + ref0 + ", im Rennen fehlt noch eine saubere Runde.", "Today's benchmark: " + ref0 + ", still waiting for a clean race lap.", "Referencia de hoy: " + ref0 + ", falta una vuelta limpia en carrera.")));
                 pb = -1;
             }
             if (pb > 10 && cb > 10 && pb < 3600 && cb < 3600)
             {
                 string own = LocalAnswers.LapTime(pb);
                 if (pb - cb < .05f && ClassFieldHasTimes(gs))
-                    parts.Add(RadioVariants.Pick("summary-pace-best",
+                    pace = (RadioVariants.Pick("summary-pace-best",
                         RadioLanguage.T("Deine " + own + " ist die schnellste Runde deiner Klasse.", "Your " + own + " is the fastest lap in your class.", "Tu " + own + " es la vuelta más rápida de tu clase."),
                         RadioLanguage.T("Mit " + own + " hast du die Klassenbestzeit.", "With " + own + " you hold the class best.", "Con " + own + " tienes el mejor tiempo de la clase."),
                         RadioLanguage.T("Niemand in deiner Klasse war schneller als deine " + own + ".", "Nobody in your class has gone quicker than your " + own + ".", "Nadie de tu clase ha ido más rápido que tu " + own + "."),
                         RadioLanguage.T("Klassenbestzeit gehört dir, " + own + ".", "The class best is yours, " + own + ".", "El mejor tiempo de la clase es tuyo, " + own + "."),
-                        RadioLanguage.T("Schnellste Runde der Klasse: deine " + own + ". Stark!", "Fastest lap in class: your " + own + ". Strong!", "Vuelta más rápida de la clase: tu " + own + ". ¡Muy bien!"),
+                        RadioLanguage.T("Schnellste Runde der Klasse: deine " + own + ", stark!", "Fastest lap in class: your " + own + ", strong!", "Vuelta más rápida de la clase: tu " + own + ", ¡muy bien!"),
                         RadioLanguage.T("Du hältst mit " + own + " die Bestmarke deiner Klasse.", "You hold your class benchmark with " + own + ".", "Con " + own + " marcas la referencia de tu clase.")));
                 else if (pb - cb >= .05f)
                 {
                     string gap = GermanRadioText.Interval(pb - cb);
-                    parts.Add(RadioVariants.Pick("summary-pace",
+                    pace = (RadioVariants.Pick("summary-pace",
                         RadioLanguage.T("Deine persönliche Bestzeit " + own + ", die Klassenbestzeit ist " + gap + " schneller.", "Your personal best is " + own + ", the class best is " + gap + " quicker.", "Tu mejor vuelta personal es " + own + ", la mejor de la clase es " + gap + " más rápida."),
                         RadioLanguage.T("Bei der Pace fehlen dir " + gap + " auf die Schnellsten deiner Klasse.", "On pace you're " + gap + " off the quickest in your class.", "De ritmo te faltan " + gap + " respecto a los más rápidos de tu clase."),
                         RadioLanguage.T("Persönliche Bestzeit " + own + ", " + gap + " hinter der Klassenbestzeit.", "Personal best " + own + ", " + gap + " behind the class best.", "Mejor personal " + own + ", " + gap + " detrás del mejor de la clase."),
                         RadioLanguage.T("Zur Klassenbestzeit fehlen " + gap + ", deine beste ist " + own + ".", "You're " + gap + " off the class best, your best is " + own + ".", "Te faltan " + gap + " para el mejor de la clase, tu mejor es " + own + "."),
-                        RadioLanguage.T("Auf die Klassenbestzeit fehlen " + gap + ". Deine Beste: " + own + ".", "The class best is " + gap + " quicker. Your best: " + own + ".", "El mejor de la clase va " + gap + " más rápido. Tu mejor: " + own + "."),
+                        RadioLanguage.T("Auf die Klassenbestzeit fehlen " + gap + ", deine Beste: " + own + ".", "The class best is " + gap + " quicker, your best: " + own + ".", "El mejor de la clase va " + gap + " más rápido, tu mejor: " + own + "."),
                         RadioLanguage.T("Pace-Check: " + own + " ist deine Beste, " + gap + " fehlen zur Spitze der Klasse.", "Pace check: " + own + " is your best, " + gap + " off the class top.", "Control de ritmo: " + own + " es tu mejor, a " + gap + " de lo mejor de la clase.")));
                 }
             }
@@ -295,9 +299,8 @@ namespace CrewChiefV4.AiTeam
             var chronicle = RaceChronicle.Current;
             string tally = chronicle.Session == s.SessionId && chronicle.Type == SessionType.Race ?
                 RaceStory.TallyText(chronicle, ctx.SendDriverNames, tallyVariant++) : "";
-            if (tally.Length > 0) parts.Add(tally);
             if (gs.PenaltiesData.NumOutstandingPenalties > 0)
-                parts.Add(gs.PenaltiesData.NumOutstandingPenalties == 1 ? RadioLanguage.T("Eine Strafe ist noch offen.", "One penalty is still open.", "Queda una penalización pendiente.")
+                urgent = (gs.PenaltiesData.NumOutstandingPenalties == 1 ? RadioLanguage.T("Eine Strafe ist noch offen.", "One penalty is still open.", "Queda una penalización pendiente.")
                     : RadioLanguage.T(gs.PenaltiesData.NumOutstandingPenalties + " Strafen sind noch offen.", gs.PenaltiesData.NumOutstandingPenalties + " penalties still open.", "Quedan " + gs.PenaltiesData.NumOutstandingPenalties + " penalizaciones pendientes."));
 
             var front = RaceDataTools.Neighbour(gs, true);
@@ -313,7 +316,7 @@ namespace CrewChiefV4.AiTeam
                     : frontGaps.Count >= 2 && frontTrend > .3f ? RadioLanguage.T(", er zieht leicht weg", ", they're pulling away a bit", ", se escapa un poco") : "";
                 string gap = GermanRadioText.Interval(ahead);
                 string whoN = frontName.Length > 0 ? frontName : RadioLanguage.T("der Vordermann", "the car ahead", "el de delante");
-                parts.Add(RadioVariants.Pick("summary-front",
+                frontLine = (RadioVariants.Pick("summary-front",
                     RadioLanguage.T("Auf " + who + " fehlen " + gap + trend + ".", gap + " to " + who + trend + ".", gap + " hasta " + who + trend + "."),
                     RadioLanguage.T(Capitalize(whoN) + " ist " + gap + " vor dir" + trend + ".", Capitalize(whoN) + " is " + gap + " up the road" + trend + ".", Capitalize(whoN) + " va " + gap + " por delante" + trend + "."),
                     RadioLanguage.T("Abstand nach vorn " + gap + trend + ".", "Gap ahead " + gap + trend + ".", "Diferencia hacia delante " + gap + trend + "."),
@@ -329,7 +332,7 @@ namespace CrewChiefV4.AiTeam
                 string trend = rearGaps.Count >= 2 && rearTrend < -.3f ? RadioLanguage.T(" und kommt näher", " and closing", " y se acerca")
                     : rearGaps.Count >= 2 && rearTrend > .3f ? RadioLanguage.T(", du baust den Vorsprung aus", ", you're extending the gap", ", amplías la ventaja") : "";
                 string gap = GermanRadioText.Interval(behind);
-                parts.Add(RadioVariants.Pick("summary-rear",
+                rearLine = (RadioVariants.Pick("summary-rear",
                     RadioLanguage.T(Capitalize(who) + " liegt " + gap + " hinter dir" + trend + ".", Capitalize(who) + " is " + gap + " back" + trend + ".", Capitalize(who) + " está a " + gap + trend + "."),
                     RadioLanguage.T(Capitalize(who) + " folgt mit " + gap + trend + ".", Capitalize(who) + " follows at " + gap + trend + ".", Capitalize(who) + " te sigue a " + gap + trend + "."),
                     RadioLanguage.T(Capitalize(who) + " hängt " + gap + " hinter dir" + trend + ".", Capitalize(who) + " sits " + gap + " behind" + trend + ".", Capitalize(who) + " va " + gap + " detrás" + trend + "."),
@@ -341,14 +344,11 @@ namespace CrewChiefV4.AiTeam
             }
             var fuel = FuelEstimate.From(ctx, 1);
             string verdict = fuel?.Verdict();
-            if (verdict != null) parts.Add(verdict);
-            string tyres = OwnTyreAnswer.Brief(gs);
-            if (tyres != null) parts.Add(tyres);
             bool incidentsTight = IncidentPointsWatch.Known(s) && IncidentPointsWatch.Level(s.CurrentIncidentCount, s.MaxIncidentCount) >= 3;
             if (incidentsTight)
             {
                 string c = s.CurrentIncidentCount.ToString(), m = s.MaxIncidentCount.ToString();
-                parts.Add(RadioVariants.Pick("summary-incidents",
+                if (urgent == null) urgent = (RadioVariants.Pick("summary-incidents",
                     RadioLanguage.T("Vorfallpunkte " + c + " von " + m + ".", "Incident points " + c + " of " + m + ".", "Puntos de incidente " + c + " de " + m + "."),
                     RadioLanguage.T("Achtung Vorfallpunkte: " + c + " von " + m + ".", "Watch the incident points: " + c + " of " + m + ".", "Ojo a los puntos de incidente: " + c + " de " + m + "."),
                     RadioLanguage.T("Du stehst bei " + c + " von " + m + " Vorfallpunkten.", "You're on " + c + " of " + m + " incident points.", "Llevas " + c + " de " + m + " puntos de incidente."),
@@ -362,7 +362,16 @@ namespace CrewChiefV4.AiTeam
             Mood mood = x != null && x.SessionId == s.SessionId && x.Fresh(ctx.NowUtc) && x.Focus != RaceFocus.None
                 ? MoodOf(x.Focus, s.ClassPosition)
                 : ChooseMood(s, ahead, behind, frontTrend, rearTrend, frontGaps.Count, rearGaps.Count, incidentsTight);
-            parts.Add(Closing(mood, closingVariant[(int)mood]++, name));
+            // 0.54 (Mantorp 21.12.): Der Zwischenstand dauerte 37,8 s. Höchstens drei Sätze: Platz, der eigene Kampf (der nähere Gegner, beim
+            // Verteidigen der Hintermann), dann genau ein weiterer Punkt – Strafe oder Vorfallpunkte, knapper Sprit, ein Fakt zum Rennen, sonst Zuspruch.
+            // Reifen, Sprit und Abstände haben eigene Berichte.
+            string fight = rearLine != null && (frontLine == null || mood == Mood.Defend || behind < ahead && mood != Mood.Attack) ? rearLine : frontLine;
+            if (fight != null) parts.Add(fight);
+            string fuelLine = x != null && x.SessionId == s.SessionId && x.FuelShort ? verdict : null;
+            string fact = delivered % 2 == 0 ? pace ?? (tally.Length > 0 ? tally : null) : tally.Length > 0 ? tally : null;
+            foreach (string third in new[] { urgent, fuelLine, fact })
+                if (third != null && parts.Count < MaxSentences) parts.Add(third);
+            if (parts.Count < MaxSentences) parts.Add(Closing(mood, closingVariant[(int)mood]++, name));
             return string.Join(" ", parts);
         }
 

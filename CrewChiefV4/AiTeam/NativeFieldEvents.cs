@@ -478,7 +478,7 @@ namespace CrewChiefV4.AiTeam
                 bool sara=f.Type==SessionType.Race && SaraNews("field-"+f.Kind);
                 var call = new ObservedRaceCall {Topic="field-"+f.Kind,Text=text,Evidence="native:"+f.Source+";opponent="+f.Key,SemanticKey="field|"+id,
                     SessionId=f.Session,SessionType=f.Type,Position=-1,Member=sara?TeamMember.Sara:TeamMember.Ben,Priority=sara?5:fastest?4:3,
-                    DetectedUtc=now,ExpiresUtc=now.AddSeconds(f.Kind=="retired" || f.Kind=="left" ? 45 : fastest ? FastestLapSeconds : sara ? 15 : 10),AdditionalValidity=PitFlagGrace.For(fact)};
+                    DetectedUtc=now,ExpiresUtc=now.AddSeconds(f.Kind=="retired" || f.Kind=="left" ? 45 : fastest ? FastestLapSeconds : sara ? 30 : 10),AdditionalValidity=PitFlagGrace.For(fact)};
                 pending.Add(call);
                 if (sara) saraFacts[call] = f;
                 if (f.Kind == "pit")

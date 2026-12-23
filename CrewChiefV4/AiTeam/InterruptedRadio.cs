@@ -90,6 +90,40 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>
+        /// 0.54 (Daytona 21.12.): Der Zielspruch (31 s) wurde nach zwei Dritteln unterbrochen und kam dann komplett noch einmal. Nachgereicht wird
+        /// nur, was fehlt: ab dem Satz, in dem abgebrochen wurde. Bleibt weniger als <see cref="MinWords"/> Wörter, war alles Wichtige gesagt.
+        /// </summary>
+        internal void Shorten(string spoken, double playedSeconds, double lengthSeconds)
+        {
+            lock (gate)
+            {
+                if (text == null || spoken != text) return;
+                string rest = Remaining(text, playedSeconds, lengthSeconds);
+                if (rest == null || Words(rest) < MinWords)
+                {
+                    LiveDiagnostics.Decision("resume", "suppressed", "nearly_finished", text);
+                    text = null;
+                }
+                else text = rest;
+            }
+        }
+
+        /// <summary>Der noch nicht gehörte Teil, beginnend mit dem abgebrochenen Satz; ohne Längenangabe der ganze Text.</summary>
+        internal static string Remaining(string full, double playedSeconds, double lengthSeconds)
+        {
+            if (string.IsNullOrWhiteSpace(full) || !(lengthSeconds > 0) || !(playedSeconds > 0)) return full;
+            if (playedSeconds >= lengthSeconds) return null;
+            var sentences = System.Text.RegularExpressions.Regex.Split(full.Trim(), @"(?<=[.!?])\s+(?=[\p{Lu}\d¡¿„])");
+            double heard = playedSeconds / lengthSeconds * full.Trim().Length, end = 0;
+            for (int i = 0; i < sentences.Length; i++)
+            {
+                end += sentences[i].Length + 1;
+                if (heard < end) return string.Join(" ", sentences, i, sentences.Length - i);
+            }
+            return null;
+        }
+
         internal void Clear() { lock (gate) { text = null; utc = DateTime.MinValue; } }
 
         /// <summary>

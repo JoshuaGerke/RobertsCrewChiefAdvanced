@@ -3825,7 +3825,7 @@ namespace CrewChiefV4.AiTeam
             { LiveDiagnostics.Decision("radio", "suppressed", "same_sentence_within_20s", text, eventId); return false; }
             int generation = Volatile.Read(ref sessionGeneration);
             int lifetime = observedTopic == "own-lap" || observedTopic == "race-disqualified" || observedTopic == "race-end" ? 22 :
-                CrewSpeechPolicy.LifetimeSeconds(localOnly, localPriority);
+                CrewSpeechPolicy.LifetimeSeconds(localOnly, localPriority, observedTopic);
             DateTime deadline = DateTime.UtcNow.AddSeconds(lifetime);
             // 0.43 Watkins Glen 01.12. (19:17): Die Rennbilanz kam in der Auslaufrunde in die Warteschlange und wurde 0,5 s später
             // wegen einer Bremszone verworfen („driver_workload_changed“), ohne neuen Versuch. Nach dem Ziel gibt es keine Fahrlast
@@ -3957,12 +3957,16 @@ namespace CrewChiefV4.AiTeam
             }
             // 0.43 (A3): Der Funkverlauf merkt sich, wie die Ansage wirklich ausgegeben wurde (beendet, nach x s unterbrochen).
             RaceEventRecord radioEntry = null;
+            long spokenAtTicks = 0;
             Action<PlaybackOutcome> outcome = o => {
                 var entry = Volatile.Read(ref radioEntry);
                 if (entry != null) Memory.MarkRadio(entry, o.State, o.PlayedSeconds);
                 if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("memory.radio_end", LiveDiagnostics.Data("speaker", member.ToString(), "topic", observedTopic,
                     "text", text, "state", Hazards.RrcaRules.PlaybackFact(o.State), "played_s", Math.Round(o.PlayedSeconds, 2),
                     "length_s", Math.Round(o.LengthSeconds, 2), "heard", o.Heard), eventId);
+                long at = Interlocked.Read(ref spokenAtTicks);
+                if (at > 0) raceMind.Load.NotePlayed(new DateTime(at, DateTimeKind.Utc), o.PlayedSeconds);
+                if (o.State == Hazards.AudioState.Interrupted) interruptedRadio.Shorten(text, o.PlayedSeconds, o.LengthSeconds);
                 playbackOutcome?.Invoke(o);
             };
             string id = AiAudioStore.Put(wav, TeamRouter.DisplayName(member) + ": " + text, () => {
@@ -3986,11 +3990,13 @@ namespace CrewChiefV4.AiTeam
                     if (generation == Volatile.Read(ref sessionGeneration)) {
                     Volatile.Write(ref radioEntry, Memory.AddRadio(member, text, DateTime.UtcNow));
                 DriverMemory.RememberRadio(member,text,Memory.SessionId);
-                    raceMind.NoteSpoken(observedTopic, text, DateTime.UtcNow);
+                    var spokenAt = DateTime.UtcNow;
+                    Interlocked.Exchange(ref spokenAtTicks, spokenAt.Ticks);
+                    raceMind.NoteSpoken(observedTopic, text, spokenAt);
                     PhraseMemory.NoteSpoken(member, text, DateTime.UtcNow);
                     if (playbackStarted != null) playbackStarted();
                 } }, discarded, playbackEnded, eventId, observedTopic,
-                cuts: isReply && localOnly && CrewSpeechPolicy.MayInterruptCrew(member) && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
+                cuts: isReply && CrewSpeechPolicy.CutsRunningCrew(member, localOnly, localPriority, observedTopic),
                 hazard: hazard, outcome: outcome, driverReply: requestedByDriver);
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("radio.enqueue",LiveDiagnostics.Data("clip_id",id,"topic",observedTopic,"speaker",member.ToString(),"text",text,"priority",localOnly?localPriority:isReply?5:SoundMetadata.DEFAULT_PRIORITY,"immediate",isReply,"event_id",eventId,
                 "utterance_sequence",isReply?answeringUtterance.Value:null),eventId);
@@ -4005,7 +4011,7 @@ namespace CrewChiefV4.AiTeam
                 // eine laufende Ansage unterbrechen.
                 bool mayInterrupt = CrewSpeechPolicy.MayInterruptCrew(member);
                 // LMU Algarve 24.11.: Sara hat Vorrang – ab Stufe 5 löst sie laufenden Funk von Ben und Mik mit niedrigerer Stufe ab.
-                audioPlayer.playMessageImmediately(message, interruptForAiHazard: mayInterrupt && localOnly && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
+                audioPlayer.playMessageImmediately(message, interruptForAiHazard: CrewSpeechPolicy.CutsRunningCrew(member, localOnly, localPriority, observedTopic),
                     interruptForAiResult: localOnly && (mayInterrupt && (observedTopic == "own-lap" || observedTopic == "qualifying-last" || observedTopic == "position" && localPriority == 5) ||
                         CrewSpeechPolicy.StartCutsPreStartTalk(observedTopic)),
                     aiTopic: observedTopic);

@@ -163,7 +163,7 @@ namespace CrewChiefV4.AiTeam
                 if (own == null) return;
                 fieldSlotDone[slot] = true;
                 fieldCallSlot = slot; fieldTries[slot]++;
-                fieldCall = Build(gs, now, "field-topspeed", RadioLanguage.T("Topspeed-Check: ", "Top speed check: ", "Velocidad punta: ") + own, 4, null,
+                fieldCall = Build(gs, now, "field-topspeed", RadioLanguage.T("Topspeed-Check: ", "Top speed check: ", "Velocidad punta: ") + FirstSentence(own), 4, null,
                     "own_lap_top_speed;slot=" + (slot == 0 ? "first_third" : "second_third") + ";own_kmh=" + Kmh(mine));
                 fieldCall.ExpiresUtc = now.AddSeconds(slot == 0 ? 240 : 600);
                 fieldCall.Position = -1;
@@ -180,7 +180,6 @@ namespace CrewChiefV4.AiTeam
             fieldCallSlot = slot; fieldTries[slot]++;
             float best = ranked[0].Kmh;
             string text = TopThreeText(top, Kmh(mine), rank, ranked.Count, Kmh(Math.Max(0, best - mine)));
-            if (own != null) text += " " + own;
             fieldCall = Build(gs, now, "field-topspeed", text, 4, null,
                 "field_top_speed_top3;slot=" + (slot == 0 ? "first_third" : "second_third") + ";top_kmh=" + Kmh(best) + ";own_kmh=" + Kmh(mine) + ";rank=" + rank);
             // Bis zum Ende des Abschnitts gültig: das erste Drittel bis zur Rennmitte, das letzte Viertel bis zur Zielflagge.
@@ -216,65 +215,37 @@ namespace CrewChiefV4.AiTeam
         {
             string list = TopList(top);
             string r = rank.ToString(CultureInfo.InvariantCulture), n = total.ToString(CultureInfo.InvariantCulture);
+            // 0.54 (Mantorp 21.12.): Der Vergleich dauerte 26 s (drei Sätze). Er bleibt vollständig – die drei Schnellsten und Rob –, aber in einem Satz.
             if (rank == 1)
                 return RadioVariants.Pick("topspeed-top3-own-best",
-                    RadioLanguage.T("Topspeed-Vergleich: " + list + ". Du bist auf der Geraden der Schnellste.",
-                        "Top speed check: " + list + ". You're the quickest on the straight.",
-                        "Velocidad punta: " + list + ". Eres el más rápido en recta."),
-                    RadioLanguage.T("Höchsttempo in der Klasse: " + list + ". Keiner ist schneller als du.",
-                        "Class top speeds: " + list + ". Nobody is faster than you.",
-                        "Punta de la clase: " + list + ". Nadie es más rápido que tú."),
-                    RadioLanguage.T("Auf der Geraden führst du die Liste an: " + list + ".",
-                        "You top the speed trap: " + list + ".",
-                        "Encabezas la lista en recta: " + list + "."),
-                    RadioLanguage.T("Kurzer Blick auf die Endgeschwindigkeit: " + list + ". Platz 1, das Auto geht gut.",
-                        "Quick look at the top end: " + list + ". P1, the car is working.",
-                        "Un vistazo a la punta: " + list + ". Primero, el coche va bien."),
-                    RadioLanguage.T("Die Top 3 im Topspeed: " + list + ". Du hast den Bestwert.",
-                        "Top three on speed: " + list + ". The best figure is yours.",
-                        "Los tres más rápidos en punta: " + list + ". El mejor registro es tuyo."),
-                    RadioLanguage.T("Speedtrap: " + list + ". Ganz vorn bist du.",
-                        "Speed trap: " + list + ". You're at the top.",
-                        "Trampa de velocidad: " + list + ". Estás arriba del todo."));
+                    RadioLanguage.T("Topspeed: " + list + ", du bist der Schnellste auf der Geraden.", "Top speed: " + list + ", you're the quickest on the straight.", "Velocidad punta: " + list + ", eres el más rápido en recta."),
+                    RadioLanguage.T("Höchsttempo in der Klasse: " + list + ", keiner ist schneller als du.", "Class top speeds: " + list + ", nobody is faster than you.", "Punta de la clase: " + list + ", nadie es más rápido que tú."),
+                    RadioLanguage.T("Auf der Geraden führst du die Liste an: " + list + ".", "You top the speed trap: " + list + ".", "Encabezas la lista en recta: " + list + "."),
+                    RadioLanguage.T("Endgeschwindigkeit: " + list + ", Platz 1 für dich.", "Top end: " + list + ", P1 for you.", "Velocidad máxima: " + list + ", primero tú."),
+                    RadioLanguage.T("Die Top 3 im Topspeed: " + list + ", der Bestwert ist deiner.", "Top three on speed: " + list + ", the best figure is yours.", "Los tres más rápidos en punta: " + list + ", el mejor registro es tuyo."),
+                    RadioLanguage.T("Speedtrap: " + list + ", ganz vorn bist du.", "Speed trap: " + list + ", you're at the top.", "Trampa de velocidad: " + list + ", arriba del todo tú."));
             if (rank <= 3)
                 return RadioVariants.Pick("topspeed-top3-own-in",
-                    RadioLanguage.T("Topspeed-Vergleich: " + list + ". Du bist Platz " + r + " von " + n + ".",
-                        "Top speed check: " + list + ". You're P" + r + " of " + n + ".",
-                        "Velocidad punta: " + list + ". Eres " + r + "º de " + n + "."),
-                    RadioLanguage.T("Höchsttempo in der Klasse: " + list + ". Damit bist du in den Top 3.",
-                        "Class top speeds: " + list + ". That puts you in the top three.",
-                        "Punta de la clase: " + list + ". Con eso estás entre los tres primeros."),
-                    RadioLanguage.T("Auf der Geraden die Schnellsten: " + list + ". Dir fehlen " + behind + " km/h auf die Spitze.",
-                        "Quickest on the straight: " + list + ". You're " + behind + " km/h off the top.",
-                        "Los más rápidos en recta: " + list + ". Te faltan " + behind + " km/h para el primero."),
-                    RadioLanguage.T("Kurzer Blick auf die Endgeschwindigkeit: " + list + ". Platz " + r + ", das passt.",
-                        "Quick look at the top end: " + list + ". P" + r + ", that's fine.",
-                        "Un vistazo a la punta: " + list + ". " + r + "º, está bien."),
-                    RadioLanguage.T("Die Top 3 im Topspeed: " + list + ". Du bist dabei.",
-                        "Top three on speed: " + list + ". You're in there.",
-                        "Los tres más rápidos en punta: " + list + ". Estás entre ellos."),
-                    RadioLanguage.T("Speedtrap: " + list + ". Rang " + r + " für dich.",
-                        "Speed trap: " + list + ". P" + r + " for you.",
-                        "Trampa de velocidad: " + list + ". Puesto " + r + " para ti."));
+                    RadioLanguage.T("Topspeed: " + list + ", du bist Platz " + r + " von " + n + ".", "Top speed: " + list + ", you're P" + r + " of " + n + ".", "Velocidad punta: " + list + ", eres " + r + "º de " + n + "."),
+                    RadioLanguage.T("Höchsttempo in der Klasse: " + list + ", damit bist du in den Top 3.", "Class top speeds: " + list + ", that puts you in the top three.", "Punta de la clase: " + list + ", con eso estás entre los tres primeros."),
+                    RadioLanguage.T("Auf der Geraden die Schnellsten: " + list + ", dir fehlen " + behind + " km/h auf die Spitze.", "Quickest on the straight: " + list + ", you're " + behind + " km/h off the top.", "Los más rápidos en recta: " + list + ", te faltan " + behind + " km/h para el primero."),
+                    RadioLanguage.T("Endgeschwindigkeit: " + list + ", Platz " + r + " passt.", "Top end: " + list + ", P" + r + " is fine.", "Velocidad máxima: " + list + ", " + r + "º está bien."),
+                    RadioLanguage.T("Die Top 3 im Topspeed: " + list + ", du bist dabei.", "Top three on speed: " + list + ", you're in there.", "Los tres más rápidos en punta: " + list + ", estás entre ellos."),
+                    RadioLanguage.T("Speedtrap: " + list + ", Rang " + r + " für dich.", "Speed trap: " + list + ", P" + r + " for you.", "Trampa de velocidad: " + list + ", puesto " + r + " para ti."));
             return RadioVariants.Pick("topspeed-top3-own-out",
-                RadioLanguage.T("Topspeed-Vergleich: vorn " + list + ". Du hast " + mine + ", Platz " + r + " von " + n + ".",
-                    "Top speed check: up front " + list + ". You've got " + mine + ", P" + r + " of " + n + ".",
-                    "Velocidad punta: delante " + list + ". Tú tienes " + mine + ", " + r + "º de " + n + "."),
-                RadioLanguage.T("Auf der Geraden sind am schnellsten " + list + ". Bei dir stehen " + mine + ", " + behind + " weniger als die Spitze.",
-                    "Quickest on the straight: " + list + ". You're showing " + mine + ", " + behind + " down on the top.",
-                    "Los más rápidos en recta: " + list + ". Tú marcas " + mine + ", " + behind + " menos que el primero."),
-                RadioLanguage.T("Höchsttempo in der Klasse: " + list + ". Du liegst mit " + mine + " km/h auf Platz " + r + ".",
-                    "Class top speeds: " + list + ". You're on " + mine + " km/h, P" + r + ".",
-                    "Punta de la clase: " + list + ". Tú vas a " + mine + " km/h, " + r + "º."),
-                RadioLanguage.T("Kurzer Blick auf die Endgeschwindigkeit: " + list + ". Dein Wert: " + mine + " km/h, Rang " + r + " von " + n + ".",
-                    "Quick look at the top end: " + list + ". Yours: " + mine + " km/h, P" + r + " of " + n + ".",
-                    "Un vistazo a la punta: " + list + ". La tuya: " + mine + " km/h, " + r + "º de " + n + "."),
-                RadioLanguage.T("Die Top 3 im Topspeed: " + list + ". Du bist bei " + mine + ", " + behind + " km/h hinter der Spitze.",
-                    "Top three on speed: " + list + ". You're at " + mine + ", " + behind + " km/h off the top.",
-                    "Los tres más rápidos en punta: " + list + ". Tú estás en " + mine + ", a " + behind + " km/h del primero."),
-                RadioLanguage.T("Speedtrap: " + list + ". Für dich " + mine + " km/h, Platz " + r + ". Die Zeit holst du in den Kurven.",
-                    "Speed trap: " + list + ". You've got " + mine + " km/h, P" + r + ". You find the time in the corners.",
-                    "Trampa de velocidad: " + list + ". Tú " + mine + " km/h, " + r + "º. El tiempo lo ganas en las curvas."));
+                RadioLanguage.T("Topspeed: vorn " + list + ", du " + mine + " auf Platz " + r + ".", "Top speed: up front " + list + ", you " + mine + " in P" + r + ".", "Velocidad punta: delante " + list + ", tú " + mine + " en el puesto " + r + "."),
+                RadioLanguage.T("Am schnellsten auf der Geraden: " + list + ", bei dir sind es " + mine + ".", "Quickest on the straight: " + list + ", you're showing " + mine + ".", "Los más rápidos en recta: " + list + ", tú marcas " + mine + "."),
+                RadioLanguage.T("Höchsttempo in der Klasse: " + list + ", du liegst mit " + mine + " auf Platz " + r + ".", "Class top speeds: " + list + ", you're P" + r + " with " + mine + ".", "Punta de la clase: " + list + ", tú vas " + r + "º con " + mine + "."),
+                RadioLanguage.T("Endgeschwindigkeit: " + list + ", dein Wert " + mine + ", Rang " + r + " von " + n + ".", "Top end: " + list + ", yours " + mine + ", P" + r + " of " + n + ".", "Velocidad máxima: " + list + ", la tuya " + mine + ", " + r + "º de " + n + "."),
+                RadioLanguage.T("Die Top 3 im Topspeed: " + list + ", du mit " + mine + " noch " + behind + " km/h dahinter.", "Top three on speed: " + list + ", you're on " + mine + ", " + behind + " km/h back.", "Los tres más rápidos en punta: " + list + ", tú con " + mine + ", a " + behind + " km/h."),
+                RadioLanguage.T("Speedtrap: " + list + ", für dich " + mine + " und Platz " + r + ".", "Speed trap: " + list + ", for you " + mine + " and P" + r + ".", "Trampa de velocidad: " + list + ", para ti " + mine + " y puesto " + r + "."));
+        }
+
+        /// <summary>Nur der erste Satz (0.54: Topspeed höchstens ein Satz).</summary>
+        internal static string FirstSentence(string text)
+        {
+            int end = text == null ? -1 : text.IndexOf(". ", StringComparison.Ordinal);
+            return end < 0 ? text : text.Substring(0, end + 1);
         }
 
         /// <summary>
