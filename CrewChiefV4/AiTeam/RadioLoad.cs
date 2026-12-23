@@ -69,9 +69,11 @@ namespace CrewChiefV4.AiTeam
         }
         internal bool InFight(DateTime now) { lock (gate) return lastFight != DateTime.MinValue && now >= lastFight && now - lastFight < FightMemory; }
 
-        /// <summary>Darf im engen Zweikampf nicht warten, auch wenn es länger dauert: Platz, Start, Ziel und Begrüßung.</summary>
-        private static bool LongAllowed(string topic) => OwnPositionChange(topic) || topic == "greeting" || topic == "race-start" || topic == "race-end" ||
-            topic == "session-debrief" || topic == "start-verdict" || topic == "endgame-brief" || topic == "own-lap" || topic == "race-lap";
+        /// <summary>Der feste Topspeed-Vergleich (Rob 24.11.: mindestens zweimal je Rennen) wartet höchstens so lange, dann kommt er auch im Dauerduell.</summary>
+        internal static readonly TimeSpan TopSpeedMaxWait = TimeSpan.FromSeconds(60);
+        /// <summary>Darf im engen Zweikampf nicht warten, auch wenn es länger dauert: Platz, eigene Ergebnisse, Bestzeiten, Start und Ziel.</summary>
+        private static bool LongAllowed(string topic) => OwnPositionChange(topic) || OwnResult(topic) && topic != "field-topspeed" ||
+            topic == "race-end" || topic == "start-verdict" || topic == "endgame-brief";
 
         /// <summary>Schmückt das Rennen aus, entscheidet aber nichts: wartet, wenn die Crew zuletzt viel geredet hat.</summary>
         internal static bool Colour(string topic)
@@ -276,7 +278,8 @@ namespace CrewChiefV4.AiTeam
         {
             reason = null;
             var c = Classify(topic, priority);
-            if (c != RadioClass.Safety)
+            bool topSpeedDue = topic == "field-topspeed" && detectedUtc != default(DateTime) && now - detectedUtc >= TopSpeedMaxWait;
+            if (c != RadioClass.Safety && !topSpeedDue)
             {
                 if (text != null && !LongAllowed(topic) && InFight(now) && EstimateSeconds(text) > LongCallSeconds) { reason = "load_long_call_waits_in_fight"; return false; }
                 if ((Colour(topic) || topic == "traffic-backmarker" && !InFight(now)) && TalkShare(now) >= ShareLimit) { reason = "load_talk_share_used"; return false; }

@@ -93,12 +93,13 @@ namespace UnitTest.AiTeamTests
             const string longText = "Speedtrap Tony Stitt 198 und Jah Tesi 198 und Nando Ramos 197 km/h, für dich sind es 195 km/h und Platz 17, die Zeit holst du in den Kurven wieder.";
             var load = new RadioLoad { DensityOverride = 1 };
             load.NoteFight(1.1f, 8f, false, T);
-            Assert.IsFalse(load.Allows("field-fastest", 4, T, out string why, T, longText)); Assert.AreEqual("load_long_call_waits_in_fight", why);
-            Assert.IsTrue(load.Allows("field-fastest", 4, T, out why, T, "Schnellste Runde: Keller, 48,1."), why);
+            Assert.IsFalse(load.Allows("reader-pace-front", 4, T, out string why, T, longText)); Assert.AreEqual("load_long_call_waits_in_fight", why);
+            Assert.IsTrue(load.Allows("reader-pace-front", 4, T, out why, T, "Keller verliert in Sektor 2, da kommst du ran."), why);
+            Assert.IsTrue(load.Allows("field-fastest", 4, T, out why, T, longText), "Rob: Bestzeit eines Gegners sofort mit Name und Zeit");
             Assert.IsTrue(load.Allows("position", 5, T, out why, T, longText), "eigener Platz immer");
             Assert.IsTrue(load.Allows("race-hazard-ahead", 7, T, out why, T, longText), "Sicherheit immer");
             Assert.IsTrue(load.Allows("own-lap", 4, T, out why, T, longText), "eigene Runde immer");
-            Assert.IsTrue(load.Allows("field-fastest", 4, T.AddSeconds(5), out why, T, longText), "Luft nach vorn und hinten");
+            Assert.IsTrue(load.Allows("reader-pace-front", 4, T.AddSeconds(5), out why, T, longText), "Luft nach vorn und hinten");
         }
 
         [Test]
@@ -120,6 +121,8 @@ namespace UnitTest.AiTeamTests
             foreach (string t in new[] { "position", "position-loss", "ahead", "behind", "rear-pressure", "own-lap", "field-pit", "field-pit-exit", "field-retired", "race-hazard-ahead" })
                 Assert.IsTrue(load.Allows(t, t == "race-hazard-ahead" ? 7 : 4, now, out string why), t + ": " + why);
             Assert.IsTrue(load.Allows("field-topspeed", 4, now.AddSeconds(60), out _), "nach einer ruhigen Minute wieder");
+            Assert.IsFalse(load.Allows("field-topspeed", 4, now, out _, now.AddSeconds(-30)));
+            Assert.IsTrue(load.Allows("field-topspeed", 4, now, out _, now.AddSeconds(-61)), "Rob 24.11.: Topspeed kommt in jedem Rennen zweimal");
         }
 
         [Test]
