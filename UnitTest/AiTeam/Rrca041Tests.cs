@@ -292,7 +292,7 @@ namespace UnitTest.AiTeamTests
         [Test]
         public void Crew_chief_temperatures_become_a_short_mik_line()
         {
-            Assert.AreEqual("Reifen rundum noch kalt, erst aufwärmen, Bremsen im Fenster.",
+            Assert.AreEqual("Reifen rundum noch kalt, erst aufwärmen. Bremsen im Fenster.",
                 LiveWarningDispatcher.TemperatureLine(new[] { "tyre_monitor/cold_tyres_all_round", "tyre_monitor/good_brake_temps" }));
             Assert.AreEqual("Reifen vorne links zu heiß.", LiveWarningDispatcher.TemperatureLine(new[] { "tyre_monitor\\hot_left_front_tyre" }));
             Assert.IsNull(LiveWarningDispatcher.TemperatureLine(new[] { "engine_monitor/hot_oil" }));

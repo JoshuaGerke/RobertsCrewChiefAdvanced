@@ -2000,7 +2000,38 @@ namespace CrewChiefV4.AiTeam
         {
             if (!(gain >= .01f) || gain > 30) return null;
             string g = gain.ToString("0.000", RadioLanguage.Culture);
-            return RadioLanguage.T(g + " schneller.", g + " quicker.", g + " más rápido.");
+            // 0.54: zwölfmal am Stück „0,226 schneller.“. Ein Mensch sagt auch „gut zwei Zehntel“.
+            string tenths = Tenths(gain);
+            var options = new List<string>
+            {
+                RadioLanguage.T(g + " schneller.", g + " quicker.", g + " más rápido."),
+                RadioLanguage.T(g + " gewonnen.", g + " gained.", g + " ganados."),
+                RadioLanguage.T("Das sind " + g + " weniger.", "That's " + g + " less.", "Son " + g + " menos."),
+                RadioLanguage.T("Um " + g + " verbessert.", "Improved by " + g + ".", "Mejora de " + g + "."),
+                RadioLanguage.T(g + " unter deiner alten Zeit.", g + " under your old time.", g + " por debajo de tu tiempo anterior."),
+                RadioLanguage.T(g + " gefunden.", "Found " + g + ".", g + " encontrados.")
+            };
+            if (tenths != null)
+            {
+                options.Add(RadioLanguage.T(Cap(tenths) + " schneller.", Cap(tenths) + " quicker.", Cap(tenths) + " más rápido."));
+                options.Add(RadioLanguage.T("Das bringt " + tenths + ".", "That's worth " + tenths + ".", "Eso vale " + tenths + "."));
+            }
+            return RadioVariants.Pick("sector-gain", options.ToArray());
+        }
+
+        private static string Cap(string s) => char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
+
+        /// <summary>„gut zwei Zehntel“, „knapp drei Zehntel“, „eine halbe Sekunde“; null unter einem und ab knapp einer Sekunde.</summary>
+        internal static string Tenths(float gain)
+        {
+            int n = (int)Math.Round(gain * 10, MidpointRounding.AwayFromZero);
+            if (gain < .095f || n < 1 || n > 9) return null;
+            float off = gain * 10 - n;
+            string count = RadioLanguage.Pick(
+                new[] { "ein Zehntel", "zwei Zehntel", "drei Zehntel", "vier Zehntel", "eine halbe Sekunde", "sechs Zehntel", "sieben Zehntel", "acht Zehntel", "neun Zehntel" },
+                new[] { "a tenth", "two tenths", "three tenths", "four tenths", "half a second", "six tenths", "seven tenths", "eight tenths", "nine tenths" },
+                new[] { "una décima", "dos décimas", "tres décimas", "cuatro décimas", "medio segundo", "seis décimas", "siete décimas", "ocho décimas", "nueve décimas" })[n - 1];
+            return (off > .12f ? RadioLanguage.T("gut ", "just over ", "algo más de ") : off < -.12f ? RadioLanguage.T("knapp ", "nearly ", "casi ") : "") + count;
         }
 
         /// <summary>Kurzes Lob und Motivation nach einer neuen persönlichen Bestzeit im Training oder Qualifying.</summary>

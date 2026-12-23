@@ -464,6 +464,7 @@ namespace CrewChiefV4.AiTeam
                 battleSector.Reset();
                 pitDamage.Reset();
                 raceMind.Reset();
+                RadioVariants.Brief = false; RaceRadioLanguage.ResetClassTag();
                 tyreGrip.Reset();
                 qualiFuel.Reset();
                 personalBest.Reset();
@@ -533,6 +534,8 @@ namespace CrewChiefV4.AiTeam
             workload.Observe(current, now, Spotter().HasOverlap, Tracks.Snapshot, measuredFront, measuredRear, steeringUnits);
             bool lapCompleted = Memory.Update(previous, current, now, measuredFront, measuredRear);
             raceMind.Observe(current, now, Spotter().HasOverlap, measuredFront, measuredRear, Tracks.Snapshot, () => BuildContext(current));
+            RadioVariants.Brief = current.SessionData.SessionType == SessionType.Race &&
+                (Spotter().HasOverlap || RadioVariants.CloseFight(measuredFront) || RadioVariants.CloseFight(measuredRear));
             ObservedRaceCall cornerImprovement = null;
             if (lapCompleted)
             {
@@ -3464,6 +3467,7 @@ namespace CrewChiefV4.AiTeam
                     // Rob 23.11. (LMU Sebring): Zweikämpfe und Manöver menschlich und mit Gefühl kommentieren, nicht nur Daten.
                     if (call.OpponentNameClip == null && BattleVoice.Covers(call.Topic))
                         text = await HumanBattleLineAsync(call, text, generation).ConfigureAwait(false);
+                    text = RaceRadioLanguage.ThinClassTag(text, DateTime.UtcNow);
                     // Rob 24.11.: „Gelb – vorne steht ein Wagen – Name.“ Kurzer Auftakt vor Saras Gefahrenmeldung, eigener Clip vor dem
                     // vorbereiteten Satz (keine Wartezeit auf eine neue Stimme für den ganzen Satz).
                     byte[] leadPcm = null;
@@ -3600,6 +3604,7 @@ namespace CrewChiefV4.AiTeam
                             if ((call.Topic == "greeting" || call.Topic == "track-welcome") &&
                                 (call.Evidence ?? "").Contains(PersonalBestWatch.GreetingEvidence)) personalBest.GreetingBriefSpoken();
                             if (call.Topic == "crew-thermal-pit-handover") pitCycle.NoteMergeReport(DateTime.UtcNow);
+                            RaceRadioLanguage.NoteClassTag(text, DateTime.UtcNow);
                             try { GapEcho.Shared.Note(text, RivalNames(CrewChief.currentGameState), DateTime.UtcNow); } catch (Exception) { }
                             if(LiveDiagnostics.Enabled) {
                                 var live=CrewChief.currentGameState;

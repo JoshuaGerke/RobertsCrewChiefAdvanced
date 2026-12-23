@@ -73,6 +73,41 @@ namespace CrewChiefV4.AiTeam
             (s.OverallPosition > 0 ? RadioLanguage.T("Gesamtplatz " + s.OverallPosition, "P" + s.OverallPosition + " overall", "P" + s.OverallPosition + " en la general") : null) :
             Rank(s, s.ClassPosition) + (SeparateClass(s) && s.OverallPosition > 0 ? RadioLanguage.T(", gesamt Platz " + s.OverallPosition, ", P" + s.OverallPosition + " overall", ", P" + s.OverallPosition + " en la general") : "");
 
+        private static DateTime classTagUtc = DateTime.MinValue;
+        /// <summary>So lange weiß Rob nach „In deiner Klasse: …“ noch, dass es um die Klasse geht.</summary>
+        internal static readonly TimeSpan ClassTagPause = TimeSpan.FromMinutes(4);
+
+        /// <summary>
+        /// 0.54 (Daytona 21.12.): „In deiner Klasse:“ kam 13-mal in 16 Minuten, viermal doppelt in einer Ansage. Der Gegner wird ohnehin mit
+        /// Namen genannt; der Vorspann bleibt höchstens einmal je Ansage und entfällt, wenn er gerade erst zu hören war. „Position 6 in
+        /// deiner Klasse“ heißt bei jeder zweiten Ansage „Klassenplatz 6“ (gleicher Text, gleiche Wahl, damit ein Wiederholversuch passt).
+        /// </summary>
+        internal static string ThinClassTag(string text, DateTime now)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            string tag = RadioLanguage.T("In deiner Klasse: ", "In your class: ", "En tu clase: ");
+            bool keep = now < classTagUtc || now - classTagUtc >= ClassTagPause;
+            int from = 0, at;
+            while ((at = text.IndexOf(tag, from, StringComparison.Ordinal)) >= 0)
+            {
+                if (keep) { keep = false; from = at + tag.Length; continue; }
+                string rest = text.Substring(at + tag.Length);
+                text = text.Substring(0, at) + (rest.Length > 0 ? char.ToUpper(rest[0], RadioLanguage.Culture) + rest.Substring(1) : "");
+                from = at;
+            }
+            if (RadioLanguage.IsGerman && text.Length % 2 == 0)
+                text = System.Text.RegularExpressions.Regex.Replace(text, @"\b(Position|Platz) (\d+) in deiner Klasse\b", "Klassenplatz $2");
+            return text;
+        }
+
+        /// <summary>Die Ansage ist zu hören: ab hier läuft die Pause für den Klassen-Vorspann.</summary>
+        internal static void NoteClassTag(string text, DateTime now)
+        {
+            if ((text ?? "").IndexOf(RadioLanguage.T("In deiner Klasse: ", "In your class: ", "En tu clase: "), StringComparison.Ordinal) >= 0) classTagUtc = now;
+        }
+
+        internal static void ResetClassTag() { classTagUtc = DateTime.MinValue; }
+
         internal static string MeasuredGap(bool ahead, string name, string interval, bool separateClass, int variant = 0)
         {
             bool named = !string.IsNullOrWhiteSpace(name);

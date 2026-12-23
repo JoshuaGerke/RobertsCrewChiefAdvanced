@@ -53,7 +53,8 @@ namespace UnitTest.AiTeamTests
             var state = State();
             Publish(state);
             var named = Tick(state, new LiveWarningDispatcher(), 0);
-            Assert.AreEqual("Das ist Nick Heidfeld.", named.OpponentNameClip);
+            Assert.AreEqual(RaceTrafficWatch.NameClipText("Nick Heidfeld"), named.OpponentNameClip);
+            StringAssert.Contains("Nick Heidfeld", named.OpponentNameClip);
             state.OpponentData["rival"].r3eSlotId = 19;
             Assert.IsFalse(named.IsValid(state, T));
             watch.Reset();

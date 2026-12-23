@@ -27,6 +27,25 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Nur für Tests: immer die erste Formulierung.</summary>
         internal static bool Deterministic { get; set; }
 
+        /// <summary>
+        /// 0.54: Rob ist im Zweikampf (Gegner näher als <see cref="BriefGapSeconds"/>). Dann kommen nur die kürzeren Fassungen zum Zug, sonst alle
+        /// – so mischen sich kurze und lange Sätze von selbst nach Lage.
+        /// </summary>
+        internal static bool Brief { get => brief; set => brief = value; }
+        private static volatile bool brief;
+        internal const float BriefGapSeconds = 1.5f;
+
+        internal static bool CloseFight(RaceGapMeasurement gap) => gap != null && gap.IsRaceGap && gap.Seconds > 0 && gap.Seconds < BriefGapSeconds;
+
+        /// <summary>Im Zweikampf die kürzere Hälfte (mindestens zwei) der erlaubten Fassungen, sonst alle.</summary>
+        internal static List<int> ForSituation(List<int> free, Func<int, int> length)
+        {
+            if (!brief || length == null || free == null || free.Count < 3) return free;
+            var sorted = new List<int>(free);
+            sorted.Sort((a, b) => length(a) != length(b) ? length(a).CompareTo(length(b)) : a.CompareTo(b));
+            return sorted.GetRange(0, (sorted.Count + 1) / 2);
+        }
+
         /// <summary>Kleinste erlaubte Zahl an Formulierungen je Ansage (Robs Vorgabe; seit „Funkfeuer“ 30.11.: 6, häufige Ansagen 8).</summary>
         internal const int Minimum = 6;
 
@@ -58,10 +77,10 @@ namespace CrewChiefV4.AiTeam
             // Satzgedächtnis der ganzen Crew (Rob 23.11., Monza): was in den letzten Minuten tatsächlich zu hören war, kommt erst
             // wieder, wenn die anderen Formulierungen auch dran waren – egal, welche Stelle den Satz gebildet hat.
             DateTime now = PhraseMemory.Clock();
-            lock (gate) return options[NextIndex(key ?? "", options.Length, i => PhraseMemory.LastHeard(options[i], now))];
+            lock (gate) return options[NextIndex(key ?? "", options.Length, i => PhraseMemory.LastHeard(options[i], now), i => (options[i] ?? "").Length)];
         }
 
-        private static int NextIndex(string key, int count, Func<int, DateTime> lastHeard = null)
+        private static int NextIndex(string key, int count, Func<int, DateTime> lastHeard = null, Func<int, int> length = null)
         {
             if (!recent.TryGetValue(key, out var heard)) recent[key] = heard = new List<int>();
             heard.RemoveAll(i => i >= count);
@@ -80,6 +99,7 @@ namespace CrewChiefV4.AiTeam
                     fresh = unheard;
                 if (fresh.Count > 0) free = fresh;
             }
+            free = ForSituation(free, length);
             int pick = free.Count > 0 ? free[random.Next(free.Count)] : random.Next(count);
             heard.Add(pick);
             while (heard.Count > avoid) heard.RemoveAt(0);
@@ -106,7 +126,7 @@ namespace CrewChiefV4.AiTeam
             {
                 if (held.TryGetValue(hold, out var chosen) && chosen.Key < options.Length && now >= chosen.Value && now - chosen.Value < HoldFor)
                     return options[chosen.Key];
-                int i = NextIndex(key, options.Length, k => PhraseMemory.LastHeard(options[k], now));
+                int i = NextIndex(key, options.Length, k => PhraseMemory.LastHeard(options[k], now), k => (options[k] ?? "").Length);
                 if (held.Count > 512) held.Clear();
                 held[hold] = new KeyValuePair<int, DateTime>(i, now);
                 return options[i];

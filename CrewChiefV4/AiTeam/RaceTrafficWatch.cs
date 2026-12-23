@@ -707,7 +707,24 @@ namespace CrewChiefV4.AiTeam
                 (seen.MotionSinceUtc == default(DateTime) || now < seen.MotionSinceUtc ? "" : ";since_ms=" + (int)(now - seen.MotionSinceUtc).TotalMilliseconds);
         }
 
-        internal static string NameClipText(string name) => RadioLanguage.T("Das ist ", "That's ", "Es ") + name + ".";
+        /// <summary>
+        /// Name als eigener Clip hinter einer Gefahrenmeldung. 0.54: Am 21.12. hieß es zwölfmal „Das ist …“. Jeder Fahrer hat jetzt eine feste
+        /// von sechs Fassungen – fest, weil der Clip vorbereitet im Speicher liegt und bei einer Gefahr nichts neu erzeugt werden darf.
+        /// </summary>
+        internal static string NameClipText(string name)
+        {
+            int pick = 0;
+            if (!RadioVariants.Deterministic) foreach (char c in name ?? "") pick = (pick * 31 + c) & 0xFFFF;
+            switch (pick % 6)
+            {
+                case 1: return RadioLanguage.T("Es ist ", "It's ", "Se trata de ") + name + ".";
+                case 2: return RadioLanguage.T(name + " ist das.", name + ", that is.", name + " es.");
+                case 3: return RadioLanguage.T("Fahrer ist ", "Driver is ", "El piloto es ") + name + ".";
+                case 4: return RadioLanguage.T("Das Auto von " + name + ".", name + "'s car.", "El coche de " + name + ".");
+                case 5: return RadioLanguage.T("Der Wagen von " + name + ".", "The car of " + name + ".", "Es el coche de " + name + ".");
+                default: return RadioLanguage.T("Das ist ", "That's ", "Es ") + name + ".";
+            }
+        }
 
         private PreparedRadioDetail HazardDetail(GameStateData gs,DateTime now,string key,int id,bool stopped)
         {

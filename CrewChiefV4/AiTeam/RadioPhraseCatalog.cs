@@ -47,8 +47,10 @@ namespace CrewChiefV4.AiTeam
                     while (group.Recent.Contains(next) || memoryDecides && !fresh.Contains(next)) next = (next + 1) % count;
                     return group.Candidate = next;
                 }
-                if (group.Recent.Count == 0 && !memoryDecides) return group.Candidate = 0;
-                var available = (memoryDecides ? fresh : notRecent).ToArray();
+                if (group.Recent.Count == 0 && !memoryDecides && !RadioVariants.Brief) return group.Candidate = 0;
+                var current = RadioPhraseCatalog.Current;
+                var available = RadioVariants.ForSituation((memoryDecides ? fresh : notRecent).ToList(), i =>
+                    current != null && current.Has(name) && current.Count(name) == count ? current.Template(name, i).Length : 0).ToArray();
                 int pick;
                 pick = RadioVariants.Next(available.Length);
                 return group.Candidate = available[pick];

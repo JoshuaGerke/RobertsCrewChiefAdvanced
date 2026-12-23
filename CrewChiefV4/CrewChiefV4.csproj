@@ -272,6 +272,7 @@
     <Compile Include="AiTeam\Crew\SpotterStartCheck.cs" />
     <Compile Include="AiTeam\TickGuard.cs" />
     <Compile Include="AiTeam\Crew\TimeLeftWatch.cs" />
+    <Compile Include="AiTeam\Crew\TemperaturePhrases.cs" />
     <Compile Include="AiTeam\Crew\TimesheetProof.cs" />
     <Compile Include="AiTeam\Crew\TopSpeedWatch.cs" />
     <Compile Include="AiTeam\Crew\LapTopSpeedLog.cs" />
