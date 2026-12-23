@@ -197,8 +197,15 @@ namespace CrewChiefV4.AiTeam
             if (windowsStandIn < 0) windowsStandIn = WindowsTts.HasVoiceFor(RadioLanguage.Culture.TwoLetterISOLanguageName) ? 1 : 0;
             return windowsStandIn == 1;
         }
+        private readonly CloudVoiceStandIn cloudStandIn = new CloudVoiceStandIn();
+        /// <summary>0.54: ElevenLabs ausgefallen, aber die OpenRouter-Stimme ist bereit – sie spricht vor der Windows-Stimme.</summary>
+        internal bool CloudVoiceReady => AiVoiceOutage && CloudStandInUsable(DateTime.UtcNow);
+        private bool CloudStandInUsable(DateTime now) => client != null && client.IsOpenRouter && cloudStandIn.Ready(now) &&
+            CloudStandInVoice(TeamMember.Ben) != null && HasApiKey;
+        private string CloudStandInVoice(TeamMember member) =>
+            CloudVoiceStandIn.VoiceFor(settings.TtsModel, settings.VoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
         /// <summary>Stimme ausgefallen und kein Ersatz in der Funksprache: Crew schweigt, Crew Chief spricht.</summary>
-        internal bool CrewSilenced => AiVoiceOutage && !WindowsVoiceStandIn;
+        internal bool CrewSilenced => AiVoiceOutage && !WindowsVoiceStandIn && !CloudVoiceReady;
 
         private AiTeamService()
         {
@@ -348,6 +355,7 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
             ConfigureNativeRadio();
             client = new OpenAiCompatibleClient(settings.BaseUrl, () => AiSecretStore.Load(), TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
+            cloudStandIn.Reset();
             elevenLabs = new ElevenLabsClient(AiSecretStore.LoadElevenLabs, TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
             pushToTalk.SetKey(settings.PttKey);
             elevenLabsPausedUntilUtc = DateTime.MinValue;
@@ -3574,7 +3582,7 @@ namespace CrewChiefV4.AiTeam
                     invalidReason = null;
                     // Kein bezahltes Neu-Erzeugen ohne Ende und kein Sekundentakt bei ausgefallener Stimme (RaceRoom Mantorp 22.11.).
                     bool paid = PaidVoiceNeeded(call.Member, baseText);
-                    if (paid && WindowsVoiceStandIn) paid = false; // Windows-Stimme kostet nichts
+                    if (paid && WindowsVoiceStandIn && !CloudVoiceReady) paid = false; // Windows-Stimme kostet nichts
                     string paidBlock = paid && CrewSilenced ? "ai_voice_unavailable" : null;
                     if (paid && paidBlock == null) paidRenders.MayRender(call.Topic, call.EventId, text, DateTime.UtcNow, out paidBlock);
                     if (paidBlock != null)
@@ -4132,18 +4140,36 @@ namespace CrewChiefV4.AiTeam
             string spokenText = GermanRadioText.Prepare(named, pitWall: member != TeamMember.Sara);
             // Respect the selected source. A failed provider must not change the crew's identity.
             byte[] pcm = null;
-            bool standIn = settings.TtsProvider == AiTtsProvider.ELEVENLABS && ElevenLabsPaused && WindowsVoiceStandIn;
-            if (standIn)
-            {
-                pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
-                LiveDiagnostics.Decision("tts", "windows_stand_in", "elevenlabs_unavailable");
-            }
-            else if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
+            bool standIn = false;
+            string standInKey = null;
+            if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
                 pcm = await TryTtsAsync("ElevenLabs", t => elevenLabs.SpeechPcmAsync(settings.ElevenLabsVoiceFor(member), settings.ElevenLabsModel, spokenText, member, t), ct).ConfigureAwait(false);
             else if (settings.TtsProvider == AiTtsProvider.WINDOWS)
                 pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member);
             else if (settings.TtsProvider != AiTtsProvider.ELEVENLABS && HasApiKey)
                 pcm = await TryTtsAsync("Cloud-Stimme", t => client.SpeechPcmAsync(settings.TtsModel, settings.VoiceFor(member), spokenText, AiPersonas.VoiceInstructions(member), t), ct).ConfigureAwait(false);
+            // 0.54: Auch der Satz, bei dem ElevenLabs gerade ablehnt, wird noch gesprochen statt verworfen.
+            if (pcm == null && settings.TtsProvider == AiTtsProvider.ELEVENLABS && ElevenLabsPaused)
+            {
+                standIn = true;
+                if (CloudStandInUsable(DateTime.UtcNow))
+                {
+                    string voice = CloudStandInVoice(member);
+                    standInKey = CloudVoiceStandIn.CacheKey(settings, voice, named);
+                    byte[] known;
+                    lock (phraseCache) phraseCache.TryGetValue(standInKey, out known);
+                    known = known ?? paidRenders.Reuse(standInKey, DateTime.UtcNow);
+                    if (known != null) { LiveDiagnostics.Decision("tts", "cache_hit", "cloud_stand_in"); return known; }
+                    pcm = await CloudStandInAsync(member, voice, spokenText, ct).ConfigureAwait(false);
+                }
+                if (pcm != null) LiveDiagnostics.Decision("tts", "cloud_stand_in", "elevenlabs_unavailable");
+                else if (WindowsStandInAvailable())
+                {
+                    standInKey = null;
+                    pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
+                    LiveDiagnostics.Decision("tts", "windows_stand_in", "elevenlabs_unavailable");
+                }
+            }
             if (pcm == null || pcm.Length == 0) throw new InvalidOperationException("Gewählte Stimme nicht verfügbar. Schlüssel/Kontingent prüfen. Keine Ersatzstimme verwendet.");
             if (Math.Abs(settings.TtsSpeed - 1.0) > 0.01)
             {
@@ -4153,7 +4179,14 @@ namespace CrewChiefV4.AiTeam
             {
                 pcm = AiAudio.ApplyRadioEffect(pcm, AiAudio.OpenAiPcmSampleRate);
             }
-            if (standIn) return pcm; // Ersatzstimme nie unter dem ElevenLabs-Schlüssel zwischenspeichern
+            if (standIn)
+            {
+                // Ersatzstimme nie unter dem ElevenLabs-Schlüssel zwischenspeichern; bezahltes Ersatzaudio unter dem eigenen.
+                if (standInKey == null) return pcm;
+                if (cacheable) lock (phraseCache) { if (phraseCache.Count > 256) phraseCache.Clear(); phraseCache[standInKey] = pcm; }
+                else paidRenders.Remember(standInKey, pcm, DateTime.UtcNow);
+                return pcm;
+            }
             if (!cacheable && settings.TtsProvider != AiTtsProvider.WINDOWS) paidRenders.Remember(cacheKey, pcm, DateTime.UtcNow);
             // kurze Standardsätze (vor allem Saras) zwischenspeichern
             if (cacheable)
@@ -4201,6 +4234,31 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>OpenRouter-Ersatzstimme mit kurzer Frist; null = für diesen Satz die Windows-Stimme nehmen.</summary>
+        private async Task<byte[]> CloudStandInAsync(TeamMember member, string voice, string spokenText, CancellationToken ct)
+        {
+            try
+            {
+                using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    timeout.CancelAfter(CloudVoiceStandIn.Timeout(spokenText));
+                    byte[] pcm = await client.SpeechPcmAsync(settings.TtsModel, voice, spokenText, AiPersonas.VoiceInstructions(member), timeout.Token).ConfigureAwait(false);
+                    if (pcm == null || pcm.Length == 0) { cloudStandIn.Failed(0, DateTime.UtcNow); return null; }
+                    cloudStandIn.Worked();
+                    return pcm;
+                }
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                var api = e as AiApiException;
+                int status = api != null && api.Status.HasValue ? (int)api.Status.Value : 0;
+                cloudStandIn.Failed(status, DateTime.UtcNow);
+                LiveDiagnostics.Decision("tts", "cloud_stand_in_failed", status == 0 ? "timeout_or_network" : "status_" + status);
+                Log("OpenRouter-Ersatzstimme nicht verfügbar, dieser Satz kommt mit der Windows-Stimme: " + e.Message);
+                return null;
+            }
+        }
+
         private async Task<byte[]> TryTtsAsync(string source, Func<CancellationToken, Task<byte[]>> call, CancellationToken ct)
         {
             try
@@ -4222,7 +4280,7 @@ namespace CrewChiefV4.AiTeam
                     Log("ElevenLabs lehnt ab, 10 Minuten Pause. Vorbereitete Originalclips bleiben verfügbar, keine Ersatzstimme: " + e.Message);
                     string outage = CrewVoiceOutage.Reason(status, e.Message);
                     LiveDiagnostics.Decision("voice-outage", "started", outage);
-                    if (Interlocked.Exchange(ref voiceOutageAnnounced, 1) == 0) Status(CrewVoiceOutage.StatusText(outage, WindowsStandInAvailable()));
+                    if (Interlocked.Exchange(ref voiceOutageAnnounced, 1) == 0) Status(CrewVoiceOutage.StatusText(outage, WindowsStandInAvailable(), CloudStandInUsable(DateTime.UtcNow)));
                     return null;
                 }
                 Log(source + " nicht verfügbar; gewählte Stimme bleibt unverändert: " + e.Message);

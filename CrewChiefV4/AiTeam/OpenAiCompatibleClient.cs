@@ -87,7 +87,7 @@ namespace CrewChiefV4.AiTeam
         private readonly string baseUrl;
         public readonly AiUsageStats Stats;
 
-        private bool IsOpenRouter
+        internal bool IsOpenRouter
         {
             get { return baseUrl.IndexOf("openrouter.ai", StringComparison.OrdinalIgnoreCase) >= 0; }
         }
