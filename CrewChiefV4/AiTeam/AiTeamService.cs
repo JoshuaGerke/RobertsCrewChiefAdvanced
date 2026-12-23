@@ -735,7 +735,7 @@ namespace CrewChiefV4.AiTeam
                 bool finishCall = current.SessionData.SessionPhase == SessionPhase.Finished;
                 bool lastLapCall = !finishCall && lapWatch.LastLapAnnounced != lastLapBefore && lapWatch.LastLapAnnounced == current.SessionData.CompletedLaps;
                 // Eigene Themen statt „ohne Thema“: Ohne Thema galt die Ansage als Antwort an Rob und kam als „Noch mal von eben …“ wieder.
-                string lapTopic = finishCall ? "race-finish" : lastLapCall ? "race-end" : "lap-count";
+                string lapTopic = finishCall ? "race-finish" : "race-end";
                 var valid = TimelyValidity(current, now, 12, live => live.SessionData.SessionPhase == current.SessionData.SessionPhase &&
                     (!namesPlace || live.SessionData.ClassPosition == current.SessionData.ClassPosition && live.SessionData.OverallPosition == current.SessionData.OverallPosition) &&
                     (current.SessionData.SessionPhase != SessionPhase.Green || live.SessionData.CompletedLaps == closingLap));

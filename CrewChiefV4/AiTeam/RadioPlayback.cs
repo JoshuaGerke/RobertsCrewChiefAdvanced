@@ -30,8 +30,8 @@ namespace CrewChiefV4.AiTeam
             state == AudioState.Ended ||
             state == AudioState.Interrupted && lengthSeconds > 0 && playedSeconds >= HeardShare * lengthSeconds;
 
-        /// <summary>Rennstart und Rennende (Restrunden, letzte Runde): nur eine bestätigte Gefahr darf sie abschneiden.</summary>
-        internal static bool Protected(string topic) => topic == "race-end" || topic == "race-start";
+        /// <summary>Rennstart und Rennende (Restrunden, letzte Runde, Zielankunft): nur eine bestätigte Gefahr darf sie abschneiden.</summary>
+        internal static bool Protected(string topic) => topic == "race-end" || topic == "race-start" || topic == "race-finish";
 
         /// <summary>Wurde die geschützte Ansage abgeschnitten, bevor Rob sie hören konnte, kommt sie einmal kurz wieder (20 s lang).</summary>
         internal static bool ShouldRepeat(string topic, PlaybackOutcome outcome, bool alreadyRepeated, DateTime detectedUtc, DateTime now) =>

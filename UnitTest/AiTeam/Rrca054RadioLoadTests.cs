@@ -144,9 +144,10 @@ namespace UnitTest.AiTeamTests
                 Assert.AreEqual(!debrief, text.Contains("49,415"), text);
                 Assert.AreEqual(!debrief, text.Contains("Szymon Grad"), text);
             }
+            Assert.IsTrue(RadioPlayback.Protected("race-finish"), "nur eine bestätigte Gefahr schneidet die Zielansage ab");
             Assert.AreEqual("Im Ziel! Platz 15.", RaceRadioLanguage.FinishShort(State(SessionPhase.Finished).SessionData));
             Assert.IsFalse(InterruptedRadio.Resumable("race-finish", TeamMember.Mik, "Im Ziel! Platz 15. Das Rennen ist vorbei, gut gemacht."));
-            Assert.IsFalse(InterruptedRadio.Resumable("lap-count", TeamMember.Mik, "Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde."));
+            Assert.IsFalse(InterruptedRadio.Resumable("race-end", TeamMember.Mik, "Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde."));
         }
 
         [Test]
