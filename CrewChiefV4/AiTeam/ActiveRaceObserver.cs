@@ -193,6 +193,9 @@ namespace CrewChiefV4.AiTeam
         internal Func<RaceDataContext, string> RefreshText;
         internal Func<RaceDataContext, float> RefreshGapS;
         internal float SpokenGapS = -1;
+        /// <summary>0.54: genannte Restzeit bis zu einem Überrundeten und wann sie gemessen wurde (siehe <see cref="BackmarkerWatch"/>).</summary>
+        internal double SpokenSeconds;
+        internal DateTime SpokenSecondsUtc = DateTime.MinValue;
         internal bool CanRefresh => RaceStatus || RefreshText != null;
         internal bool WasDeferred { get; private set; }
         /// <summary>Verfall dieser Meldung schon in der Diagnose vermerkt.</summary>

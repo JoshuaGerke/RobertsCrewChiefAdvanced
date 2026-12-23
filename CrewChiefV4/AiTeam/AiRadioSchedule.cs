@@ -725,12 +725,31 @@ namespace CrewChiefV4.AiTeam
         {
             if (gone == null || string.IsNullOrEmpty(text)) return text;
             string lap = LocalAnswers.LapTime(gone.BestLap);
+            // 0.54 (Istanbul 21.12.): „meps war mit 1:28,620 schneller, ist aber nicht mehr in der Session“ kam fünfmal wörtlich gleich.
+            if (!DepartedNews((gone.Name ?? "") + "|" + lap, PhraseMemory.Clock())) return text;
             string who = names && !string.IsNullOrWhiteSpace(gone.Name) ? RadioPhraseCatalog.SafeRivalName(gone.Name) : "";
-            if (string.IsNullOrWhiteSpace(who))
-                return text + " " + RadioLanguage.T("Ein Fahrer mit " + lap + " war schneller, ist aber nicht mehr in der Session.",
-                    "A driver with " + lap + " was quicker but has left the session.", "Un piloto con " + lap + " fue más rápido, pero ya no está en la sesión.");
-            return text + " " + RadioLanguage.T(who + " war mit " + lap + " schneller, ist aber nicht mehr in der Session.",
-                who + " was quicker with " + lap + " but has left the session.", who + " fue más rápido con " + lap + ", pero ya no está en la sesión.");
+            bool named = !string.IsNullOrWhiteSpace(who);
+            if (!named) who = RadioLanguage.T("Ein Fahrer", "One driver", "Un piloto");
+            return text + " " + RadioVariants.Pick("timesheet-departed",
+                RadioLanguage.T(who + " war mit " + lap + " schneller, ist aber nicht mehr in der Session.", who + " was quicker with " + lap + " but has left the session.", who + " fue más rápido con " + lap + ", pero ya no está en la sesión."),
+                RadioLanguage.T(who + " hatte " + lap + ", hat die Session aber verlassen.", who + " had " + lap + " but has left the session.", who + " tenía " + lap + ", pero ha dejado la sesión."),
+                RadioLanguage.T(who + " mit " + lap + " war vor dir, ist aber schon gegangen.", who + " was ahead with " + lap + " but has already left.", who + " estaba delante con " + lap + ", pero ya se ha ido."),
+                RadioLanguage.T("Die " + lap + " von " + (named ? who : "vorhin") + " zählt nicht mehr, der Fahrer ist weg.", "The " + lap + (named ? " by " + who : " from earlier") + " no longer counts, the driver has left.", "El " + lap + (named ? " de " + who : " de antes") + " ya no cuenta, el piloto se ha ido."),
+                RadioLanguage.T(who + " lag mit " + lap + " vor dir, steht aber nicht mehr in der Liste.", who + " was ahead of you on " + lap + " but is off the list now.", who + " iba por delante con " + lap + ", pero ya no está en la lista."),
+                RadioLanguage.T(who + " fuhr " + lap + ", fährt aber nicht mehr mit.", who + " did " + lap + " but isn't running any more.", who + " hizo " + lap + ", pero ya no participa."));
+        }
+
+        private static readonly object departedGate = new object();
+        private static string departedKey; private static DateTime departedUtc = DateTime.MinValue;
+        /// <summary>Den schnelleren Fahrer, der gegangen ist, einmal nennen, dann zwölf Minuten nicht mehr (45 s Spielraum fürs Auffrischen vor dem Sprechen).</summary>
+        internal static bool DepartedNews(string key, DateTime now)
+        {
+            lock (departedGate)
+            {
+                bool same = key == departedKey && now >= departedUtc && now - departedUtc < TimeSpan.FromMinutes(12);
+                if (!same) { departedKey = key; departedUtc = now; return true; }
+                return now - departedUtc < TimeSpan.FromSeconds(45);
+            }
         }
 
         private static string Capitalize(string s) { return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
@@ -915,6 +934,8 @@ namespace CrewChiefV4.AiTeam
                 {
                     if (op == null || !op.IsActive || ctx.Tracks != null && !ctx.Tracks.OpponentFresh(ctx, op) ||
                         !Good(op.CurrentBestLapTime,10,3600) || !Good(gs.SessionData.PlayerLapTimeSessionBest,10,3600)) return null;
+                    // AMS2 Istanbul 21.12.: „Scar steht bei 1:46,674, 16,6 Sekunden schneller als du“ – die eigene Zeit war 1:30,041.
+                    if (!TimesheetProof.Neighbour(gs.SessionData.PlayerLapTimeSessionBest, op.CurrentBestLapTime, ahead)) return null;
                     float difference = Math.Abs(op.CurrentBestLapTime-gs.SessionData.PlayerLapTimeSessionBest);
                     string qualifyingName = ctx.SendDriverNames && op.CanUseName ? RadioPhraseCatalog.SafeRivalName(op.DriverRawName) : "";
                     string lap = LocalAnswers.LapTime(op.CurrentBestLapTime), diff = Number(difference);

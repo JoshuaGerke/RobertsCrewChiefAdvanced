@@ -93,11 +93,14 @@ namespace CrewChiefV4.AiTeam
         /// Formulierung (Zahlen und Namen ändern ihn nicht). Derselbe Zähler ergibt für <see cref="HoldFor"/> dieselbe Formulierung.
         /// In den Tests (<see cref="Deterministic"/>) bleibt die alte Reihenfolge.
         /// </summary>
-        internal static string At(int variant, params string[] options)
+        internal static string At(int variant, params string[] options) => At(null, variant, options);
+
+        /// <summary>0.54: mit festem Schlüssel, wenn die Sätze mit einem Namen beginnen – sonst hätte jeder Fahrer sein eigenes Gedächtnis.</summary>
+        internal static string At(string fixedKey, int variant, params string[] options)
         {
             if (options == null || options.Length == 0) return null;
             if (Deterministic || options.Length == 1) return options[((variant % options.Length) + options.Length) % options.Length];
-            string key = AutoKey(options), hold = key + "#" + variant;
+            string key = fixedKey ?? AutoKey(options), hold = key + "#" + variant;
             DateTime now = PhraseMemory.Clock();
             lock (gate)
             {

@@ -388,6 +388,11 @@ namespace CrewChiefV4.AiTeam
                     float time = completed.LapTime;
                     bool first = !Good(personalBest), improved = !first && time < personalBest - .01f;
                     bool classRecord = ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
+                    if (classRecord && !race && !TimesheetProof.BestTime(gs, null, time, bestBefore))
+                    {
+                        classRecord = false;
+                        LiveDiagnostics.Decision("own-lap", "claim_dropped", "class_best_not_proven_by_timesheet;place=" + s.ClassPosition, LocalAnswers.LapTime(time));
+                    }
                     if (AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
                     {
                         string formatted = LocalAnswers.LapTime(time);
@@ -404,7 +409,7 @@ namespace CrewChiefV4.AiTeam
                                 RadioLanguage.T(" Ganz oben in der Klasse.", " Top of the class.", " Primero de la clase."),
                                 RadioLanguage.T(" Klassenbestzeit, sauber!", " Class best, lovely!", " ¡Mejor tiempo de la clase, perfecto!"),
                                 RadioLanguage.T(" Und das ist die beste Zeit in der Klasse.", " And that's the best time in class.", " Y es el mejor tiempo de la clase.")) :
-                                first ? FirstLapComparison(gs, time, names, firstComparisonVariant++) : "");
+                                first && (race || TimesheetProof.Reliable(gs)) ? FirstLapComparison(gs, time, names, firstComparisonVariant++) : "");
                         // Rob 24.11.: Bei der neuen schnellsten Runde im Training/Qualifying kurzes Lob und Motivation.
                         if (!race && !first) text += " " + RadioVariants.Pick("lap-best-motivation", SessionBestPhrases.LapBestMotivation);
                         // The recorded lap remains true when standings or another driver's best changes.
@@ -465,7 +470,9 @@ namespace CrewChiefV4.AiTeam
                     (firstFieldTime ? Good(o.LastLapTime) && Math.Abs(o.LastLapTime - nextBest) < .01f : !Good(o.LastLapTime) || Math.Abs(o.LastLapTime - nextBest) < .01f));
                 // 0.46: derselbe Halter erst wieder ab 0,3 s Verbesserung (Buenos Aires: monstrinho 1:35,017 → 1:34,979 angesagt).
                 string smallGain = null;
-                if (rival != null && !rivalBestGate.Worth(s.SessionId, "rival-best", rival.DriverRawName, nextBest, out smallGain))
+                if (rival != null && !TimesheetProof.BestTime(gs, rival, nextBest, -1))
+                    LiveDiagnostics.Decision("rival-best", "stored", "class_best_not_proven_by_timesheet;place=" + rival.ClassPosition);
+                else if (rival != null && !rivalBestGate.Worth(s.SessionId, "rival-best", rival.DriverRawName, nextBest, out smallGain))
                     LiveDiagnostics.Decision("rival-best", "stored", smallGain);
                 else if (rival != null)
                 {
@@ -495,7 +502,11 @@ namespace CrewChiefV4.AiTeam
                 float gap = s.PlayerLapTimeSessionBest - classBest;
                 var leader = gs.OpponentData.Values.FirstOrDefault(o => SameClass(gs, o) && Good(o.CurrentBestLapTime) && Math.Abs(o.CurrentBestLapTime - classBest) < .01f);
                 string leaderName = names && leader != null ? new string((leader.DriverRawName ?? "").Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-').Take(50).ToArray()).Trim() : null;
-                Add(gs, now, "quali-gap", GapToBest(Math.Max(0, gap), s.ClassPosition, leaderName, gapVariant++), "own_session_best_vs_class_best_after_clean_lap", 2);
+                // AMS2 Istanbul 21.12.: „P1 steht“ auf Platz 3 der Zeitenliste.
+                if (gap <= .001f ? !TimesheetProof.BestTime(gs, null, s.PlayerLapTimeSessionBest, s.PlayerLapTimeSessionBest) :
+                        leader != null && !TimesheetProof.BestTime(gs, leader, classBest, -1))
+                    LiveDiagnostics.Decision("quali-gap", "stored", "class_best_not_proven_by_timesheet;place=" + s.ClassPosition);
+                else Add(gs, now, "quali-gap", GapToBest(Math.Max(0, gap), s.ClassPosition, leaderName, gapVariant++), "own_session_best_vs_class_best_after_clean_lap", 2);
             }
             // Wo liegt die Zeit? Nach jeder sauberen Quali-Runde (höchstens jede Minute), außer der Zwischenstand kam gerade.
             if (QualifyingResultWatch.Supported(type) && green && !s.SectorTimingEstimated && completed?.SectorTimes?.Length == 3 && completed.Valid &&
@@ -747,6 +758,7 @@ namespace CrewChiefV4.AiTeam
             float reference = GoodSector(observed) ? observed : seed;
             float own = GoodSector(observed) && GoodSector(seed) ? Math.Min(observed, seed) : GoodSector(observed) ? observed : seed;
             RateSector(time, own, FieldBestSector(state, sector), out _, out bool purple);
+            if (purple && !TimesheetProof.Reliable(state)) purple = false; // 0.54: ohne belegte Zeitenliste kein „so schnell war noch keiner“
             bool pb = GoodSector(own) && own - time >= .001f;
             bool improved = GoodSector(reference) && reference - time >= .001f;
             // Schnelle Runde: Bestzeitkurs oder höchstens 0,25 s darüber – Routine und Hintergrund schweigen bis zum Rundenende.
