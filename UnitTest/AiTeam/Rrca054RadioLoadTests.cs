@@ -126,6 +126,19 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void In_a_close_fight_no_routine_report_blocks_the_fight()
+        {
+            // RaceRoom Mantorp 23.12.2026: Der Sektorvergleich wartete viermal auf einen Wetterbericht, der gar keine Daten hatte.
+            var a = new RadioArbiter();
+            a.Note("weather", RadioTier.Routine, T.AddSeconds(-90), T);
+            Assert.IsTrue(a.ShouldYield("battle-sector", RadioTier.Fight, T, T, out _), "mit Luft darf die lange fällige Routine zuerst");
+            RadioVariants.Brief = true;
+            Assert.IsFalse(a.ShouldYield("battle-sector", RadioTier.Fight, T, T, out _));
+            a.Note("position", RadioTier.OwnRace, T, T);
+            Assert.IsTrue(a.ShouldYield("battle-sector", RadioTier.Fight, T, T, out string to)); Assert.AreEqual("position", to);
+        }
+
+        [Test]
         public void Pit_and_retirement_news_wait_until_ben_has_finished()
         {
             foreach (string t in new[] { "field-pit", "field-pit-exit", "field-retired", "field-left", "field-dq" })

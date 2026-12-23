@@ -14,6 +14,18 @@ namespace UnitTest.AiTeamTests
     [TestFixture, Category("AiTeam"), NonParallelizable]
     public class Rrca054FreshFactsTests
     {
+        [Test]
+        public void One_bad_lap_never_turns_into_a_two_second_sector_advantage()
+        {
+            // RaceRoom Mantorp 23.12.2026: 49,7-s-Runden, Gimenez 0,5 s dahinter, gemeldet wurden 2,8 s. Nachgestellt: eine langsame Runde.
+            var own = new System.Collections.Generic.List<float[]> { new[] { 23.6f, 16.2f, 18.4f }, new[] { 15.2f, 16.1f, 18.4f }, new[] { 15.1f, 16.2f, 18.5f } };
+            var rival = new System.Collections.Generic.List<float[]> { new[] { 15.1f, 16.2f, 18.5f }, new[] { 15.2f, 16.1f, 18.4f }, new[] { 15.1f, 16.2f, 18.4f } };
+            Assert.AreEqual(-1, BattleSectorWatch.DecisiveSector(own, rival, false, out _));
+            var slow = new System.Collections.Generic.List<float[]> { new[] { 18f, 16.2f, 18.4f }, new[] { 18f, 16.2f, 18.4f }, new[] { 18f, 16.2f, 18.4f } };
+            Assert.AreEqual(-1, BattleSectorWatch.DecisiveSector(slow, rival, false, out _), "2,9 s je Sektor sind kein Zweikampf");
+            Assert.AreEqual(-1, BattleSectorWatch.DecisiveBestSector(new[] { 18f, 16.2f, 18.4f }, new[] { 15.1f, 16.2f, 18.4f }, false, out _));
+        }
+
         private static readonly DateTime T = new DateTime(2026, 12, 21, 19, 45, 0, DateTimeKind.Utc);
         private bool wasDeterministic; private string wasLanguage;
 

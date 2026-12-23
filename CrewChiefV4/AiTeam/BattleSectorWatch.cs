@@ -22,6 +22,13 @@ namespace CrewChiefV4.AiTeam
 
         internal void Reset() { session = int.MinValue; lastLap = -1; lastCallLap = -100; saidLap.Clear(); call = null; }
 
+        /// <summary>
+        /// 0.54 (RaceRoom Mantorp 23.12.): „da holt Renee Gimenez 2,8 Sekunden“ auf einer 50-s-Runde, bei 0,5 s Abstand. So viel holt niemand;
+        /// eine einzelne langsame Runde zog den Durchschnitt. Jetzt zählt der mittlere Wert, und mehr als 4 % des Sektors (mindestens 0,6 s) ist kein Tempounterschied im Zweikampf.
+        /// </summary>
+        internal static bool Plausible(double edge, double sector) => edge <= Math.Max(.6, sector * .04);
+        private static double Median(IEnumerable<float> values) { var v = values.OrderBy(x => x).ToList(); return (v[(v.Count - 1) / 2] + v[v.Count / 2]) / 2.0; }
+
         /// <summary>Sektor (0–2) mit dem größten Vorteil des Fahrers (ahead) bzw. des Gegners (!ahead) und dessen Betrag; -1 ohne klares Bild.</summary>
         internal static int DecisiveSector(IList<float[]> own, IList<float[]> rival, bool attack, out float delta)
         {
@@ -30,11 +37,11 @@ namespace CrewChiefV4.AiTeam
             int best = -1;
             for (int k = 0; k < 3; k++)
             {
-                double rivalAvg = rival.Average(l => l[k]);
-                double d = own.Average(l => l[k]) - rivalAvg;        // negativ: Rob schneller
+                double rivalAvg = Median(rival.Select(l => l[k]));
+                double d = Median(own.Select(l => l[k])) - rivalAvg;   // negativ: Rob schneller
                 double edge = attack ? -d : d;                         // Vorteil der Seite, die zählt
                 int agree = own.Count(l => attack ? l[k] < rivalAvg : l[k] > rivalAvg);
-                if (edge >= MinDelta && agree >= 2 && edge > delta) { delta = (float)edge; best = k; }
+                if (edge >= MinDelta && Plausible(edge, rivalAvg) && agree >= 2 && edge > delta) { delta = (float)edge; best = k; }
             }
             return best;
         }
@@ -85,7 +92,7 @@ namespace CrewChiefV4.AiTeam
                 Topic = "battle-sector", Text = text, Member = TeamMember.Ben, Priority = 3, Position = s.ClassPosition,
                 SessionId = s.SessionId, SessionType = s.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(15),
                 FieldNamesAllowed = name.Length > 0,
-                Evidence = (ahead ? "attack" : "defend") + "_sector_" + (sector + 1) + "_avg_three_clean_laps_both_drivers_delta_" + delta.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                Evidence = (ahead ? "attack" : "defend") + "_sector_" + (sector + 1) + "_median_three_clean_laps_both_drivers_delta_" + delta.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                 AdditionalValidity = live =>
                 {
                     var next = RaceDataTools.Neighbour(live, ahead);
@@ -105,7 +112,7 @@ namespace CrewChiefV4.AiTeam
                 if (!(own[k] > 1 && own[k] < 3600) || !(rival[k] > 1 && rival[k] < 3600)) return -1;
                 float d = own[k] - rival[k];
                 float edge = attack ? -d : d;
-                if (edge >= MinDelta && edge < 5 && edge > delta) { delta = edge; best = k; }
+                if (edge >= MinDelta && Plausible(edge, rival[k]) && edge > delta) { delta = edge; best = k; }
             }
             return best;
         }

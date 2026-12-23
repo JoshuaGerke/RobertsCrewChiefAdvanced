@@ -192,6 +192,9 @@ namespace CrewChiefV4.AiTeam
                     // Die eingestellten Berichte (auch Vorder-/Hintermann) kommen aus einem Plan mit je einem Bericht unterwegs: sie
                     // warten nie aufeinander.
                     if (string.Equals(p.Key, topic, StringComparison.Ordinal) || p.Value.Tier == tier || Scheduled(p.Key) && Scheduled(topic)) continue;
+                    // 0.54 (Mantorp 23.12.): Der Sektorvergleich zum Gegner 0,5 s dahinter wartete auf einen Wetterbericht. Im engen
+                    // Zweikampf (unter 1,5 s) geht der Kampf jeder Routine vor, egal wie lange sie schon wartet.
+                    if (tier == RadioTier.Fight && p.Value.Tier == RadioTier.Routine && RadioVariants.Brief) continue;
                     double other = Score(p.Value.Tier, (now - p.Value.Since).TotalSeconds);
                     if (other > best) { best = other; yieldTo = p.Key; }
                 }
