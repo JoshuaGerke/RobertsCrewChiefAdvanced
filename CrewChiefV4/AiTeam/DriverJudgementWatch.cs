@@ -834,7 +834,8 @@ namespace CrewChiefV4.AiTeam
                 call.StatedPosition = gs.SessionData.ClassPosition;
             // 0.48 (LMU Paul Ricard 05.12.): „Platz zurückgeholt“ kam, als der Gegner schon wieder vorbei war. Lob für einen Platzgewinn
             // gilt nur, solange Rob den Platz noch hält.
-            if ((topic == "judge-overtake" || topic == "judge-retake") && call.StatedPosition > 0)
+            // 0.54 (Daytona 21.12., 21:15:23): „Du bist durch, aber hart an der Grenze“ kam, als Mučalov schon wieder vorn war.
+            if ((topic == "judge-overtake" || topic == "judge-retake" || topic == "judge-overtake-rough") && call.StatedPosition > 0)
             {
                 int held = call.StatedPosition;
                 call.AdditionalValidity = live => !live.PitData.InPitlane && !live.FlagData.isLocalYellow &&

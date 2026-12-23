@@ -511,6 +511,19 @@ namespace CrewChiefV4.AiTeam
             CanInterruptForHazard(currentIsAi, currentIsSpotter, currentIsBleep, currentPriority, incomingPriority, currentTopic) &&
             (!ProtectedCall(currentIsAi, currentTopic) || ConfirmedHazard(confirmed));
 
+        /// <summary>
+        /// 0.54 (Mantorp 21.12., 19:45:21): „Platz verloren“ war nach 1,1 s gesprochen, stand aber hinter zwei Ansagen zu Überrundeten
+        /// (Stufe 5, je 13 s) in der Warteschlange – Rob hörte es nach 40 s. In der Warteschlange steht der eigene Platz vor Verkehr,
+        /// Feld und Einordnungen. Laufender Funk wird dafür nicht abgeschnitten (Rob 17.11.: das darf nur Sara).
+        /// </summary>
+        internal static int QueuePriority(string topic, int priority) =>
+            ActiveRaceObserver.PlaceNews(topic) ? Math.Max(priority, PlaceQueuePriority) : priority;
+        internal const int PlaceQueuePriority = 6;
+
+        /// <summary>Darf eine wartende Ansage mit Robs neuem Platz vor den nächsten Clip eines schon zusammengestellten Blocks?</summary>
+        internal static bool PlaceNewsGoesFirst(string waitingTopic, int waitingPriority, string nextTopic, int nextPriority) =>
+            ActiveRaceObserver.PlaceNews(waitingTopic) && waitingPriority > nextPriority && !ProtectedCall(true, nextTopic);
+
         /// <summary>Ab dieser Stufe hat eine Meldung von Sara Vorrang vor laufendem Funk von Ben und Mik.</summary>
         internal const int SaraPrecedencePriority = 5;
 

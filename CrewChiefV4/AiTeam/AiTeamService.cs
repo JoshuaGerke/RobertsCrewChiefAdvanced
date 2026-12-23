@@ -3387,7 +3387,11 @@ namespace CrewChiefV4.AiTeam
             }
             if (!settings.IsMemberEnabled(call.Member) || !(ownResult ? radioRenderGate.TryEnterResult() : radioRenderGate.TryEnter(urgentPit)))
             {
-                call.ReleaseForRetry(DateTime.UtcNow, "member_disabled_or_channel_busy");
+                // 0.54: Ein gerade belegter Funk ist kein gescheiterter Versuch. Zwei belegte Momente reichten, und der verlorene Platz
+                // galt als erledigt (Daytona 21.12.).
+                if (settings.IsMemberEnabled(call.Member) && ActiveRaceObserver.FightFirst(call.Topic))
+                    call.HoldBack(DateTime.UtcNow, TimeSpan.FromMilliseconds(250), "channel_busy");
+                else call.ReleaseForRetry(DateTime.UtcNow, "member_disabled_or_channel_busy");
                 return;
             }
             DateTime rememberedAt = DateTime.UtcNow;
@@ -3525,11 +3529,21 @@ namespace CrewChiefV4.AiTeam
                         if (why != null && invalidReason == null) invalidReason = why;
                         return why == null;
                     };
+                    // 0.54 (Daytona 21.12., 21:08:08): „Auto neben dir“ kurz vor dem Sprechen verwarf den verlorenen Platz endgültig. Die
+                    // Meldung wartet jetzt, bis der Wagen vorbei ist, solange der Platz noch stimmt.
+                    bool WaitsForCarAlongside(DateTime at)
+                    {
+                        if (invalidReason != "car_alongside" || !ActiveRaceObserver.FightFirst(call.Topic) ||
+                            generation != Volatile.Read(ref sessionGeneration) || !call.IsValid(CrewChief.currentGameState, at)) return false;
+                        call.HoldBack(at, TimeSpan.FromMilliseconds(400), "waits_for_car_alongside");
+                        return true;
+                    }
                     void DeferOrRelease(string reason)
                     {
                         Unheard();
                         var live = CrewChief.currentGameState;
                         var now = DateTime.UtcNow;
+                        if (WaitsForCarAlongside(now)) return;
                         if (call.CanRefresh && generation == Volatile.Read(ref sessionGeneration) && live != null &&
                             (call.RaceStatus || call.IsValid(live, now)) &&
                             (!AllowsRadioNow(IsShortTactical(call.Topic)) || Spotter().HasOverlap || !CanRefreshRenderedFacts(live) ||
@@ -3547,7 +3561,12 @@ namespace CrewChiefV4.AiTeam
                         Unheard();
                         return true;
                     }
-                    if (!valid(text)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "event_no_longer_valid:" + invalidReason); return; }
+                    if (!valid(text))
+                    {
+                        Unheard();
+                        if (!WaitsForCarAlongside(DateTime.UtcNow)) call.ReleaseForRetry(DateTime.UtcNow, "event_no_longer_valid:" + invalidReason);
+                        return;
+                    }
                     invalidReason = null;
                     // Kein bezahltes Neu-Erzeugen ohne Ende und kein Sekundentakt bei ausgefallener Stimme (RaceRoom Mantorp 22.11.).
                     bool paid = PaidVoiceNeeded(call.Member, baseText);
@@ -3575,6 +3594,7 @@ namespace CrewChiefV4.AiTeam
                     bool queued = await SpeakAsync(call.Member, text, true, CancellationToken.None, valid, true, Math.Min(10, call.Priority),
                         () => {
                             call.MarkPlaybackStarted(DateTime.UtcNow, combinedPit);
+                            if (CrewMemory.NamesPlace(call)) activeRace.NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
                             // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
                             if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
                             if ((call.Topic == "greeting" || call.Topic == "track-welcome") &&
@@ -3610,6 +3630,7 @@ namespace CrewChiefV4.AiTeam
                             // 0.43 (A3): Die letzte Runde gilt erst als gesagt, wenn sie zu Ende oder zu mindestens 70 % lief.
                             // Wurde sie vorher abgeschnitten, kommt sie einmal kurz wieder („Letzte Runde!“), höchstens 20 s nach der Erkennung.
                             if (call.Topic == "race-end" && call.LapsRemaining == 1 && outcome.Heard) raceMind.NoteLastLapHeard(call.SessionId);
+                            if (CrewMemory.NamesPlace(call) && !outcome.Heard) activeRace.NotePositionCut(call.DeliveryStartedUtc);
                             var again = RadioPlayback.Repeat(call, outcome, DateTime.UtcNow);
                             if (again != null && generation == Volatile.Read(ref sessionGeneration)) Interlocked.Exchange(ref pendingRepeat, again);
                         }, () => Interlocked.Exchange(ref workloadHit, 1)).ConfigureAwait(false);
@@ -3805,7 +3826,7 @@ namespace CrewChiefV4.AiTeam
             // wegen einer Bremszone verworfen („driver_workload_changed“), ohne neuen Versuch. Nach dem Ziel gibt es keine Fahrlast
             // mehr, auf die sie warten müsste.
             bool needsCalm = observedTopic != "session-debrief" && (!isReply || localOnly && localPriority <= 3) || observedTopic == "reader-wet-compound" ||
-                observedTopic == "position" && localPriority < 5 || observedTopic == "rear-pressure" || observedTopic == "position-loss" ||
+                observedTopic == "position" && localPriority < 5 || observedTopic == "rear-pressure" || observedTopic == "position-loss" && localPriority < 5 ||
                 observedTopic == "incident-pit-advice" || observedTopic == "fuel-baseline" || observedTopic == "rival-sector-loss" || observedTopic == "reader-temperature-context" || observedTopic == "crew-thermal-pit-handover";
             bool shortTactical = localOnly && IsShortTactical(observedTopic);
             // RaceRoom Hockenheim 23.11.: Im Pulk war Rob 72 % der Zeit „im Zweikampf“; außer Abständen und Platz kam nichts mehr
@@ -3973,7 +3994,8 @@ namespace CrewChiefV4.AiTeam
             {
                 // End-to-end deadline is checked again at driver playback by AiAudioStore.
                 var message = new QueuedMessage("ai_team_reply_" + id, Math.Max(1, (int)Math.Ceiling((deadline-DateTime.UtcNow).TotalSeconds)), messageFragments: fragments,
-                    type: localOnly ? (localPriority >= 6 ? SoundType.CRITICAL_MESSAGE : SoundType.IMPORTANT_MESSAGE) : SoundType.VOICE_COMMAND_RESPONSE, priority: localOnly ? localPriority : 5);
+                    type: localOnly ? (localPriority >= 6 ? SoundType.CRITICAL_MESSAGE : SoundType.IMPORTANT_MESSAGE) : SoundType.VOICE_COMMAND_RESPONSE,
+                    priority: localOnly ? CrewSpeechPolicy.QueuePriority(observedTopic, localPriority) : 5);
                 // Rob 17.11.: Ben und Mik fallen sich nicht mehr ins Wort – sie stellen sich hinten an. Nur Sara (Spotterin) darf
                 // eine laufende Ansage unterbrechen.
                 bool mayInterrupt = CrewSpeechPolicy.MayInterruptCrew(member);

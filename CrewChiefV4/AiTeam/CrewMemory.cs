@@ -20,11 +20,20 @@ namespace CrewChiefV4.AiTeam
         private readonly Dictionary<string, DateTime> said = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly Dictionary<string, DateTime> events = new Dictionary<string, DateTime>(StringComparer.Ordinal);
         private readonly Dictionary<string, KeyValuePair<string, DateTime>> observations = new Dictionary<string, KeyValuePair<string, DateTime>>(StringComparer.Ordinal);
-        private int reportedPosition, reportedPositionSession = int.MinValue;
-        private DateTime reportedPositionUtc = DateTime.MinValue;
-        private int previousPosition, previousPositionSession = int.MinValue;
-        private DateTime previousPositionUtc = DateTime.MinValue;
-        private ObservedRaceCall reportedPositionCall, previousPositionCall;
+        /// <summary>
+        /// 0.54 (RaceRoom Daytona 21.12., 21:15:05): „Zoran Mučalov hat dich erwischt, Klassenplatz 7“ wurde verworfen, bevor Rob es
+        /// hörte. Weil dazwischen eine Bewertung mit demselben Platz vorgemerkt und auch verworfen war, blieb Platz 7 als „schon
+        /// gemeldet“ stehen und der neue Anlauf entfiel. Jede vorgemerkte Platzmeldung hat jetzt ihren eigenen Eintrag; verworfen
+        /// wird genau dieser, gültig ist der letzte übrige.
+        /// </summary>
+        private sealed class PositionReport { public int Position, Session; public DateTime Utc; public ObservedRaceCall Call; }
+        private const int PositionReports = 8;
+        private readonly List<PositionReport> positionReports = new List<PositionReport>();
+        private PositionReport LastReport => positionReports.Count == 0 ? null : positionReports[positionReports.Count - 1];
+
+        /// <summary>Nennt die Ansage Robs Platz als Zahl? Bewertungen (judge-*) gehören zum selben Platz, sagen ihn aber nicht.</summary>
+        internal static bool NamesPlace(ObservedRaceCall call) =>
+            call != null && call.StatedPosition > 0 && !(call.Topic ?? "").StartsWith("judge-", StringComparison.Ordinal);
         private readonly object gate = new object();
 
         internal static string Normalize(string text)
@@ -69,9 +78,7 @@ namespace CrewChiefV4.AiTeam
             {
                 // Mosport 16.11. bleibt gültig: Ein eingestellter Bericht wiederholt den gerade gemeldeten Platz nicht im selben Atemzug.
                 lock (gate)
-                    if (call.StatedPosition > 0 && call.SessionId == reportedPositionSession && call.StatedPosition == reportedPosition &&
-                        now >= reportedPositionUtc && now - reportedPositionUtc < RoutinePositionWindow)
-                    { reason = "crew_memory_position_just_reported"; return true; }
+                    if (SamePlace(call, now, RoutinePositionWindow)) { reason = "crew_memory_position_just_reported"; return true; }
                 return false;
             }
             if (Exempt(call)) return false;
@@ -85,16 +92,23 @@ namespace CrewChiefV4.AiTeam
                 // RaceRoom Road America 02.12.: Bewertungen nach Überholen/Zurückholen fielen weg, weil die Platzmeldung erst
                 // vorgemerkt war (oder 90 s zurücklag). Für judge-* gilt die Platzregel 20 s; läuft die Platzmeldung noch nicht, wartet sie.
                 bool judge = (call.Topic ?? "").StartsWith("judge-", StringComparison.Ordinal);
-                if (call.StatedPosition > 0 && call.SessionId == reportedPositionSession && call.StatedPosition == reportedPosition &&
-                    now >= reportedPositionUtc && now - reportedPositionUtc < (judge ? RoutinePositionWindow : PositionWindow))
+                if (SamePlace(call, now, judge ? RoutinePositionWindow : PositionWindow))
                 {
-                    var by = reportedPositionCall;
+                    var by = LastReport.Call;
                     reason = judge && by != null && !ReferenceEquals(by, call) && by.DeliveryStartedUtc == DateTime.MinValue && !by.DeliveryFailed ?
                         PositionReportPending : "crew_memory_position_already_reported";
                     return true;
                 }
             }
             return false;
+        }
+
+        private bool SamePlace(ObservedRaceCall call, DateTime now, TimeSpan window)
+        {
+            // Eine Bewertung („Kopf hoch, weiter“) nennt den Platz nicht; die Platzmeldung danach ist also noch neu.
+            var last = ActiveRaceObserver.PlaceNews(call.Topic) ? positionReports.LastOrDefault(r => NamesPlace(r.Call)) : LastReport;
+            return call.StatedPosition > 0 && last != null && call.SessionId == last.Session && call.StatedPosition == last.Position &&
+                now >= last.Utc && now - last.Utc < window;
         }
 
         internal const string PositionReportPending = "crew_memory_position_report_pending";
@@ -117,9 +131,10 @@ namespace CrewChiefV4.AiTeam
                         observations[call.ObservationKey] = new KeyValuePair<string, DateTime>(call.ObservationSource, now);
                     }
                     if (call.StatedPosition > 0)
-                    { previousPosition = reportedPosition; previousPositionSession = reportedPositionSession; previousPositionUtc = reportedPositionUtc;
-                      previousPositionCall = reportedPositionCall;
-                      reportedPosition = call.StatedPosition; reportedPositionSession = call.SessionId; reportedPositionUtc = now; reportedPositionCall = call; }
+                    {
+                        if (positionReports.Count >= PositionReports) positionReports.RemoveAt(0);
+                        positionReports.Add(new PositionReport { Position = call.StatedPosition, Session = call.SessionId, Utc = now, Call = call });
+                    }
                 }
             string key = call == null ? null : Normalize(call.Text);
             if (key == null) return;
@@ -146,13 +161,11 @@ namespace CrewChiefV4.AiTeam
                 if (call.SemanticKey != null && events.TryGetValue(call.SemanticKey, out var ev) && ev == rememberedAt) events.Remove(call.SemanticKey);
                 if (call.ObservationKey != null && observations.TryGetValue(call.ObservationKey, out var ob) && ob.Value == rememberedAt &&
                     ob.Key == call.ObservationSource) observations.Remove(call.ObservationKey);
-                if (call.StatedPosition > 0 && reportedPositionUtc == rememberedAt && reportedPosition == call.StatedPosition)
-                { reportedPosition = previousPosition; reportedPositionSession = previousPositionSession; reportedPositionUtc = previousPositionUtc; reportedPositionCall = previousPositionCall; }
+                positionReports.RemoveAll(r => ReferenceEquals(r.Call, call) && r.Utc == rememberedAt);
             }
         }
 
-        internal void Clear() { lock (gate) { said.Clear(); events.Clear(); observations.Clear(); reportedPosition = 0; reportedPositionSession = int.MinValue; reportedPositionUtc = DateTime.MinValue;
-            previousPosition = 0; previousPositionSession = int.MinValue; previousPositionUtc = DateTime.MinValue; } }
+        internal void Clear() { lock (gate) { said.Clear(); events.Clear(); observations.Clear(); positionReports.Clear(); } }
     }
 
     /// <summary>
