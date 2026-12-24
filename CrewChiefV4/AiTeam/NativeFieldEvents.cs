@@ -464,7 +464,7 @@ namespace CrewChiefV4.AiTeam
                 { LiveDiagnostics.Decision("field-"+f.Kind,"stored","rival_standing_start_lap",text); continue; }
                 if (fastest && !bestGate.Worth(f.Session, group, f.Key ?? f.Name, f.Seconds, out string smallGain))
                 { LiveDiagnostics.Decision("field-"+f.Kind,"stored",smallGain,text); continue; }
-                if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant);
+                if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant,f.Type==SessionType.Race).TrimEnd();
                 if(fastest && fastestAnnounced%2==0)text=RadioPhraseCatalog.Address(text,AiPersonas.CleanForRadio(RadioName??"",30,false));
                 if(memory!=null)memory.AddObservation(text,now,"field-"+f.Kind,f.Key,f.Source);
                 // Existing SessionLapObserver already owns non-race class records.
@@ -478,7 +478,7 @@ namespace CrewChiefV4.AiTeam
                 bool sara=f.Type==SessionType.Race && SaraNews("field-"+f.Kind);
                 var call = new ObservedRaceCall {Topic="field-"+f.Kind,Text=text,Evidence="native:"+f.Source+";opponent="+f.Key,SemanticKey="field|"+id,
                     SessionId=f.Session,SessionType=f.Type,Position=-1,Member=sara?TeamMember.Sara:TeamMember.Ben,Priority=sara?5:fastest?4:3,
-                    DetectedUtc=now,ExpiresUtc=now.AddSeconds(f.Kind=="retired" || f.Kind=="left" ? 45 : fastest ? FastestLapSeconds : sara ? 30 : 10),AdditionalValidity=PitFlagGrace.For(fact)};
+                    DetectedUtc=now,ExpiresUtc=now.AddSeconds(OutNews("field-"+f.Kind) ? OutNewsSeconds : fastest ? FastestLapSeconds : sara ? 30 : 10),AdditionalValidity=PitFlagGrace.For(fact)};
                 pending.Add(call);
                 if (sara) saraFacts[call] = f;
                 if (f.Kind == "pit")
@@ -720,6 +720,10 @@ namespace CrewChiefV4.AiTeam
 
         internal static readonly TimeSpan BundleWindow = TimeSpan.FromSeconds(12);
 
+        /// <summary>Ausfall, Abgang, Disqualifikation: muss mit Namen ankommen (Prüfliste 11) und bleibt deshalb länger stehen.</summary>
+        internal const int OutNewsSeconds = 90;
+        internal static bool OutNews(string topic) => topic == "field-retired" || topic == "field-left" || topic == "field-dq";
+
         private static string Family(string kind) => kind == "pit" ? "pit" : kind == "pit-exit" ? "pit-exit" :
             kind == "retired" || kind == "left" || kind == "dq" ? "out" : null;
 
@@ -732,7 +736,7 @@ namespace CrewChiefV4.AiTeam
             if (!saraFacts.TryGetValue(call, out var fact) || Family(fact.Kind) == null) return false;
             string family = Family(fact.Kind);
             var group = pending.Where(c => c != call && c.DeliveryStartedUtc == DateTime.MinValue && !c.IsReserved && c.CanReserve(now) &&
-                    saraFacts.TryGetValue(c, out var f) && Family(f.Kind) == family && Math.Abs((c.DetectedUtc - call.DetectedUtc).TotalSeconds) <= BundleWindow.TotalSeconds)
+                    saraFacts.TryGetValue(c, out var f) && Family(f.Kind) == family && Math.Abs((c.DetectedUtc - call.DetectedUtc).TotalSeconds) <= (family == "out" ? OutNewsSeconds : BundleWindow.TotalSeconds))
                 .ToList();
             if (group.Count == 0) return false;
             // Schon gebündelte Namen (auch aus einer wartenden Sammelansage in der Gruppe) bleiben im Satz.

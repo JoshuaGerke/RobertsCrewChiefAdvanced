@@ -279,6 +279,14 @@ namespace CrewChiefV4.AiTeam.Field
                 // 0.49 (iRacing Road America 06.12.): „Deine Bestzeit 1:28,699, das ist Rang 1“ – Rob stand auf Platz 8. Beim Sessionwechsel
                 // hatte iRacing die Bestzeiten aller Wagen schon gelöscht, die Zeitenliste war leer. Ohne Zeiten der anderen kein Rang aus
                 // der Liste: dann der Platz der Sim, sonst nur die Zeit.
+                // Interlagos 24.12.: „Rang 5 in deiner Klasse“, Startplatz und Anzeige sagten 4. Die gemerkte Liste kennt auch Fahrer, die nicht mehr
+                // da sind. Ergibt die Liste der Anwesenden genau den Platz der Sim, gilt sie.
+                int simRank = SimRank(v, multi);
+                if (valid && simRank > 0 && rank > simRank)
+                {
+                    var present = timed.Where(c => c.IsPlayer || v.Cars.Any(x => x != null && string.Equals(x.Name, c.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+                    if (FieldFacts.RankOf(present, mine) == simRank) { timed = present; rank = simRank; }
+                }
                 bool othersTimed = timed.Any(c => !c.IsPlayer) || v.Cars.Count(c => c != null && !c.IsPlayer) == 0;
                 if (!othersTimed) rank = valid && FieldFacts.RealPlace(p.Place) && p.Place > 1 ? p.Place : 0;
                 // Fehlen Zeiten in der Liste, zählt der Platz der Sim, wenn er schlechter ist (nie ein zu guter Rang).
@@ -349,6 +357,14 @@ namespace CrewChiefV4.AiTeam.Field
                     new[] { "Aplica en la próxima sesión lo que hemos entrenado.", "Esto nos lo llevamos a la próxima sesión.", "Buena base. Ahora a convertirlo en tiempo.", "Así se hace, en la próxima sesión apretamos más.", "Tenemos los datos, ahora toca aplicarlos.", "Buen trabajo, lo seguimos puliendo en la próxima sesión.", "Vamos por buen camino. Ahora a encadenar vueltas buenas.", "Sesión útil. En la próxima buscamos las últimas décimas." });
             parts.Add(RadioVariants.At(vv + 1, close));
             return string.Join(" ", parts);
+        }
+
+        /// <summary>Platz, den die Sim unter den Anwesenden zeigt (im Mehrklassenfeld in der eigenen Klasse); 0 ohne belegten Platz.</summary>
+        internal static int SimRank(FieldView v, bool ownClassOnly)
+        {
+            var p = v?.Player;
+            if (p == null || v.Cars == null || !FieldFacts.RealPlace(p.Place)) return 0;
+            return 1 + v.Cars.Count(c => c != null && !c.IsPlayer && (!ownClassOnly || c.ClassId == p.ClassId) && FieldFacts.RealPlace(c.Place) && c.Place < p.Place);
         }
     }
 

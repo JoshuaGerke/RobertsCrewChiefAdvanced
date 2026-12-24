@@ -22,11 +22,13 @@ namespace UnitTest.AiTeamTests
         private static readonly DateTime T = new DateTime(2026, 12, 4, 22, 2, 53, DateTimeKind.Utc);
         private string wasLanguage;
         private bool wasDeterministic;
+        private GameEnum wasGame;
 
         [SetUp]
         public void SetUp()
         {
             wasLanguage = RadioLanguage.Current; RadioLanguage.Current = RadioLanguage.German;
+            wasGame = Game.game; Game.game = GameEnum.RACE_ROOM; // sonst gilt das zuletzt gefahrene Spiel aus den Einstellungen
             wasDeterministic = RadioVariants.Deterministic; RadioVariants.Deterministic = true;
             FuelCarry.Reset(); RaceRhythm.PlentyLeftNow = true;
         }
@@ -34,7 +36,7 @@ namespace UnitTest.AiTeamTests
         [TearDown]
         public void TearDown()
         {
-            RadioLanguage.Current = wasLanguage; RadioVariants.Deterministic = wasDeterministic;
+            RadioLanguage.Current = wasLanguage; RadioVariants.Deterministic = wasDeterministic; Game.game = wasGame;
             FuelCarry.Reset(); RaceRhythm.PlentyLeftNow = true;
         }
 

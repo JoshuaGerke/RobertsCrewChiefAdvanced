@@ -185,6 +185,9 @@ namespace CrewChiefV4.AiTeam
 
         // ---------- Bewertung ----------
 
+        /// <summary>So lange wartet ein Ausfall in der Startrunde oder während des eigenen Stopps.</summary>
+        internal static readonly TimeSpan OutNewsHold = TimeSpan.FromSeconds(15);
+
         internal static RacePhase PhaseOf(SessionData s)
         {
             if (s.SessionType != SessionType.Race) return RacePhase.NotRacing;
@@ -445,7 +448,10 @@ namespace CrewChiefV4.AiTeam
             if (NativeFieldEvents.SaraNews(t))
             {
                 if (x.Phase == RacePhase.Finished) { reason = "race_finished"; return MindVerdict.Drop; }
-                if (x.Attention == RaceAttention.Pit || x.Phase == RacePhase.Start || x.Phase == RacePhase.PreStart)
+                // Interlagos 24.12.: MOURA, Otavio Almeida und Alan fielen in Runde 1 aus und warteten, bis sie verfielen („Runde 1“ dauerte
+                // mit Stopp drei Minuten). Ausfälle warten nur noch das erste Getümmel ab.
+                bool settled = NativeFieldEvents.OutNews(t) && x.Phase != RacePhase.PreStart && call.DetectedUtc != DateTime.MinValue && now - call.DetectedUtc >= OutNewsHold;
+                if (!settled && (x.Attention == RaceAttention.Pit || x.Phase == RacePhase.Start || x.Phase == RacePhase.PreStart))
                 { reason = "pit_or_start_waits"; return MindVerdict.Hold; }
                 return MindVerdict.Admit;
             }

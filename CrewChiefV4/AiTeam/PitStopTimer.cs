@@ -86,6 +86,9 @@ namespace CrewChiefV4.AiTeam
             float speed = gs.PositionAndMotionData.CarSpeed;
             // Rob 16.11. (Mosport): Die Ausfahrt aus der Garage zu Sitzungsbeginn ist kein Boxenstopp. Gemessen wird nur,
             // wenn wir vorher mindestens 5 s auf der Strecke gefahren sind.
+            // Interlagos 24.12.: AMS2 setzt die Sitzungsuhr bei Grün auf null. „Auf der Strecke seit“ lag danach in der Zukunft; die Einfahrt in
+            // Runde 1 galt als Start aus der Garage: „Boxenausfahrt“ schon bei der Einfahrt, der Stopp blieb ungemessen.
+            if (onTrackSince > t) onTrackSince = t;
             if (!lane && speed > 15) { if (onTrackSince < 0) onTrackSince = t; }
             else if (!lane && speed < 3) onTrackSince = -1;
             if (lane && !inLane)

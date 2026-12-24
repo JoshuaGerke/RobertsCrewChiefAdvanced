@@ -19,6 +19,8 @@ namespace CrewChiefV4.AiTeam
         private int session = int.MinValue, lostCorner = -1, reminders, variant;
         private bool lostWheel, severe, urgentSpoken, arrivalSpoken, repairFirst, repairSecond, retiredSpoken, wasInPit, wasDnf, wasCrewReady, pitDamaged, repairTimeSpoken, tyreReportSpoken, penaltyVisit;
         private PitTyreReport.Reading tyresAtEntry;
+        private bool repairedSpoken;
+        private int lastTrackPlace = -1, lastTrackLap = -1;
         private DateTime lastUrgentUtc = DateTime.MinValue, stoppedSinceUtc = DateTime.MinValue, exitUtc = DateTime.MinValue, lastWearUtc = DateTime.MinValue;
         private float[] lastWear;
         private ObservedRaceCall call;
@@ -48,6 +50,7 @@ namespace CrewChiefV4.AiTeam
         {
             session = int.MinValue; lostCorner = -1; reminders = 0; lostWheel = severe = urgentSpoken = arrivalSpoken = repairFirst = repairSecond = false;
             retiredSpoken = wasInPit = wasDnf = wasCrewReady = pitDamaged = repairTimeSpoken = tyreReportSpoken = false; tyresAtEntry = null;
+            repairedSpoken = false; lastTrackPlace = lastTrackLap = -1;
             lastServiceError = impactLap = -1; impactReference = float.NaN; hadImpactDamage = lossSpoken = false; cleanLaps.Clear(); afterLaps.Clear();
             cleanTops.Clear(); afterTops.Clear(); lapTop = 0;
             lastUrgentUtc = stoppedSinceUtc = exitUtc = lastWearUtc = urgentStartedUtc = damageReportStartedUtc = DateTime.MinValue; lastWear = null; call = null;
@@ -226,6 +229,42 @@ namespace CrewChiefV4.AiTeam
             }, variant);
         }
 
+        /// <summary>Was bis zum Ausfall gemessen war: Runde, Platz auf der Strecke, beste Runde. null ohne belegte Runde.</summary>
+        internal static string RetirementFacts(SessionData s, int lap, int place, int variant)
+        {
+            if (s == null || lap < 1 || place < 1) return null;
+            string rank = RaceRadioLanguage.Rank(s, place);
+            string best = s.PlayerLapTimeSessionBest > 10 && s.PlayerLapTimeSessionBest < 3600 ? LocalAnswers.LapTime(s.PlayerLapTimeSessionBest) : null;
+            return Pick(new[]
+            {
+                RadioLanguage.T("Schluss in Runde " + lap + ", bis dahin " + rank + (best == null ? "." : ", beste Runde " + best + "."),
+                    "Out on lap " + lap + ", running " + rank + (best == null ? "." : ", best lap " + best + "."),
+                    "Fuera en la vuelta " + lap + ", íbamos " + rank + (best == null ? "." : ", mejor vuelta " + best + ".")),
+                RadioLanguage.T("Bis Runde " + lap + " lagen wir auf " + rank + "." + (best == null ? "" : " Deine beste Runde: " + best + "."),
+                    "Until lap " + lap + " we were " + rank + "." + (best == null ? "" : " Your best lap: " + best + "."),
+                    "Hasta la vuelta " + lap + " íbamos " + rank + "." + (best == null ? "" : " Tu mejor vuelta: " + best + ".")),
+                RadioLanguage.T((best == null ? "" : "Beste Runde " + best + ", ") + rank + (best == null ? " " : " ") + "bis Runde " + lap + ", das bleibt stehen.",
+                    (best == null ? "" : "Best lap " + best + ", ") + rank + " until lap " + lap + ", that stands.",
+                    (best == null ? "" : "Mejor vuelta " + best + ", ") + rank + " hasta la vuelta " + lap + ", eso queda."),
+                RadioLanguage.T("Für die Akten: Runde " + lap + ", " + rank + (best == null ? "." : ", schnellste Runde " + best + "."),
+                    "For the record: lap " + lap + ", " + rank + (best == null ? "." : ", fastest lap " + best + "."),
+                    "Para el registro: vuelta " + lap + ", " + rank + (best == null ? "." : ", vuelta más rápida " + best + ".")),
+            }, variant);
+        }
+
+        /// <summary>Schaden nach dem Halt weg: keine Stufe „stark“ mehr und alle bekannten Werte unter einem Prozent.</summary>
+        internal static bool Repaired(CarDamageData d) => d != null && !Major(d) && NumericDamageWatch.NothingNotable(d) == true && !(d.RepairSecondsRequired > 0);
+
+        internal static string RepairDone(int variant) => Pick(new[]
+        {
+            RadioLanguage.T("Schaden ist behoben, das Auto ist wieder ganz. Warte auf die Freigabe.", "Damage is fixed, the car is whole again. Wait for the release.", "Daño reparado, el coche está entero. Espera la señal."),
+            RadioLanguage.T("Alles repariert. Sobald die Crew dich rauslässt, geht's weiter.", "All repaired. As soon as the crew lets you go, we're off.", "Todo reparado. En cuanto el equipo te suelte, seguimos."),
+            RadioLanguage.T("Das Auto ist wieder heil. Gleich darfst du los.", "The car is healthy again. You'll be released in a moment.", "El coche vuelve a estar bien. Enseguida sales."),
+            RadioLanguage.T("Reparatur erledigt, kein Schaden mehr. Bereit machen.", "Repair done, no damage left. Get ready.", "Reparación hecha, sin daños. Prepárate."),
+            RadioLanguage.T("Die Jungs haben alles gerichtet. Konzentrier dich auf die Ausfahrt.", "The guys fixed everything. Focus on the pit exit.", "Los mecánicos lo han arreglado todo. Concéntrate en la salida."),
+            RadioLanguage.T("Schaden raus, Auto in Ordnung. Auf das Zeichen der Crew warten.", "Damage gone, car is fine. Wait for the crew's signal.", "Sin daños, coche en orden. Espera la señal del equipo."),
+        }, variant);
+
         internal static string CrewReady(int variant) => Pick(new[]
         {
             RadioLanguage.T("Crew steht bereit, du kannst reinkommen.", "Crew is ready, you can come in.", "El equipo está listo, puedes entrar."),
@@ -245,6 +284,7 @@ namespace CrewChiefV4.AiTeam
             if (call != null && (call.DeliveryStartedUtc != DateTime.MinValue || now > call.ExpiresUtc)) call = null;
             bool inPit = gs.PitData.InPitlane, green = s.SessionPhase == SessionPhase.Green || s.SessionPhase == SessionPhase.FullCourseYellow;
             bool race = s.SessionType == SessionType.Race;
+            if (race && green && !inPit && !s.IsDNF && s.ClassPosition > 0) { lastTrackPlace = s.ClassPosition; lastTrackLap = s.CompletedLaps + 1; }
 
             // 1. Rad verloren, Reifen zerstört oder Schaden „zerstört“: dringend an die Box.
             int corner = LostCorner(gs, lastWear, lastWearUtc == DateTime.MinValue ? -1 : (now - lastWearUtc).TotalSeconds, out bool gone);
@@ -291,6 +331,13 @@ namespace CrewChiefV4.AiTeam
                 // 0.53.3 (iRacing Summit Point 12.12.): Nach „Das können wir hier nicht reparieren“ (iRacing-Status 105) kam
                 // „Kopf hoch, das Auto wird wieder fahrbar“. Ohne mögliche Reparatur kein Warten auf die Reparatur.
                 bool canRepair = lastServiceError != 105;
+                // Interlagos 24.12.: Der Schaden war beim Halt behoben, die Crew stand noch 18 s; niemand sagte Rob, dass das Auto wieder ganz ist.
+                if (race && green && pitDamaged && !repairedSpoken && !penaltyVisit && !s.IsDNF && call == null && stood >= 1 && Repaired(gs.CarDamageData))
+                {
+                    repairedSpoken = true;
+                    Offer(gs, now, "pit-repair-done", RepairDone(variant++), "damage_values_back_to_zero_in_pit_stall", TeamMember.Mik, 5, 12, allowInPit: true);
+                }
+                canRepair &= !repairedSpoken;
                 if (canRepair && race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairFirst && stood >= RepairFirstSeconds)
                 { repairFirst = true; Offer(gs, now, "pit-repair-wait", RepairWait((int)stood, false, variant++), "measured_standstill_in_pit_with_damage", TeamMember.Ben, 4, 15); }
                 else if (canRepair && race && pitDamaged && !penaltyVisit && !s.IsDNF && !repairSecond && stood >= RepairSecondSeconds)
@@ -302,7 +349,7 @@ namespace CrewChiefV4.AiTeam
                 // LMU Sebring 23.11.: Die Startaufstellung verließ die Boxengasse in der Formationsphase; bei Grün kam „Rob, du bist
                 // raus“ statt des Startspruchs. Nur eine Boxenausfahrt im laufenden Rennen ist ein Wiedereinsetzen.
                 exitUtc = race && green && s.CompletedLaps >= 1 ? now : DateTime.MinValue;
-                pitDamaged = Major(gs.CarDamageData); arrivalSpoken = repairFirst = repairSecond = repairTimeSpoken = tyreReportSpoken = false;
+                pitDamaged = Major(gs.CarDamageData); arrivalSpoken = repairFirst = repairSecond = repairTimeSpoken = tyreReportSpoken = repairedSpoken = false;
                 ImpactRepaired(gs);
             }
             wasInPit = inPit;
@@ -354,7 +401,8 @@ namespace CrewChiefV4.AiTeam
             {
                 retiredSpoken = true;
                 call = null;
-                Offer(gs, now, "race-retired", Retired(name, variant++), "game_reports_dnf", TeamMember.Ben, 6, 20, allowInPit: true);
+                string facts = RetirementFacts(s, lastTrackLap, lastTrackPlace, variant);
+                Offer(gs, now, "race-retired", Retired(name, variant++) + (facts == null ? "" : " " + facts), "game_reports_dnf", TeamMember.Ben, 6, 20, allowInPit: true);
             }
             wasDnf = s.IsDNF;
         }

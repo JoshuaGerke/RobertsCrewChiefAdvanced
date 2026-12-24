@@ -1241,7 +1241,7 @@ namespace CrewChiefV4.AiTeam
         internal static string OutlapGapText(double ahead, bool aheadFlying, double behind, bool behindFlying, int variant)
         {
             // LMU 18.11.: „schnelles Auto hinten, 0 Sekunden“ – unter einer Sekunde mit Zehntel.
-            string a = ahead > 0 ? RadioLanguage.Num(ahead, ahead < 1 ? "0.0" : "0") : null, b = behind > 0 ? RadioLanguage.Num(behind, behind < 1 ? "0.0" : "0") : null;
+            string a = ahead > 0 ? RadioLanguage.Num(ahead, ahead < 1.5 ? "0.0" : "0") : null, b = behind > 0 ? RadioLanguage.Num(behind, behind < 1.5 ? "0.0" : "0") : null; // nie „1 Sekunden“
             if (behind > 0 && behind < 4 && behindFlying)
                 return Of(variant,
                     RadioLanguage.T("Hinter dir kommt einer auf schneller Runde, " + b + " Sekunden. Lass ihn vorbei, dann hast du freie Bahn.", "Car behind on a flying lap, " + b + " seconds. Let him by, then you've got clear track.", "Detrás viene uno en vuelta rápida, a " + b + " segundos. Déjale pasar y tendrás pista libre."),
@@ -1578,13 +1578,17 @@ namespace CrewChiefV4.AiTeam
         /// Rob: „Kommt eine Bestzeit von einem Fahrer, muss ich die hören und wissen im Vergleich zu mir.“ Verglichen wird mit der
         /// besten Rennrunde, sonst mit Robs Bestzeit von heute (Training, Quali), sonst mit seiner letzten Runde.
         /// </summary>
-        internal static string GapToOwnAndPush(float best, GameStateData gs, int variant)
+        /// <summary>
+        /// brief (im Rennen): Interlagos 24.12. dauerten vier Klassenbestzeiten 45 s, eine allein 11 s („… Auf dich fehlen da 0,14. Sauber
+        /// fahren, dann kommst du ran.“). Im Rennen der Abstand oder der Ansporn, nicht beides.
+        /// </summary>
+        internal static string GapToOwnAndPush(float best, GameStateData gs, int variant, bool brief = false)
         {
             float mine = ComparableOwnBest(gs);
             float today = TodayBest(gs);
             // Arbeitsmappe 0.51, A4 (iRacing Suzuka 07.12.): 21:18:29 „deine Bestzeit 0,69 dahinter“ (Bestzeit von heute), 21:19:00
             // „deine Beste 2,8 dahinter“ (beste Rennrunde) – zwei Bezüge binnen 30 s. Es gilt immer die schnellere eigene Zeit von heute.
-            if (Good(mine) && (!Good(today) || mine <= today + .01f)) return GapAndPush(best, mine, variant);
+            if (Good(mine) && (!Good(today) || mine <= today + .01f)) return GapAndPush(best, mine, variant, brief);
             string text = "";
             var s = gs?.SessionData;
             float last = s != null && (s.SessionType != SessionType.Race || s.CompletedLaps >= 2) ? s.LapTimePrevious : -1;
@@ -1610,7 +1614,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Zu deiner letzten Runde fehlen " + gap + ". ", "You're " + gap + " off that with your last lap. ", "A tu última vuelta le faltan " + gap + ". "),
                     RadioLanguage.T("Mit deiner letzten Runde liegst du " + gap + " dahinter. ", "Your last lap is " + gap + " behind that. ", "Con tu última vuelta estás " + gap + " por detrás. "));
             }
-            return text + GapAndPush(best, -1, variant);
+            return brief && text.Length > 0 ? text : text + GapAndPush(best, -1, variant);
         }
 
         /// <summary>
@@ -1680,7 +1684,7 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Grobe Schätzung: ungefähr " + used + " pro Runde. Wir messen gleich genau.", "Rough estimate: around " + used + " per lap. Exact figure soon.", "Estimación aproximada: unos " + used + " por vuelta. Pronto el dato exacto."));
 
         /// <summary>Eigener Rückstand auf die schnellste Runde (falls bekannt) und ein Ansporn.</summary>
-        internal static string GapAndPush(float best, float mine, int variant)
+        internal static string GapAndPush(float best, float mine, int variant, bool brief = false)
         {
             string text = "";
             if (Good(mine) && mine > best + .01f)
@@ -1695,6 +1699,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Deine schnellste Runde ist " + gap + " langsamer. ", "Your quickest lap is " + gap + " slower. ", "Tu vuelta más rápida es " + gap + " más lenta. "),
                     RadioLanguage.T("Auf dich fehlen da " + gap + ". ", "That's " + gap + " up on you. ", "Eso son " + gap + " sobre ti. "));
             }
+            if (brief && text.Length > 0) return text;
             var push = MotivationPhrases;
             // Unabhängig vom Satzvarianten-Zähler weiterdrehen, damit der Ansporn nicht jedes Mal gleich klingt.
             int next = System.Threading.Interlocked.Increment(ref motivationCounter);

@@ -716,6 +716,12 @@ namespace CrewChiefV4.AiTeam
                 measuredRear.Kind == RaceGapKind.SimulatorTiming ? measuredRear.Seconds : -1,
                 false, rivalName: closingName,
                 finalTactic: lateRace ? RaceDataTools.FinalLapTactic(gapContext) : null, driverName: settings.RadioName);
+            // Interlagos 24.12.: Zum eigenen Ausfall spricht Ben (race-retired); „Die Session ist beendet“ von Mik wäre doppelt.
+            if (lapCall != null && current.SessionData.SessionType == SessionType.Race && current.SessionData.IsDNF && settings.IsMemberEnabled(TeamMember.Ben))
+            {
+                LiveDiagnostics.Decision("race-finish", "suppressed", "own_retirement_told_by_ben", lapCall);
+                lapCall = null;
+            }
             if (lapCall != null && !LapWatch.ConfirmedDisqualification(current) && (current.SessionData.SessionHasFixedTime || current.SessionData.SessionPhase != SessionPhase.Green))
             {
                 if (current.SessionData.SessionPhase == SessionPhase.Finished && current.SessionData.SessionType == SessionType.Race &&
@@ -2887,6 +2893,7 @@ namespace CrewChiefV4.AiTeam
         // 0.48 (LMU Paul Ricard 05.12.): „Aero stark beschädigt“ kam mehrfach, jedes Mal mit anderem Boxenrat – der Vergleich lief über
         // den ganzen Text, und der Rat wechselt die Formulierung. Verglichen wird jetzt der Befund ohne Rat, unverändert alle fünf Minuten.
         internal const double DamageRepeatSeconds = 300;
+        private static readonly TimeSpan DamageRepeatDelay = TimeSpan.FromSeconds(2.5);
 
         /// <summary>Gleicher Schadensbefund (ohne Boxenrat) wird nicht wiederholt, solange er sich nicht ändert (höchstens alle fünf Minuten).</summary>
         internal bool DamageReportIsNew(string report, DateTime now)
@@ -2897,7 +2904,7 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Mik meldet den Schaden. Ben folgt nach abgeschlossenem Audio mit einer belegten Boxenempfehlung.</summary>
-        private async Task ReportDamageAsync(DamageAssessment damage, int generation, bool wheelsSaid = false)
+        private async Task ReportDamageAsync(DamageAssessment damage, int generation, bool wheelsSaid = false, bool repeat = false)
         {
             if (!RadioOutput.AutomaticAi) return;
             var current = CrewChief.currentGameState;
@@ -2905,14 +2912,15 @@ namespace CrewChiefV4.AiTeam
             string advice = damage.Serious && settings.IsMemberEnabled(TeamMember.Ben)
                 ? IncidentWatch.PitAdviceAfterDamage(current) : null;
             bool paired = advice != null;
+            bool withAdvice = !paired && !current.PitData.HasRequestedPitStop; // Stopp ist angemeldet: kein Boxenrat mehr
             // Bathurst 17.11.: „Bremse vorne links-Schadenswert 0,1 Prozent“ nach einem leichten Kontakt. Ohne ernsten Schaden
             // nur Werte ab 1 Prozent, sonst ein kurzer Satz.
             bool brief = !damage.Serious;
-            string report = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: !paired, wheelsAlreadySaid: wheelsSaid);
+            string report = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: withAdvice, wheelsAlreadySaid: wheelsSaid, spoken: true);
             if (string.IsNullOrWhiteSpace(report)) return;
             // LMU 18.11.: „Aero stark beschädigt …“ achtmal wortgleich. Unveränderter Befund höchstens alle zwei Minuten.
-            string core = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: false, wheelsAlreadySaid: wheelsSaid) ?? report;
-            if (!DamageReportIsNew(core, DateTime.UtcNow))
+            string core = IncidentWatch.DamageReport(current.CarDamageData, brief, includeAdvice: false, wheelsAlreadySaid: wheelsSaid, spoken: true) ?? report;
+            if (!repeat && !DamageReportIsNew(core, DateTime.UtcNow))
             {
                 LiveDiagnostics.Decision("incident-damage", "suppressed", "same_damage_report_within_300s", report);
                 return;
@@ -2920,7 +2928,19 @@ namespace CrewChiefV4.AiTeam
             AiRadioSchedule.NoteDamageTold(IncidentWatch.DamageReport(current.CarDamageData, true, includeAdvice: false), DateTime.UtcNow);
             var valid = TimelyValidity(current, DateTime.UtcNow, 18, live =>
                 live.SessionData.SessionPhase == SessionPhase.Green &&
-                IncidentWatch.DamageReport(live.CarDamageData, brief, includeAdvice: !paired, wheelsAlreadySaid: wheelsSaid) == report);
+                IncidentWatch.DamageReport(live.CarDamageData, brief, includeAdvice: withAdvice, wheelsAlreadySaid: wheelsSaid, spoken: true) == report);
+            // Interlagos 24.12.: Die Meldung wurde nach 0,9 s abgeschnitten und war weg. War sie nicht zu hören, kommt sie genau einmal wieder.
+            Action<PlaybackOutcome> cutOff = o =>
+            {
+                if (repeat || o.State != Hazards.AudioState.Interrupted || o.Heard) return;
+                Task.Run(async () =>
+                {
+                    await Task.Delay(DamageRepeatDelay).ConfigureAwait(false);
+                    var live = CrewChief.currentGameState;
+                    if (live == null || live.PitData.InPitlane || live.SessionData.SessionPhase != SessionPhase.Green) return;
+                    await ReportDamageAsync(damage, generation, wheelsSaid, true).ConfigureAwait(false);
+                });
+            };
             string incidentId = Guid.NewGuid().ToString("N");
             LiveDiagnostics.Decision("incident-damage", "detected", "mapped_damage_assessment", report, incidentId);
             Action<bool> afterReport = paired ? (Action<bool>)(interrupted =>
@@ -2941,7 +2961,7 @@ namespace CrewChiefV4.AiTeam
             }) : null;
             await SpeakAsync(TeamMember.Mik, report, true, CancellationToken.None, valid, true, 7,
                 () => { pitDamage.NoteDamageReportStarted(DateTime.UtcNow); LiveDiagnostics.Decision("incident-damage", "delivered", "playback_started", report, incidentId); },
-                playbackEnded: afterReport, observedTopic: "incident-damage", eventId: incidentId).ConfigureAwait(false);
+                playbackEnded: afterReport, observedTopic: "incident-damage", eventId: incidentId, playbackOutcome: cutOff).ConfigureAwait(false);
         }
 
         private bool IsBriefingStillSafe(int sessionId)
@@ -3407,6 +3427,14 @@ namespace CrewChiefV4.AiTeam
                 eventLog.Note(call, EventStatus.Deferred, DateTime.UtcNow, "flying_lap_window");
                 return;
             }
+            // 0.54.1 (AMS2 Interlagos 24.12.): Während der gewonnene Platz auf seinen Moment wartete, belegten Klassenbestzeit und
+            // Topspeed den Funk 20 s lang. Solange Robs neuer Platz unterwegs ist, fängt nichts Nachrangiges an.
+            if (activeRace.OwnPlaceFirst(call.Topic, CrewChief.currentGameState, DateTime.UtcNow))
+            {
+                call.HoldBack(DateTime.UtcNow, TimeSpan.FromSeconds(1), "own_place_first");
+                eventLog.Note(call, EventStatus.Deferred, DateTime.UtcNow, "own_place_first");
+                return;
+            }
             // Rangfolge: Wartet eine wichtigere Meldung (oder eine Routine schon lange), lässt diese ihr den nächsten freien Moment.
             {
                 var at = DateTime.UtcNow;
@@ -3471,13 +3499,15 @@ namespace CrewChiefV4.AiTeam
                     if (freshness != null)
                     {
                         var at = DateTime.UtcNow;
+                        Unheard();
                         call.MarkConsumed(at);
                         LiveDiagnostics.Decision(call.Topic, "suppressed", freshness, call.Text, call.EventId);
                         eventLog.Note(call, EventStatus.Dropped, at, freshness);
                         return;
                     }
                     // 0.46 (Buenos Aires 04.12.): Der eingestellte Abstandsbericht wiederholt keinen Abstand, den die Crew gerade gesagt hat.
-                    if (RaceMind.RoutineReport(call) && !call.RaceStatus)
+                    // Interlagos 24.12.: „2,3 Sekunden hinter dir“ und vier Sekunden später „2,2 Sekunden Vorsprung auf …“ – gilt auch für den Abstandstrend.
+                    if ((RaceMind.RoutineReport(call) || (call.Topic ?? "").StartsWith("native-gap-", StringComparison.Ordinal)) && !call.RaceStatus)
                     {
                         string trimmed = GapEcho.Shared.WithoutEcho(text, RivalNames(CrewChief.currentGameState), DateTime.UtcNow);
                         if (trimmed != text)
@@ -3485,6 +3515,7 @@ namespace CrewChiefV4.AiTeam
                             if (string.IsNullOrWhiteSpace(trimmed))
                             {
                                 var at = DateTime.UtcNow;
+                                Unheard();
                                 call.MarkConsumed(at);
                                 LiveDiagnostics.Decision(call.Topic, "suppressed", "same_gap_said_seconds_ago", call.Text, call.EventId);
                                 eventLog.Note(call, EventStatus.Dropped, at, "same_gap_said_seconds_ago");
@@ -3615,6 +3646,9 @@ namespace CrewChiefV4.AiTeam
                     if (paidBlock != null)
                     {
                         var at = DateTime.UtcNow;
+                        // 0.54.1 (AMS2 Interlagos 24.12., 19:47:38): Der gewonnene Platz verfiel hier, galt aber weiter als gemeldet –
+                        // neun Nachmeldungen wurden als „schon gesagt“ verworfen.
+                        Unheard();
                         call.MarkConsumed(at);
                         LiveDiagnostics.Decision(call.Topic, "suppressed", paidBlock, call.Text, call.EventId);
                         eventLog.Note(call, EventStatus.Dropped, at, paidBlock);
@@ -3633,7 +3667,7 @@ namespace CrewChiefV4.AiTeam
                     bool queued = await SpeakAsync(call.Member, text, true, CancellationToken.None, valid, true, Math.Min(10, call.Priority),
                         () => {
                             call.MarkPlaybackStarted(DateTime.UtcNow, combinedPit);
-                            if (CrewMemory.NamesPlace(call)) activeRace.NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
+                            if (ActiveRaceObserver.TellsPlace(call)) activeRace.NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
                             // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
                             if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
                             if ((call.Topic == "greeting" || call.Topic == "track-welcome") &&
@@ -3670,7 +3704,7 @@ namespace CrewChiefV4.AiTeam
                             // 0.43 (A3): Die letzte Runde gilt erst als gesagt, wenn sie zu Ende oder zu mindestens 70 % lief.
                             // Wurde sie vorher abgeschnitten, kommt sie einmal kurz wieder („Letzte Runde!“), höchstens 20 s nach der Erkennung.
                             if (call.Topic == "race-end" && call.LapsRemaining == 1 && outcome.Heard) raceMind.NoteLastLapHeard(call.SessionId);
-                            if (CrewMemory.NamesPlace(call) && !outcome.Heard) activeRace.NotePositionCut(call.DeliveryStartedUtc);
+                            if (ActiveRaceObserver.TellsPlace(call) && !outcome.Heard) activeRace.NotePositionCut(call.DeliveryStartedUtc);
                             var again = RadioPlayback.Repeat(call, outcome, DateTime.UtcNow);
                             if (again != null && generation == Volatile.Read(ref sessionGeneration)) Interlocked.Exchange(ref pendingRepeat, again);
                         }, () => Interlocked.Exchange(ref workloadHit, 1)).ConfigureAwait(false);
@@ -3681,6 +3715,7 @@ namespace CrewChiefV4.AiTeam
                         if (paid && CrewSilenced)
                         {
                             var at = DateTime.UtcNow;
+                            Unheard();
                             call.MarkConsumed(at);
                             LiveDiagnostics.Decision(call.Topic, "suppressed", "ai_voice_unavailable", call.Text, call.EventId);
                             eventLog.Note(call, EventStatus.Dropped, at, "ai_voice_unavailable");
@@ -3785,6 +3820,18 @@ namespace CrewChiefV4.AiTeam
             finally { radioRenderGate.ReleaseRoutine(); }
         }
 
+        /// <summary>So lange wartet ein gewonnener Platz auf einen ruhigen Moment; danach kommt er trotzdem.</summary>
+        internal static readonly TimeSpan OwnPlaceCalm = TimeSpan.FromSeconds(1.5);
+
+        private async Task BriefCalmAsync(string text, int generation, Func<string, bool> valid, CancellationToken ct)
+        {
+            for (var until = DateTime.UtcNow + OwnPlaceCalm; DateTime.UtcNow < until && !AllowsRadioNow(true); )
+            {
+                if (ct.IsCancellationRequested || generation != Volatile.Read(ref sessionGeneration) || valid != null && !valid(text)) return;
+                await Task.Delay(100).ConfigureAwait(false);
+            }
+        }
+
         private static bool CrewIsRunning() => MainWindow.instance?.crewChief?.running == true;
 
         /// <summary>Session und Phase als Schlüssel: Unterbrochenes gilt nur, solange beide gleich bleiben.</summary>
@@ -3865,8 +3912,10 @@ namespace CrewChiefV4.AiTeam
             // 0.43 Watkins Glen 01.12. (19:17): Die Rennbilanz kam in der Auslaufrunde in die Warteschlange und wurde 0,5 s später
             // wegen einer Bremszone verworfen („driver_workload_changed“), ohne neuen Versuch. Nach dem Ziel gibt es keine Fahrlast
             // mehr, auf die sie warten müsste.
-            bool needsCalm = observedTopic != "session-debrief" && (!isReply || localOnly && localPriority <= 3) || observedTopic == "reader-wet-compound" ||
-                observedTopic == "position" && localPriority < 5 || observedTopic == "rear-pressure" || observedTopic == "position-loss" && localPriority < 5 ||
+            // 0.54.1: Robs eigener Platz wartet höchstens kurz auf Ruhe (siehe BriefCalmAsync) und wird dafür nie verworfen.
+            bool ownPlace = localOnly && ActiveRaceObserver.PlaceNews(observedTopic);
+            bool needsCalm = !ownPlace && observedTopic != "session-debrief" && (!isReply || localOnly && localPriority <= 3) || observedTopic == "reader-wet-compound" ||
+                observedTopic == "rear-pressure" ||
                 observedTopic == "incident-pit-advice" || observedTopic == "fuel-baseline" || observedTopic == "rival-sector-loss" || observedTopic == "reader-temperature-context" || observedTopic == "crew-thermal-pit-handover";
             bool shortTactical = localOnly && IsShortTactical(observedTopic);
             // RaceRoom Hockenheim 23.11.: Im Pulk war Rob 72 % der Zeit „im Zweikampf“; außer Abständen und Platz kam nichts mehr
@@ -3931,6 +3980,8 @@ namespace CrewChiefV4.AiTeam
             renderCompleted?.Invoke();
             if (needsCalm && CrewIsRunning() && !await WaitForCalmAsync(text, deadline, generation, stillValid, ct, shortTactical, battleStraight, overdue).ConfigureAwait(false))
             { workloadHeld?.Invoke(); LiveDiagnostics.Decision("radio", "suppressed", "workload_hold_expired_or_slot_busy"); return false; }
+            if (ownPlace && localPriority < ActiveRaceObserver.LossPriority && CrewIsRunning())
+                await BriefCalmAsync(text, generation, stillValid, ct).ConfigureAwait(false);
             // Nicht-dringliche KI-Meldungen nach TTS nicht mitten im Zweikampf abspielen.
             // Sofortige Fahrerantworten und lokale Sicherheits-/Schadensmeldungen bleiben möglich.
             if (!isReply && (Spotter().HasOverlap || !overdue && radioDirector.TrafficQuiet(DateTime.UtcNow)))

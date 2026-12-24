@@ -305,6 +305,9 @@ namespace CrewChiefV4.AiTeam
             FuelEstimate e;
             try { e = FuelEstimate.From(context); } catch (Exception) { return ""; }
             if (e == null || !e.ProvisionalConsumption || e.PerLap != FuelCarry.For(gs)) return "";
+            // Interlagos 24.12.: „reicht nicht, ein Tankstopp ist nötig“ bei 12 Runden. In der Startaufstellung meldet AMS2 noch nicht die
+            // Tankfüllung des Rennens (9 l, zwei Minuten später 18 l). Bis dahin nur, was gemessen ist: Verbrauch und Bedarf.
+            if (GridFuelUnset(gs.SessionData.SessionPhase, Game.AMS2)) return FuelNeed(e.PerLap, gs.SessionData.SessionHasFixedTime ? 0 : RaceRhythm.SessionLaps(gs.SessionData));
             string lead = RadioLanguage.T("Sprit laut Training: ", "Fuel from practice: ", "Combustible según los libres: ");
             if (e.AdditionalWithoutReserve + e.ReserveLitres <= 0)
                 return lead + RadioLanguage.T("reicht bis ins Ziel. ", "enough to the finish. ", "llega a meta. ");
@@ -313,6 +316,20 @@ namespace CrewChiefV4.AiTeam
             return lead + (gs.PitData.IsRefuellingAllowed
                 ? RadioLanguage.T("reicht nicht, ein Tankstopp ist nötig. ", "not enough, we need a fuel stop. ", "no llega, hace falta repostar. ")
                 : RadioLanguage.T("reicht nicht, wir müssen sparen. ", "not enough, we have to save. ", "no llega, hay que ahorrar. "));
+        }
+
+        /// <summary>AMS2 füllt den Tank erst nach der Startaufstellung; vorher ist der gemeldete Stand nicht der des Rennens.</summary>
+        internal static bool GridFuelUnset(SessionPhase phase, bool ams2) => ams2 && phase == SessionPhase.Gridwalk;
+
+        internal static string FuelNeed(float perLap, int laps)
+        {
+            string use = RadioLanguage.Num(perLap, "0.0");
+            if (laps < 2)
+                return RadioLanguage.T("Verbrauch laut Training: " + use + " Liter pro Runde. ", "Fuel use from practice: " + use + " litres a lap. ", "Consumo en los libres: " + use + " litros por vuelta. ");
+            string need = Math.Ceiling(perLap * laps).ToString("0", RadioLanguage.Culture);
+            return RadioLanguage.T("Verbrauch laut Training: " + use + " Liter pro Runde, für " + laps + " Runden rund " + need + " Liter. ",
+                "Fuel use from practice: " + use + " litres a lap, about " + need + " litres for " + laps + " laps. ",
+                "Consumo en los libres: " + use + " litros por vuelta, unos " + need + " litros para " + laps + " vueltas. ");
         }
 
         private static readonly object weatherGate = new object();

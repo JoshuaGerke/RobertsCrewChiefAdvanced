@@ -266,14 +266,15 @@ namespace CrewChiefV4.AiTeam
                 lastLapDone = true;
                 chronicle.Add(gs, now, ChronicleKind.LastLap, source: "letzte_runde");
             }
-            if (!finishDone && (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished) && s.ClassPosition > 0 && gridDone)
+            // Interlagos 24.12.: Der Ausfall in Runde 5 stand als „zielankunft“ in der Chronik.
+            if (!finishDone && !s.IsDNF && (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished) && s.ClassPosition > 0 && gridDone)
             {
                 finishDone = true;
                 finishEntry = chronicle.Add(gs, now, ChronicleKind.Finish, positionBefore: FirstGrid(), source: "zielankunft");
             }
             // AMS2 Buenos Aires 04.12.: Zielansage „Platz 11“, Bilanz danach „Platz 10“. Karierte Flagge gilt ab dem Sieger, Robs Platz
             // steht erst an seiner eigenen Linie fest, und das Live-Feld sortiert danach noch um. Der Platz an der Linie wird festgehalten.
-            if (!finishLatched && finishEntry != null && s.SessionPhase == SessionPhase.Finished && s.ClassPosition > 0)
+            if (!finishLatched && !s.IsDNF && finishEntry != null && s.SessionPhase == SessionPhase.Finished && s.ClassPosition > 0)
             {
                 finishLatched = true;
                 finishEntry.Position = s.ClassPosition; finishEntry.Detail = AtOwnLine;

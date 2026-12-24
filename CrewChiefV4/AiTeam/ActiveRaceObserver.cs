@@ -364,7 +364,7 @@ namespace CrewChiefV4.AiTeam
             var s = gs.SessionData;
             bool weather = AllowPitlane && (Topic ?? "").StartsWith("weather-", StringComparison.Ordinal);
             bool pit = AllowPitlane && (Topic == "pit-limit" || Topic == "pit-speed" || Topic == "pit-exit" ||
-                Topic == "pit-arrival-support" || Topic == "pit-repair-wait" || Topic == "pit-repair-time" || Topic == "pit-tyre-report" || Topic == "pit-service-status" || Topic == "pit-service-plan" || Topic == "race-retired");
+                Topic == "pit-arrival-support" || Topic == "pit-repair-wait" || Topic == "pit-repair-time" || Topic == "pit-repair-done" || Topic == "pit-tyre-report" || Topic == "pit-service-status" || Topic == "pit-service-plan" || Topic == "race-retired");
             bool greeting = AllowPitlane && Topic == "greeting" && SessionGreetingDirector.SafeToGreet(
                 s.SessionType, s.SessionPhase, gs.PitData.InPitlane, gs.PositionAndMotionData.CarSpeed);
             if (Topic == "greeting" && !greeting) return false;
@@ -528,7 +528,7 @@ namespace CrewChiefV4.AiTeam
                 spokenPitGainUtc = call.DeliveryStartedUtc;
             }
         }
-        private bool wasGreen, startVerdictDone;
+        private bool wasGreen, startVerdictDone, pittedOnFirstLap;
         private int startPosition;
         private DateTime greenSinceUtc = DateTime.MinValue; private bool sawNonGreen;
         internal static bool StartScrum(bool race, int completedLaps, TimeSpan sinceGreen) =>
@@ -556,7 +556,7 @@ namespace CrewChiefV4.AiTeam
             recentFrontPit = spokenPitGain = null;
             spokenPitGainUtc = DateTime.MinValue;
             lastCutWarnings = lastCompletedLaps = 0; lastLapValid = false; lastConductIssue = DateTime.MinValue;
-            lastEndLap = -1; endLapCompleted = -1; endLapArmedUntil = DateTime.MinValue; session = int.MinValue; lastTick = lastCall = DateTime.MinValue; wasGreen = false; previousInPits = false; startVerdictDone = false;
+            lastEndLap = -1; endLapCompleted = -1; endLapArmedUntil = DateTime.MinValue; session = int.MinValue; lastTick = lastCall = DateTime.MinValue; wasGreen = false; previousInPits = false; startVerdictDone = pittedOnFirstLap = false;
         }
 
         public void Observe(GameStateData gs, DateTime now, string driverName, int intervalSeconds,
@@ -594,13 +594,17 @@ namespace CrewChiefV4.AiTeam
             // Kurzes Startfazit nach der ersten halben Runde (Robs Wunsch), einmal pro Rennen, in wechselnden Formulierungen
             float trackLength = s.TrackDefinition == null ? 0 : s.TrackDefinition.trackLength;
             float lapDistance = gs.PositionAndMotionData.DistanceRoundTrack;
-            if (green && !startVerdictDone && startPosition > 0 && s.CompletedLaps == 0 && s.ClassPosition > 0 && !gs.PitData.InPitlane &&
+            if (green && s.CompletedLaps == 0 && gs.PitData.InPitlane) pittedOnFirstLap = true;
+            if (green && !startVerdictDone && startPosition > 0 && s.CompletedLaps == 0 && s.ClassPosition > 0 && !gs.PitData.InPitlane && !previousInPits &&
                 trackLength > 500 && lapDistance >= trackLength / 2 && lapDistance < trackLength * .85f)
             {
                 startVerdictDone = true;
                 int verdictVariant = Environment.TickCount & 0xFF, verdictStart = startPosition, verdictSession = s.SessionId, verdictStory = storyVariant;
                 // Rennverständnis (Rob 21.11.): an wem vorbei, wer vorbei – aus der Rennchronik, nur mit erlaubten Namen.
+                bool earlyStop = pittedOnFirstLap && !RaceStartLatch.FromPitlane(s);
                 Func<SessionData, string> compose = snapshot => {
+                    // Interlagos 24.12.: Kontakt, Stopp in Runde 1 – und dann „zwei Plätze verloren“ ohne ein Wort dazu.
+                    if (earlyStop) return EarlyStopVerdict(snapshot, driverName, verdictVariant);
                     string startText = StartVerdict(snapshot, verdictStart, driverName, verdictVariant);
                     var chronicle = RaceChronicle.Current;
                     if (names && chronicle.Session == verdictSession && chronicle.Type == SessionType.Race)
@@ -1138,6 +1142,25 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Der eigene Platz selbst (gewonnen oder verloren), ohne die Bewertung des Manövers.</summary>
         internal static bool PlaceNews(string topic) => topic == "position" || topic == "position-loss";
 
+        /// <summary>So lange hält Robs neuer Platz nachrangigen Funk zurück.</summary>
+        internal static readonly TimeSpan OwnPlaceFirstFor = TimeSpan.FromSeconds(8);
+
+        /// <summary>
+        /// Ist Robs neuer Platz erkannt, aber noch nicht am Funk? Dann warten Bestzeiten, Topspeed, Berichte und Einordnungen.
+        /// Gefahren, Pflichtmeldungen, der Zweikampf selbst und Start, letzte Runde und Ziel warten nicht.
+        /// </summary>
+        internal bool OwnPlaceFirst(string topic, GameStateData gs, DateTime now) =>
+            !FightFirst(topic) && !RadioPlayback.Protected(topic) && topic != "start-verdict" &&
+            RadioDirectorPolicy.Classify(topic) != RadioRank.Safety && RadioDirectorPolicy.Classify(topic) != RadioRank.Mandatory &&
+            pending.Any(c => PlaceNews(c.Topic) && c.DeliveryStartedUtc == DateTime.MinValue && now - c.DetectedUtc <= OwnPlaceFirstFor && c.IsValid(gs, now));
+
+        /// <summary>
+        /// Weiß Rob nach dieser Ansage, wo er liegt? Außer der Platzmeldung auch das Lob fürs Überholen und Zurückholen:
+        /// AMS2 Interlagos 24.12. kam „Platz zurückgeholt!“ und 63 s später noch „Klassenplatz fünf gehört dir“.
+        /// </summary>
+        internal static bool TellsPlace(ObservedRaceCall call) => CrewMemory.NamesPlace(call) ||
+            call != null && call.StatedPosition > 0 && (call.Topic == "judge-retake" || call.Topic == "judge-overtake" || call.Topic == "judge-overtake-rough");
+
         public ObservedRaceCall TakeFight(GameStateData gs, DateTime now, bool overlapOrUrgent)
         {
             if (overlapOrUrgent || gs == null || gs.SessionData.SessionType != SessionType.Race) return null;
@@ -1306,6 +1329,21 @@ namespace CrewChiefV4.AiTeam
                 case 3: return RadioLanguage.T(rank + " jetzt. Konzentrier dich auf die nächste Kurve.", rank + " now. Focus on the next corner.", rank + " ahora. Concéntrate en la próxima curva.");
                 default: return RadioLanguage.T("Wir sind auf " + rank + " zurückgefallen. ", "We've dropped to " + rank + ". ", "Hemos caído a " + rank + ". ") + RaceRhythm.StayCalmTail();
             }
+        }
+
+        /// <summary>Startfazit nach einem Boxenstopp in der ersten Runde: Die Plätze hat der Stopp gekostet, nicht der Start.</summary>
+        internal static string EarlyStopVerdict(SessionData s, string name, int variant)
+        {
+            string rank = RaceRadioLanguage.Rank(s, s.ClassPosition), n = SafeName(name);
+            return RadioVariants.At(variant,
+                RadioLanguage.T(n + ", der frühe Stopp hat Plätze gekostet, " + rank + ". Das Rennen ist lang, Runde für Runde nach vorn.",
+                    n + ", the early stop cost us places, " + rank + ". Long way to go, forward lap by lap.", n + ", la parada temprana nos costó puestos, " + rank + ". Queda carrera, vuelta a vuelta."),
+                RadioLanguage.T("Stopp in Runde eins abgehakt, " + n + ". " + rank + ", jetzt saubere Runden.",
+                    "Lap one stop is behind us, " + n + ". " + rank + ", clean laps now.", "La parada de la primera vuelta ya pasó, " + n + ". " + rank + ", ahora vueltas limpias."),
+                RadioLanguage.T(rank + " nach dem frühen Boxenstopp. Kopf hoch, " + n + ", ab jetzt holen wir auf.",
+                    rank + " after the early stop. Head up, " + n + ", we fight back from here.", rank + " tras la parada temprana. Ánimo, " + n + ", desde aquí remontamos."),
+                RadioLanguage.T("Kein leichter Anfang, " + n + ". Nach dem Stopp " + rank + ". Rhythmus finden, dann angreifen.",
+                    "Not an easy opening, " + n + ". " + rank + " after the stop. Find your rhythm, then attack.", "Un inicio difícil, " + n + ". " + rank + " tras la parada. Coge ritmo y luego ataca."));
         }
 
         internal static string StartVerdict(SessionData s, int start, string name, int variant = 0)
