@@ -295,6 +295,7 @@ namespace CrewChiefV4.AiTeam
             x.Focus = FocusOf(x);
             x.Mood = mood; x.MoodReason = moodReason;
             Load.NoteOverlap(overlap, now);
+            Load.NoteFight(ahead, behind, overlap, now);
             x.Tension = Load.Update(RadioLoad.RawTension(ahead, behind, overlap, x.Attention, phase, mood), now);
             Volatile.Write(ref latest, x);
 
@@ -380,7 +381,8 @@ namespace CrewChiefV4.AiTeam
                 if (x.Attention == RaceAttention.Caution || x.Attention == RaceAttention.Pit || x.Phase == RacePhase.PreStart)
                 { reason = "caution_or_pit_waits"; return MindVerdict.Hold; }
                 bool battleWaited = call.DetectedUtc != DateTime.MinValue && now >= call.DetectedUtc && now - call.DetectedUtc >= RoutineBattleHold;
-                if (x.Attention == RaceAttention.Battle && !battleWaited) { reason = "routine_waits_for_battle_gap"; return MindVerdict.Hold; }
+                // 0.54: Der Abstand zum direkten Gegner ist der Zweikampf, nicht das, was ihn stört; er wartet nicht hinter ihm.
+                if (x.Attention == RaceAttention.Battle && !battleWaited && !AiRadioSchedule.FightGap(call.Topic)) { reason = "routine_waits_for_battle_gap"; return MindVerdict.Hold; }
                 return MindVerdict.Admit;
             }
             bool driverBusy = x.Attention == RaceAttention.Battle || x.Attention == RaceAttention.Caution;
@@ -579,7 +581,7 @@ namespace CrewChiefV4.AiTeam
             if (!call.Guaranteed && RepeatsRecentColour(call, now)) { reason = "repeat_within_minutes"; return MindVerdict.Drop; }
             // Funklast: je angespannter und je mehr schon gefunkt wurde, desto wichtiger muss eine Ansage sein.
             // Ein zugesagter Routinebericht hat schon lange genug gewartet; die Funklast hält ihn nicht noch einmal auf.
-            if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason, call.DetectedUtc)) { reason = loadReason; return MindVerdict.Hold; }
+            if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason, call.DetectedUtc, call.Text)) { reason = loadReason; return MindVerdict.Hold; }
             // Frustriert: höchstens ein Fahrtechnik-Hinweis je zwei Minuten, die übrigen entfallen.
             if (DriverMood.IsCoaching(t) && latest != null && latest.SessionId == call.SessionId && latest.Fresh(now) && latest.Mood == DriverMoodState.Frustration)
             {

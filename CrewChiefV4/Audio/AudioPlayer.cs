@@ -1382,6 +1382,9 @@ namespace CrewChiefV4.Audio
                     string key = entry.Key as string;
                     var message = entry.Value as QueuedMessage;
                     if (key == null || message == null || message.metadata == null || known != null && known.Contains(key)) continue;
+                    // 0.54: Zwischen zwei Clips (known gesetzt) geht auch Robs neuer Platz vor; einen laufenden Clip löst nur Sara ab.
+                    if (known != null && AiTeam.CrewSpeechPolicy.PlaceNewsGoesFirst(AiTeam.AiAudioStore.TopicOf(key), message.metadata.priority,
+                        currentTopic, currentPriority)) return true;
                     if (!AiTeam.AiAudioStore.CutsCrew(key, maxAge, now)) continue;
                     if (AiTeam.CrewSpeechPolicy.CanSaraCut(true, false, false, currentPriority, currentTopic, message.metadata.priority,
                         AiTeam.AiAudioStore.HazardOf(key))) return true;

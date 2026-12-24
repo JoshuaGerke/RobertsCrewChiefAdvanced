@@ -92,6 +92,10 @@ namespace UnitTest.AiTeamTests
             var call = watch.Take(gs, T.AddSeconds(16), false, true);
             Assert.IsNotNull(call);
             Assert.AreEqual("judge-overtake-rough", call.Topic);
+            // 0.54 (Daytona 21.12., 22:15 Uhr): „Du bist durch …“ kam, als der Gegner schon wieder vorn war.
+            Assert.IsTrue(call.IsValid(gs, T.AddSeconds(17)));
+            gs.SessionData.ClassPosition = 5; timo.ClassPosition = 4;
+            Assert.IsFalse(call.IsValid(gs, T.AddSeconds(17)), "nur solange der Platz gehalten wird");
         }
 
         [Test]

@@ -55,7 +55,9 @@ namespace UnitTest.AiTeamTests
                 var call = new ObservedRaceCall { Topic = topic, Text = "x", Priority = 1, SessionId = 5, SessionType = SessionType.Race,
                     Evidence = "configured_interval_current_measurements", DetectedUtc = T, ExpiresUtc = T.AddSeconds(30) };
                 Assert.AreEqual(MindVerdict.Admit, RaceMind.Judge(At(T, RaceAttention.Traffic), call, T, out _), topic + ": Verkehr hält nicht auf");
-                Assert.AreEqual(MindVerdict.Hold, RaceMind.Judge(At(T.AddSeconds(3), RaceAttention.Battle), call, T.AddSeconds(3), out _), topic + ": Zweikampf kurz");
+                // 0.54: Der Abstand zum direkten Gegner ist selbst der Zweikampf und wartet nicht; alles andere kurz.
+                Assert.AreEqual(AiRadioSchedule.FightGap(topic) ? MindVerdict.Admit : MindVerdict.Hold,
+                    RaceMind.Judge(At(T.AddSeconds(3), RaceAttention.Battle), call, T.AddSeconds(3), out _), topic + ": Zweikampf kurz");
                 Assert.AreEqual(MindVerdict.Admit, RaceMind.Judge(At(T.AddSeconds(9), RaceAttention.Battle), call, T.AddSeconds(9), out _), topic + ": dann doch");
                 Assert.AreEqual(MindVerdict.Hold, RaceMind.Judge(At(T.AddSeconds(9), RaceAttention.Caution), call, T.AddSeconds(9), out _), topic + ": Gelb wartet");
                 Assert.AreEqual(MindVerdict.Admit, RaceMind.Judge(new RaceSituation { Utc = T, SessionId = 5, Phase = RacePhase.Final, Attention = RaceAttention.Open },

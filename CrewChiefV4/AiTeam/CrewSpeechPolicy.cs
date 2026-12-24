@@ -511,6 +511,19 @@ namespace CrewChiefV4.AiTeam
             CanInterruptForHazard(currentIsAi, currentIsSpotter, currentIsBleep, currentPriority, incomingPriority, currentTopic) &&
             (!ProtectedCall(currentIsAi, currentTopic) || ConfirmedHazard(confirmed));
 
+        /// <summary>
+        /// 0.54 (Mantorp 21.12., 19:45:21): „Platz verloren“ war nach 1,1 s gesprochen, stand aber hinter zwei Ansagen zu Überrundeten
+        /// (Stufe 5, je 13 s) in der Warteschlange – Rob hörte es nach 40 s. In der Warteschlange steht der eigene Platz vor Verkehr,
+        /// Feld und Einordnungen. Laufender Funk wird dafür nicht abgeschnitten (Rob 17.11.: das darf nur Sara).
+        /// </summary>
+        internal static int QueuePriority(string topic, int priority) =>
+            ActiveRaceObserver.PlaceNews(topic) ? Math.Max(priority, PlaceQueuePriority) : priority;
+        internal const int PlaceQueuePriority = 6;
+
+        /// <summary>Darf eine wartende Ansage mit Robs neuem Platz vor den nächsten Clip eines schon zusammengestellten Blocks?</summary>
+        internal static bool PlaceNewsGoesFirst(string waitingTopic, int waitingPriority, string nextTopic, int nextPriority) =>
+            ActiveRaceObserver.PlaceNews(waitingTopic) && waitingPriority > nextPriority && !ProtectedCall(true, nextTopic);
+
         /// <summary>Ab dieser Stufe hat eine Meldung von Sara Vorrang vor laufendem Funk von Ben und Mik.</summary>
         internal const int SaraPrecedencePriority = 5;
 
@@ -520,6 +533,13 @@ namespace CrewChiefV4.AiTeam
         /// löst jeden laufenden Funk von Ben und Mik mit niedrigerer Stufe ab (sinnvolle Meldungen werden später nachgereicht).
         /// Antworten auf Robs Fragen (Clip ohne Thema) weichen nur einer dringenden Gefahr ab Stufe 8; Spotter und Funkton laufen zu Ende.
         /// </summary>
+        /// <summary>
+        /// 0.54 (Daytona 21.12.): Saras Boxen- und Ausfallmeldungen schnitten Ben fünfmal mitten im Satz ab; er fing danach von vorn an. Diese
+        /// Nachrichten kommen weiter immer mit Namen, aber erst, wenn Ben oder Mik ausgeredet haben. Gefahren unterbrechen weiter sofort.
+        /// </summary>
+        internal static bool CutsRunningCrew(TeamMember speaker, bool automatic, int priority, string topic) =>
+            automatic && MayInterruptCrew(speaker) && priority >= SaraPrecedencePriority && !NativeFieldEvents.SaraNews(topic);
+
         /// <param name="incoming">0.43 (A3): bestätigte Gefahr des neuen Clips. Letzte Runde, Start und Antworten weichen nur einer solchen.</param>
         internal static bool CanSaraCut(bool currentIsAi, bool currentIsSpotter, bool currentIsBleep, int currentPriority, string currentTopic,
             int incomingPriority, Hazards.Hazard incoming = Hazards.Hazard.None)
@@ -582,6 +602,10 @@ namespace CrewChiefV4.AiTeam
         { return automatic && (priority >= 8 && member == TeamMember.Sara || priority >= 7 && member == TeamMember.Ben); }
 
         // End-to-end lifetime includes synthesis and the audio queue, not only time after enqueue.
+        internal static int LifetimeSeconds(bool automatic, int priority, string topic) =>
+            automatic && NativeFieldEvents.SaraNews(topic) ? Math.Max(SaraNewsSeconds, LifetimeSeconds(automatic, priority)) : LifetimeSeconds(automatic, priority);
+        /// <summary>So lange darf eine Boxen- oder Ausfallmeldung auf das Ende eines laufenden Funkspruchs warten.</summary>
+        internal const int SaraNewsSeconds = 25;
         public static int LifetimeSeconds(bool automatic, int priority)
         { return automatic ? (priority >= 8 ? 2 : priority >= 6 ? 6 : 10) : 20; }
     }

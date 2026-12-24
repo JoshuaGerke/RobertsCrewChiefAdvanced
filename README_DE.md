@@ -8,18 +8,16 @@
 
 **Optionaler Funk auf Nachfrage:** Klassische Crew-Chief-Ansagen behalten und die KI nur auf Fragen antworten lassen – oder alle automatischen Ansagen abschalten. [Funkmodi und Bedienung (Englisch)](docs/radio-output-modes.md).
 
-> **Neu in Alpha 0.53.8 – RaceRoom, AMS2 und LMU: Zielansage sicher, richtige Rundenwertung, ruhigerer Funk.**
+> **Neu in Alpha 0.54 – schneller, genauer, abwechslungsreicher: Plätze sofort, Fakten im Moment des Sprechens, weniger Funk.**
 >
-> - **Zielansage und Rennbilanz kommen immer.** In LMU Barcelona (20.12.) löschte das Session-Ende die schon eingereihte Zielansage, danach blieb die Crew stumm. Jetzt bleiben die Crew-Meldungen beim Session-Ende erhalten, und verworfene Meldungen blockieren Bens Bilanz nicht mehr.
-> - **LMU wertet richtig.** Eine Runde, für die LMU eine Zeit liefert, gilt als gewertet. Tracklimit-Warnungen allein streichen keine Runde mehr. Deine Bestzeit 1:44,872 hieß vorher „ohne Wertung“, die Bilanz zählte 9 statt 6 ungültige Runden.
-> - **Weniger Tracklimit- und Spritfunk in LMU.** Mik meldet Tracklimit-Punkte nur noch bei jedem vollen Punkt und vor der Strafe, nicht jeden Zwischenstand, und nicht mehr doppelt. Reichen Sprit und Energie bis ins Ziel, kommt ein kurzer Satz statt eines langen Vergleichs.
-> - **Richtige Plätze am Start.** In den ersten 20 s nach Grün gibt es keine Meldung „zurückgefallen“, die Basis ist deine Startaufstellung. Das Quali-Ende in LMU wartet, bis der Platz feststeht. Die Begrüßung nennt die Startposition erst, wenn sie nach dem Sessionwechsel stimmt (RaceRoom Watkins Glen: „Startplatz 20“ statt 23).
-> - **Keine falschen Zahlen.** Keine Renndauer aus der LMU-Garagenzeit („Rennen über 1 Minuten“), kein Abstand größer als eine Rundenzeit („vorne 155 Sekunden“), Zeitverlust durch Schaden nur aus Runden, die zueinander passen.
-> - **Letzte Runde pünktlich.** Die Ansage der letzten Runde wartet an der Linie kurz auf den Rundenzähler der Sim statt 65 s zu spät zu kommen (RaceRoom Red Bull Ring).
-> - **Weniger Wiederholungen.** Gesamtbestzeiten anderer Klassen (LMP2 für GT3-Fahrer) bleiben aus dem Funk, Klassen-Bestzeiten in der Startrunde und um Hundertstel auch. Eine gestrichene Runde sagt Mik nur einmal. Kein „Du bekommst Gesellschaft“, wenn der Hintermann gerade zurückfällt, und kein „hinter dir steht einer“ für ein Auto, das du schon vorn als Gefahr gemeldet bekommen hast.
-> - **Seit Alpha 0.53 außerdem:** die Bestzeit-Referenz (Zeit, Sprit, Wetter) kommt in Training und Quali zusammen mit der Begrüßung in der Box, bei leerem ElevenLabs-Guthaben spricht die Crew mit der Windows-Stimme in deiner Funksprache weiter, und iRacing meldet Gegner-Boxenstopps mit Namen.
+> - **Verlorene und gewonnene Plätze kommen sicher an.** Ein Platzwechsel geht jetzt vor Überrundeten, Technik und Zeiten. Hast du ihn nicht gehört, weil Sara dazwischenfunkte oder die Meldung verfiel, kommt er nach fünf Sekunden noch einmal mit dem aktuellen Platz. In Mantorp und Daytona (21.12.) kamen verlorene Plätze bis zu 40 s zu spät oder gar nicht, in Mantorp (23.12.) wurde „Platz 9“ nach 0,01 s abgeschnitten.
+> - **Fakten direkt vor dem Sprechen geprüft.** Sekunden bis zum Überrundeten, Abstände, Bestzeiten und Sektorvergleiche werden im Moment der Ansage neu gemessen. Ist der Überrundete schon vorbei, entfällt die Meldung. Ein Ausreißer in einem Sektor („2,8 Sekunden in Sektor 1“) oder eine unpassende Bestzeit wird nicht mehr gesprochen, und eine gestrichene Runde gilt nie als deine Bestzeit.
+> - **Weniger Funk, eigener Kampf zuerst.** In den Rennen vom 21.12. redete die Crew 37 bis 47 % der Zeit. Jetzt gibt es eine Obergrenze für Randthemen, kürzere Sammelmeldungen, und im engen Zweikampf nur noch Abstände. Der Abstand zu Vorder- und Hintermann wartet nicht mehr auf eine Pause im Zweikampf. Boxenstopps und Ausfälle im Feld bleiben, die drei schnellsten im Topspeed kommen in einem Satz.
+> - **Mehr Abwechslung.** Neue Fassungen für Reifen- und Bremstemperaturen, Schaden, Sektoren, Überrundete, Topspeed und die Halbzeitbilanz, in Deutsch, Englisch und Spanisch. „In deiner Klasse“ hängt nicht mehr an jedem Satz.
+> - **Letzte Runde und Ziel.** „Letzte Runde!“ und „Im Ziel!“ kommen noch einmal kurz, wenn sie abgeschnitten wurden. Zielansage und Bens Rennbilanz wiederholen sich nicht mehr.
+> - **Natürlichere Ersatzstimme.** Ist dein ElevenLabs-Guthaben leer oder der Dienst nicht erreichbar, spricht die Crew zuerst mit einer OpenRouter-Stimme (gemessen 0,4 bis 1,1 s bis zum fertigen Satz) und erst dann mit der Windows-Stimme. Das läuft über deinen vorhandenen OpenRouter-Schlüssel und kostet dort eine kleine Gebühr.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.53 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.53.8 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -260,7 +258,18 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.53.8 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.54 neu ist, steht ganz oben.
+
+### Alpha 0.53.8: RaceRoom, AMS2 und LMU – Zielansage sicher, richtige Rundenwertung, ruhigerer Funk
+
+- **Zielansage und Rennbilanz kommen immer.** In LMU Barcelona (20.12.) löschte das Session-Ende die schon eingereihte Zielansage, danach blieb die Crew stumm. Jetzt bleiben die Crew-Meldungen beim Session-Ende erhalten, und verworfene Meldungen blockieren Bens Bilanz nicht mehr.
+- **LMU wertet richtig.** Eine Runde, für die LMU eine Zeit liefert, gilt als gewertet. Tracklimit-Warnungen allein streichen keine Runde mehr. Deine Bestzeit 1:44,872 hieß vorher „ohne Wertung“, die Bilanz zählte 9 statt 6 ungültige Runden.
+- **Weniger Tracklimit- und Spritfunk in LMU.** Mik meldet Tracklimit-Punkte nur noch bei jedem vollen Punkt und vor der Strafe, nicht jeden Zwischenstand, und nicht mehr doppelt. Reichen Sprit und Energie bis ins Ziel, kommt ein kurzer Satz statt eines langen Vergleichs.
+- **Richtige Plätze am Start.** In den ersten 20 s nach Grün gibt es keine Meldung „zurückgefallen“, die Basis ist deine Startaufstellung. Das Quali-Ende in LMU wartet, bis der Platz feststeht. Die Begrüßung nennt die Startposition erst, wenn sie nach dem Sessionwechsel stimmt (RaceRoom Watkins Glen: „Startplatz 20“ statt 23).
+- **Keine falschen Zahlen.** Keine Renndauer aus der LMU-Garagenzeit („Rennen über 1 Minuten“), kein Abstand größer als eine Rundenzeit („vorne 155 Sekunden“), Zeitverlust durch Schaden nur aus Runden, die zueinander passen.
+- **Letzte Runde pünktlich.** Die Ansage der letzten Runde wartet an der Linie kurz auf den Rundenzähler der Sim statt 65 s zu spät zu kommen (RaceRoom Red Bull Ring).
+- **Weniger Wiederholungen.** Gesamtbestzeiten anderer Klassen (LMP2 für GT3-Fahrer) bleiben aus dem Funk, Klassen-Bestzeiten in der Startrunde und um Hundertstel auch. Eine gestrichene Runde sagt Mik nur einmal. Kein „Du bekommst Gesellschaft“, wenn der Hintermann gerade zurückfällt, und kein „hinter dir steht einer“ für ein Auto, das du schon vorn als Gefahr gemeldet bekommen hast.
+- **Seit Alpha 0.53 außerdem:** die Bestzeit-Referenz (Zeit, Sprit, Wetter) kommt in Training und Quali zusammen mit der Begrüßung in der Box, bei leerem ElevenLabs-Guthaben spricht die Crew mit der Windows-Stimme in deiner Funksprache weiter, und iRacing meldet Gegner-Boxenstopps mit Namen.
 
 ### Alpha 0.53: Echtzeit am Funk – Zweikampf zuerst, keine alten Abstände, schneller formuliert
 

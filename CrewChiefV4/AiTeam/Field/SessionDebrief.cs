@@ -374,6 +374,8 @@ namespace CrewChiefV4.AiTeam.Field
                 if (k != key) { key = k; best.Clear(); }
                 foreach (var c in v.Cars)
                 {
+                    // Robs Zeit kann sich noch ändern, wenn sie als gestrichen erkannt wird; dann zählt der aktuelle Stand.
+                    if (c != null && c.IsPlayer && !string.IsNullOrWhiteSpace(c.Name) && best.TryGetValue(c.Name, out var mine) && !(mine.BestLap >= c.BestLap)) best.Remove(c.Name);
                     if (c == null || string.IsNullOrWhiteSpace(c.Name) || float.IsNaN(c.BestLap) || c.BestLap <= 0) continue;
                     if (!FieldPicture.PlausibleLap(c.BestLap, v.TrackLength)) continue;
                     if (best.TryGetValue(c.Name, out var had) && had.BestLap <= c.BestLap) continue;

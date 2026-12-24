@@ -29,7 +29,16 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Höchste Anspannung, bei der eine Klasse noch sprechen darf.</summary>
         internal const double EventLimit = .95, EncouragementLimit = .8, CoachingLimit = .6, DataLimit = .55;
         /// <summary>Sprechzeit je Minute: insgesamt (ohne Sicherheit) und für Daten.</summary>
-        internal const double AirtimePerMinute = 35, DataAirtimePerMinute = 18;
+        internal const double AirtimePerMinute = 27, DataAirtimePerMinute = 18;
+        /// <summary>
+        /// 0.54 (Mantorp 21.12.: 63 % Sprechzeit im dichten Teil, Daytona 47 %): Hat die Crew in den letzten zwei Minuten schon so viel geredet,
+        /// warten Einordnungen, Geschichten, Topspeed und Zusammenfassungen (<see cref="Colour"/>). Sicherheit, eigener Platz, eigener Kampf,
+        /// eigene Runde sowie Boxenstopps und Ausfälle kommen immer.
+        /// </summary>
+        internal const double ShareLimit = .38;
+        internal static readonly TimeSpan ShareWindow = TimeSpan.FromMinutes(2), FightMemory = TimeSpan.FromSeconds(3);
+        /// <summary>Länger als das redet niemand auf Rob ein, solange ein Gegner näher als <see cref="RadioVariants.BriefGapSeconds"/> ist.</summary>
+        internal const double LongCallSeconds = 9;
 
         private readonly object gate = new object();
         private readonly List<KeyValuePair<DateTime, double>> spoken = new List<KeyValuePair<DateTime, double>>();
@@ -37,7 +46,7 @@ namespace CrewChiefV4.AiTeam
         private DateTime lastSpoken = DateTime.MinValue, lastTension = DateTime.MinValue, quietSince = DateTime.MinValue;
         private double tension;
 
-        internal void Reset() { lock (gate) { spoken.Clear(); spokenData.Clear(); lastSpoken = lastTension = quietSince = lastOverlap = DateTime.MinValue; tension = 0; } }
+        internal void Reset() { lock (gate) { spoken.Clear(); spokenData.Clear(); lastSpoken = lastTension = quietSince = lastOverlap = lastFight = DateTime.MinValue; tension = 0; } }
 
         /// <summary>
         /// AMS2 Buenos Aires 04.12.: „Reifen zu heiß“ lag 14-mal bereit und kam nie, „Schmutz auf den Reifen“ 11-mal – im
@@ -52,6 +61,29 @@ namespace CrewChiefV4.AiTeam
             topic != null && topic.StartsWith("engine-", StringComparison.Ordinal);
 
         private DateTime lastOverlap = DateTime.MinValue;
+        private DateTime lastFight = DateTime.MinValue;
+        /// <summary>Gegner vorn oder hinten näher als 1,5 s (auch bis drei Sekunden danach).</summary>
+        internal void NoteFight(float gapAhead, float gapBehind, bool overlap, DateTime now)
+        {
+            if (overlap || gapAhead > 0 && gapAhead < RadioVariants.BriefGapSeconds || gapBehind > 0 && gapBehind < RadioVariants.BriefGapSeconds) lock (gate) lastFight = now;
+        }
+        internal bool InFight(DateTime now) { lock (gate) return lastFight != DateTime.MinValue && now >= lastFight && now - lastFight < FightMemory; }
+
+        /// <summary>Der feste Topspeed-Vergleich (Rob 24.11.: mindestens zweimal je Rennen) wartet höchstens so lange, dann kommt er auch im Dauerduell.</summary>
+        internal static readonly TimeSpan TopSpeedMaxWait = TimeSpan.FromSeconds(60);
+        /// <summary>Darf im engen Zweikampf nicht warten, auch wenn es länger dauert: Platz, eigene Ergebnisse, Bestzeiten, Start und Ziel.</summary>
+        private static bool LongAllowed(string topic) => OwnPositionChange(topic) || OwnResult(topic) && topic != "field-topspeed" ||
+            topic == "race-end" || topic == "start-verdict" || topic == "endgame-brief";
+
+        /// <summary>Schmückt das Rennen aus, entscheidet aber nichts: wartet, wenn die Crew zuletzt viel geredet hat.</summary>
+        internal static bool Colour(string topic)
+        {
+            string t = topic ?? "";
+            return t == "field-topspeed" || t == "rival-topspeed" || t == "focus-brief" || t == "status" || t == "summary" || t == "race-summary" || t == "lap-on-pace" ||
+                t == "own-best-pace" || t == "personal-best-near" || t.StartsWith("story-", StringComparison.Ordinal) ||
+                t.StartsWith("insight-", StringComparison.Ordinal) && !ImportantData(t);
+        }
+
         internal void NoteOverlap(bool overlap, DateTime now) { if (overlap) lock (gate) lastOverlap = now; }
         private bool OverlapRecently(DateTime now)
         {
@@ -153,11 +185,25 @@ namespace CrewChiefV4.AiTeam
 
         private void Trim(DateTime now)
         {
-            spoken.RemoveAll(p => p.Key > now || now - p.Key > Window);
+            spoken.RemoveAll(p => p.Key > now || now - p.Key > ShareWindow);
             spokenData.RemoveAll(p => p.Key > now || now - p.Key > Window);
         }
 
-        internal double Airtime(DateTime now) { lock (gate) { Trim(now); return spoken.Sum(p => p.Value); } }
+        internal double Airtime(DateTime now) { lock (gate) { Trim(now); return spoken.Where(p => now - p.Key <= Window).Sum(p => p.Value); } }
+        /// <summary>Anteil der letzten zwei Minuten, in dem die Crew geredet hat (0–1).</summary>
+        internal double TalkShare(DateTime now) { lock (gate) { Trim(now); return Math.Min(1, spoken.Sum(p => p.Value) / ShareWindow.TotalSeconds); } }
+
+        /// <summary>Der Clip ist zu Ende: die wirkliche Länge ersetzt die Schätzung (Zahlen und Ersatzstimme dauern deutlich länger).</summary>
+        internal void NotePlayed(DateTime spokenAt, double seconds)
+        {
+            if (!(seconds > 0) || seconds > 120) return;
+            lock (gate)
+                foreach (var list in new[] { spoken, spokenData })
+                {
+                    int i = list.FindIndex(p => p.Key == spokenAt);
+                    if (i >= 0) list[i] = new KeyValuePair<DateTime, double>(spokenAt, seconds);
+                }
+        }
         internal double DataAirtime(DateTime now) { lock (gate) { Trim(now); return spokenData.Sum(p => p.Value); } }
 
         internal static RadioClass Classify(string topic, int priority)
@@ -228,10 +274,16 @@ namespace CrewChiefV4.AiTeam
             topic == "personal-best-record";
 
         /// <summary>Darf diese Ansage jetzt sprechen? Sonst wartet sie (Hold) und verfällt, wenn ihre Zeit um ist.</summary>
-        internal bool Allows(string topic, int priority, DateTime now, out string reason, DateTime detectedUtc = default(DateTime))
+        internal bool Allows(string topic, int priority, DateTime now, out string reason, DateTime detectedUtc = default(DateTime), string text = null)
         {
             reason = null;
             var c = Classify(topic, priority);
+            bool topSpeedDue = topic == "field-topspeed" && detectedUtc != default(DateTime) && now - detectedUtc >= TopSpeedMaxWait;
+            if (c != RadioClass.Safety && !topSpeedDue)
+            {
+                if (text != null && !LongAllowed(topic) && InFight(now) && EstimateSeconds(text) > LongCallSeconds) { reason = "load_long_call_waits_in_fight"; return false; }
+                if ((Colour(topic) || topic == "traffic-backmarker" && !InFight(now)) && TalkShare(now) >= ShareLimit) { reason = "load_talk_share_used"; return false; }
+            }
             if (c == RadioClass.Safety || OwnPositionChange(topic) || OwnFight(topic) || OwnResult(topic) || NativeFieldEvents.SaraNews(topic)) return true;
             if (ImportantData(topic) && detectedUtc != default(DateTime) && now >= detectedUtc && now - detectedUtc >= ImportantMaxWait)
             {

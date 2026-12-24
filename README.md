@@ -8,18 +8,16 @@
 
 **Optional on-demand radio:** Keep classic Crew Chief announcements with AI only when asked, or silence automatic speech while retaining AI questions. [Radio modes and controls](docs/radio-output-modes.md).
 
-> **New in Alpha 0.53.8 – RaceRoom, AMS2 and LMU: the finish call always comes, correct lap validity, a calmer radio.**
+> **New in Alpha 0.54 – faster, more accurate, more varied: positions at once, facts checked as they are spoken, less radio.**
 >
-> - **Finish call and race debrief always come.** At LMU Barcelona (20 Dec) the session end deleted the finish call that was already queued, and the crew went silent. Crew messages now survive the session end, and dropped messages no longer block Ben's debrief.
-> - **LMU lap validity is right.** A lap that LMU gives a time for counts. Track limit warnings alone no longer strike a lap. Your best lap 1:44.872 was called “not counted”, and the debrief counted 9 invalid laps instead of 6.
-> - **Less track limit and fuel talk in LMU.** Mik reports track limit points only at each full point and before a penalty, not every step, and no longer twice. When fuel and energy both last to the flag, you get one short sentence instead of a long comparison.
-> - **Right positions at the start.** No “we dropped back” call in the first 20 s after green; the baseline is your grid slot. The LMU qualifying result waits until the position is final. The greeting names your grid slot only once it is right after the session change (RaceRoom Watkins Glen: “grid 20” instead of 23).
-> - **No wrong numbers.** No race length from the LMU garage timer (“a 1 minutes race”), no gap longer than a lap time (“155 seconds ahead”), damage time loss only from laps that match.
-> - **Last lap on time.** The last-lap call waits a moment at the line for the sim's lap counter instead of coming 65 s late (RaceRoom Red Bull Ring).
-> - **Fewer repeats.** Overall best laps of other classes (LMP2 for a GT3 driver) stay off the radio, and so do class bests in the standing-start lap or by hundredths. Mik says a struck lap only once. No “you've got company” while the car behind is falling back, and no “car stopped behind you” for a car you were already warned about ahead.
-> - **Also since Alpha 0.53:** the best-lap reference (time, fuel, weather) comes in practice and qualifying together with the greeting in the pits, when your ElevenLabs credits run out the crew carries on with the Windows voice in your radio language, and iRacing names opponents' pit stops.
+> - **Lost and gained places always reach you.** A position change now goes ahead of backmarkers, technical reports and lap times. If you did not hear it because Sara cut in or the call expired, it comes again after five seconds with your current place. At Mantorp and Daytona (21 Dec) lost places came up to 40 s late or not at all, and at Mantorp (23 Dec) “P9” was cut off after 0.01 s.
+> - **Facts checked right before speaking.** Seconds to a backmarker, gaps, best laps and sector comparisons are measured again at the moment of the call. If you are already past the backmarker, the call is dropped. An outlier in one sector (“2.8 seconds in sector 1”) or a best lap that does not fit is no longer spoken, and a struck lap never counts as your best.
+> - **Less radio, your own battle first.** In the races of 21 Dec the crew talked for 37 to 47 % of the time. There is now a cap for side topics, combined reports are shorter, and in a close fight you only get gaps. The gap to the car ahead and behind no longer waits for a break in the battle. Pit stops and retirements across the field stay, and the three fastest top speeds come in one sentence.
+> - **More variety.** New wordings for tyre and brake temperatures, damage, sectors, backmarkers, top speed and the half-time summary, in German, English and Spanish. “In your class” is no longer attached to every sentence.
+> - **Last lap and finish.** “Last lap!” and “Chequered flag!” come once more in short form if they were cut off. The finish call and Ben's race debrief no longer repeat each other.
+> - **A more natural stand-in voice.** When your ElevenLabs credits run out or the service cannot be reached, the crew first uses an OpenRouter voice (measured 0.4 to 1.1 s to the finished sentence) and only then the Windows voice. This uses your existing OpenRouter key and costs a small fee there.
 >
-> Older changes from Alpha 0.32 to 0.53 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.53.8 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -260,7 +258,18 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.53.8 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.54 is at the top of this page.
+
+### Alpha 0.53.8: RaceRoom, AMS2 and LMU – the finish call always comes, correct lap validity, a calmer radio
+
+- **Finish call and race debrief always come.** At LMU Barcelona (20 Dec) the session end deleted the finish call that was already queued, and the crew went silent. Crew messages now survive the session end, and dropped messages no longer block Ben's debrief.
+- **LMU lap validity is right.** A lap that LMU gives a time for counts. Track limit warnings alone no longer strike a lap. Your best lap 1:44.872 was called “not counted”, and the debrief counted 9 invalid laps instead of 6.
+- **Less track limit and fuel talk in LMU.** Mik reports track limit points only at each full point and before a penalty, not every step, and no longer twice. When fuel and energy both last to the flag, you get one short sentence instead of a long comparison.
+- **Right positions at the start.** No “we dropped back” call in the first 20 s after green; the baseline is your grid slot. The LMU qualifying result waits until the position is final. The greeting names your grid slot only once it is right after the session change (RaceRoom Watkins Glen: “grid 20” instead of 23).
+- **No wrong numbers.** No race length from the LMU garage timer (“a 1 minutes race”), no gap longer than a lap time (“155 seconds ahead”), damage time loss only from laps that match.
+- **Last lap on time.** The last-lap call waits a moment at the line for the sim's lap counter instead of coming 65 s late (RaceRoom Red Bull Ring).
+- **Fewer repeats.** Overall best laps of other classes (LMP2 for a GT3 driver) stay off the radio, and so do class bests in the standing-start lap or by hundredths. Mik says a struck lap only once. No “you've got company” while the car behind is falling back, and no “car stopped behind you” for a car you were already warned about ahead.
+- **Also since Alpha 0.53:** the best-lap reference (time, fuel, weather) comes in practice and qualifying together with the greeting in the pits, when your ElevenLabs credits run out the crew carries on with the Windows voice in your radio language, and iRacing names opponents' pit stops.
 
 ### Alpha 0.53: Real time on the radio – your battle first, no stale gaps, faster wording
 

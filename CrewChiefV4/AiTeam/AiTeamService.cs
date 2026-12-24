@@ -197,8 +197,15 @@ namespace CrewChiefV4.AiTeam
             if (windowsStandIn < 0) windowsStandIn = WindowsTts.HasVoiceFor(RadioLanguage.Culture.TwoLetterISOLanguageName) ? 1 : 0;
             return windowsStandIn == 1;
         }
+        private readonly CloudVoiceStandIn cloudStandIn = new CloudVoiceStandIn();
+        /// <summary>0.54: ElevenLabs ausgefallen, aber die OpenRouter-Stimme ist bereit – sie spricht vor der Windows-Stimme.</summary>
+        internal bool CloudVoiceReady => AiVoiceOutage && CloudStandInUsable(DateTime.UtcNow);
+        private bool CloudStandInUsable(DateTime now) => client != null && client.IsOpenRouter && cloudStandIn.Ready(now) &&
+            CloudStandInVoice(TeamMember.Ben) != null && HasApiKey;
+        private string CloudStandInVoice(TeamMember member) =>
+            CloudVoiceStandIn.VoiceFor(settings.TtsModel, settings.VoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
         /// <summary>Stimme ausgefallen und kein Ersatz in der Funksprache: Crew schweigt, Crew Chief spricht.</summary>
-        internal bool CrewSilenced => AiVoiceOutage && !WindowsVoiceStandIn;
+        internal bool CrewSilenced => AiVoiceOutage && !WindowsVoiceStandIn && !CloudVoiceReady;
 
         private AiTeamService()
         {
@@ -348,6 +355,7 @@ namespace CrewChiefV4.AiTeam
             RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
             ConfigureNativeRadio();
             client = new OpenAiCompatibleClient(settings.BaseUrl, () => AiSecretStore.Load(), TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
+            cloudStandIn.Reset();
             elevenLabs = new ElevenLabsClient(AiSecretStore.LoadElevenLabs, TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
             pushToTalk.SetKey(settings.PttKey);
             elevenLabsPausedUntilUtc = DateTime.MinValue;
@@ -464,6 +472,7 @@ namespace CrewChiefV4.AiTeam
                 battleSector.Reset();
                 pitDamage.Reset();
                 raceMind.Reset();
+                RadioVariants.Brief = false; RaceRadioLanguage.ResetClassTag();
                 tyreGrip.Reset();
                 qualiFuel.Reset();
                 personalBest.Reset();
@@ -533,6 +542,8 @@ namespace CrewChiefV4.AiTeam
             workload.Observe(current, now, Spotter().HasOverlap, Tracks.Snapshot, measuredFront, measuredRear, steeringUnits);
             bool lapCompleted = Memory.Update(previous, current, now, measuredFront, measuredRear);
             raceMind.Observe(current, now, Spotter().HasOverlap, measuredFront, measuredRear, Tracks.Snapshot, () => BuildContext(current));
+            RadioVariants.Brief = current.SessionData.SessionType == SessionType.Race &&
+                (Spotter().HasOverlap || RadioVariants.CloseFight(measuredFront) || RadioVariants.CloseFight(measuredRear));
             ObservedRaceCall cornerImprovement = null;
             if (lapCompleted)
             {
@@ -695,6 +706,11 @@ namespace CrewChiefV4.AiTeam
             string closingName = settings.SendDriverNames && closingRival?.CanUseName == true ?
                 RadioPhraseCatalog.SafeRivalName(closingRival.DriverRawName) : null;
             lapWatch.SendDriverNames = settings.SendDriverNames;
+            var finishView = Field.FieldPicture.Shared.Current;
+            lapWatch.DebriefFollows = settings.SendDriverNames && settings.IsMemberEnabled(TeamMember.Ben) && finishView?.Player != null &&
+                finishView.Session == Field.FieldSession.Race && now - finishView.Utc < TimeSpan.FromSeconds(3) &&
+                finishView.Cars.Any(c => c != null && !c.IsPlayer && !string.IsNullOrWhiteSpace(c.Name));
+            int lastLapBefore = lapWatch.LastLapAnnounced;
             string lapCall = lapWatch.Evaluate(previous, current,
                 measuredFront.Kind == RaceGapKind.SimulatorTiming && (!lateRace || closingRival != null) ? measuredFront.Seconds : -1,
                 measuredRear.Kind == RaceGapKind.SimulatorTiming ? measuredRear.Seconds : -1,
@@ -713,8 +729,15 @@ namespace CrewChiefV4.AiTeam
                 bool includesFront = lapWatch.IncludesFrontGap;
                 int closingLap = current.SessionData.CompletedLaps;
                 string coreLapCall = includesFront ? lapWatch.CoreCall : null;
+                // 0.54 (RaceRoom Mantorp 23.12.): „Zeit abgelaufen. Diese Runde noch, dann die Schlussrunde.“ verfiel, weil Rob in dem
+                // Moment einen Platz gewann. Der Platz zählt nur, wenn die Ansage ihn nennt.
+                bool namesPlace = LapWatch.NamesPlace(lapCall);
+                bool finishCall = current.SessionData.SessionPhase == SessionPhase.Finished;
+                bool lastLapCall = !finishCall && lapWatch.LastLapAnnounced != lastLapBefore && lapWatch.LastLapAnnounced == current.SessionData.CompletedLaps;
+                // Eigene Themen statt „ohne Thema“: Ohne Thema galt die Ansage als Antwort an Rob und kam als „Noch mal von eben …“ wieder.
+                string lapTopic = finishCall ? "race-finish" : "race-end";
                 var valid = TimelyValidity(current, now, 12, live => live.SessionData.SessionPhase == current.SessionData.SessionPhase &&
-                    live.SessionData.ClassPosition == current.SessionData.ClassPosition && live.SessionData.OverallPosition == current.SessionData.OverallPosition &&
+                    (!namesPlace || live.SessionData.ClassPosition == current.SessionData.ClassPosition && live.SessionData.OverallPosition == current.SessionData.OverallPosition) &&
                     (current.SessionData.SessionPhase != SessionPhase.Green || live.SessionData.CompletedLaps == closingLap));
                 var detailValid = TimelyValidity(current, now, 12, live => !live.FlagData.isLocalYellow &&
                     (closingName == null || settings.SendDriverNames) &&
@@ -744,20 +767,35 @@ namespace CrewChiefV4.AiTeam
                 };
                 Task.Run(async () =>
                 {
+                    // „Rob, letzte Runde, los!“ schnitt Sara nach 0,7 s ab, danach kam nichts mehr (Mantorp 23.12.). Letzte Runde und Zielankunft
+                    // kommen einmal kurz wieder, wenn Rob sie nicht hören konnte.
+                    int shortSaid = 0;
+                    string shortForm = finishCall ? RaceRadioLanguage.FinishShort(current.SessionData) : lastLapCall ? RadioPlayback.ShortForm("race-end", 1) : null;
+                    var stillThisLap = TimelyValidity(current, now, 20, live => live.SessionData.SessionPhase == current.SessionData.SessionPhase &&
+                        (finishCall || live.SessionData.CompletedLaps == closingLap));
+                    Action sayShort = () =>
+                    {
+                        if (shortForm == null || !stillThisLap(shortForm) || Interlocked.Exchange(ref shortSaid, 1) != 0) return;
+                        Task.Run(() => SpeakAsync(TeamMember.Mik, shortForm, true, CancellationToken.None, stillThisLap, true, 6, onPlayed, observedTopic: lapTopic));
+                    };
+                    Action<PlaybackOutcome> cutOff = o => { if (o.State == Hazards.AudioState.Interrupted && !o.Heard) sayShort(); };
                     if (coreLapCall != null && !detailValid(lapCall))
                     {
-                        await SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed).ConfigureAwait(false);
+                        if (!await SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed, discarded: sayShort,
+                            observedTopic: lapTopic, playbackOutcome: cutOff).ConfigureAwait(false)) sayShort();
                         return;
                     }
-                    Action discarded = coreLapCall == null ? (Action)null : () =>
+                    Action discarded = coreLapCall == null ? sayShort : () =>
                     {
                         if (valid(coreLapCall) && !detailValid(lapCall))
-                            Task.Run(() => SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed));
+                            Task.Run(() => SpeakAsync(TeamMember.Mik, coreLapCall, true, CancellationToken.None, valid, true, 4, onPlayed, discarded: sayShort,
+                                observedTopic: lapTopic, playbackOutcome: cutOff));
+                        else sayShort();
                     };
                     bool queued = await SpeakAsync(TeamMember.Mik, lapCall, true, CancellationToken.None,
                         text => valid(text) && (!includesFront || detailValid(text)), true, 4, onPlayed,
-                        discarded: discarded, playbackEnded: afterFinish).ConfigureAwait(false);
-                    if (!queued) discarded?.Invoke();
+                        discarded: discarded, playbackEnded: afterFinish, observedTopic: lapTopic, playbackOutcome: cutOff).ConfigureAwait(false);
+                    if (!queued) discarded();
                 });
             }
             var damage = incidentWatch.TakeDamageAssessment();
@@ -3387,7 +3425,11 @@ namespace CrewChiefV4.AiTeam
             }
             if (!settings.IsMemberEnabled(call.Member) || !(ownResult ? radioRenderGate.TryEnterResult() : radioRenderGate.TryEnter(urgentPit)))
             {
-                call.ReleaseForRetry(DateTime.UtcNow, "member_disabled_or_channel_busy");
+                // 0.54: Ein gerade belegter Funk ist kein gescheiterter Versuch. Zwei belegte Momente reichten, und der verlorene Platz
+                // galt als erledigt (Daytona 21.12.).
+                if (settings.IsMemberEnabled(call.Member) && ActiveRaceObserver.FightFirst(call.Topic))
+                    call.HoldBack(DateTime.UtcNow, TimeSpan.FromMilliseconds(250), "channel_busy");
+                else call.ReleaseForRetry(DateTime.UtcNow, "member_disabled_or_channel_busy");
                 return;
             }
             DateTime rememberedAt = DateTime.UtcNow;
@@ -3460,6 +3502,7 @@ namespace CrewChiefV4.AiTeam
                     // Rob 23.11. (LMU Sebring): Zweikämpfe und Manöver menschlich und mit Gefühl kommentieren, nicht nur Daten.
                     if (call.OpponentNameClip == null && BattleVoice.Covers(call.Topic))
                         text = await HumanBattleLineAsync(call, text, generation).ConfigureAwait(false);
+                    text = RaceRadioLanguage.ThinClassTag(text, DateTime.UtcNow);
                     // Rob 24.11.: „Gelb – vorne steht ein Wagen – Name.“ Kurzer Auftakt vor Saras Gefahrenmeldung, eigener Clip vor dem
                     // vorbereiteten Satz (keine Wartezeit auf eine neue Stimme für den ganzen Satz).
                     byte[] leadPcm = null;
@@ -3525,11 +3568,21 @@ namespace CrewChiefV4.AiTeam
                         if (why != null && invalidReason == null) invalidReason = why;
                         return why == null;
                     };
+                    // 0.54 (Daytona 21.12., 21:08:08): „Auto neben dir“ kurz vor dem Sprechen verwarf den verlorenen Platz endgültig. Die
+                    // Meldung wartet jetzt, bis der Wagen vorbei ist, solange der Platz noch stimmt.
+                    bool WaitsForCarAlongside(DateTime at)
+                    {
+                        if (invalidReason != "car_alongside" || !ActiveRaceObserver.FightFirst(call.Topic) ||
+                            generation != Volatile.Read(ref sessionGeneration) || !call.IsValid(CrewChief.currentGameState, at)) return false;
+                        call.HoldBack(at, TimeSpan.FromMilliseconds(400), "waits_for_car_alongside");
+                        return true;
+                    }
                     void DeferOrRelease(string reason)
                     {
                         Unheard();
                         var live = CrewChief.currentGameState;
                         var now = DateTime.UtcNow;
+                        if (WaitsForCarAlongside(now)) return;
                         if (call.CanRefresh && generation == Volatile.Read(ref sessionGeneration) && live != null &&
                             (call.RaceStatus || call.IsValid(live, now)) &&
                             (!AllowsRadioNow(IsShortTactical(call.Topic)) || Spotter().HasOverlap || !CanRefreshRenderedFacts(live) ||
@@ -3547,11 +3600,16 @@ namespace CrewChiefV4.AiTeam
                         Unheard();
                         return true;
                     }
-                    if (!valid(text)) { Unheard(); call.ReleaseForRetry(DateTime.UtcNow, "event_no_longer_valid:" + invalidReason); return; }
+                    if (!valid(text))
+                    {
+                        Unheard();
+                        if (!WaitsForCarAlongside(DateTime.UtcNow)) call.ReleaseForRetry(DateTime.UtcNow, "event_no_longer_valid:" + invalidReason);
+                        return;
+                    }
                     invalidReason = null;
                     // Kein bezahltes Neu-Erzeugen ohne Ende und kein Sekundentakt bei ausgefallener Stimme (RaceRoom Mantorp 22.11.).
                     bool paid = PaidVoiceNeeded(call.Member, baseText);
-                    if (paid && WindowsVoiceStandIn) paid = false; // Windows-Stimme kostet nichts
+                    if (paid && WindowsVoiceStandIn && !CloudVoiceReady) paid = false; // Windows-Stimme kostet nichts
                     string paidBlock = paid && CrewSilenced ? "ai_voice_unavailable" : null;
                     if (paid && paidBlock == null) paidRenders.MayRender(call.Topic, call.EventId, text, DateTime.UtcNow, out paidBlock);
                     if (paidBlock != null)
@@ -3575,11 +3633,13 @@ namespace CrewChiefV4.AiTeam
                     bool queued = await SpeakAsync(call.Member, text, true, CancellationToken.None, valid, true, Math.Min(10, call.Priority),
                         () => {
                             call.MarkPlaybackStarted(DateTime.UtcNow, combinedPit);
+                            if (CrewMemory.NamesPlace(call)) activeRace.NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
                             // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
                             if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
                             if ((call.Topic == "greeting" || call.Topic == "track-welcome") &&
                                 (call.Evidence ?? "").Contains(PersonalBestWatch.GreetingEvidence)) personalBest.GreetingBriefSpoken();
                             if (call.Topic == "crew-thermal-pit-handover") pitCycle.NoteMergeReport(DateTime.UtcNow);
+                            RaceRadioLanguage.NoteClassTag(text, DateTime.UtcNow);
                             try { GapEcho.Shared.Note(text, RivalNames(CrewChief.currentGameState), DateTime.UtcNow); } catch (Exception) { }
                             if(LiveDiagnostics.Enabled) {
                                 var live=CrewChief.currentGameState;
@@ -3610,6 +3670,7 @@ namespace CrewChiefV4.AiTeam
                             // 0.43 (A3): Die letzte Runde gilt erst als gesagt, wenn sie zu Ende oder zu mindestens 70 % lief.
                             // Wurde sie vorher abgeschnitten, kommt sie einmal kurz wieder („Letzte Runde!“), höchstens 20 s nach der Erkennung.
                             if (call.Topic == "race-end" && call.LapsRemaining == 1 && outcome.Heard) raceMind.NoteLastLapHeard(call.SessionId);
+                            if (CrewMemory.NamesPlace(call) && !outcome.Heard) activeRace.NotePositionCut(call.DeliveryStartedUtc);
                             var again = RadioPlayback.Repeat(call, outcome, DateTime.UtcNow);
                             if (again != null && generation == Volatile.Read(ref sessionGeneration)) Interlocked.Exchange(ref pendingRepeat, again);
                         }, () => Interlocked.Exchange(ref workloadHit, 1)).ConfigureAwait(false);
@@ -3799,13 +3860,13 @@ namespace CrewChiefV4.AiTeam
             { LiveDiagnostics.Decision("radio", "suppressed", "same_sentence_within_20s", text, eventId); return false; }
             int generation = Volatile.Read(ref sessionGeneration);
             int lifetime = observedTopic == "own-lap" || observedTopic == "race-disqualified" || observedTopic == "race-end" ? 22 :
-                CrewSpeechPolicy.LifetimeSeconds(localOnly, localPriority);
+                CrewSpeechPolicy.LifetimeSeconds(localOnly, localPriority, observedTopic);
             DateTime deadline = DateTime.UtcNow.AddSeconds(lifetime);
             // 0.43 Watkins Glen 01.12. (19:17): Die Rennbilanz kam in der Auslaufrunde in die Warteschlange und wurde 0,5 s später
             // wegen einer Bremszone verworfen („driver_workload_changed“), ohne neuen Versuch. Nach dem Ziel gibt es keine Fahrlast
             // mehr, auf die sie warten müsste.
             bool needsCalm = observedTopic != "session-debrief" && (!isReply || localOnly && localPriority <= 3) || observedTopic == "reader-wet-compound" ||
-                observedTopic == "position" && localPriority < 5 || observedTopic == "rear-pressure" || observedTopic == "position-loss" ||
+                observedTopic == "position" && localPriority < 5 || observedTopic == "rear-pressure" || observedTopic == "position-loss" && localPriority < 5 ||
                 observedTopic == "incident-pit-advice" || observedTopic == "fuel-baseline" || observedTopic == "rival-sector-loss" || observedTopic == "reader-temperature-context" || observedTopic == "crew-thermal-pit-handover";
             bool shortTactical = localOnly && IsShortTactical(observedTopic);
             // RaceRoom Hockenheim 23.11.: Im Pulk war Rob 72 % der Zeit „im Zweikampf“; außer Abständen und Platz kam nichts mehr
@@ -3931,12 +3992,16 @@ namespace CrewChiefV4.AiTeam
             }
             // 0.43 (A3): Der Funkverlauf merkt sich, wie die Ansage wirklich ausgegeben wurde (beendet, nach x s unterbrochen).
             RaceEventRecord radioEntry = null;
+            long spokenAtTicks = 0;
             Action<PlaybackOutcome> outcome = o => {
                 var entry = Volatile.Read(ref radioEntry);
                 if (entry != null) Memory.MarkRadio(entry, o.State, o.PlayedSeconds);
                 if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("memory.radio_end", LiveDiagnostics.Data("speaker", member.ToString(), "topic", observedTopic,
                     "text", text, "state", Hazards.RrcaRules.PlaybackFact(o.State), "played_s", Math.Round(o.PlayedSeconds, 2),
                     "length_s", Math.Round(o.LengthSeconds, 2), "heard", o.Heard), eventId);
+                long at = Interlocked.Read(ref spokenAtTicks);
+                if (at > 0) raceMind.Load.NotePlayed(new DateTime(at, DateTimeKind.Utc), o.PlayedSeconds);
+                if (o.State == Hazards.AudioState.Interrupted) interruptedRadio.Shorten(text, o.PlayedSeconds, o.LengthSeconds);
                 playbackOutcome?.Invoke(o);
             };
             string id = AiAudioStore.Put(wav, TeamRouter.DisplayName(member) + ": " + text, () => {
@@ -3960,11 +4025,13 @@ namespace CrewChiefV4.AiTeam
                     if (generation == Volatile.Read(ref sessionGeneration)) {
                     Volatile.Write(ref radioEntry, Memory.AddRadio(member, text, DateTime.UtcNow));
                 DriverMemory.RememberRadio(member,text,Memory.SessionId);
-                    raceMind.NoteSpoken(observedTopic, text, DateTime.UtcNow);
+                    var spokenAt = DateTime.UtcNow;
+                    Interlocked.Exchange(ref spokenAtTicks, spokenAt.Ticks);
+                    raceMind.NoteSpoken(observedTopic, text, spokenAt);
                     PhraseMemory.NoteSpoken(member, text, DateTime.UtcNow);
                     if (playbackStarted != null) playbackStarted();
                 } }, discarded, playbackEnded, eventId, observedTopic,
-                cuts: isReply && localOnly && CrewSpeechPolicy.MayInterruptCrew(member) && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
+                cuts: isReply && CrewSpeechPolicy.CutsRunningCrew(member, localOnly, localPriority, observedTopic),
                 hazard: hazard, outcome: outcome, driverReply: requestedByDriver);
             if (LiveDiagnostics.Enabled) LiveDiagnostics.Emit("radio.enqueue",LiveDiagnostics.Data("clip_id",id,"topic",observedTopic,"speaker",member.ToString(),"text",text,"priority",localOnly?localPriority:isReply?5:SoundMetadata.DEFAULT_PRIORITY,"immediate",isReply,"event_id",eventId,
                 "utterance_sequence",isReply?answeringUtterance.Value:null),eventId);
@@ -3973,12 +4040,13 @@ namespace CrewChiefV4.AiTeam
             {
                 // End-to-end deadline is checked again at driver playback by AiAudioStore.
                 var message = new QueuedMessage("ai_team_reply_" + id, Math.Max(1, (int)Math.Ceiling((deadline-DateTime.UtcNow).TotalSeconds)), messageFragments: fragments,
-                    type: localOnly ? (localPriority >= 6 ? SoundType.CRITICAL_MESSAGE : SoundType.IMPORTANT_MESSAGE) : SoundType.VOICE_COMMAND_RESPONSE, priority: localOnly ? localPriority : 5);
+                    type: localOnly ? (localPriority >= 6 ? SoundType.CRITICAL_MESSAGE : SoundType.IMPORTANT_MESSAGE) : SoundType.VOICE_COMMAND_RESPONSE,
+                    priority: localOnly ? CrewSpeechPolicy.QueuePriority(observedTopic, localPriority) : 5);
                 // Rob 17.11.: Ben und Mik fallen sich nicht mehr ins Wort – sie stellen sich hinten an. Nur Sara (Spotterin) darf
                 // eine laufende Ansage unterbrechen.
                 bool mayInterrupt = CrewSpeechPolicy.MayInterruptCrew(member);
                 // LMU Algarve 24.11.: Sara hat Vorrang – ab Stufe 5 löst sie laufenden Funk von Ben und Mik mit niedrigerer Stufe ab.
-                audioPlayer.playMessageImmediately(message, interruptForAiHazard: mayInterrupt && localOnly && localPriority >= CrewSpeechPolicy.SaraPrecedencePriority,
+                audioPlayer.playMessageImmediately(message, interruptForAiHazard: CrewSpeechPolicy.CutsRunningCrew(member, localOnly, localPriority, observedTopic),
                     interruptForAiResult: localOnly && (mayInterrupt && (observedTopic == "own-lap" || observedTopic == "qualifying-last" || observedTopic == "position" && localPriority == 5) ||
                         CrewSpeechPolicy.StartCutsPreStartTalk(observedTopic)),
                     aiTopic: observedTopic);
@@ -4099,18 +4167,36 @@ namespace CrewChiefV4.AiTeam
             string spokenText = GermanRadioText.Prepare(named, pitWall: member != TeamMember.Sara);
             // Respect the selected source. A failed provider must not change the crew's identity.
             byte[] pcm = null;
-            bool standIn = settings.TtsProvider == AiTtsProvider.ELEVENLABS && ElevenLabsPaused && WindowsVoiceStandIn;
-            if (standIn)
-            {
-                pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
-                LiveDiagnostics.Decision("tts", "windows_stand_in", "elevenlabs_unavailable");
-            }
-            else if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
+            bool standIn = false;
+            string standInKey = null;
+            if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
                 pcm = await TryTtsAsync("ElevenLabs", t => elevenLabs.SpeechPcmAsync(settings.ElevenLabsVoiceFor(member), settings.ElevenLabsModel, spokenText, member, t), ct).ConfigureAwait(false);
             else if (settings.TtsProvider == AiTtsProvider.WINDOWS)
                 pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member);
             else if (settings.TtsProvider != AiTtsProvider.ELEVENLABS && HasApiKey)
                 pcm = await TryTtsAsync("Cloud-Stimme", t => client.SpeechPcmAsync(settings.TtsModel, settings.VoiceFor(member), spokenText, AiPersonas.VoiceInstructions(member), t), ct).ConfigureAwait(false);
+            // 0.54: Auch der Satz, bei dem ElevenLabs gerade ablehnt, wird noch gesprochen statt verworfen.
+            if (pcm == null && settings.TtsProvider == AiTtsProvider.ELEVENLABS && ElevenLabsPaused)
+            {
+                standIn = true;
+                if (CloudStandInUsable(DateTime.UtcNow))
+                {
+                    string voice = CloudStandInVoice(member);
+                    standInKey = CloudVoiceStandIn.CacheKey(settings, voice, named);
+                    byte[] known;
+                    lock (phraseCache) phraseCache.TryGetValue(standInKey, out known);
+                    known = known ?? paidRenders.Reuse(standInKey, DateTime.UtcNow);
+                    if (known != null) { LiveDiagnostics.Decision("tts", "cache_hit", "cloud_stand_in"); return known; }
+                    pcm = await CloudStandInAsync(member, voice, spokenText, ct).ConfigureAwait(false);
+                }
+                if (pcm != null) LiveDiagnostics.Decision("tts", "cloud_stand_in", "elevenlabs_unavailable");
+                else if (WindowsStandInAvailable())
+                {
+                    standInKey = null;
+                    pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member, RadioLanguage.Culture.TwoLetterISOLanguageName);
+                    LiveDiagnostics.Decision("tts", "windows_stand_in", "elevenlabs_unavailable");
+                }
+            }
             if (pcm == null || pcm.Length == 0) throw new InvalidOperationException("Gewählte Stimme nicht verfügbar. Schlüssel/Kontingent prüfen. Keine Ersatzstimme verwendet.");
             if (Math.Abs(settings.TtsSpeed - 1.0) > 0.01)
             {
@@ -4120,7 +4206,14 @@ namespace CrewChiefV4.AiTeam
             {
                 pcm = AiAudio.ApplyRadioEffect(pcm, AiAudio.OpenAiPcmSampleRate);
             }
-            if (standIn) return pcm; // Ersatzstimme nie unter dem ElevenLabs-Schlüssel zwischenspeichern
+            if (standIn)
+            {
+                // Ersatzstimme nie unter dem ElevenLabs-Schlüssel zwischenspeichern; bezahltes Ersatzaudio unter dem eigenen.
+                if (standInKey == null) return pcm;
+                if (cacheable) lock (phraseCache) { if (phraseCache.Count > 256) phraseCache.Clear(); phraseCache[standInKey] = pcm; }
+                else paidRenders.Remember(standInKey, pcm, DateTime.UtcNow);
+                return pcm;
+            }
             if (!cacheable && settings.TtsProvider != AiTtsProvider.WINDOWS) paidRenders.Remember(cacheKey, pcm, DateTime.UtcNow);
             // kurze Standardsätze (vor allem Saras) zwischenspeichern
             if (cacheable)
@@ -4168,6 +4261,31 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        /// <summary>OpenRouter-Ersatzstimme mit kurzer Frist; null = für diesen Satz die Windows-Stimme nehmen.</summary>
+        private async Task<byte[]> CloudStandInAsync(TeamMember member, string voice, string spokenText, CancellationToken ct)
+        {
+            try
+            {
+                using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                {
+                    timeout.CancelAfter(CloudVoiceStandIn.Timeout(spokenText));
+                    byte[] pcm = await client.SpeechPcmAsync(settings.TtsModel, voice, spokenText, AiPersonas.VoiceInstructions(member), timeout.Token).ConfigureAwait(false);
+                    if (pcm == null || pcm.Length == 0) { cloudStandIn.Failed(0, DateTime.UtcNow); return null; }
+                    cloudStandIn.Worked();
+                    return AiAudio.ShortenPauses(pcm, AiAudio.OpenAiPcmSampleRate);
+                }
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested)
+            {
+                var api = e as AiApiException;
+                int status = api != null && api.Status.HasValue ? (int)api.Status.Value : 0;
+                cloudStandIn.Failed(status, DateTime.UtcNow);
+                LiveDiagnostics.Decision("tts", "cloud_stand_in_failed", status == 0 ? "timeout_or_network" : "status_" + status);
+                Log("OpenRouter-Ersatzstimme nicht verfügbar, dieser Satz kommt mit der Windows-Stimme: " + e.Message);
+                return null;
+            }
+        }
+
         private async Task<byte[]> TryTtsAsync(string source, Func<CancellationToken, Task<byte[]>> call, CancellationToken ct)
         {
             try
@@ -4189,7 +4307,7 @@ namespace CrewChiefV4.AiTeam
                     Log("ElevenLabs lehnt ab, 10 Minuten Pause. Vorbereitete Originalclips bleiben verfügbar, keine Ersatzstimme: " + e.Message);
                     string outage = CrewVoiceOutage.Reason(status, e.Message);
                     LiveDiagnostics.Decision("voice-outage", "started", outage);
-                    if (Interlocked.Exchange(ref voiceOutageAnnounced, 1) == 0) Status(CrewVoiceOutage.StatusText(outage, WindowsStandInAvailable()));
+                    if (Interlocked.Exchange(ref voiceOutageAnnounced, 1) == 0) Status(CrewVoiceOutage.StatusText(outage, WindowsStandInAvailable(), CloudStandInUsable(DateTime.UtcNow)));
                     return null;
                 }
                 Log(source + " nicht verfügbar; gewählte Stimme bleibt unverändert: " + e.Message);

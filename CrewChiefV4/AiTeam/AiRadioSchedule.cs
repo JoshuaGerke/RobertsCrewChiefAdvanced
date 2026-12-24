@@ -94,7 +94,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Im selben Funkspruch mitgesagte, ebenfalls fällige Berichte desselben Sprechers (Thema, geplanter Zeitpunkt, Text).</summary>
         private readonly List<Tuple<string, DateTime, string, int>> outstandingBundle = new List<Tuple<string, DateTime, string, int>>();
         /// <summary>Höchstens so viele Berichte in einem Funkspruch und so lang darf er werden.</summary>
-        internal const int MaxBundle = 3, MaxBundleChars = 240;
+        internal const int MaxBundle = 3, MaxBundleChars = 170;
+        /// <summary>0.54 (Mantorp 21.12.: ein Bericht dauerte 18,8 s): im engen Zweikampf nur der andere Gegner dazu, und das kurz.</summary>
+        internal const int MaxFightBundleChars = 110;
         /// <summary>Ein Bericht, der in dieser Zeit ohnehin fällig wird, darf schon mitgesagt werden.</summary>
         internal const int BundleAheadSeconds = 20;
         private readonly RadioVariantCursor fuelVariants = new RadioVariantCursor();
@@ -725,12 +727,31 @@ namespace CrewChiefV4.AiTeam
         {
             if (gone == null || string.IsNullOrEmpty(text)) return text;
             string lap = LocalAnswers.LapTime(gone.BestLap);
+            // 0.54 (Istanbul 21.12.): „meps war mit 1:28,620 schneller, ist aber nicht mehr in der Session“ kam fünfmal wörtlich gleich.
+            if (!DepartedNews((gone.Name ?? "") + "|" + lap, PhraseMemory.Clock())) return text;
             string who = names && !string.IsNullOrWhiteSpace(gone.Name) ? RadioPhraseCatalog.SafeRivalName(gone.Name) : "";
-            if (string.IsNullOrWhiteSpace(who))
-                return text + " " + RadioLanguage.T("Ein Fahrer mit " + lap + " war schneller, ist aber nicht mehr in der Session.",
-                    "A driver with " + lap + " was quicker but has left the session.", "Un piloto con " + lap + " fue más rápido, pero ya no está en la sesión.");
-            return text + " " + RadioLanguage.T(who + " war mit " + lap + " schneller, ist aber nicht mehr in der Session.",
-                who + " was quicker with " + lap + " but has left the session.", who + " fue más rápido con " + lap + ", pero ya no está en la sesión.");
+            bool named = !string.IsNullOrWhiteSpace(who);
+            if (!named) who = RadioLanguage.T("Ein Fahrer", "One driver", "Un piloto");
+            return text + " " + RadioVariants.Pick("timesheet-departed",
+                RadioLanguage.T(who + " war mit " + lap + " schneller, ist aber nicht mehr in der Session.", who + " was quicker with " + lap + " but has left the session.", who + " fue más rápido con " + lap + ", pero ya no está en la sesión."),
+                RadioLanguage.T(who + " hatte " + lap + ", hat die Session aber verlassen.", who + " had " + lap + " but has left the session.", who + " tenía " + lap + ", pero ha dejado la sesión."),
+                RadioLanguage.T(who + " mit " + lap + " war vor dir, ist aber schon gegangen.", who + " was ahead with " + lap + " but has already left.", who + " estaba delante con " + lap + ", pero ya se ha ido."),
+                RadioLanguage.T("Die " + lap + " von " + (named ? who : "vorhin") + " zählt nicht mehr, der Fahrer ist weg.", "The " + lap + (named ? " by " + who : " from earlier") + " no longer counts, the driver has left.", "El " + lap + (named ? " de " + who : " de antes") + " ya no cuenta, el piloto se ha ido."),
+                RadioLanguage.T(who + " lag mit " + lap + " vor dir, steht aber nicht mehr in der Liste.", who + " was ahead of you on " + lap + " but is off the list now.", who + " iba por delante con " + lap + ", pero ya no está en la lista."),
+                RadioLanguage.T(who + " fuhr " + lap + ", fährt aber nicht mehr mit.", who + " did " + lap + " but isn't running any more.", who + " hizo " + lap + ", pero ya no participa."));
+        }
+
+        private static readonly object departedGate = new object();
+        private static string departedKey; private static DateTime departedUtc = DateTime.MinValue;
+        /// <summary>Den schnelleren Fahrer, der gegangen ist, einmal nennen, dann zwölf Minuten nicht mehr (45 s Spielraum fürs Auffrischen vor dem Sprechen).</summary>
+        internal static bool DepartedNews(string key, DateTime now)
+        {
+            lock (departedGate)
+            {
+                bool same = key == departedKey && now >= departedUtc && now - departedUtc < TimeSpan.FromMinutes(12);
+                if (!same) { departedKey = key; departedUtc = now; return true; }
+                return now - departedUtc < TimeSpan.FromSeconds(45);
+            }
         }
 
         private static string Capitalize(string s) { return s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1); }
@@ -850,11 +871,14 @@ namespace CrewChiefV4.AiTeam
             var gs = ctx.GameState;
             if (gs == null || gs.SessionData.SessionType != SessionType.Race || string.IsNullOrEmpty(text)) return text;
             var member = MemberFor(primary);
-            var candidates = due.Where(p => p.Key != primary && prefs[p.Key] > 0 && MemberFor(p.Key) == member && BundleCompatible(primary, p.Key) &&
+            bool closeFight = RadioVariants.Brief;
+            int maxChars = closeFight ? MaxFightBundleChars : MaxBundleChars;
+            var candidates = due.Where(p => p.Key != primary && (!closeFight || FightGap(p.Key)) && prefs[p.Key] > 0 && MemberFor(p.Key) == member && BundleCompatible(primary, p.Key) &&
                     p.Value <= now.AddSeconds(BundleAheadSeconds) && (memberEnabled == null || memberEnabled(member)) &&
                     // Normal bündelt unveränderte Technik und Wetter ohnehin; dort keine Technik zusätzlich mitsagen.
                     !(filterUnchanged && !prefs.Automatic && IsTechnical(p.Key)))
-                .OrderBy(p => p.Value).Select(p => p.Key).ToArray();
+                // 0.54: Der Satz ist kurz, also kommt der eigene Zweikampf (Vorder-/Hintermann) zuerst hinein und nicht das, was am längsten wartet.
+                .OrderBy(p => FightGap(p.Key) ? 0 : 1).ThenBy(p => p.Value).Select(p => p.Key).ToArray();
             foreach (string extra in candidates)
             {
                 if (outstandingBundle.Count >= MaxBundle - 1) break;
@@ -869,7 +893,7 @@ namespace CrewChiefV4.AiTeam
                 }
                 int variant = NextTurn(extra);
                 string part = Compose(extra, ctx, variant);
-                if (string.IsNullOrEmpty(part) || text.Length + 1 + part.Length > MaxBundleChars) continue;
+                if (string.IsNullOrEmpty(part) || text.Length + 1 + part.Length > maxChars) continue;
                 outstandingBundle.Add(Tuple.Create(extra, planned, part, variant));
                 // Bis zur Wiedergabe nicht erneut einplanen; kommt der Funkspruch nicht, ist der Bericht nach 5 s wieder dran.
                 due[extra] = now.AddSeconds(Math.Max(30, IntervalOf(prefs, extra) / 2));
@@ -915,6 +939,8 @@ namespace CrewChiefV4.AiTeam
                 {
                     if (op == null || !op.IsActive || ctx.Tracks != null && !ctx.Tracks.OpponentFresh(ctx, op) ||
                         !Good(op.CurrentBestLapTime,10,3600) || !Good(gs.SessionData.PlayerLapTimeSessionBest,10,3600)) return null;
+                    // AMS2 Istanbul 21.12.: „Scar steht bei 1:46,674, 16,6 Sekunden schneller als du“ – die eigene Zeit war 1:30,041.
+                    if (!TimesheetProof.Neighbour(gs.SessionData.PlayerLapTimeSessionBest, op.CurrentBestLapTime, ahead)) return null;
                     float difference = Math.Abs(op.CurrentBestLapTime-gs.SessionData.PlayerLapTimeSessionBest);
                     string qualifyingName = ctx.SendDriverNames && op.CanUseName ? RadioPhraseCatalog.SafeRivalName(op.DriverRawName) : "";
                     string lap = LocalAnswers.LapTime(op.CurrentBestLapTime), diff = Number(difference);

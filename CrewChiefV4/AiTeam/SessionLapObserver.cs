@@ -388,6 +388,11 @@ namespace CrewChiefV4.AiTeam
                     float time = completed.LapTime;
                     bool first = !Good(personalBest), improved = !first && time < personalBest - .01f;
                     bool classRecord = ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
+                    if (classRecord && !race && !TimesheetProof.BestTime(gs, null, time, bestBefore))
+                    {
+                        classRecord = false;
+                        LiveDiagnostics.Decision("own-lap", "claim_dropped", "class_best_not_proven_by_timesheet;place=" + s.ClassPosition, LocalAnswers.LapTime(time));
+                    }
                     if (AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
                     {
                         string formatted = LocalAnswers.LapTime(time);
@@ -404,7 +409,7 @@ namespace CrewChiefV4.AiTeam
                                 RadioLanguage.T(" Ganz oben in der Klasse.", " Top of the class.", " Primero de la clase."),
                                 RadioLanguage.T(" Klassenbestzeit, sauber!", " Class best, lovely!", " ¡Mejor tiempo de la clase, perfecto!"),
                                 RadioLanguage.T(" Und das ist die beste Zeit in der Klasse.", " And that's the best time in class.", " Y es el mejor tiempo de la clase.")) :
-                                first ? FirstLapComparison(gs, time, names, firstComparisonVariant++) : "");
+                                first && (race || TimesheetProof.Reliable(gs)) ? FirstLapComparison(gs, time, names, firstComparisonVariant++) : "");
                         // Rob 24.11.: Bei der neuen schnellsten Runde im Training/Qualifying kurzes Lob und Motivation.
                         if (!race && !first) text += " " + RadioVariants.Pick("lap-best-motivation", SessionBestPhrases.LapBestMotivation);
                         // The recorded lap remains true when standings or another driver's best changes.
@@ -465,7 +470,9 @@ namespace CrewChiefV4.AiTeam
                     (firstFieldTime ? Good(o.LastLapTime) && Math.Abs(o.LastLapTime - nextBest) < .01f : !Good(o.LastLapTime) || Math.Abs(o.LastLapTime - nextBest) < .01f));
                 // 0.46: derselbe Halter erst wieder ab 0,3 s Verbesserung (Buenos Aires: monstrinho 1:35,017 → 1:34,979 angesagt).
                 string smallGain = null;
-                if (rival != null && !rivalBestGate.Worth(s.SessionId, "rival-best", rival.DriverRawName, nextBest, out smallGain))
+                if (rival != null && !TimesheetProof.BestTime(gs, rival, nextBest, -1))
+                    LiveDiagnostics.Decision("rival-best", "stored", "class_best_not_proven_by_timesheet;place=" + rival.ClassPosition);
+                else if (rival != null && !rivalBestGate.Worth(s.SessionId, "rival-best", rival.DriverRawName, nextBest, out smallGain))
                     LiveDiagnostics.Decision("rival-best", "stored", smallGain);
                 else if (rival != null)
                 {
@@ -495,7 +502,11 @@ namespace CrewChiefV4.AiTeam
                 float gap = s.PlayerLapTimeSessionBest - classBest;
                 var leader = gs.OpponentData.Values.FirstOrDefault(o => SameClass(gs, o) && Good(o.CurrentBestLapTime) && Math.Abs(o.CurrentBestLapTime - classBest) < .01f);
                 string leaderName = names && leader != null ? new string((leader.DriverRawName ?? "").Where(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-').Take(50).ToArray()).Trim() : null;
-                Add(gs, now, "quali-gap", GapToBest(Math.Max(0, gap), s.ClassPosition, leaderName, gapVariant++), "own_session_best_vs_class_best_after_clean_lap", 2);
+                // AMS2 Istanbul 21.12.: „P1 steht“ auf Platz 3 der Zeitenliste.
+                if (gap <= .001f ? !TimesheetProof.BestTime(gs, null, s.PlayerLapTimeSessionBest, s.PlayerLapTimeSessionBest) :
+                        leader != null && !TimesheetProof.BestTime(gs, leader, classBest, -1))
+                    LiveDiagnostics.Decision("quali-gap", "stored", "class_best_not_proven_by_timesheet;place=" + s.ClassPosition);
+                else Add(gs, now, "quali-gap", GapToBest(Math.Max(0, gap), s.ClassPosition, leaderName, gapVariant++), "own_session_best_vs_class_best_after_clean_lap", 2);
             }
             // Wo liegt die Zeit? Nach jeder sauberen Quali-Runde (höchstens jede Minute), außer der Zwischenstand kam gerade.
             if (QualifyingResultWatch.Supported(type) && green && !s.SectorTimingEstimated && completed?.SectorTimes?.Length == 3 && completed.Valid &&
@@ -747,6 +758,7 @@ namespace CrewChiefV4.AiTeam
             float reference = GoodSector(observed) ? observed : seed;
             float own = GoodSector(observed) && GoodSector(seed) ? Math.Min(observed, seed) : GoodSector(observed) ? observed : seed;
             RateSector(time, own, FieldBestSector(state, sector), out _, out bool purple);
+            if (purple && !TimesheetProof.Reliable(state)) purple = false; // 0.54: ohne belegte Zeitenliste kein „so schnell war noch keiner“
             bool pb = GoodSector(own) && own - time >= .001f;
             bool improved = GoodSector(reference) && reference - time >= .001f;
             // Schnelle Runde: Bestzeitkurs oder höchstens 0,25 s darüber – Routine und Hintergrund schweigen bis zum Rundenende.
@@ -1988,7 +2000,38 @@ namespace CrewChiefV4.AiTeam
         {
             if (!(gain >= .01f) || gain > 30) return null;
             string g = gain.ToString("0.000", RadioLanguage.Culture);
-            return RadioLanguage.T(g + " schneller.", g + " quicker.", g + " más rápido.");
+            // 0.54: zwölfmal am Stück „0,226 schneller.“. Ein Mensch sagt auch „gut zwei Zehntel“.
+            string tenths = Tenths(gain);
+            var options = new List<string>
+            {
+                RadioLanguage.T(g + " schneller.", g + " quicker.", g + " más rápido."),
+                RadioLanguage.T(g + " gewonnen.", g + " gained.", g + " ganados."),
+                RadioLanguage.T("Das sind " + g + " weniger.", "That's " + g + " less.", "Son " + g + " menos."),
+                RadioLanguage.T("Um " + g + " verbessert.", "Improved by " + g + ".", "Mejora de " + g + "."),
+                RadioLanguage.T(g + " unter deiner alten Zeit.", g + " under your old time.", g + " por debajo de tu tiempo anterior."),
+                RadioLanguage.T(g + " gefunden.", "Found " + g + ".", g + " encontrados.")
+            };
+            if (tenths != null)
+            {
+                options.Add(RadioLanguage.T(Cap(tenths) + " schneller.", Cap(tenths) + " quicker.", Cap(tenths) + " más rápido."));
+                options.Add(RadioLanguage.T("Das bringt " + tenths + ".", "That's worth " + tenths + ".", "Eso vale " + tenths + "."));
+            }
+            return RadioVariants.Pick("sector-gain", options.ToArray());
+        }
+
+        private static string Cap(string s) => char.ToUpper(s[0], RadioLanguage.Culture) + s.Substring(1);
+
+        /// <summary>„gut zwei Zehntel“, „knapp drei Zehntel“, „eine halbe Sekunde“; null unter einem und ab knapp einer Sekunde.</summary>
+        internal static string Tenths(float gain)
+        {
+            int n = (int)Math.Round(gain * 10, MidpointRounding.AwayFromZero);
+            if (gain < .095f || n < 1 || n > 9) return null;
+            float off = gain * 10 - n;
+            string count = RadioLanguage.Pick(
+                new[] { "ein Zehntel", "zwei Zehntel", "drei Zehntel", "vier Zehntel", "eine halbe Sekunde", "sechs Zehntel", "sieben Zehntel", "acht Zehntel", "neun Zehntel" },
+                new[] { "a tenth", "two tenths", "three tenths", "four tenths", "half a second", "six tenths", "seven tenths", "eight tenths", "nine tenths" },
+                new[] { "una décima", "dos décimas", "tres décimas", "cuatro décimas", "medio segundo", "seis décimas", "siete décimas", "ocho décimas", "nueve décimas" })[n - 1];
+            return (off > .12f ? RadioLanguage.T("gut ", "just over ", "algo más de ") : off < -.12f ? RadioLanguage.T("knapp ", "nearly ", "casi ") : "") + count;
         }
 
         /// <summary>Kurzes Lob und Motivation nach einer neuen persönlichen Bestzeit im Training oder Qualifying.</summary>
