@@ -346,7 +346,13 @@ namespace CrewChiefV4.AiTeam.Field
                     ? RadioLanguage.T("Verbrauch " + l + " Liter pro Runde, über " + fuelLaps + " Runden gemessen.", "Fuel " + l + " litres a lap, measured over " + fuelLaps + " laps.", "Consumo " + l + " litros por vuelta, medido en " + fuelLaps + " vueltas.")
                     : RadioLanguage.T("Verbrauch ca. " + l + " Liter pro Runde, nur grob, dafür waren es zu wenige Runden.", "Fuel roughly " + l + " litres a lap, only a rough figure from few laps.", "Consumo aprox. " + l + " litros por vuelta, solo orientativo con pocas vueltas."));
             }
-            string[] close = quali
+            // Zandvoort 25.12.: „Eine gezeitete Runde hatten wir nicht. Gute Basis. Jetzt daraus Zeit machen.“
+            string[] close = !quali && float.IsNaN(mine)
+                ? RadioLanguage.Pick(
+                    new[] { "Die erste Zeit holen wir uns in der nächsten Session.", "Macht nichts, die Strecke kennst du jetzt. Als Nächstes zählt es.", "Dann eben ohne Vergleichszeit. Taste dich in den ersten Runden heran.", "Beim nächsten Mal zuerst eine sichere Runde, dann angreifen." },
+                    new[] { "We'll get that first time next session.", "No problem, you know the track now. Next one counts.", "No reference time then. Build up over the first laps.", "Next time a safe lap first, then attack." },
+                    new[] { "El primer tiempo lo hacemos en la próxima sesión.", "No pasa nada, ya conoces la pista. La próxima cuenta.", "Sin tiempo de referencia, entonces. Ve cogiendo ritmo en las primeras vueltas.", "La próxima vez, primero una vuelta segura y luego a atacar." })
+                : quali
                 ? RadioLanguage.Pick(
                     new[] { "Jetzt das Rennen: sauber starten, dann angreifen.", "Fürs Rennen gilt: erste Runde überleben, dann Plätze holen.", "Im Rennen zählt die Konstanz. Wir gehen das ruhig an.", "Startplatz ist gesetzt, jetzt machen wir im Rennen das Beste draus.", "Kopf frei, fürs Rennen sind wir bereit.", "Jetzt zählt der Sonntag: ruhig starten, clever fahren.", "Gute Ausgangslage. Im Rennen spielen wir unsere Karten aus.", "Startplatz steht. Im Rennen geht es um Geduld und saubere Runden." },
                     new[] { "Now the race: clean start, then attack.", "For the race: survive lap one, then pick up places.", "In the race consistency counts. We'll take it calmly.", "The grid slot is set, now we make the most of the race.", "Clear your head, we're ready for the race.", "Now it's race time: calm start, smart driving.", "Good starting point. In the race we play our cards.", "Grid slot's done. The race is about patience and clean laps." },

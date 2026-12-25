@@ -243,8 +243,16 @@ namespace CrewChiefV4.AiTeam
                 gridType = type; gridPosition = position; gridSinceUtc = now;
             }
             else if (position != gridPosition) { gridPosition = position; gridSinceUtc = now; }
-            return !sessionChanged || now < gridSinceUtc || now - gridSinceUtc >= GridSettle;
+            if (!sessionChanged || now < gridSinceUtc) return true;
+            // 0.54.3 (RaceRoom Zandvoort 25.12.): „Startplatz 8 von 26“ – Rob stand auf 15, der Trainingsplatz blieb diesmal 1,3 s stehen.
+            // Die Sim selbst nannte ihn schon nicht mehr. Solange beide verschieden sind, wartet die Begrüßung, höchstens 4 s.
+            var held = now - gridSinceUtc;
+            return held >= (type == SessionType.Race && PlaceDisputed(gs.SessionData, Field.FieldService.Fresh(2)) ? GridDispute : GridSettle);
         }
+
+        internal static readonly TimeSpan GridDispute = TimeSpan.FromSeconds(4);
+        internal static bool PlaceDisputed(SessionData s, Field.FieldView v) => v != null && v.Session == Field.FieldSession.Race && v.Player != null &&
+            v.Player.Place > 0 && s.OverallPosition > 0 && v.Player.Place != s.OverallPosition;
 
         /// <summary>Nur der erste Satz der Begrüßung („Okay Rob, Ben hier.“) – vor dem Rennen zählt die Zeit bis Grün.</summary>
         internal static string ShortOpening(string opening, string speakerName = "Ben")

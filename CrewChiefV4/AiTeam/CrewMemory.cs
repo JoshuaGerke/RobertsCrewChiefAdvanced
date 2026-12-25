@@ -107,6 +107,9 @@ namespace CrewChiefV4.AiTeam
         {
             // Eine Bewertung („Kopf hoch, weiter“) nennt den Platz nicht; die Platzmeldung danach ist also noch neu.
             var last = ActiveRaceObserver.PlaceNews(call.Topic) ? positionReports.LastOrDefault(r => NamesPlace(r.Call)) : LastReport;
+            // Zandvoort 25.12.: „Luca Toni hat dich erwischt. Jetzt Platz 10.“ fiel weg, weil Platz 10 siebzig Sekunden vorher schon einmal
+            // gemeldet war. Dazwischen lagen fünf Wechsel. Ein belegtes Manöver auf der Strecke ist nach 20 s wieder eine Nachricht.
+            if (ActiveRaceObserver.PlaceNews(call.Topic) && (call.Evidence ?? "").Contains("rival_cross")) window = RoutinePositionWindow;
             return call.StatedPosition > 0 && last != null && call.SessionId == last.Session && call.StatedPosition == last.Position &&
                 now >= last.Utc && now - last.Utc < window;
         }

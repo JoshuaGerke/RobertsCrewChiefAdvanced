@@ -195,6 +195,8 @@ namespace CrewChiefV4.AiTeam
                     // 0.54 (Mantorp 23.12.): Der Sektorvergleich zum Gegner 0,5 s dahinter wartete auf einen Wetterbericht. Im engen
                     // Zweikampf (unter 1,5 s) geht der Kampf jeder Routine vor, egal wie lange sie schon wartet.
                     if (tier == RadioTier.Fight && p.Value.Tier == RadioTier.Routine && RadioVariants.Brief) continue;
+                    // Zandvoort 25.12.: Robs neuer Platz wartete 4 s auf „Zur Info: 10 von 30 Vorfallpunkten“.
+                    if (p.Key == "incident-points" && ActiveRaceObserver.PlaceNews(topic)) continue;
                     double other = Score(p.Value.Tier, (now - p.Value.Since).TotalSeconds);
                     if (other > best) { best = other; yieldTo = p.Key; }
                 }

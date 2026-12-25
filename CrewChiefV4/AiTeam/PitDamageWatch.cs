@@ -21,6 +21,7 @@ namespace CrewChiefV4.AiTeam
         private PitTyreReport.Reading tyresAtEntry;
         private bool repairedSpoken;
         private int lastTrackPlace = -1, lastTrackLap = -1;
+        internal const float RacingSpeed = 15; // m/s
         private DateTime lastUrgentUtc = DateTime.MinValue, stoppedSinceUtc = DateTime.MinValue, exitUtc = DateTime.MinValue, lastWearUtc = DateTime.MinValue;
         private float[] lastWear;
         private ObservedRaceCall call;
@@ -284,7 +285,8 @@ namespace CrewChiefV4.AiTeam
             if (call != null && (call.DeliveryStartedUtc != DateTime.MinValue || now > call.ExpiresUtc)) call = null;
             bool inPit = gs.PitData.InPitlane, green = s.SessionPhase == SessionPhase.Green || s.SessionPhase == SessionPhase.FullCourseYellow;
             bool race = s.SessionType == SessionType.Race;
-            if (race && green && !inPit && !s.IsDNF && s.ClassPosition > 0) { lastTrackPlace = s.ClassPosition; lastTrackLap = s.CompletedLaps + 1; }
+            // Zandvoort 25.12.: „Bis Runde 4 lagen wir auf Platz 25“ – vor dem Unfall war es Platz 10. Im Stand zählt der Platz nicht mehr.
+            if (race && green && !inPit && !s.IsDNF && s.ClassPosition > 0 && (lastTrackPlace <= 0 || gs.PositionAndMotionData.CarSpeed > RacingSpeed)) { lastTrackPlace = s.ClassPosition; lastTrackLap = s.CompletedLaps + 1; }
 
             // 1. Rad verloren, Reifen zerstört oder Schaden „zerstört“: dringend an die Box.
             int corner = LostCorner(gs, lastWear, lastWearUtc == DateTime.MinValue ? -1 : (now - lastWearUtc).TotalSeconds, out bool gone);

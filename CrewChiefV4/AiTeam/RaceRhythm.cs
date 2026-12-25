@@ -155,6 +155,9 @@ namespace CrewChiefV4.AiTeam
             return true;
         }
 
+        /// <summary>Zeit seit Grün; null Sekunden, solange das Rennen nicht läuft.</summary>
+        internal TimeSpan GreenFor(DateTime now) => greenUtc == DateTime.MinValue || now < greenUtc ? TimeSpan.Zero : now - greenUtc;
+
         /// <summary>Läuft gerade die Startphase eines Rennens?</summary>
         internal bool InStart(GameStateData gs) =>
             gs != null && gs.SessionData.SessionType == SessionType.Race && !settled && greenUtc != DateTime.MinValue;

@@ -40,6 +40,17 @@ namespace CrewChiefV4.RaceRoom
                 session.SessionPhase = SessionPhase.Finished;
         }
 
+        /// <summary>
+        /// 0.54.3 (Zandvoort 25.12.): Nach dem eigenen Ausfall steht unsere Phase auf „beendet“, die Sim fährt mit Grün weiter. Einen Takt
+        /// später hielt Crew Chief das für eine neue Session: Bens Satz zum Ausfall wurde verworfen und das Renngedächtnis gelöscht.
+        /// </summary>
+        internal static bool OutOfRunningRace(SessionData previous, SessionType type, int finishStatus, float previousRunningTime, float runningTime)
+        {
+            var status = (RaceRoomConstant.FinishStatus)finishStatus;
+            return previous != null && previous.SessionType == SessionType.Race && type == SessionType.Race && (previous.IsDNF || previous.IsDisqualified) &&
+                (status == RaceRoomConstant.FinishStatus.DNF || status == RaceRoomConstant.FinishStatus.DQ) && runningTime >= previousRunningTime;
+        }
+
         private Boolean versionChecked = false;
         // this is set when we first join a practice or qual session (or when the session first starts). All participants
         // car classes are recalculated every tick for 5 seconds
@@ -297,6 +308,8 @@ namespace CrewChiefV4.RaceRoom
             currentGameState.SessionData.SessionPhase = mapToSessionPhase(lastSessionPhase, currentGameState.SessionData.SessionType, lastSessionRunningTime,
                 currentGameState.SessionData.SessionRunningTime, nativePhase, currentGameState.ControlData.ControlType,
                 previousLapsCompleted, shared.CompletedLaps, isCarRunning, chequeredFlagShownInThisSession, shared.StartLights);
+            if (OutOfRunningRace(previousGameState?.SessionData, currentGameState.SessionData.SessionType, playerDriverData.FinishStatus, lastSessionRunningTime,
+                currentGameState.SessionData.SessionRunningTime)) currentGameState.SessionData.SessionPhase = SessionPhase.Finished;
 
             if ((lastSessionPhase != currentGameState.SessionData.SessionPhase && (lastSessionPhase == SessionPhase.Unavailable || lastSessionPhase == SessionPhase.Finished)) ||
                 ((lastSessionPhase == SessionPhase.Checkered || lastSessionPhase == SessionPhase.Finished || lastSessionPhase == SessionPhase.Green || lastSessionPhase == SessionPhase.FullCourseYellow) &&

@@ -187,6 +187,10 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         internal static readonly TimeSpan OneCheckPerIncident = TimeSpan.FromSeconds(12);
         private DateTime lastCheckUtc = DateTime.MinValue;
+        private bool lastCheckWasData;
+        /// <summary>Eben Schaden genommen oder so gut wie im Stand: kein Moment für eine Ermahnung.</summary>
+        internal bool InTrouble(float speed, DateTime now) => speed < 8 || LastDamageEventUtc != DateTime.MinValue && now >= LastDamageEventUtc &&
+            now - LastDamageEventUtc < TimeSpan.FromSeconds(12);
         internal bool RecentCheck(DateTime now) => lastCheckUtc != DateTime.MinValue && now >= lastCheckUtc && now - lastCheckUtc < OneCheckPerIncident;
 
         /// <summary>Ist die laufende Runde gestrichen? In LMU nach dem nativen Wert, sonst nach Crew Chiefs Rundengültigkeit.</summary>
@@ -224,7 +228,7 @@ namespace CrewChiefV4.AiTeam
                     (heavyContact || !RecentCheck(nowUtc)))
                 {
                     result.Add(Say(TeamMember.Mik, impactChanged ? language.Contact(heavyContact) : language.DamageChanged()));
-                    lastCheckUtc = nowUtc;
+                    lastCheckUtc = nowUtc; lastCheckWasData = !impactChanged;
                 }
                 if (positionBeforeIncident <= 0)
                 {
@@ -304,7 +308,8 @@ namespace CrewChiefV4.AiTeam
                             RadioLanguage.T(" Nach hinten zuletzt rund " + gap + " Luft.", " Last gap behind was around " + gap + ".", " Detrás había unos " + gap + " de margen."),
                             RadioLanguage.T(" Das nächste Auto lag zuletzt etwa " + gap + " zurück, vorsichtig wieder einfädeln.", " The next car was last about " + gap + " back, rejoin carefully.", " El siguiente coche iba a unos " + gap + ", reincorpórate con cuidado."));
                 }
-                if (!RecentCheck(nowUtc)) { result.Add(Say(TeamMember.Mik, text)); lastCheckUtc = nowUtc; LastStopCheckUtc = nowUtc; }
+                // Zandvoort 25.12.: „Ein Schadenswert ist gestiegen“ galt schon als Nachfrage; als Rob drei Sekunden später stand, fragte niemand.
+                if (!RecentCheck(nowUtc) || lastCheckWasData) { result.Add(Say(TeamMember.Mik, text)); lastCheckUtc = nowUtc; lastCheckWasData = false; LastStopCheckUtc = nowUtc; }
             }
 
             // Ausritt: nur Spiele, die den Untergrund melden (RaceRoom z. B. nicht). Kurz übers Gras zählt nicht.

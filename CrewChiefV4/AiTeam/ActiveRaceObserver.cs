@@ -290,6 +290,10 @@ namespace CrewChiefV4.AiTeam
                 "result",interrupted?"interrupted":"backend_finished_not_audibility_proof"),EventId);
         }
         public const int MaximumDeliveryAttempts = 2;
+        // Zandvoort 25.12.: Der Boxenstopp von Genis Valls verfiel, weil Sara zweimal „Auto rechts“ dazwischen sagen musste. Boxenstopps und
+        // Ausfälle kommen im ganzen Feld immer (Prüfliste 11); ob sie noch stimmen, prüft ihre Gültigkeit. Eine Sammelansage gibt ihre Namen
+        // nach zwei Versuchen selbst wieder einzeln frei.
+        private int AttemptLimit => NativeFieldEvents.SaraNews(Topic) && !(Evidence ?? "").Contains(";bundled=") ? 6 : MaximumDeliveryAttempts;
         public DateTime DeliveryStartedUtc
         {
             get { long ticks = Interlocked.Read(ref playbackStartedTicks); return Volatile.Read(ref deliveryState) == 2 && ticks > 0 ? new DateTime(ticks, DateTimeKind.Utc) : DateTime.MinValue; }
@@ -301,7 +305,7 @@ namespace CrewChiefV4.AiTeam
         internal bool ReachedDriver => DeliveryStartedUtc != DateTime.MinValue && !consumedOnly && !PlaybackInterrupted;
         public bool CanReserve(DateTime now)
         {
-            return Volatile.Read(ref deliveryState) == 0 && Volatile.Read(ref attempts) < MaximumDeliveryAttempts &&
+            return Volatile.Read(ref deliveryState) == 0 && Volatile.Read(ref attempts) < AttemptLimit &&
                 now.Ticks >= Interlocked.Read(ref retryNotBeforeTicks) && now >= DetectedUtc && now <= ExpiresUtc;
         }
         public bool TryReserve(DateTime now)
@@ -329,7 +333,7 @@ namespace CrewChiefV4.AiTeam
         }
         public void ReleaseForRetry(DateTime now, string reason = "delivery_failed")
         {
-            bool terminal = now > ExpiresUtc || Volatile.Read(ref attempts) >= MaximumDeliveryAttempts;
+            bool terminal = now > ExpiresUtc || Volatile.Read(ref attempts) >= AttemptLimit;
             bool immediateTraffic = Topic == "race-hazard-ahead" || Topic == "race-traffic-rear" || Topic == "race-class-ahead";
             Interlocked.Exchange(ref retryNotBeforeTicks, now.AddMilliseconds(immediateTraffic ? 100 : 1000).Ticks);
             if (Interlocked.CompareExchange(ref deliveryState, terminal ? 3 : 0, 1) == 1)
@@ -520,6 +524,7 @@ namespace CrewChiefV4.AiTeam
         private bool PlaceJustHeard(DateTime now) { lock (heardGate) return heardUtc != DateTime.MinValue && now >= heardUtc && now - heardUtc < QuickPlaceChange; }
 
         /// <summary>Der Platz, den Rob kennt (gehört, sonst Startplatz bzw. Platz nach der Box); 0 = keiner.</summary>
+        internal bool StartVerdictDone => startVerdictDone;
         internal int KnownPosition { get { lock (heardGate) return heardPosition; } }
 
         private void ResetKnownPosition(int position)

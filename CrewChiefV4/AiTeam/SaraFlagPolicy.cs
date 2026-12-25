@@ -95,6 +95,14 @@ namespace CrewChiefV4.AiTeam
         internal static bool HazardLeadTopic(string topic) =>
             topic == "warning-hazard-far" || topic == "race-hazard-ahead";
 
+        /// <summary>
+        /// Zandvoort 25.12.: „Gelb vorne! Vorsicht, in etwa 180 Metern ein sehr langsames Fahrzeug …“ wurde nach 0,7 s von „Achtung, Unfall
+        /// vorne!“ abgeschnitten – dieselbe Stelle, aber ohne Abstand und Namen. Die genauere Meldung bleibt.
+        /// </summary>
+        internal static readonly TimeSpan SameHazard = TimeSpan.FromSeconds(8);
+        internal static bool JustNamed(string topic, DateTime hazardAheadUtc, DateTime now) =>
+            topic == "warning-flag-8" && now >= hazardAheadUtc && now - hazardAheadUtc < SameHazard;
+
         /// <summary>Audit 25.11. (Astra 2 x 1,5 s): Gefahr voraus wartet nicht auf neu erzeugte Clips für Auftakt oder Namen.
         /// Fehlt einer, geht der Kernspruch sofort raus und der Clip wird für das nächste Mal erzeugt.</summary>
         internal static bool NoRenderWait(string topic) => HazardLeadTopic(topic) ||

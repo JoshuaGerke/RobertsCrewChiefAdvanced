@@ -444,6 +444,7 @@ namespace CrewChiefV4.AiTeam
                 return;
             SessionGreenTracker.Observe(current);
             RaceStartLatch.Observe(current.SessionData, current.PitData.InPitlane);
+            greetingDirector.GridSettled(current, now); // jeden Takt, sonst bleibt ein Sessionwechsel unbemerkt
             int session = current.SessionData.SessionId;
             bool newSession = session != Memory.SessionId || (previous != null && previous.SessionData.SessionType != current.SessionData.SessionType) ||
                 (current.SessionData.IsNewSession && previous != null && !previous.SessionData.IsNewSession);
@@ -676,6 +677,9 @@ namespace CrewChiefV4.AiTeam
                     // Limits“ kam vor der Antwort auf seinen Funkspruch. Auf dem Weg zur Pflichtreparatur keine Tracklimit-Ermahnung.
                     if (current.PenaltiesData.HasMeatballFlag || current.CarDamageData.RepairFlag)
                     { LiveDiagnostics.Decision("warning-invalid-lap", "suppressed", "repair_flag_heading_to_pits", radio.Value); continue; }
+                    // Zandvoort 25.12.: Rob stand nach dem Unfall, Mik sagte „Noch einmal über den Limits. Bitte etwas Reserve.“
+                    if (incidentWatch.InTrouble(current.PositionAndMotionData.CarSpeed, now))
+                    { LiveDiagnostics.Decision("warning-invalid-lap", "suppressed", "stopped_or_just_hit", radio.Value); continue; }
                     int warningLap=current.SessionData.CompletedLaps;
                     bool invalid=IncidentWatch.CurrentLapInvalid(current,now);
                     // LMU 20.12.: Crew-Chief-Schnitterkennung und LMU-Punkte meldeten dieselben Tracklimits doppelt. Bei LMU zählt
@@ -2820,6 +2824,7 @@ namespace CrewChiefV4.AiTeam
         internal static readonly TimeSpan MandatoryPenaltyWindow = TimeSpan.FromSeconds(90);
         private readonly StartHazardNames startNames = new StartHazardNames();
         private DateTime lastSafetyCallUtc = DateTime.MinValue;
+        private long hazardAheadTicks; // letzte Gefahr voraus am Funk
         private DateTime lastPitLimitCallUtc = DateTime.MinValue;
         private volatile string spokenGreetingField, spokenGreetingTrack;
         private DateTime spokenGreetingUtc = DateTime.MinValue;
@@ -3324,6 +3329,15 @@ namespace CrewChiefV4.AiTeam
             // Rob 21.11.: „Ben und Sara haben bei Unfällen die gleichen Funktionen – es reicht, wenn Sara das macht.“
             call.Member = CrewSpeechPolicy.HazardSpeaker(call.Topic, call.Member, SaraSpotting() || settings.IsMemberEnabled(TeamMember.Sara));
             // Rob 23.11.: Sara meldet kein gewöhnliches Gelb mehr – nur Gefahr voraus (langsam, steht, Unfall), FCY, Safety Car usw.
+            if (SaraFlagPolicy.JustNamed(call.Topic, new DateTime(Interlocked.Read(ref hazardAheadTicks), DateTimeKind.Utc), DateTime.UtcNow))
+            {
+                var at = DateTime.UtcNow;
+                radioSchedule.ReleaseBundle(call, at);
+                call.MarkConsumed(at);
+                LiveDiagnostics.Decision(call.Topic, "suppressed", "hazard_ahead_just_named", call.Text);
+                eventLog.Note(call, EventStatus.Dropped, at, "hazard_ahead_just_named");
+                return;
+            }
             if (!SaraFlagPolicy.Allows(call.Topic, CrewChief.currentGameState, Field.FieldService.Fresh(2), DateTime.UtcNow, out string flagWhy))
             {
                 var at = DateTime.UtcNow;
@@ -3346,6 +3360,7 @@ namespace CrewChiefV4.AiTeam
                     SameHazardNamed = start && startNames.NamedRecently(call.OpponentNameClip, at),
                     BigPositionLoss = RadioDirectorPolicy.BigLoss(call.Topic, call.Evidence),
                     TakesLead = call.StatedPosition == 1 && activeRace.KnownPosition != 1,
+                    FieldSorted = start && activeRace.StartVerdictDone && raceRhythm.GreenFor(at) >= RaceRhythm.MinStart,
                     LastSafetyUtc = lastSafetyCallUtc, LastPitLimitUtc = lastPitLimitCallUtc, Now = at,
                 };
                 var verdict = RadioDirectorPolicy.Decide(call.Topic, situation, out string why);
@@ -3689,6 +3704,7 @@ namespace CrewChiefV4.AiTeam
                     bool queued = await SpeakAsync(call.Member, text, true, CancellationToken.None, valid, true, Math.Min(10, call.Priority),
                         () => {
                             call.MarkPlaybackStarted(DateTime.UtcNow, combinedPit);
+                            if (SaraFlagPolicy.HazardLeadTopic(call.Topic)) Interlocked.Exchange(ref hazardAheadTicks, DateTime.UtcNow.Ticks);
                             if (ActiveRaceObserver.TellsPlace(call)) activeRace.NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
                             // RaceRoom Road America 02.12.: Die Begrüßung zählt erst jetzt, nicht schon beim Einreihen.
                             if (call.Topic == "greeting" || call.Topic == "track-welcome") NoteGreetingSpoken(call);
