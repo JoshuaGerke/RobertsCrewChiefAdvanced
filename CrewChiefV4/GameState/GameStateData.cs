@@ -5139,7 +5139,7 @@ namespace CrewChiefV4.GameState
                 if (GameStateData.NumberOfClasses == 1)
                 {
                     HashSet<String> classIds = new HashSet<string>();
-                    String playerClassId = this.carClass.getClassIdentifier();
+                    String playerClassId = CarData.RankingClass(this.carClass);
                     classIds.Add(playerClassId);
                     if (CrewChief.gameDefinition.allowsUserCreatedCars && this.carClass.carClassEnum == CarData.CarClassEnum.UNKNOWN_RACE)
                     {
@@ -5149,7 +5149,7 @@ namespace CrewChiefV4.GameState
                     foreach (OpponentData opponentData in OpponentData.Values)
                     {
                         opponentData.ClassPosition = opponentData.OverallPosition;
-                        String opponentClassId = opponentData.CarClass.getClassIdentifier();
+                        String opponentClassId = CarData.RankingClass(opponentData.CarClass);
                         classIds.Add(opponentClassId);
                         if (CrewChief.gameDefinition.allowsUserCreatedCars && opponentData.CarClass.carClassEnum == CarData.CarClassEnum.UNKNOWN_RACE)
                         {
@@ -5173,7 +5173,7 @@ namespace CrewChiefV4.GameState
                     Dictionary<string, int> classCounts = new Dictionary<string, int>();
                     foreach (OpponentData participant in participants)
                     {
-                        String classId = participant.CarClass.getClassIdentifier();
+                        String classId = CarData.RankingClass(participant.CarClass);
                         if (CrewChief.gameDefinition.allowsUserCreatedCars && participant.CarClass.carClassEnum == CarData.CarClassEnum.UNKNOWN_RACE)
                         {
                             unknownClassIds.Add(classId);

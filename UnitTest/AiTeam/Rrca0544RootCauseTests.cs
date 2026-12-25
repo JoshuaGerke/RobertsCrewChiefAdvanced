@@ -133,6 +133,72 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(RadioPlayback.Protected("field-pit"), "Gefahr und Spotter dürfen weiter unterbrechen");
         }
 
+        // ---------- 4. Klassen (Crew-Chief-Abgleich) ----------
+
+        private static CarData.CarClass Class(CarData.CarClassEnum e, int performance) => new CarData.CarClass { carClassEnum = e, ClassPerformanceIndex = performance };
+
+        private static GameStateData TwoClasses(int own, int other)
+        {
+            var gs = Race(4); gs.carClass = Class(CarData.CarClassEnum.DTM_2026, own);
+            for (int p = 1; p <= 5; p++)
+                if (p != 4) gs.OpponentData["d" + p] = new OpponentData { DriverRawName = "d" + p, OverallPosition = p, CarClass = p < 3 ? Class(CarData.CarClassEnum.GT3, other) : gs.carClass };
+            return gs;
+        }
+
+        [Test]
+        public void Raceroom_ranks_by_performance_index()
+        {
+            var game = CrewChief.gameDefinition; int classes = GameStateData.NumberOfClasses; bool multi = GameStateData.Multiclass;
+            try
+            {
+                CrewChief.gameDefinition = GameDefinition.raceRoom;
+                foreach (int before in new[] { 1, 2 })
+                {
+                    GameStateData.NumberOfClasses = before;
+                    var one = TwoClasses(334, 334); one.sortClassPositions();
+                    Assert.AreEqual(4, one.SessionData.ClassPosition, "eine Wertung"); Assert.IsFalse(GameStateData.Multiclass);
+                }
+                GameStateData.NumberOfClasses = 2;
+                var two = TwoClasses(315, 334); two.sortClassPositions();
+                Assert.AreEqual(2, two.SessionData.ClassPosition); Assert.IsTrue(GameStateData.Multiclass);
+                foreach (int missing in new[] { 0, -1 })
+                {
+                    GameStateData.NumberOfClasses = 2;
+                    var old = TwoClasses(missing, missing); old.sortClassPositions();
+                    Assert.AreEqual(2, old.SessionData.ClassPosition, "ohne Index zählt weiter die Klassenkennung");
+                    Assert.IsFalse(CarData.IsCarClassEqual(Class(CarData.CarClassEnum.DTM_2026, missing), Class(CarData.CarClassEnum.GT3, missing), false));
+                }
+            }
+            finally { CrewChief.gameDefinition = game; GameStateData.NumberOfClasses = classes; GameStateData.Multiclass = multi; }
+            Assert.AreEqual(334, CrewChiefV4.AiTeam.Field.R3EFieldSource.RankingClass(13136, 334));
+            Assert.AreEqual(13136, CrewChiefV4.AiTeam.Field.R3EFieldSource.RankingClass(13136, -1));
+        }
+
+        [Test]
+        public void Lmu_start_call_waits_for_the_own_class()
+        {
+            var old = RaceSituationWatch.ClassesReleasedSeparately;
+            try
+            {
+                GameStateData At(SessionPhase phase, float kmh) { var gs = Race(12, laps: 0); gs.SessionData.SessionPhase = phase; gs.PositionAndMotionData.CarSpeed = kmh / 3.6f; return gs; }
+                foreach (bool several in new[] { true, false })
+                {
+                    RaceSituationWatch.ClassesReleasedSeparately = () => several;
+                    var watch = new RaceSituationWatch(); var before = At(SessionPhase.Formation, 60); watch.Evaluate(null, before, T);
+                    double said = -1;
+                    for (double t = .1; t < 12; t += .1)
+                    {
+                        var gs = At(SessionPhase.Green, t < 5.2 ? 60 : 60 + (float)(t - 5.2) * 24);
+                        if (Math.Abs(t - .4) < .01) watch.NoteCrewChiefGreen(T.AddSeconds(t));
+                        foreach (var call in watch.Evaluate(before, gs, T.AddSeconds(t)).Where(c => c.Topic == "race-start")) { Assert.Less(said, 0, "ein Startruf je Start"); said = t; }
+                        before = gs;
+                    }
+                    if (several) { Assert.Greater(said, 5.2); Assert.Less(said, 5.6); } else Assert.Less(said, .2);
+                }
+            }
+            finally { RaceSituationWatch.ClassesReleasedSeparately = old; }
+        }
+
         // ---------- 3. iRacing-Namen in Anführungszeichen ----------
 
         [Test]

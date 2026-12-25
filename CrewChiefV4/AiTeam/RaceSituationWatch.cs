@@ -136,7 +136,16 @@ namespace CrewChiefV4.AiTeam
         { return text != null && (FormationPhrases.Any(p => text.EndsWith(", " + p, StringComparison.Ordinal)) || StartPhrases.Contains(text)); }
         /// <summary>Alle kurzen Startrufe der eingestellten Sprache.</summary>
         internal static IReadOnlyList<string> StartCalls => StartPhrases;
-        public void Reset() { last.Clear(); session = int.MinValue; formationCount = 0; nextFormation = DateTime.MinValue; Interlocked.Exchange(ref crewChiefGreenTicks, 0); }
+        /// <summary>
+        /// LMU mit mehreren Klassen (Barcelona 20.12., GT3 hinter LMP2): Die Rennphase wird für die erste Klasse grün. „Grün, grün, grün!“ kam nach
+        /// 0,5 s, die eigene Klasse blieb mit Vollgas bis 5,2 s auf 60 km/h begrenzt. Der Startruf wartet, bis der eigene Wagen freigegeben ist.
+        /// </summary>
+        internal static Func<bool> ClassesReleasedSeparately = () => CrewChiefV4.Game.LMU && GameStateData.Multiclass;
+        internal const float ReleasedSpeed = 17.5f; // 63 km/h, die Begrenzung liegt bei 60
+        internal static readonly TimeSpan ReleaseWait = TimeSpan.FromSeconds(20);
+        private DateTime heldGreenUtc = DateTime.MinValue;
+
+        public void Reset() { heldGreenUtc = DateTime.MinValue; last.Clear(); session = int.MinValue; formationCount = 0; nextFormation = DateTime.MinValue; Interlocked.Exchange(ref crewChiefGreenTicks, 0); }
 
         /// <summary>
         /// 0.47 (Projektregel): Grün erkennt Crew Chief zuverlässig. Seine eigene Ansage „green green green“ wird gefiltert; hier merkt sich
@@ -151,6 +160,7 @@ namespace CrewChiefV4.AiTeam
         internal static readonly TimeSpan StartCallLife = TimeSpan.FromSeconds(4);
         /// <summary>Höchstens so viele Formationsansagen je Start (Rob 04.12.: „Ben redet beim Start zu viel“).</summary>
         internal const int MaxFormationCalls = 1;
+        private const string OwnClassReleased = "lmu_own_class_released";
         private string FormationText(string name)
         {
             int index = random.Next(FormationPhrases.Length - (previousVariant >= 0 ? 1 : 0));
@@ -174,6 +184,11 @@ namespace CrewChiefV4.AiTeam
                     formationCount++; nextFormation=now.AddSeconds(45+random.Next(-7,9));
                 }
                 if(gs.SessionData.SessionPhase==SessionPhase.Formation) return calls;
+            }
+            if (heldGreenUtc != DateTime.MinValue && gs.SessionData.SessionPhase == SessionPhase.Green)
+            {
+                if (now - heldGreenUtc > ReleaseWait) heldGreenUtc = DateTime.MinValue;
+                else if (gs.PositionAndMotionData.CarSpeed >= ReleasedSpeed) { heldGreenUtc = DateTime.MinValue; StartCall(calls, gs, now, OwnClassReleased); }
             }
             long ccTicks = Interlocked.Exchange(ref crewChiefGreenTicks, 0);
             bool crewChiefGreen = ccTicks > 0 && now.Ticks >= ccTicks && now.Ticks - ccTicks <= CrewChiefGreenWindow.Ticks &&
@@ -226,6 +241,11 @@ namespace CrewChiefV4.AiTeam
         }
         private ObservedRaceCall StartCall(List<ObservedRaceCall> calls, GameStateData gs, DateTime now, string evidence)
         {
+            if (evidence != OwnClassReleased && ClassesReleasedSeparately() && gs.PositionAndMotionData.CarSpeed < ReleasedSpeed)
+            {
+                if (heldGreenUtc == DateTime.MinValue) LiveDiagnostics.Decision("race-start", "held", "green_for_first_class_own_class_still_limited", null);
+                heldGreenUtc = now; return null;
+            }
             var call = Add(calls, "race-start", StartPhrases[random.Next(StartPhrases.Length)], gs, now, TeamMember.Ben, 6, null);
             if (call != null && evidence != null) call.Evidence = evidence;
             return call;

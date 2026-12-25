@@ -916,7 +916,7 @@ namespace CrewChiefV4
                 return true;
             }
 
-            if (class1.ClassPerformanceIndex != 0 && class1.ClassPerformanceIndex == class2.ClassPerformanceIndex)
+            if (class1.ClassPerformanceIndex > 0 && class1.ClassPerformanceIndex == class2.ClassPerformanceIndex) // -1: vom Spiel nicht geliefert
             {
                 return true;
             }
@@ -924,6 +924,13 @@ namespace CrewChiefV4
             // The grouping is processed in the getClassIdentifier method, so we don't need to check for it here
             return false;
         }
+
+        /// <summary>
+        /// Klasse, in der das Spiel wertet. RaceRoom zählt den Klassenplatz nach Leistungsindex („Based on performance index“, R3E-API), nicht
+        /// nach Klassenkennung. Daytona 21.12.: DTM 2026 und GT3 fuhren in einer Wertung, die Crew nannte „Platz 6 in deiner Klasse“.
+        /// </summary>
+        public static string RankingClass(CarClass carClass) => carClass.ClassPerformanceIndex > 0 ?
+            "performance " + carClass.ClassPerformanceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) : carClass.getClassIdentifier();
 
         /// <summary>
         /// Crew Chief 4.19.5.11: Sind beide Klassen in derselben Liste „SimilarPerformanceClasses“ aus carClassData.json?

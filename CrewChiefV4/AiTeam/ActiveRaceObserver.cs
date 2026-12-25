@@ -687,7 +687,7 @@ namespace CrewChiefV4.AiTeam
                             var rival = pair.Value;
                             if (rival == null || !previousCars.TryGetValue(pair.Key, out before) || before.Identity != RaceReader.Identity(pair.Key, rival) ||
                                 before.Position != candidatePosition || rival.ClassPosition != stablePosition ||
-                                rival.CarClass == null || gs.carClass == null || rival.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                                rival.CarClass == null || gs.carClass == null || !CarData.IsCarClassEqual(rival.CarClass, gs.carClass, false)) continue;
                             candidatePit |= before.Pit || rival.InPits;
                             float delta = (s.CompletedLaps - rival.CompletedLaps) * (s.TrackDefinition == null ? 0 : s.TrackDefinition.trackLength) +
                                 gs.PositionAndMotionData.DistanceRoundTrack - rival.DistanceRoundTrack;
@@ -1247,7 +1247,7 @@ namespace CrewChiefV4.AiTeam
                 if (rival == null || !previousCars.TryGetValue(pair.Key, out var before) || before.Identity != RaceReader.Identity(pair.Key, rival) ||
                     before.Position != newOwn || rival.ClassPosition != oldOwn || before.Pit || rival.InPits || !before.Active || !rival.IsActive ||
                     before.Speed <= 10 || rival.Speed <= 10 || gs.PositionAndMotionData.CarSpeed <= 10 ||
-                    rival.CarClass == null || gs.carClass == null || rival.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                    rival.CarClass == null || gs.carClass == null || !CarData.IsCarClassEqual(rival.CarClass, gs.carClass, false)) continue;
                 if (found != null) return null;
                 found = pair.Key;
             }
@@ -1269,7 +1269,7 @@ namespace CrewChiefV4.AiTeam
             {
                 var rival = pair.Value;
                 if (rival == null || !rival.IsActive || rival.InPits || rival.Speed <= 5 || rival.ClassPosition != ownNow - 1 ||
-                    rival.CarClass == null || rival.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                    rival.CarClass == null || !CarData.IsCarClassEqual(rival.CarClass, gs.carClass, false)) continue;
                 float ahead = (rival.CompletedLaps - s.CompletedLaps) * length + rival.DistanceRoundTrack - gs.PositionAndMotionData.DistanceRoundTrack;
                 if (ahead < 0 || ahead > 80) continue;
                 if (found != null) return null;
@@ -1287,7 +1287,7 @@ namespace CrewChiefV4.AiTeam
             foreach (var o in gs.OpponentData.Values)
             {
                 if (o == null || !o.IsActive || o.ClassPosition != ownPosition + 1 || o.CarClass == null ||
-                    o.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                    !CarData.IsCarClassEqual(o.CarClass, gs.carClass, false)) continue;
                 if (behind != null) return false;
                 behind = o;
             }
