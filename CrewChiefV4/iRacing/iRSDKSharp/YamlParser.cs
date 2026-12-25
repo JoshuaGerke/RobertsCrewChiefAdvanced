@@ -30,14 +30,16 @@ namespace iRSDKSharp
 
         public static string Parse(string data, string path)
         {
-            if (useUnsafeParser)
-            {
-                return UnsafeParse(data, path);
-            }
-            else
-            {
-                return SafeParse(data, path);
-            }
+            return Unquoted(useUnsafeParser ? UnsafeParse(data, path) : SafeParse(data, path));
+        }
+
+        // iRacing setzt Strecken- und Autonamen seit Ende November in Anführungszeichen. „"suzuka grandprix"“ fand seine Kurvennamen nicht
+        // („No landmarks defined for this track“, 06.–13.12.); Crew Chief schneidet sie seit 23.12. ebenso ab. Leer bleibt wie bisher null.
+        internal static string Unquoted(string value)
+        {
+            if (value == null || value.IndexOf('"') < 0) return value;
+            string plain = value.Trim('"');
+            return plain.Length == 0 ? null : plain;
         }
 
         private static string SafeParse(string data, string path)

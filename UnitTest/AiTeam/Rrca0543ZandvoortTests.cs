@@ -145,13 +145,12 @@ namespace UnitTest.AiTeamTests
         // ---------- 5. Verschluckter Platz ----------
 
         [Test]
-        public void Place_lost_to_a_named_rival_is_news_although_the_number_was_heard_before()
+        public void Place_is_news_when_he_last_heard_another_one()
         {
             var memory = new CrewMemory();
             memory.Remember(Call("position", 10), T);
-            Assert.IsTrue(memory.NothingNew(Call("position", 10, "stable_position_loss_cause_unknown"), T.AddSeconds(63), out _));
-            Assert.IsFalse(memory.NothingNew(Call("position", 10, "stable_position_loss_same_class_rival_crossed"), T.AddSeconds(63), out _));
-            Assert.IsTrue(memory.NothingNew(Call("position", 10, "stable_position_loss_same_class_rival_crossed"), T.AddSeconds(5), out _), "nicht im selben Atemzug");
+            Assert.IsTrue(memory.NothingNew(Call("position", 10), T.AddSeconds(63), out _, knownPosition: 10), "Rob weiß es schon");
+            Assert.IsFalse(memory.NothingNew(Call("position", 10), T.AddSeconds(63), out _, knownPosition: 11), "zuletzt gehört: Platz 11");
         }
 
         [Test]

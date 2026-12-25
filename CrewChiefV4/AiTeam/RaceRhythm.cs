@@ -158,6 +158,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Zeit seit Grün; null Sekunden, solange das Rennen nicht läuft.</summary>
         internal TimeSpan GreenFor(DateTime now) => greenUtc == DateTime.MinValue || now < greenUtc ? TimeSpan.Zero : now - greenUtc;
 
+        /// <summary>Robs Plätze zählen wieder: nach dem Startfazit, ohne Startfazit (früher Stopp, lange Strecke) 90 s nach Grün.</summary>
+        internal bool Sorted(bool verdictDone, DateTime now) => GreenFor(now) >= (verdictDone ? MinStart : TimeSpan.FromSeconds(90));
+
         /// <summary>Läuft gerade die Startphase eines Rennens?</summary>
         internal bool InStart(GameStateData gs) =>
             gs != null && gs.SessionData.SessionType == SessionType.Race && !settled && greenUtc != DateTime.MinValue;

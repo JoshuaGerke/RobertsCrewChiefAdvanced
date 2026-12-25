@@ -160,6 +160,8 @@
     <Compile Include="AiTeam\Rrca0541InterlagosTests.cs" />
     <Compile Include="AiTeam\Rrca0542GranjaTests.cs" />
     <Compile Include="AiTeam\Rrca0543ZandvoortTests.cs" />
+    <Compile Include="AiTeam\RaceRecordingReplayTests.cs" />
+    <Compile Include="AiTeam\Rrca0544RootCauseTests.cs" />
     <Compile Include="AiTeam\Rrca054RadioLoadTests.cs" />
     <Compile Include="AiTeam\Rrca054VoiceTests.cs" />
     <Compile Include="AiTeam\Rrca054VariantsTests.cs" />

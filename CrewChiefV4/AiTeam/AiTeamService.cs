@@ -3360,7 +3360,7 @@ namespace CrewChiefV4.AiTeam
                     SameHazardNamed = start && startNames.NamedRecently(call.OpponentNameClip, at),
                     BigPositionLoss = RadioDirectorPolicy.BigLoss(call.Topic, call.Evidence),
                     TakesLead = call.StatedPosition == 1 && activeRace.KnownPosition != 1,
-                    FieldSorted = start && activeRace.StartVerdictDone && raceRhythm.GreenFor(at) >= RaceRhythm.MinStart,
+                    FieldSorted = start && raceRhythm.Sorted(activeRace.StartVerdictDone, at),
                     LastSafetyUtc = lastSafetyCallUtc, LastPitLimitUtc = lastPitLimitCallUtc, Now = at,
                 };
                 var verdict = RadioDirectorPolicy.Decide(call.Topic, situation, out string why);
@@ -3429,7 +3429,7 @@ namespace CrewChiefV4.AiTeam
                 return;
             }
             // RRCA 2.0 (6.3): derselbe Vorfall bzw. derselbe gemeldete Platz in anderer Formulierung – nichts Neues.
-            if (crewMemory.NothingNew(call, DateTime.UtcNow, out string sameEvent))
+            if (crewMemory.NothingNew(call, DateTime.UtcNow, out string sameEvent, activeRace.KnownPosition))
             {
                 var at = DateTime.UtcNow;
                 if (sameEvent == CrewMemory.PositionReportPending)

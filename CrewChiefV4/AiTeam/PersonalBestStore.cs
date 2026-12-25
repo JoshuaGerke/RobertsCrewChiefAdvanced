@@ -49,7 +49,8 @@ namespace CrewChiefV4.AiTeam
         {
             var b = new PersonalBest
             {
-                Game = (string)o["simulator"], Car = (string)o["fahrzeug"], Track = (string)o["strecke"], Layout = (string)o["layout"],
+                Game = (string)o["simulator"], Car = RaceFactContext.WithoutQuotes((string)o["fahrzeug"]),
+                Track = RaceFactContext.WithoutQuotes((string)o["strecke"]), Layout = RaceFactContext.WithoutQuotes((string)o["layout"]),
                 CarClass = (string)o["klasse"], Compound = (string)o["reifen"], SessionType = (string)o["sitzung"],
                 LapSeconds = (float?)o["bestzeit_s"] ?? -1, FuelAtStart = (float?)o["sprit_beim_rundenstart_l"] ?? -1,
                 TrackC = (float?)o["streckentemperatur_c"] ?? float.NaN, AirC = (float?)o["lufttemperatur_c"] ?? float.NaN,
@@ -200,6 +201,7 @@ namespace CrewChiefV4.AiTeam
             if (folder == null) { writable = false; return; }
             Directory.CreateDirectory(folder);
             path = Path.Combine(folder, FileFor(game));
+            bool renamed = false;
             try
             {
                 if (!File.Exists(path)) return;
@@ -210,8 +212,20 @@ namespace CrewChiefV4.AiTeam
                 {
                     var b = PersonalBest.FromJson(item);
                     // Nur Einträge dieser Simulation – eine falsch einsortierte Zeile wird nie übernommen.
-                    if (b != null && string.Equals(RaceFactContext.Label(b.Game), RaceFactContext.Label(game), StringComparison.Ordinal)) bests[b.Key] = b;
+                    if (b == null || !string.Equals(RaceFactContext.Label(b.Game), RaceFactContext.Label(game), StringComparison.Ordinal)) continue;
+                    renamed |= b.Car != (string)item["fahrzeug"] || b.Track != (string)item["strecke"] || b.Layout != (string)item["layout"];
+                    // Alter und neuer Name derselben Kombination: Es zählt die schnellere Runde, die besten Einzelsektoren bleiben.
+                    if (bests.TryGetValue(b.Key, out var twin))
+                    {
+                        var slow = twin.LapSeconds <= b.LapSeconds ? b : twin; if (slow == b) b = twin;
+                        if (PersonalBest.GoodSectors(b.BestSectors) && PersonalBest.GoodSectors(slow.BestSectors) && b.BestSectors.Length == slow.BestSectors.Length)
+                            b.BestSectors = b.BestSectors.Zip(slow.BestSectors, Math.Min).ToArray();
+                        if (b.WearPerLap == null) { b.WearPerLap = slow.WearPerLap; b.WearCompound = slow.WearCompound; }
+                    }
+                    bests[b.Key] = b;
                 }
+                // Vor dem ersten Umschreiben bleibt die alte Datei als Sicherung liegen.
+                if (renamed && !File.Exists(path + ".vor-umbenennung")) File.Copy(path, path + ".vor-umbenennung");
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException || e is FormatException ||
                 e is InvalidCastException || e is OverflowException || e is ArgumentException)

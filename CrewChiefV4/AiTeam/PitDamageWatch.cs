@@ -624,6 +624,7 @@ namespace CrewChiefV4.AiTeam
                 Topic = topic, Text = text, Evidence = evidence, Member = member, Priority = priority, Position = -1,
                 SessionId = gs.SessionData.SessionId, SessionType = gs.SessionData.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(seconds),
                 AllowPitlane = pitTopic,
+                StatedPosition = topic == "pit-rejoin" ? gs.SessionData.ClassPosition : 0, // „Du bist raus, Platz 16“ – damit kennt Rob seinen Platz
                 AdditionalValidity = live => pitTopic ? (topic != "pit-repair-wait" || live.PitData.InPitlane) : !live.PitData.InPitlane
             };
             LiveDiagnostics.Decision(topic, "detected", evidence, text, call.EventId);

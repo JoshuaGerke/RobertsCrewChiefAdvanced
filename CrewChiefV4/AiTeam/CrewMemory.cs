@@ -71,9 +71,12 @@ namespace CrewChiefV4.AiTeam
         /// „guter Start, jetzt Platz 14“ und eine Sekunde später „du liegst jetzt auf Position 14“). Sicherheit und Warnungen
         /// sind ausgenommen; ein neuer Platz ist immer neu.
         /// </summary>
-        internal bool NothingNew(ObservedRaceCall call, DateTime now, out string reason)
+        internal bool NothingNew(ObservedRaceCall call, DateTime now, out string reason, int knownPosition = 0)
         {
             reason = null;
+            // Ob ein Platz neu ist, entscheidet, was Rob zuletzt gehört hat, nicht wann die Zahl schon einmal fiel (Zandvoort 25.12.: Platz 10
+            // ging an Luca Toni verloren und wurde verschwiegen, weil Platz 10 siebzig Sekunden vorher schon gemeldet war).
+            if (knownPosition > 0 && ActiveRaceObserver.PlaceNews(call.Topic) && call.StatedPosition > 0 && call.StatedPosition != knownPosition) return false;
             if (RaceMind.RoutineReport(call))
             {
                 // Mosport 16.11. bleibt gültig: Ein eingestellter Bericht wiederholt den gerade gemeldeten Platz nicht im selben Atemzug.
@@ -107,10 +110,7 @@ namespace CrewChiefV4.AiTeam
         {
             // Eine Bewertung („Kopf hoch, weiter“) nennt den Platz nicht; die Platzmeldung danach ist also noch neu.
             var last = ActiveRaceObserver.PlaceNews(call.Topic) ? positionReports.LastOrDefault(r => NamesPlace(r.Call)) : LastReport;
-            // Zandvoort 25.12.: „Luca Toni hat dich erwischt. Jetzt Platz 10.“ fiel weg, weil Platz 10 siebzig Sekunden vorher schon einmal
-            // gemeldet war. Dazwischen lagen fünf Wechsel. Ein belegtes Manöver auf der Strecke ist nach 20 s wieder eine Nachricht.
-            if (ActiveRaceObserver.PlaceNews(call.Topic) && (call.Evidence ?? "").Contains("rival_cross")) window = RoutinePositionWindow;
-            return call.StatedPosition > 0 && last != null && call.SessionId == last.Session && call.StatedPosition == last.Position &&
+            return call.StatedPosition > 0 && call.Topic != "pit-rejoin" && last != null && call.SessionId == last.Session && call.StatedPosition == last.Position &&
                 now >= last.Utc && now - last.Utc < window;
         }
 

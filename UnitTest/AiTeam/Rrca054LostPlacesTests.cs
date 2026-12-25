@@ -175,7 +175,7 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
-        public void Places_lost_by_the_own_stop_are_no_catch_up()
+        public void Places_lost_by_the_own_stop_are_told_once_and_not_as_lost()
         {
             var observer = new ActiveRaceObserver();
             var gs = Race();
@@ -183,9 +183,13 @@ namespace UnitTest.AiTeamTests
             gs.PitData.InPitlane = true;
             Hold(observer, gs, 14, .3, 25);
             gs.PitData.InPitlane = false;
-            Hold(observer, gs, 14, 25.1, 40);
-            Assert.IsNull(observer.TakeFight(gs, T.AddSeconds(40), false));
+            Hold(observer, gs, 14, 25.1, 35);
+            Assert.IsNull(observer.TakeFight(gs, T.AddSeconds(35), false), "zuerst hat die Boxenausfahrt das Wort");
             Assert.AreEqual(14, observer.KnownPosition);
+            // „Du bist raus, Platz 14“ war zu hören: kein zweites Mal.
+            observer.NotePositionHeard(14, Session, T.AddSeconds(35));
+            Hold(observer, gs, 14, 35.1, 60);
+            Assert.IsNull(observer.TakeFight(gs, T.AddSeconds(60), false));
         }
 
         [Test]
@@ -207,7 +211,7 @@ namespace UnitTest.AiTeamTests
             var again = observer.TakeFight(gs, T.AddSeconds(7.1), false);
             Assert.IsNotNull(again);
             StringAssert.IsMatch("(?i)platz 9", again.Text); StringAssert.DoesNotContain("Einen Platz", again.Text, "es waren zwei");
-            Assert.AreEqual("stable_rank_gain_catch_up_unheard", again.Evidence);
+            Assert.AreEqual("stable_rank_repeat_after_cut", again.Evidence);
             again.MarkPlaybackStarted(T.AddSeconds(7.5));
             Hold(observer, gs, 9, 7.6, 30);
             Assert.IsNull(observer.TakeFight(gs, T.AddSeconds(30), false), "gehört: keine Wiederholung");

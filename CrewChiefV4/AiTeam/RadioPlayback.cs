@@ -33,9 +33,15 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Rennstart und Rennende (Restrunden, letzte Runde, Zielankunft): nur eine bestätigte Gefahr darf sie abschneiden.</summary>
         internal static bool Protected(string topic) => topic == "race-end" || topic == "race-start" || topic == "race-finish";
 
+        /// <summary>
+        /// Auswertung aller Rennen (25.12.): Von 306 abgeschnittenen Ansagen kamen 282 nie wieder. Ausfall und Box im Feld (Prüfliste 11) und die
+        /// eigene Rundenzeit kommen einmal unverändert wieder; der Satz ist schon gesprochen und kostet nichts. Den eigenen Platz holt der Platzwächter nach.
+        /// </summary>
+        internal static bool SaysItAgain(string topic) => NativeFieldEvents.SaraNews(topic) || topic == "own-lap";
+
         /// <summary>Wurde die geschützte Ansage abgeschnitten, bevor Rob sie hören konnte, kommt sie einmal kurz wieder (20 s lang).</summary>
         internal static bool ShouldRepeat(string topic, PlaybackOutcome outcome, bool alreadyRepeated, DateTime detectedUtc, DateTime now) =>
-            Protected(topic) && outcome.State == AudioState.Interrupted && !outcome.Heard && !alreadyRepeated &&
+            (Protected(topic) || SaysItAgain(topic)) && outcome.State == AudioState.Interrupted && !outcome.Heard && !alreadyRepeated &&
             now >= detectedUtc && now - detectedUtc <= Window(topic);
 
         /// <summary>
@@ -61,11 +67,12 @@ namespace CrewChiefV4.AiTeam
         internal static ObservedRaceCall Repeat(ObservedRaceCall call, PlaybackOutcome outcome, DateTime now)
         {
             if (call == null || !ShouldRepeat(call.Topic, outcome, call.RepeatOfInterrupted, call.DetectedUtc, now)) return null;
-            string text = ShortForm(call.Topic, call.LapsRemaining);
+            string text = SaysItAgain(call.Topic) ? call.Text : ShortForm(call.Topic, call.LapsRemaining);
             if (text == null) return null;
             return new ObservedRaceCall
             {
-                Topic = call.Topic, Text = text, Member = call.Member, Priority = Math.Max(call.Priority, LastLapPriority),
+                Topic = call.Topic, Text = text, Member = call.Member, Priority = SaysItAgain(call.Topic) ? call.Priority : Math.Max(call.Priority, LastLapPriority),
+                AllowLapFinish = call.AllowLapFinish, AdditionalValidity = call.AdditionalValidity,
                 Position = -1, SessionId = call.SessionId, SessionType = call.SessionType, LapsRemaining = call.LapsRemaining,
                 DetectedUtc = call.DetectedUtc, ExpiresUtc = call.DetectedUtc + Window(call.Topic), RepeatOfInterrupted = true,
                 Evidence = "repeat_after_interruption;played_s=" + outcome.PlayedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + ";" + call.Evidence

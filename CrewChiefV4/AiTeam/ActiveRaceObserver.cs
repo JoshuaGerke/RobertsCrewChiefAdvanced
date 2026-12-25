@@ -499,7 +499,11 @@ namespace CrewChiefV4.AiTeam
         private int heardPosition, heardBefore, unheardPosition;
         private DateTime heardUtc = DateTime.MinValue, unheardSince, nextCatchUp;
         /// <summary>So lange darf ein verlorener Platz ungesagt bleiben, dann kommt die Sammelmeldung mit dem aktuellen Platz.</summary>
-        internal static readonly TimeSpan UnheardPlaceAfter = TimeSpan.FromSeconds(5), CatchUpRepeat = TimeSpan.FromSeconds(8);
+        internal static readonly TimeSpan UnheardPlaceAfter = TimeSpan.FromSeconds(3), CatchUpRepeat = TimeSpan.FromSeconds(4);
+        private bool placeCut;                                  // letzte Platzansage abgeschnitten: gleich noch einmal, ganz kurz
+        private DateTime backOnTrackUtc = DateTime.MinValue;    // nach dem Stopp kennt Rob seinen Platz erst, wenn er ihn gehört hat
+        /// <summary>So lange hat die Boxenausfahrt („du bist raus, Platz …“) Zeit, den Platz selbst zu nennen.</summary>
+        internal static readonly TimeSpan RejoinCallFirst = TimeSpan.FromSeconds(12);
 
         /// <summary>Eine Ansage mit Robs aktuellem Platz ist am Funk (egal von welchem Wächter). Darf vom Audio-Thread kommen.</summary>
         internal void NotePositionHeard(int position, int sessionId, DateTime utc)
@@ -508,14 +512,14 @@ namespace CrewChiefV4.AiTeam
             lock (heardGate)
             {
                 if (sessionId != session || utc <= heardUtc) return;
-                heardBefore = heardPosition; heardPosition = position; heardUtc = utc;
+                heardBefore = heardPosition; heardPosition = position; heardUtc = utc; placeCut = false;
             }
         }
 
         /// <summary>Die Ansage wurde abgeschnitten, bevor Rob sie hören konnte: Es gilt wieder der vorher gehörte Platz.</summary>
         internal void NotePositionCut(DateTime utc)
         {
-            lock (heardGate) if (utc == heardUtc && heardBefore > 0) { heardPosition = heardBefore; heardBefore = 0; }
+            lock (heardGate) if (utc == heardUtc && heardBefore > 0) { heardPosition = heardBefore; heardBefore = 0; placeCut = true; }
         }
 
         // Granja Viana 25.12.: 16 Platzmeldungen zu je 8 s waren ein Drittel der Sprechzeit, und viele verfielen, weil der Platz schneller
@@ -564,7 +568,7 @@ namespace CrewChiefV4.AiTeam
             lossFrom = 0; lossStarted = DateTime.MinValue; lossCall = null;
             pressureRival = reportedPressureRival = null;
             pressureCall = null; pendingPressureRival = null;
-            ResetKnownPosition(0); heardUtc = unheardSince = nextCatchUp = DateTime.MinValue;
+            ResetKnownPosition(0); heardUtc = unheardSince = nextCatchUp = backOnTrackUtc = DateTime.MinValue; placeCut = false;
             pressureAt = reportedPressureAt = DateTime.MinValue;
             passVariants = new RadioVariantCursor();
             previousFrontKey = null;
@@ -855,6 +859,7 @@ namespace CrewChiefV4.AiTeam
                     stablePosition = candidatePosition; candidatePosition = 0;
                 }
             }
+            if (green && previousInPits && !gs.PitData.InPitlane && s.CompletedLaps > 0) backOnTrackUtc = now;
             ObservePositionLoss(gs, now, green);
             ObserveUnheardPlace(gs, now, green && !flagReorder);
             // AMS2 Spa 23.11.: „Noch 3 Runden“, „Noch 2“ und „Letzte Runde“ kamen je 14 s vor Robs Ziellinie (an der Bus-Stop-
@@ -964,14 +969,28 @@ namespace CrewChiefV4.AiTeam
         {
             var s = state.SessionData;
             int known = KnownPosition, position = s.ClassPosition;
-            if (!green || state.PitData.InPitlane || known <= 0 || position == known || candidatePosition != 0 || position != stablePosition ||
+            bool cut, afterPit;
+            lock (heardGate) { cut = placeCut; afterPit = backOnTrackUtc != DateTime.MinValue && heardUtc < backOnTrackUtc && now - backOnTrackUtc >= RejoinCallFirst; }
+            if (!green || state.PitData.InPitlane || known <= 0 || position == known && !afterPit || candidatePosition != 0 || position != stablePosition ||
                 s.CompletedLaps < 1 && !startVerdictDone) { unheardPosition = 0; return; }
             if (unheardPosition != position) { unheardPosition = position; unheardSince = now; }
-            if (now - unheardSince < UnheardPlaceAfter || now < nextCatchUp ||
+            // Daytona 21.12.: Nach einem Dreher erst abwarten, ob es bei einem Platz bleibt.
+            var wait = state.PositionAndMotionData.CarSpeed < 12 ? TimeSpan.FromSeconds(5) : cut ? TimeSpan.FromSeconds(1) : UnheardPlaceAfter;
+            if (now - unheardSince < wait || now < nextCatchUp ||
                 pending.Any(c => c.StatedPosition > 0 && c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(state, now))) return;
             nextCatchUp = now + CatchUpRepeat;
             pending.RemoveAll(c => c.Topic == "position" || c.Topic == "position-loss");
             lastAnnouncedPosition = position;
+            // Auswertung von 47 Rennen (25.12.): Nach dem eigenen Stopp galt der Platz als bekannt, auch wenn „du bist raus, Platz 16“ nie zu
+            // hören war. Und von 15 abgeschnittenen Platzansagen seit 21.12. kamen 10 nicht wieder.
+            if (afterPit || cut)
+            {
+                lossFrom = 0; lossCall = null;
+                Add("position", afterPit ? BackOnTrack(s, position, positionVariant++) : PlaceShort(s, position, positionVariant++), state, now, PositionCallSeconds, LossPriority,
+                    afterPit ? "stable_rank_after_own_stop" : "stable_rank_repeat_after_cut");
+                pending.Last().Brief = true;
+                return;
+            }
             // RaceRoom Mantorp 23.12.: „Es geht vorwärts, Rob: Platz 9.“ wurde nach 0,01 s abgeschnitten, Platz 8 davor verfiel ganz.
             if (position < known)
             {
@@ -1330,6 +1349,32 @@ namespace CrewChiefV4.AiTeam
                 case 0: return RadioLanguage.T("Stand jetzt: " + rank + ".", "Right now: " + rank + ".", "Ahora mismo: " + rank + ".");
                 case 1: return RadioLanguage.T("Du liegst auf " + rank + ".", "You're running " + rank + ".", "Vas " + rank + ".");
                 default: return RadioLanguage.T(rank + " im Moment.", rank + " at the moment.", rank + " por ahora.");
+            }
+        }
+
+        internal static string PlaceShort(SessionData s, int position, int variant)
+        {
+            string rank = RaceRadioLanguage.Rank(s, position);
+            switch (((variant % 5) + 5) % 5)
+            {
+                case 0: return RadioLanguage.T("Jetzt " + rank + ".", "Now " + rank + ".", "Ahora " + rank + ".");
+                case 1: return RadioLanguage.T("Du bist auf " + rank + ".", "You're " + rank + ".", "Vas " + rank + ".");
+                case 2: return RadioLanguage.T("Noch mal: " + rank + ".", "Again: " + rank + ".", "Repito: " + rank + ".");
+                case 3: return RadioLanguage.T(rank + ", weiter so.", rank + ", keep going.", rank + ", sigue así.");
+                default: return RadioLanguage.T("Das ist " + rank + ".", "That's " + rank + ".", "Es " + rank + ".");
+            }
+        }
+
+        internal static string BackOnTrack(SessionData s, int position, int variant)
+        {
+            string rank = RaceRadioLanguage.Rank(s, position);
+            switch (((variant % 5) + 5) % 5)
+            {
+                case 0: return RadioLanguage.T("Wieder draußen, " + rank + ".", "Back out, " + rank + ".", "De vuelta en pista, " + rank + ".");
+                case 1: return RadioLanguage.T("Nach dem Stopp liegst du auf " + rank + ".", "After the stop you're " + rank + ".", "Tras la parada vas " + rank + ".");
+                case 2: return RadioLanguage.T("Stopp erledigt. " + rank + ", jetzt Rhythmus finden.", "Stop done. " + rank + ", now find your rhythm.", "Parada hecha. " + rank + ", ahora busca el ritmo.");
+                case 3: return RadioLanguage.T("Du kommst auf " + rank + " zurück ins Rennen.", "You rejoin in " + rank + ".", "Vuelves a la carrera en " + rank + ".");
+                default: return RadioLanguage.T(rank + " nach der Box. Weiter geht's.", rank + " after the pits. On we go.", rank + " tras boxes. Seguimos.");
             }
         }
 
