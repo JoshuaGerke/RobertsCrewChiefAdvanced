@@ -151,7 +151,7 @@ namespace CrewChiefV4.AiTeam.Field
             f.RawSession = I(b, oSessionType); f.SessionIteration = I(b, oIteration);
             f.Session = MapSession(f.RawSession); f.Phase = MapPhase(I(b, oPhase));
             int format = I(b, oFormat); // 0 = Zeit, 1 = Runden, 2 = Zeit plus eine Runde
-            f.TimedSession = format == 0 || format == 2; f.LapsSession = format == 1;
+            f.TimedSession = format == 0 || format == 2; f.LapsSession = format == 1; f.ExtraLaps = format == 2 ? 1 : 0;
             f.TimeDuration = Time(F(b, oDuration));
             float rem = F(b, oRemaining); f.TimeRemaining = float.IsNaN(rem) || rem < -1 || rem > 360000 ? float.NaN : Math.Max(0, rem);
             int laps = I(b, oLaps); f.SessionLaps = laps > 0 && laps < 10000 ? laps : -1;

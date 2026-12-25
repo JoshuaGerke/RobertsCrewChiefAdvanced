@@ -219,7 +219,11 @@ namespace CrewChiefV4.AiTeam
             if (gs.PitData.InPitlane) pitExitLap = false;
             bool onOutLap = gs.PitData.OnOutLap || pitExitLap, wasOnOutLap = previous != null && (previous.PitData.OnOutLap || pitExitLap);
             if (!green && (race || s.SessionPhase != SessionPhase.Checkered && s.SessionPhase != SessionPhase.Finished))
-            { pending.Clear(); return; }
+            {
+                // Granja Viana 25.12.: Die beste Runde endete unter Full Course Yellow und fehlte danach als Vergleich („1:27,300“ statt 45,020).
+                if (race && completed != null && completed.LapNumber != lastLap) { lastLap = completed.LapNumber; KeepOwnBest(completed); }
+                pending.Clear(); return;
+            }
             bool ownCall = false;
             // Some servers publish historical timing a few frames after joining. Seed it quietly
             // until the first locally completed lap; never seed from that lap's newly updated best.
@@ -393,7 +397,7 @@ namespace CrewChiefV4.AiTeam
                         classRecord = false;
                         LiveDiagnostics.Decision("own-lap", "claim_dropped", "class_best_not_proven_by_timesheet;place=" + s.ClassPosition, LocalAnswers.LapTime(time));
                     }
-                    if (AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
+                    if (!completed.Neutralised && AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
                     {
                         string formatted = LocalAnswers.LapTime(time);
                         string group = first ? "lap-first-valid" : "lap-best";
@@ -437,12 +441,12 @@ namespace CrewChiefV4.AiTeam
                             "valid_lap_within_0.30s_of_recorded_personal_best", 3, nearBestVariants, "lap-near-best", variant);
                         ownCall = true;
                     }
-                    personalBest = Good(personalBest) ? Math.Min(personalBest, time) : time;
+                    KeepOwnBest(completed);
                     if (!race) observedBest = Good(observedBest) ? Math.Min(observedBest, time) : time;
                 }
                 // LMU 21.11.: „Ich hab grad eine Runde gefahren, gar kein Kommentar dazu.“ Im Rennen kam nur die Bestzeit
                 // eine Ansage; vier Runden (drei gestrichen) blieben stumm. Ab Runde 2 bekommt jede eigene Runde einen Satz.
-                if (race && green && !ownCall && !completed.InPitLap && !gs.PitData.InPitlane && completed.LapNumber >= 2)
+                if (race && green && !ownCall && !completed.InPitLap && !completed.Neutralised && !gs.PitData.InPitlane && completed.LapNumber >= 2)
                 {
                     bool saidInvalid = !completed.Valid && InvalidLapAnnounced.For(gs.SessionData.SessionId, gs.SessionData.SessionType, completed.LapNumber - 1, now);
                     // 0.53.7 (Red Bull Ring 20.12.): „die 1:25,865 wäre deine schnellste Rennrunde gewesen“ – verglichen nur mit der Startrunde.
@@ -932,6 +936,8 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             if (best == null) return null;
+            // Granja Viana 25.12.: Hält Rob selbst die Klassenbestzeit, ist der schnellste Gegner nicht „der Schnellste der Klasse“.
+            if (Good(state.SessionData.PlayerLapTimeSessionBest) && state.SessionData.PlayerLapTimeSessionBest <= best.LapTime) return null;
             float reference = best.SectorTimes[sector];
             double delta = own - reference;
             if (Math.Abs(delta) > Math.Max(3, reference * .1)) return null;
@@ -1535,7 +1541,7 @@ namespace CrewChiefV4.AiTeam
 
         private static LapRecord Confirmed(LapRecord lap) => new LapRecord
         {
-            LapNumber = lap.LapNumber, LapTime = lap.LapTime, ClockLapTime = lap.ClockLapTime, Valid = true, Green = lap.Green,
+            LapNumber = lap.LapNumber, LapTime = lap.LapTime, ClockLapTime = lap.ClockLapTime, Valid = true, Green = lap.Green, Neutralised = lap.Neutralised,
             Position = lap.Position, FuelAtEnd = lap.FuelAtEnd, FuelUsed = lap.FuelUsed, TyreWear = lap.TyreWear, PeakTyreTemps = lap.PeakTyreTemps,
             SectorTimes = lap.SectorTimes, InPitLap = lap.InPitLap, RecordedUtc = lap.RecordedUtc
         };
@@ -1756,6 +1762,13 @@ namespace CrewChiefV4.AiTeam
             (!race && first) || improved || race && first && classRecord && lapNumber >= 2;
 
         private static bool Good(float t) { return !float.IsNaN(t) && !float.IsInfinity(t) && t > 10 && t < 3600; }
+
+        /// <summary>Eine Runde mit Full Course Yellow wird nie erste Vergleichszeit, darf eine vorhandene aber unterbieten.</summary>
+        private void KeepOwnBest(LapRecord lap)
+        {
+            if (!lap.Valid || lap.InPitLap || !Good(lap.LapTime) || lap.Neutralised && !Good(personalBest)) return;
+            personalBest = Good(personalBest) ? Math.Min(personalBest, lap.LapTime) : lap.LapTime;
+        }
 
         private int raceLapVariant;
 

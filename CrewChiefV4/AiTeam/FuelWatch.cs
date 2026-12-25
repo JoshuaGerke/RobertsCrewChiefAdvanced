@@ -145,7 +145,7 @@ namespace CrewChiefV4.AiTeam
             bool estimated = s.SessionHasFixedTime;
             if (estimated)
             {
-                var times = ctx.Memory.GetLaps().Where(l => !l.InPitLap && Finite(l.LapTime) &&
+                var times = ctx.Memory.GetLaps().Where(l => !l.InPitLap && !l.Neutralised && Finite(l.LapTime) &&
                     l.LapTime > 10 && l.LapTime < 3600).Reverse().Take(3).ToArray();
                 // P2.2 (LMU 25.11., iRacing MX-5 28.11.): vor der ersten Rennrunde „die Restdistanz ist noch offen“, obwohl die Quali-Zeit
                 // bekannt war. Dann zählt Robs beste Runde von heute (2 % Rennzuschlag), in Formation die volle Renndauer.

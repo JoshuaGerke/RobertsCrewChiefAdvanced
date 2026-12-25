@@ -115,19 +115,20 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         internal static int FieldSize(GameStateData gs)
         {
-            int mapped = gs?.OpponentData == null ? 1 : gs.OpponentData.Values.Count(o => o != null && o.IsActive) + 1;
+            int mapped = gs?.OpponentData == null ? 1 : gs.OpponentData.Values.Count(Competitor) + 1;
             // iRacing 27.11.: Crew Chief meldet im Training Platz 1000 als Platzhalter – daraus wurden „1000 Autos im Feld“.
             int own = gs == null ? 0 : Math.Max(Plausible(gs.SessionData.ClassPosition), Plausible(gs.SessionData.OverallPosition));
             return Math.Max(Math.Max(mapped, NativeFieldSize()), own);
         }
 
+        private static bool Competitor(OpponentData o) => o != null && o.IsActive && !TrackCarPosition.IsSafetyCarName(o.DriverRawName);
         private static int Plausible(int position) => position > 0 && position < MaxPlausibleField ? position : 0;
         internal const int MaxPlausibleField = 200;
 
         internal static string FieldLine(GameStateData gs)
         {
             if (gs?.OpponentData == null) return "";
-            var active = gs.OpponentData.Values.Where(o => o != null && o.IsActive).ToList();
+            var active = gs.OpponentData.Values.Where(Competitor).ToList();
             if (active.Count == 0 && NativeFieldSize() <= 1) return ""; // beim Laden fehlen Gegnerdaten oft noch – dann lieber nichts behaupten
             int cars = FieldSize(gs);
             // RaceRoom Laguna 27.11.: „2 Autos im Feld“ beim Laden, es waren 16. Ein so kleines Feld außerhalb des Rennens ist meist noch

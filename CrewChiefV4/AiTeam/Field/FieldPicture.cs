@@ -67,7 +67,7 @@ namespace CrewChiefV4.AiTeam.Field
         public bool TimedSession, LapsSession, InMenus, Paused, InReplay, PlayerInGarage, LayoutVerified;
         public float TimeRemaining, TimeDuration;
         public float AirTempC = float.NaN, TrackTempC = float.NaN;
-        public int SessionLaps, NumCars, MaxPlace, PositionsToGiveBack;
+        public int SessionLaps, ExtraLaps, NumCars, MaxPlace, PositionsToGiveBack;
         /// <summary>Offene Slow-down-Zeit des Spielers in Sekunden (RaceRoom: Zeit zum Zurückgeben), -1 = keine.</summary>
         public float PlayerSlowDown = -1;
         public string PlayerCarModel;
@@ -192,7 +192,7 @@ namespace CrewChiefV4.AiTeam.Field
         // 0.43 A7 (AMS2 Jerez 30.11.): SrAdolfo fuhr 1:47,595 und verließ um 19:18:07 die Session. Die Sim strich ihn aus der
         // Zeitenliste, Mik nannte Robs 1:48,020 um 19:21:11 „Platz 1“. Die Bestzeiten der Session bleiben hier erhalten.
         private readonly Dictionary<string, FieldDeparted> sessionBest = new Dictionary<string, FieldDeparted>(StringComparer.OrdinalIgnoreCase);
-        private int lapsAtTimeZero = -1;
+        private int lapsAtTimeZero = -1, leaderLapsAtTimeZero = -1;
         private FieldView view;
 
         internal FieldView Current => Volatile.Read(ref view);
@@ -203,7 +203,7 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 speed = new float[0]; hazard = new float[0]; dirX = new float[0]; dirZ = new float[0]; count = new int[0]; dirN = new int[0];
                 passes = new CellPasses[0]; generation = 0; lastSimTime = double.NaN;
-                profileKey = null; sessionKey = null; length = float.NaN; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = -1;
+                profileKey = null; sessionKey = null; length = float.NaN; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = leaderLapsAtTimeZero = -1;
                 pitCells.Clear();
                 Volatile.Write(ref view, null);
             }
@@ -217,7 +217,7 @@ namespace CrewChiefV4.AiTeam.Field
                 PrepareTrack(f);
                 string sk = f.Sim + "|" + f.Track + "|" + f.Layout + "|" + f.RawSession + "|" + f.SessionIteration;
                 // 0.43 (A1): Neue Session = neue Generation. Das Soll für „langsam“ beginnt leer; Quali-Werte gehen nicht ins Rennen.
-                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = -1; NewGeneration(); }
+                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = leaderLapsAtTimeZero = -1; NewGeneration(); }
                 // Unter FCY und bei Unterbrechung fährt das ganze Feld langsam oder steht: kein Wagen gilt dann als Gefahr, nichts wird gelernt.
                 // 0.45 (Rob 02.12.): Ein Bild mit widersprüchlichem Kopf (RaceRoom „Layout ungeprüft“) liefert keine Gefahr und kein Feldtempo.
                 bool racing = f.LayoutVerified && (f.Phase == FieldPhase.Green || f.Phase == FieldPhase.Checkered);
@@ -245,7 +245,7 @@ namespace CrewChiefV4.AiTeam.Field
                     Utc = f.Utc, Sim = f.Sim, Track = f.Track, Layout = f.Layout, TrackLength = length, Session = f.Session, Phase = f.Phase,
                     TimedSession = f.TimedSession, LapsSession = f.LapsSession, InMenus = f.InMenus, Paused = f.Paused, InReplay = f.InReplay,
                     PlayerInGarage = f.PlayerInGarage, LayoutVerified = f.LayoutVerified, TimeRemaining = f.TimeRemaining,
-                    TimeDuration = f.TimeDuration, SessionLaps = f.SessionLaps, NumCars = f.NumCars,
+                    TimeDuration = f.TimeDuration, SessionLaps = f.SessionLaps, ExtraLaps = f.ExtraLaps, NumCars = f.NumCars,
                     MaxPlace = result.Count == 0 ? 0 : result.Max(x => x.Place), PositionsToGiveBack = f.PositionsToGiveBack,
                     RaceMinutes = (int[])f.RaceMinutes.Clone(), RaceLaps = (int[])f.RaceLaps.Clone(),
                     Cars = result.AsReadOnly(), Player = player, ProfileCoverage = Coverage(),
@@ -721,7 +721,7 @@ namespace CrewChiefV4.AiTeam.Field
                 if (lapsAtTimeZero < 0) lapsAtTimeZero = p.CompletedLaps;
                 if (p.CompletedLaps > lapsAtTimeZero && !race) return 0;
             }
-            else lapsAtTimeZero = -1;
+            else lapsAtTimeZero = leaderLapsAtTimeZero = -1;
             float pp = PaceOf(p);
             if (float.IsNaN(pp) || pp <= 0) return -1;
             float tp = ToLine(p, pp);
@@ -739,9 +739,14 @@ namespace CrewChiefV4.AiTeam.Field
                 {
                     int k = v.TimeRemaining <= tl ? 0 : (int)Math.Ceiling((v.TimeRemaining - tl) / lp);
                     finishAt = tl + k * lp;
+                    // 0.54.2 (AMS2 Donington 25.12., 10 Minuten plus eine Runde): „Vorletzte Runde“ und „letzte Runde“ kamen je eine Runde zu
+                    // früh. Zusatzrunden fährt der Führende voll, nachdem er nach Ablauf der Uhr über die Linie gekommen ist.
+                    if (v.TimeRemaining <= 0 && leaderLapsAtTimeZero < 0) leaderLapsAtTimeZero = leader.CompletedLaps;
+                    int sinceZero = v.TimeRemaining > 0 ? 0 : Math.Max(0, leader.CompletedLaps - leaderLapsAtTimeZero);
+                    finishAt += Math.Max(0, v.ExtraLaps - sinceZero) * lp;
                     // Kommt der Führende nur knapp vor oder nach Ablauf der Uhr an die Linie, kann es eine Runde mehr oder weniger sein.
                     if (v.TimeRemaining > 0 && Math.Abs(v.TimeRemaining - (tl + Math.Max(0, k - 1) * lp)) < FinishMarginS) uncertain = true;
-                    if (v.TimeRemaining > 0 && Math.Abs(finishAt - v.TimeRemaining) < FinishMarginS) uncertain = true;
+                    if (v.TimeRemaining > 0 && Math.Abs(tl + k * lp - v.TimeRemaining) < FinishMarginS) uncertain = true;
                 }
                 else if (v.LapsSession && v.SessionLaps > 0)
                 {

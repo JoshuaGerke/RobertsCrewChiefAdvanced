@@ -86,7 +86,7 @@ namespace CrewChiefV4.AiTeam.Field
         internal static readonly int oSeq = Off("mSequenceNumber"), oGame = Off("mGameState"), oSession = Off("mSessionState"), oRace = Off("mRaceState"),
             oViewed = Off("mViewedParticipantIndex"), oNum = Off("mNumParticipants"), oParts = Off("mParticipantData"),
             oLapsInEvent = Off("mLapsInEvent"), oTrack = Off("mTrackLocation"), oVariation = Off("mTrackVariation"), oLength = Off("mTrackLength"),
-            oRemaining = Off("mEventTimeRemaining"), oDuration = Off("mSessionDuration"), oAir = Off("mAmbientTemperature"), oTrackTemp = Off("mTrackTemperature"),
+            oRemaining = Off("mEventTimeRemaining"), oDuration = Off("mSessionDuration"), oExtraLaps = Off("mSessionAdditionalLaps"), oAir = Off("mAmbientTemperature"), oTrackTemp = Off("mTrackTemperature"),
             oFast1 = Off("mFastestSector1Times"), oFast2 = Off("mFastestSector2Times"), oFast3 = Off("mFastestSector3Times"),
             oFastLap = Off("mFastestLapTimes"), oLastLap = Off("mLastLapTimes"), oInvalid = Off("mLapsInvalidated"), oRaceStates = Off("mRaceStates"),
             oPitModes = Off("mPitModes"), oSpeeds = Off("mSpeeds"), oClassNames = Off("mCarClassNames");
@@ -140,6 +140,7 @@ namespace CrewChiefV4.AiTeam.Field
             uint lapsInEvent = U(b, oLapsInEvent);
             f.TimedSession = duration > 0; f.LapsSession = !f.TimedSession && lapsInEvent > 0 && lapsInEvent < 10000;
             f.TimeDuration = duration > 0 ? duration : float.NaN;
+            int extraLaps = I(b, oExtraLaps); f.ExtraLaps = f.TimedSession && extraLaps > 0 && extraLaps <= 5 ? extraLaps : 0;
             f.TimeRemaining = f.TimedSession && rem >= -1 && rem < 360000 ? Math.Max(0, rem) : float.NaN;
             f.SessionLaps = f.LapsSession ? (int)lapsInEvent : -1;
             for (int i = 0; i < 3; i++) { f.RaceMinutes[i] = -1; f.RaceLaps[i] = -1; }
@@ -150,7 +151,7 @@ namespace CrewChiefV4.AiTeam.Field
             int num = I(b, oNum), viewed = I(b, oViewed);
             if (num < 0 || num > MaxParticipants) num = 0;
             f.NumCars = num;
-            int count = 0;
+            int count = 0, safetyCars = 0;
             for (int i = 0; i < MaxParticipants && i < num; i++) if (b[oParts + i * PartSize + pActive] != 0) count++;
             if (f.Cars.Length != count) f.Cars = new FieldCarFrame[count];
             f.PlayerIndex = -1;
@@ -179,9 +180,12 @@ namespace CrewChiefV4.AiTeam.Field
                 c.InPit = pit != (uint)ePitMode.PIT_MODE_NONE && pit < (uint)ePitMode.PIT_MODE_MAX;
                 c.PenaltyType = c.PenaltyReason = -1; c.SlowDown = c.DriveThrough = c.StopAndGo = c.TimeDeduction = -1;
                 c.IsPlayer = i == viewed;
+                if (!c.IsPlayer && TrackCarPosition.IsSafetyCarName(c.Name)) safetyCars++;
                 if (c.IsPlayer) { f.PlayerIndex = k; f.PlayerInGarage = pit == (uint)ePitMode.PIT_MODE_IN_GARAGE; }
                 k++;
             }
+            // 0.54.2 (Granja Viana 25.12.): AMS2 führt „Safety Car“ als Teilnehmer – angesagt waren 24 Autos, am Start standen 23.
+            f.NumCars = num - safetyCars;
             FieldClasses.RankWithinClass(f.Cars);
             return true;
         }

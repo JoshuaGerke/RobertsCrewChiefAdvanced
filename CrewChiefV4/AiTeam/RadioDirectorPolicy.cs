@@ -14,6 +14,8 @@ namespace CrewChiefV4.AiTeam
         public bool PlayerOut, StartPhase, SameHazardNamed;
         /// <summary>Gebündelter Platzverlust um mindestens <see cref="RadioDirectorPolicy.BigLossPlaces"/> Plätze.</summary>
         public bool BigPositionLoss;
+        /// <summary>Rob hat gerade die Führung übernommen und noch nichts davon gehört.</summary>
+        public bool TakesLead;
         /// <summary>Zuletzt gesendete Sicherheitsmeldung; MinValue = keine.</summary>
         public DateTime LastSafetyUtc;
         /// <summary>Zuletzt gesendete Erinnerung ans Boxenlimit; MinValue = keine.</summary>
@@ -84,7 +86,8 @@ namespace CrewChiefV4.AiTeam
             {
                 // AMS2 Buenos Aires 04.12.: Rob drehte sich 76 s nach Grün und fiel von 5 auf 15. „Von Platz 5 auf 15 zurückgefallen“
                 // entfiel als Startphasen-Meldung und kam nie. Ein Absturz um drei und mehr Plätze gehört zum Nötigsten.
-                if (!RaceRhythm.StartEssential(topic) && !(topic == "position-loss" && s.BigPositionLoss))
+                // AMS2 Granja Viana 25.12.: Rob ging 33 s nach Grün in Führung, die Meldung fiel weg; „Platz 1“ kam erst nach 3,5 Minuten.
+                if (!RaceRhythm.StartEssential(topic) && !(topic == "position-loss" && s.BigPositionLoss) && !(topic == "position" && s.TakesLead))
                 { reason = "race_start_phase_essentials_only"; return RadioVerdict.Drop; }
                 // LMU 21.11.: „Sektor 1 ist gelb“ fiel weg, weil Sara 1 s vorher denselben Fahrer genannt hatte. Flaggen nie.
                 if (s.SameHazardNamed && !IsFlag(topic)) { reason = "race_start_same_hazard_named"; return RadioVerdict.Drop; }

@@ -54,6 +54,8 @@ namespace CrewChiefV4.AiTeam
             stillCurrent=detail.StillCurrent;return detail.Text;
         }
         internal bool ConfirmedPass;
+        /// <summary>Kurz nach der letzten gehörten Platzmeldung: nur Platz und Name, fester Satz ohne Sprachmodell.</summary>
+        internal bool Brief;
         internal RadioVariantCursor VariantCursor, AdditionalVariantCursor;
         internal Action<DateTime> PlaybackCompleted;
         internal string VariantGroup;
@@ -123,7 +125,7 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             // If the optional detail expires during rendering, the ordinary retry can still report the pass.
-            if (!ConfirmedPass || Volatile.Read(ref attempts) != 1 || context == null || !context.SendDriverNames)
+            if (!ConfirmedPass || Brief || Volatile.Read(ref attempts) != 1 || context == null || !context.SendDriverNames)
                 return Text;
 
             var state = context.GameState;
@@ -388,7 +390,10 @@ namespace CrewChiefV4.AiTeam
             bool blackFlag = Topic == "warning-flag-5" && RaceExclusion.Active(gs);
             // Strafe für Tempo in der Boxengasse kommt in der Boxengasse – dort muss sie auch gesagt werden dürfen.
             bool penalty = Topic == "warning-penalty" || (Topic ?? "").StartsWith("warning-rc-pen", StringComparison.Ordinal);
-            bool phaseValid = blackFlag || retiredAfterFlag || disqualified || liveWarning || pitFinish || qualifyingResult || qualifyingLast || formation || greeting || (weather || pit) && (s.SessionPhase == SessionPhase.Garage || s.SessionPhase == SessionPhase.Gridwalk || s.SessionPhase == SessionPhase.Countdown || s.SessionPhase == SessionPhase.FullCourseYellow || s.SessionPhase == SessionPhase.Formation) || s.SessionPhase == SessionPhase.Green || AllowLapFinish &&
+            // 0.54.2 (AMS2 Granja Viana 25.12.): Sechs Ausfälle während der Safety-Car-Phase wurden erkannt und als „field_facts_changed“
+            // verworfen. Ausfall, Abgang und Box kommen im ganzen Feld immer mit Namen (Prüfliste 11), auch unter Gelb.
+            bool fieldNews = s.SessionPhase == SessionPhase.FullCourseYellow && s.SessionType == SessionType.Race && NativeFieldEvents.SaraNews(Topic);
+            bool phaseValid = fieldNews || blackFlag || retiredAfterFlag || disqualified || liveWarning || pitFinish || qualifyingResult || qualifyingLast || formation || greeting || (weather || pit) && (s.SessionPhase == SessionPhase.Garage || s.SessionPhase == SessionPhase.Gridwalk || s.SessionPhase == SessionPhase.Countdown || s.SessionPhase == SessionPhase.FullCourseYellow || s.SessionPhase == SessionPhase.Formation) || s.SessionPhase == SessionPhase.Green || AllowLapFinish &&
                 SessionLapObserver.Supported(s.SessionType) && (Topic == "own-lap" || Topic == "near-best") &&
                 (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished);
             return s.SessionId == SessionId && s.SessionType == SessionType && phaseValid &&
@@ -508,6 +513,11 @@ namespace CrewChiefV4.AiTeam
         {
             lock (heardGate) if (utc == heardUtc && heardBefore > 0) { heardPosition = heardBefore; heardBefore = 0; }
         }
+
+        // Granja Viana 25.12.: 16 Platzmeldungen zu je 8 s waren ein Drittel der Sprechzeit, und viele verfielen, weil der Platz schneller
+        // wechselte. Hat Rob gerade erst einen Platz gehört, kommt der nächste sofort und knapp: Platz und Name, ohne Vorgeschichte.
+        internal static readonly TimeSpan QuickPlaceChange = TimeSpan.FromSeconds(25);
+        private bool PlaceJustHeard(DateTime now) { lock (heardGate) return heardUtc != DateTime.MinValue && now >= heardUtc && now - heardUtc < QuickPlaceChange; }
 
         /// <summary>Der Platz, den Rob kennt (gehört, sonst Startplatz bzw. Platz nach der Box); 0 = keiner.</summary>
         internal int KnownPosition { get { lock (heardGate) return heardPosition; } }
@@ -636,7 +646,10 @@ namespace CrewChiefV4.AiTeam
             {
                 stablePosition = s.ClassPosition; candidatePosition = 0;
                 lossFrom = 0; lossCall = null;
-                ResetKnownPosition(s.ClassPosition);
+                // Granja Viana 25.12.: Rob lag vorn, ohne es gehört zu haben. Das folgende Full Course Yellow setzte den ungehörten Platz als
+                // bekannt, er kam nie. Unter Gelb gilt weiter der gehörte Platz; danach holt ObserveUnheardPlace ihn nach.
+                if (s.SessionPhase != SessionPhase.FullCourseYellow || KnownPosition <= 0 || flagReorder || gs.PitData.InPitlane || previousInPits || s.ClassPosition <= 0)
+                    ResetKnownPosition(s.ClassPosition);
                 // Keep a deferred formation call across formation samples so it can retry delivery.
                 pending.RemoveAll(c => c.Topic != "formation" || !RaceSituationWatch.InFormation(gs, now) || gs.PitData.InPitlane);
             }
@@ -727,7 +740,7 @@ namespace CrewChiefV4.AiTeam
                                 string storyPassedName = RadioPhraseCatalog.SafeRivalName(passedRival.DriverRawName);
                                 storyVariant = PhraseMemory.FreshVariant(storyVariant, 5, alt => RaceStory.Passed(storyPassedName, alt));
                                 text = (text + " " + RaceStory.Passed(storyPassedName, storyVariant) + " " +
-                                    RaceStory.AfterGain(candidatePassKey, now, storyVariant)).Trim();
+                                    (PlaceJustHeard(now) ? "" : RaceStory.AfterGain(candidatePassKey, now, storyVariant))).Trim();
                                 storyVariant++;
                             }
                         }
@@ -756,6 +769,7 @@ namespace CrewChiefV4.AiTeam
                             pitGain != null ? "same_class_front_rival_entered_pit_before_rank_gain" :
                             candidatePass && !candidatePit ? "stable_rank_and_same_active_rival_crossing" : conductUncertain ? "stable_rank_with_track_limit_uncertainty" :
                             statusOnly ? "rank_status_not_better_than_announced" : "stable_rank_cause_unknown");
+                        pending.Last().Brief = PlaceJustHeard(now);
                         if (pitGain != null)
                         {
                             pending.Last().PitGain = pitGain;
@@ -820,7 +834,7 @@ namespace CrewChiefV4.AiTeam
                             string storyPasserName = RadioPhraseCatalog.SafeRivalName(passer.DriverRawName);
                             storyVariant = PhraseMemory.FreshVariant(storyVariant, 5, alt => RaceStory.PassedBy(storyPasserName, alt));
                             lostText = (RaceStory.PassedBy(storyPasserName, storyVariant) + " " + lostText + " " +
-                                RaceStory.AfterLoss(candidateLossKey, now, storyVariant)).Trim();
+                                (PlaceJustHeard(now) ? "" : RaceStory.AfterLoss(candidateLossKey, now, storyVariant))).Trim();
                             storyVariant++;
                         }
                         // LMU 22.11. (Rob): „Valgo hat mich wieder überholt. Das war viel wichtiger.“ Die Meldung stand hinter „Durchatmen“
@@ -828,6 +842,7 @@ namespace CrewChiefV4.AiTeam
                         // 0.54: gleiche Stufe wie der gewonnene Platz – mit Stufe 4 wartete der Verlust auf eine ruhige Strecke und stand hinter
                         // Überrundeten und dem Druck von hinten (Mantorp 21.12.: 40 s).
                         Add("position", lostText, gs, now, PositionCallSeconds, LossPriority, candidateLossKey != null ? "stable_position_loss_same_class_rival_crossed" : "stable_position_loss_cause_unknown");
+                        pending.Last().Brief = PlaceJustHeard(now);
                     }
                     if (gain < 0)
                         memory?.AddObservation("Zurückgefallen von Platz " + stablePosition + " auf " + candidatePosition + ".",
@@ -841,6 +856,8 @@ namespace CrewChiefV4.AiTeam
             // Schikane) – die Restrunden zählt die Sim ab dem Führenden. Die Ansage kommt jetzt, wenn Rob selbst die Linie quert.
             // Führt Rob selbst, kann die Sim die Restrunden einen Tick nach seiner Rundenzahl umstellen – daher ein kurzes Fenster.
             if (endLapCompleted >= 0 && s.CompletedLaps > endLapCompleted) endLapArmedUntil = now.AddSeconds(5);
+            // Granja Viana 25.12.: Die letzte Runde begann unter Full Course Yellow, „letzte Runde“ kam nie. Sie kommt mit der grünen Flagge.
+            else if (s.SessionPhase == SessionPhase.FullCourseYellow && s.SessionLapsRemaining == 1 && now <= endLapArmedUntil) endLapArmedUntil = now.AddSeconds(5);
             endLapCompleted = s.CompletedLaps;
             if (green && wasGreen && now <= endLapArmedUntil && !gs.PitData.InPitlane && !s.SessionHasFixedTime && s.SessionNumberOfLaps > 0 &&
                 s.SessionLapsRemaining > 0 && s.SessionLapsRemaining <= 3 && s.SessionLapsRemaining != lastEndLap)

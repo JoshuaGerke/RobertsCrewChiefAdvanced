@@ -165,8 +165,8 @@ namespace CrewChiefV4.AiTeam
                     "Your attack point is sector " + n + ", you've got " + r + " there.", "Tu punto de ataque es el sector " + n + ", ahí tienes " + r + " de ventaja.");
                 case 3: return RadioLanguage.T("Sektor " + n + " gehört dir, " + r + " schneller. Bau dort den Angriff auf.",
                     "Sector " + n + " is yours, " + r + " quicker. Set up the move there.", "El sector " + n + " es tuyo, " + r + " más rápido. Prepara el ataque ahí.");
-                default: return RadioLanguage.T("Info: " + r + " Vorteil in Sektor " + n + " gegenüber " + who + ". Bleib dran und schlag dort zu.",
-                    "Info: " + r + " advantage in sector " + n + " over " + who + ". Stay close and strike there.", "Info: " + r + " de ventaja en el sector " + n + " sobre " + who + ". Mantente cerca y ataca ahí.");
+                default: return RadioLanguage.T("In Sektor " + n + " nimmst du " + (name.Length > 0 ? name : "dem Vordermann") + " " + r + " ab. Bleib dran und schlag dort zu.",
+                    "You take " + r + " out of " + who + " in sector " + n + ". Stay close and strike there.", "En el sector " + n + " le sacas " + r + " a " + (name.Length > 0 ? name : "el de delante") + ". Mantente cerca y ataca ahí.");
             }
         }
 

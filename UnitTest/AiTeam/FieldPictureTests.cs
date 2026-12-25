@@ -243,6 +243,26 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void TimedRace_WithExtraLap_LastLapComesAfterTheLeadersNextLine()
+        {
+            // 0.54.2 (AMS2 Donington 25.12., 10 Minuten plus eine Runde): „letzte Runde“ kam eine Runde zu früh.
+            var p = new FieldPicture(); var t = T0;
+            var cars = Field(d => 50f, 3);
+            var leader = cars[1]; leader.Place = 1; cars[0].Place = 3; cars[2].Place = 2;
+            foreach (var c in cars) c.Best = 20f;
+            Step(p, ref t, cars, 2);
+            int ms = 50;
+            FieldView See(float left) { var f = Frame(t.AddMilliseconds(ms), cars, timeLeft: left); f.ExtraLaps = 1; ms += 50; return p.Observe(f); }
+            cars[0].Dist = 100; leader.Dist = 500;
+            Assert.AreEqual(2, See(5f).PlayerLapsLeft, "Uhr läuft vor der Linie des Führenden ab, dann noch die Zusatzrunde");
+            Assert.AreEqual(2, See(0f).PlayerLapsLeft);
+            leader.Dist = 5; leader.Laps++;
+            Assert.AreEqual(2, See(0f).PlayerLapsLeft, "der Führende ist in seiner Zusatzrunde, Rob noch in der vorletzten");
+            cars[0].Dist = 5; cars[0].Laps++; leader.Dist = 405;
+            Assert.AreEqual(1, See(0f).PlayerLapsLeft, "jetzt läuft Robs letzte Runde");
+        }
+
+        [Test]
         public void TimedRace_LeaderCrossingJustBeforeClockRunsOut_IsUncertain_NoLastLapCall()
         {
             // 0.48 (LMU Paul Ricard 05.12.): Der Führende kam 1,5 s vor Ablauf der Uhr an die Linie – „letzte Runde“ war falsch.

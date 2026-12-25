@@ -321,6 +321,10 @@ namespace CrewChiefV4.AiTeam
             bool tClosing = AnyOf(t, Closing), tOpening = AnyOf(t, Opening);
             if (AnyOf(c, Opening) && !tOpening && tClosing) return "direction_flipped";
             if (AnyOf(c, Closing) && !tClosing && tOpening) return "direction_flipped";
+            // Granja Viana 25.12.: Aus „0,9 Vorteil in Sektor 2 gegenüber Vega“ wurde „Vega liegt in Sektor 2 neun Zehntel hinter dir“.
+            if (t.Contains("sektor") || t.Contains("sector"))
+                foreach (var place in new[] { "hinter dir", "vor dir", "behind you", "ahead of you", "detrás de ti", "delante de ti" })
+                    if (c.Contains(place) && !t.Contains(place)) return "sector_time_as_gap";
             foreach (var cause in Causes)
             {
                 if (t.Contains(cause)) continue;
@@ -331,6 +335,8 @@ namespace CrewChiefV4.AiTeam
             if (loss && !AnyOf(t, Cheers))
                 foreach (var cheer in Cheers)
                     if (Regex.IsMatch(c, @"(?<!\p{L})" + Regex.Escape(cheer) + @"(?!\p{L})")) return "cheer_on_loss:" + cheer.Trim('!', '¡');
+            // Granja Viana 25.12.: „Caio Teixeira zieht vorbei – Platz 8 ist nicht verloren.“ zum Verlust von Platz 7.
+            if (loss && c.Contains("nicht verloren") && !t.Contains("nicht verloren")) return "denies_loss";
             if (loss)
             {
                 // „Sauber, Rob: Purity war's.“ Ein Lob am Satzanfang klingt nach Gewinn, auch wenn „sauber“ sonst ein Ratschlag ist.

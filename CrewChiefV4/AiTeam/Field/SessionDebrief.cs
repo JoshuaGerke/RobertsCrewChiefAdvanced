@@ -341,7 +341,7 @@ namespace CrewChiefV4.AiTeam.Field
             }
             if (fuelPerLap > 0 && fuelLaps > 0)
             {
-                string l = RadioLanguage.Num(fuelPerLap, "0.0");
+                string l = RadioLanguage.Num(fuelPerLap, fuelPerLap < 1 ? "0.00" : "0.0");
                 parts.Add(fuelLaps >= 3
                     ? RadioLanguage.T("Verbrauch " + l + " Liter pro Runde, über " + fuelLaps + " Runden gemessen.", "Fuel " + l + " litres a lap, measured over " + fuelLaps + " laps.", "Consumo " + l + " litros por vuelta, medido en " + fuelLaps + " vueltas.")
                     : RadioLanguage.T("Verbrauch ca. " + l + " Liter pro Runde, nur grob, dafür waren es zu wenige Runden.", "Fuel roughly " + l + " litres a lap, only a rough figure from few laps.", "Consumo aprox. " + l + " litros por vuelta, solo orientativo con pocas vueltas."));

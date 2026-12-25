@@ -121,7 +121,7 @@ namespace CrewChiefV4.AiTeam
             if (before == null || gs == null || gs.OpponentData == null || before.OpponentData == null ||
                 before.SessionData.SessionId != gs.SessionData.SessionId || before.SessionData.SessionType != gs.SessionData.SessionType ||
                 gs.SessionData.IsNewSession || gs.SessionData.SessionType != SessionType.Race ||
-                gs.SessionData.SessionPhase != SessionPhase.Green || gs.SessionData.LeaderHasFinishedRace)
+                gs.SessionData.SessionPhase != SessionPhase.Green && gs.SessionData.SessionPhase != SessionPhase.FullCourseYellow || gs.SessionData.LeaderHasFinishedRace)
             { departing.Clear(); activeBefore.Clear(); return; }
             // 0.53.3: Wo der Adapter die Gegner des vorigen Takts als dieselben Objekte weiterführt (iRacing), ist „vorher aktiv“
             // nur aus einer eigenen Momentaufnahme ablesbar.
@@ -138,7 +138,8 @@ namespace CrewChiefV4.AiTeam
             foreach (var pair in priors)
             {
                 var prior = pair.Value;
-                if (prior == null || !prior.IsActive || string.IsNullOrWhiteSpace(prior.DriverRawName) || departing.ContainsKey(pair.Key)) continue;
+                if (prior == null || !prior.IsActive || string.IsNullOrWhiteSpace(prior.DriverRawName) || departing.ContainsKey(pair.Key) ||
+                    TrackCarPosition.IsSafetyCarName(prior.DriverRawName)) continue;
                 if (gs.OpponentData.TryGetValue(pair.Key, out var now_) && now_ != null && now_.IsActive) continue;
                 if (gs.retriedDriverNames.ContainsKey(prior.DriverRawName))
                 {
@@ -224,7 +225,9 @@ namespace CrewChiefV4.AiTeam
                     EnteredUtc = same ? had.EnteredUtc : DateTime.MinValue, ExitCalledUtc = same ? had.ExitCalledUtc : DateTime.MinValue };
                 pitMemo[pair.Key] = memo;
                 if (car.InPits && !wasInPits) memo.EnteredUtc = gs.Now;
-                if (!race || !known || !wasActive || !car.IsActive || string.IsNullOrWhiteSpace(car.DriverRawName)) continue;
+                // 0.54.2 (Granja Viana 25.12.): „Safety Car ist in die Box gefahren“ viermal, als wäre es ein Gegner.
+                if (!race || !known || !wasActive || !car.IsActive || string.IsNullOrWhiteSpace(car.DriverRawName) ||
+                    TrackCarPosition.IsSafetyCarName(car.DriverRawName)) continue;
                 // Rob 23.11.: „Nicht nur in der Nähe, im gesamten Grid!“ Jede Boxeneinfahrt mit Namen; mehrere gleichzeitig bündelt Take().
                 if (car.InPits && !wasInPits)
                     Capture(NativeFieldFact.Capture("car_is_pitting", new[] { MessageFragment.Opponent(car) }, gs));

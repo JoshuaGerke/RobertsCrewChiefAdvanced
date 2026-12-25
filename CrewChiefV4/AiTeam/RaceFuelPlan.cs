@@ -81,7 +81,7 @@ namespace CrewChiefV4.AiTeam
             var s = gs?.SessionData;
             bool race = s != null && s.SessionType == SessionType.Race;
             double? current = null;
-            var clean = memory?.GetLaps().Where(l => l.Valid && !l.InPitLap && l.LapTime > 10 && l.LapTime < 3600 && !(race && l.LapNumber <= 1))
+            var clean = memory?.GetLaps().Where(l => l.Valid && !l.InPitLap && !l.Neutralised && l.LapTime > 10 && l.LapTime < 3600 && !(race && l.LapNumber <= 1))
                 .Select(l => l.LapTime).ToList();
             if (clean != null && clean.Count >= 1) current = clean.OrderBy(t => t).Take(3).Average();
             else if (s != null && s.PlayerLapTimeSessionBest > 10 && s.PlayerLapTimeSessionBest < 3600 && (!race || s.CompletedLaps >= 2))

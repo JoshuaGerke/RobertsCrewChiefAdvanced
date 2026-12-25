@@ -22,7 +22,10 @@ namespace CrewChiefV4.AiTeam
         public string BaseUrl = "https://openrouter.ai/api/v1";
         public string FastModel = "openai/gpt-6-luna";
         public string DeepModel = "openai/gpt-6.1-sol";
+        /// <summary>Nur für vertiefte Analysen (<see cref="DeepModel"/>). Fahrfunk und freie Fragen antworten immer ohne Denkaufwand.</summary>
         public string ReasoningEffort = "none";
+        /// <summary>Schnelle Antworten über OpenRouters Expresszugang (doppelter Preis).</summary>
+        public bool Express = true;
         public string SttModel = "openai/gpt-transcribe";
         public string TtsModel = "microsoft/mai-voice-2.1-flash";
         public AiTtsProvider TtsProvider = AiTtsProvider.ELEVENLABS;
@@ -71,6 +74,7 @@ namespace CrewChiefV4.AiTeam
             s.FastModel = GetString(() => u.getString("ai_team_fast_model"), s.FastModel);
             s.DeepModel = GetString(() => u.getString("ai_team_deep_model"), s.DeepModel);
             s.ReasoningEffort = Get(() => u.getString("ai_team_reasoning_effort"), s.ReasoningEffort);
+            s.Express = Get(() => u.getBoolean("enable_ai_team_express"), s.Express);
             s.SttModel = GetString(() => u.getString("ai_team_stt_model"), s.SttModel);
             s.RadioLanguageSetting = GetString(() => u.getString("ai_team_radio_language"), s.RadioLanguageSetting);
             s.TtsModel = GetString(() => u.getString("ai_team_tts_model"), s.TtsModel);

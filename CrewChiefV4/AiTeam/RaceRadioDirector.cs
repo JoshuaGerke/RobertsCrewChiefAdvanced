@@ -237,7 +237,7 @@ namespace CrewChiefV4.AiTeam
         public string ConsistentPaceLoss(IReadOnlyList<LapRecord> laps)
         {
             if (laps == null) return LiveDiagnostics.NoTrend("pace","no_laps");
-            var valid = laps.Where(l => l.Valid && !l.InPitLap && l.LapTime > 20 &&
+            var valid = laps.Where(l => l.Valid && !l.InPitLap && !l.Neutralised && l.LapTime > 20 &&
                 !float.IsNaN(l.LapTime) && !float.IsInfinity(l.LapTime) && l.LapTime < 1200).ToList();
             if (valid.Count < 6) return LiveDiagnostics.NoTrend("pace","minimum_six_valid_laps");
             var recent = valid.Skip(valid.Count - 3).ToList();
@@ -264,7 +264,7 @@ namespace CrewChiefV4.AiTeam
         public string MeasuredFuelIncrease(IReadOnlyList<LapRecord> laps)
         {
             if (laps == null) return LiveDiagnostics.NoTrend("fuel","no_laps");
-            var valid = laps.Where(l => l.Valid && !l.InPitLap && l.FuelUsed > 0 &&
+            var valid = laps.Where(l => l.Valid && !l.InPitLap && !l.Neutralised && l.FuelUsed > 0 &&
                 !float.IsNaN(l.FuelUsed) && !float.IsInfinity(l.FuelUsed)).ToList();
             if (valid.Count < 6) return LiveDiagnostics.NoTrend("fuel","minimum_six_fuel_laps");
             var six = valid.Skip(valid.Count - 6).ToList();

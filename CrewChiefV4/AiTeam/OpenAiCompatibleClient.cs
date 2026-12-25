@@ -87,6 +87,15 @@ namespace CrewChiefV4.AiTeam
         private readonly string baseUrl;
         public readonly AiUsageStats Stats;
 
+        /// <summary>
+        /// 0.54.2 (Messung 25.12. auf Robs PC, je 30 Anfragen an GPT-6 Luna): Über OpenRouters Expresszugang (service_tier „priority“) kamen
+        /// Zweikampfsätze im Mittel nach 544 statt 716 ms und freie Antworten nach 631 statt 772 ms, zum doppelten Preis. Dieses Modell geht
+        /// darüber; ohne freien Expressplatz nimmt OpenRouter selbst den normalen Weg. null = aus.
+        /// </summary>
+        internal string ExpressModel;
+        /// <summary>Modelle, die ohne Denkaufwand nicht antworten (gpt-6.2-sol: „Reasoning is mandatory“). Sie bekommen gleich „low“.</summary>
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> mustReason = new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
+
         internal bool IsOpenRouter
         {
             get { return baseUrl.IndexOf("openrouter.ai", StringComparison.OrdinalIgnoreCase) >= 0; }
@@ -124,6 +133,7 @@ namespace CrewChiefV4.AiTeam
             {
                 try
                 {
+            if (reasoningEffort == "none" && mustReason.ContainsKey(model ?? "")) reasoningEffort = "low";
             var body = new JObject
             {
                 ["model"] = model,
@@ -151,12 +161,13 @@ namespace CrewChiefV4.AiTeam
             {
                 body["response_format"] = new JObject { ["type"] = "json_object" };
             }
+            if (IsOpenRouter && !string.IsNullOrEmpty(model) && model == ExpressModel) body["service_tier"] = "priority";
             var sw = Stopwatch.StartNew();
             JObject response = await PostJsonWithParameterFallbackAsync("/chat/completions", body, ct).ConfigureAwait(false);
             Stats.AddChat(sw.ElapsedMilliseconds, response["usage"] as JObject);
             CrewUsage.AddChat(response["usage"] as JObject);
             // Only counts/status, never headers, credentials or hidden reasoning text.
-            LiveDiagnostics.Emit("api.completion", LiveDiagnostics.Data("model", model,
+            LiveDiagnostics.Emit("api.completion", LiveDiagnostics.Data("model", model, "provider", (string)response["provider"], "service_tier", (string)response["service_tier"],
                 "finish_reason", (string)response.SelectToken("choices[0].finish_reason"),
                 "completion_tokens", (long?)response.SelectToken("usage.completion_tokens"),
                 "reasoning_tokens", (long?)response.SelectToken("usage.completion_tokens_details.reasoning_tokens"),
@@ -171,7 +182,7 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>
         /// Manche kompatiblen Server kennen reasoning_effort oder max_completion_tokens nicht – dann
-        /// einmal ohne bzw. mit max_tokens wiederholen, statt den Fahrer ohne Antwort zu lassen.
+        /// einmal ohne bzw. mit max_tokens wiederholen, statt den Fahrer ohne Antwort zu lassen. Ebenso ohne Expresszugang.
         /// </summary>
         private async Task<JObject> PostJsonWithParameterFallbackAsync(string path, JObject body, CancellationToken ct)
         {
@@ -179,11 +190,19 @@ namespace CrewChiefV4.AiTeam
             {
                 return await PostJsonAsync(path, body, ct).ConfigureAwait(false);
             }
-            catch (AiApiException e) when (e.Status == HttpStatusCode.BadRequest)
+            catch (AiApiException e) when (e.Status == HttpStatusCode.BadRequest ||
+                body["service_tier"] != null && (e.Status == HttpStatusCode.Forbidden || e.Status == HttpStatusCode.NotFound))
             {
                 string msg = e.Message ?? "";
                 bool changed = false;
-                if ((body["reasoning_effort"] != null || body["reasoning"] != null) && msg.IndexOf("reasoning", StringComparison.OrdinalIgnoreCase) >= 0)
+                if ((string)body.SelectToken("reasoning.effort") == "none" && msg.IndexOf("reasoning is mandatory", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    body["reasoning"]["effort"] = "low";
+                    body["max_completion_tokens"] = CompletionBudget((int?)body["max_completion_tokens"] ?? 0, "low");
+                    mustReason[(string)body["model"]] = true;
+                    changed = true;
+                }
+                else if ((body["reasoning_effort"] != null || body["reasoning"] != null) && msg.IndexOf("reasoning", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     body.Remove("reasoning_effort");
                     body.Remove("reasoning");
@@ -200,11 +219,14 @@ namespace CrewChiefV4.AiTeam
                     body.Remove("response_format");
                     changed = true;
                 }
-                if (!changed)
+                bool withoutExpress = !changed && body.Remove("service_tier");
+                if (!changed && !withoutExpress)
                 {
                     throw;
                 }
-                return await PostJsonAsync(path, body, ct).ConfigureAwait(false);
+                var retried = await PostJsonAsync(path, body, ct).ConfigureAwait(false);
+                if (withoutExpress) ExpressModel = null; // bis zum nächsten Laden der Einstellungen
+                return retried;
             }
         }
 

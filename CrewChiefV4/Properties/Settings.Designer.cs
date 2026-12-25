@@ -7308,6 +7308,18 @@ namespace CrewChiefV4.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool enable_ai_team_express {
+            get {
+                return ((bool)(this["enable_ai_team_express"]));
+            }
+            set {
+                this["enable_ai_team_express"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool enable_ai_team_radio_effect {
             get {
                 return ((bool)(this["enable_ai_team_radio_effect"]));

@@ -33,9 +33,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>
         /// 0.54 (Mantorp 21.12.: 63 % Sprechzeit im dichten Teil, Daytona 47 %): Hat die Crew in den letzten zwei Minuten schon so viel geredet,
         /// warten Einordnungen, Geschichten, Topspeed und Zusammenfassungen (<see cref="Colour"/>). Sicherheit, eigener Platz, eigener Kampf,
-        /// eigene Runde sowie Boxenstopps und Ausfälle kommen immer.
+        /// eigene Runde sowie Boxenstopps und Ausfälle kommen immer. 0.54.2: Mit .38 lagen die Rennen vom 25.12. noch bei 43 bis 46 %.
         /// </summary>
-        internal const double ShareLimit = .38;
+        internal const double ShareLimit = .33;
         internal static readonly TimeSpan ShareWindow = TimeSpan.FromMinutes(2), FightMemory = TimeSpan.FromSeconds(3);
         /// <summary>Länger als das redet niemand auf Rob ein, solange ein Gegner näher als <see cref="RadioVariants.BriefGapSeconds"/> ist.</summary>
         internal const double LongCallSeconds = 9;

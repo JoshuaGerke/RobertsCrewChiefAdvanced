@@ -349,12 +349,19 @@ namespace CrewChiefV4.AiTeam
                 : null;
         }
 
+        /// <summary>
+        /// 0.54.2: Freie Fragen und Fahrfunk ohne Denkaufwand. Mit „Mittel“ (im Funk auf „low“ begrenzt) brauchte eine Antwort im Mittel
+        /// 1,2 bis 1,6 s, einzelne fast 4 s; ohne 0,6 bis 0,8 s bei gleich guten Antworten. Leer = Server kennt den Parameter nicht.
+        /// </summary>
+        private string FastEffort => string.IsNullOrWhiteSpace(settings.ReasoningEffort) ? null : "none";
+
         private void ApplySettings(AiTeamSettings newSettings)
         {
             settings = newSettings;
             RadioLanguage.Current = RadioLanguage.Resolve(settings.RadioLanguageSetting);
             ConfigureNativeRadio();
-            client = new OpenAiCompatibleClient(settings.BaseUrl, () => AiSecretStore.Load(), TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
+            client = new OpenAiCompatibleClient(settings.BaseUrl, () => AiSecretStore.Load(), TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats)
+                { ExpressModel = settings.Express ? settings.FastModel : null };
             cloudStandIn.Reset();
             elevenLabs = new ElevenLabsClient(AiSecretStore.LoadElevenLabs, TimeSpan.FromSeconds(settings.TimeoutSeconds), Stats);
             pushToTalk.SetKey(settings.PttKey);
@@ -1947,7 +1954,7 @@ namespace CrewChiefV4.AiTeam
             }
             messages.Add(new JObject { ["role"] = "user", ["content"] = "[an " + TeamRouter.DisplayName(routed.Member) + "] " + routed.Question });
 
-            return await RunToolLoopAsync(client, model, OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, longAllowed && NeedsDeepModel(routed.Question)), messages, longAllowed ? 600 : 250, longAllowed ? 600 : 260,
+            return await RunToolLoopAsync(client, model, NeedsDeepModel(routed.Question) ? OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, longAllowed) : FastEffort, messages, longAllowed ? 600 : 250, longAllowed ? 600 : 260,
                 () => BuildContext(CrewChief.currentGameState), () => Interlocked.Increment(ref callsThisSession), Log, ct, remaining, singleShot).ConfigureAwait(false);
         }
 
@@ -2374,7 +2381,7 @@ namespace CrewChiefV4.AiTeam
             JObject response;
             using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(settings.TimeoutSeconds)))
             {
-                response = await client.ChatAsync(settings.FastModel, messages, null, OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, false), 200, true, cts.Token).ConfigureAwait(false);
+                response = await client.ChatAsync(settings.FastModel, messages, null, FastEffort, 200, true, cts.Token).ConfigureAwait(false);
             }
             string content = (string)response.SelectToken("choices[0].message.content");
             TeamMember member;
@@ -2495,7 +2502,7 @@ namespace CrewChiefV4.AiTeam
             }
             bool reserved = pendingGreeting != null && pendingGreeting.DeliveryStartedUtc == DateTime.MinValue &&
                 pendingGreeting.IsValid(current, now) && pendingGreeting.TryReserve(now);
-            if (reserved) NoteGreetingReserved(SessionKind(current.SessionData.SessionType), now);
+            if (reserved) { NoteGreetingReserved(SessionKind(current.SessionData.SessionType), now); EndOldDebrief(current); }
             return reserved ? pendingGreeting : null;
         }
 
@@ -2630,13 +2637,13 @@ namespace CrewChiefV4.AiTeam
                 if (!race && !Field.SessionDebrief.PlayerDrove(v.Player)) over = false;
                 bool parked = v.Player != null && (v.Player.InPit && v.Player.Speed < 3 || v.PlayerInGarage || v.InMenus);
                 // RaceRoom Hockenheim 23.11.: Nach dem Rennen fehlte die Bilanz. Im Rennen kommt sie in der Box oder spätestens
-                // 25 s nach der Ziellinie in der Auslaufrunde, wenn die Zielansage durch ist.
-                bool cooled = race && finished && v.Player != null && v.Player.MotionSinceUtc != default(DateTime) && now - v.Player.MotionSinceUtc >= TimeSpan.FromSeconds(25);
+                // 10 s nach der Ziellinie in der Auslaufrunde, wenn die Zielansage durch ist (Donington 25.12.: nach 16 s war Rob schon weg).
+                bool cooled = race && finished && v.Player != null && v.Player.MotionSinceUtc != default(DateTime) && now - v.Player.MotionSinceUtc >= TimeSpan.FromSeconds(8);
                 if (!settings.Enabled || v.Player == null || !over || !parked && !cooled ||
                     v.Session != Field.FieldSession.Practice && v.Session != Field.FieldSession.Qualify && !race) { debriefKey = null; return; }
                 if (key != debriefKey) { debriefKey = key; debriefSinceUtc = now; }
                 if (key != debriefRetryKey) { debriefRetryKey = key; debriefRetries = 0; }
-                if (key == debriefDoneKey || now - debriefSinceUtc < TimeSpan.FromSeconds(6)) return;
+                if (key == debriefDoneKey || now - debriefSinceUtc < TimeSpan.FromSeconds(race ? 2 : 6)) return;
                 var mw = MainWindow.instance;
                 if (audioPlayer == null || mw == null || mw.crewChief == null || !mw.crewChief.running || !settings.IsMemberEnabled(TeamMember.Ben)) return;
                 if (proactiveRunning || currentRequest != null || radioRenderGate.Busy || AiAudioStore.Count > 0 || DriverRadioGate.Holding(DateTime.UtcNow)) return;
@@ -2664,10 +2671,24 @@ namespace CrewChiefV4.AiTeam
             // es noch zweimal (neue Fassung mit den aktuellen Zahlen).
             string doneKey = key;
             Action retry = () => { lock (menuGate) if (debriefDoneKey == doneKey && debriefRetries < 2) { debriefRetries++; debriefDoneKey = null; debriefSinceUtc = DateTime.UtcNow; } };
-            Task.Run(async () => { if (!await SpeakAsync(TeamMember.Ben, text, true, CancellationToken.None, _ => true, true, 3, discarded: retry, observedTopic: "session-debrief").ConfigureAwait(false)) retry(); });
+            Task.Run(async () => { if (!await SpeakAsync(TeamMember.Ben, text, true, CancellationToken.None, _ => true, true, 3, discarded: retry, observedTopic: "session-debrief",
+                playbackStarted: () => Volatile.Write(ref debriefOnAirSession, lastDebriefSession), playbackEnded: _ => Volatile.Write(ref debriefOnAirSession, int.MinValue)).ConfigureAwait(false)) retry(); });
         }
         private int debriefRetries;
         private string raceFinishedKey;
+        private int debriefOnAirSession = int.MinValue; // Session der gerade laufenden Bilanz, sonst MinValue
+
+        /// <summary>
+        /// AMS2 Granja Viana 25.12.: Die Quali-Bilanz (35 s) lief noch, als das Rennen geladen war. Die Rennbegrüßung wartete dahinter, verfiel,
+        /// und dann war schon Grün. Beginnt das Rennen, macht die alte Bilanz Platz; ihre wichtigsten Zahlen stehen am Anfang.
+        /// </summary>
+        private void EndOldDebrief(GameStateData current)
+        {
+            int old = Volatile.Read(ref debriefOnAirSession);
+            if (old == int.MinValue || current.SessionData.SessionType != SessionType.Race || old == current.SessionData.SessionId) return;
+            LiveDiagnostics.Decision("session-debrief", "interrupted", "race_greeting_first");
+            try { SoundCache.InterruptCurrentlyPlayingSound(false); } catch (Exception) { }
+        }
 
         /// <summary>Einmal im Ziel bleibt das Rennen beendet, auch wenn das Lagebild danach InPit meldet – bis eine neue Phase beginnt.</summary>
         internal static bool RaceFinishLatched(Field.FieldView v, string key, ref string latchedKey)
@@ -3013,7 +3034,7 @@ namespace CrewChiefV4.AiTeam
                     JObject response;
                     using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(settings.TimeoutSeconds)))
                     {
-                        response = await client.ChatAsync(settings.FastModel, messages, null, OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, false), 400, true, cts.Token).ConfigureAwait(false);
+                        response = await client.ChatAsync(settings.FastModel, messages, null, FastEffort, 400, true, cts.Token).ConfigureAwait(false);
                     }
                     // Langsame KI-Antworten dürfen weder in neue Sessions hineinfunken
                     // noch die Startphase übersprechen. Nach jedem TTS erneut kontrollieren.
@@ -3324,6 +3345,7 @@ namespace CrewChiefV4.AiTeam
                     PlayerOut = RaceExclusion.Active(live), StartPhase = start,
                     SameHazardNamed = start && startNames.NamedRecently(call.OpponentNameClip, at),
                     BigPositionLoss = RadioDirectorPolicy.BigLoss(call.Topic, call.Evidence),
+                    TakesLead = call.StatedPosition == 1 && activeRace.KnownPosition != 1,
                     LastSafetyUtc = lastSafetyCallUtc, LastPitLimitUtc = lastPitLimitCallUtc, Now = at,
                 };
                 var verdict = RadioDirectorPolicy.Decide(call.Topic, situation, out string why);
@@ -3762,6 +3784,7 @@ namespace CrewChiefV4.AiTeam
             // 0.52 (Le Mans 09.12.): Aus „Aktuell Platz 11.“ machte das Sprachmodell „du bist wieder vorgerückt“ – Rob war schon Elfter.
             // Ein reiner Platzstand ohne Gewinn gegenüber der letzten Meldung bleibt der feste Satz.
             if ((call.Evidence ?? "").IndexOf("rank_status_not_better_than_announced", StringComparison.Ordinal) >= 0) return Keep("status_only");
+            if (call.Brief) return Keep("quick_place_change");
             if (!HasApiKey || client == null) return Keep("no_api_key");
             if (now < battleVoicePausedUntil) return Keep("model_paused_after_failures");
             if (settings.MaxCallsPerSession > 0 && callsThisSession >= settings.MaxCallsPerSession * 0.7) return Keep("budget_reserve_for_driver");
@@ -3886,10 +3909,10 @@ namespace CrewChiefV4.AiTeam
             if (!settings.IsMemberEnabled(member)) { LiveDiagnostics.Decision("radio","suppressed","member_disabled"); return false; }
             {
                 var ended = playbackEnded; string spokenText = text, spokenTopic = observedTopic;
-                var started = playbackStarted;
-                playbackStarted = () => { SentenceStarted(spokenText, DateTime.UtcNow); interruptedRadio.Spoke(member, spokenText, DateTime.UtcNow); TimeLeftWatch.NoteSpoken(spokenText, DateTime.UtcNow); started?.Invoke(); };
+                var started = playbackStarted; string phaseAtStart = null;
+                playbackStarted = () => { phaseAtStart = SessionPhaseKey(CrewChief.currentGameState); SentenceStarted(spokenText, DateTime.UtcNow); interruptedRadio.Spoke(member, spokenText, DateTime.UtcNow); TimeLeftWatch.NoteSpoken(spokenText, DateTime.UtcNow); started?.Invoke(); };
                 playbackEnded = interrupted => {
-                    if (interrupted && !DriverRadioGate.Holding(DateTime.UtcNow)) interruptedRadio.Note(member, spokenText, spokenTopic, DateTime.UtcNow, SessionPhaseKey(CrewChief.currentGameState)); // nicht, wenn Rob selbst dazwischenfunkt
+                    if (interrupted && !DriverRadioGate.Holding(DateTime.UtcNow)) interruptedRadio.Note(member, spokenText, spokenTopic, DateTime.UtcNow, phaseAtStart ?? SessionPhaseKey(CrewChief.currentGameState)); // nicht, wenn Rob selbst dazwischenfunkt
                     ended?.Invoke(interrupted);
                 };
             }
@@ -4470,9 +4493,9 @@ namespace CrewChiefV4.AiTeam
             {
                 using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(settings.TimeoutSeconds)))
                 {
-                    JObject response = await client.ChatAsync(settings.FastModel, messages, null, OpenAiCompatibleClient.RadioReasoningEffort(settings.ReasoningEffort, false), 100, false, cts.Token).ConfigureAwait(false);
+                    JObject response = await client.ChatAsync(settings.FastModel, messages, null, FastEffort, 100, false, cts.Token).ConfigureAwait(false);
                     string text = RequireCompleteAnswer(response, 100);
-                    return "OK – " + settings.FastModel + " antwortet in " + sw.ElapsedMilliseconds + " ms: \"" + (text ?? "").Trim() + "\"";
+                    return "OK – " + settings.FastModel + ((string)response["service_tier"] == "priority" ? " über den Expresszugang" : "") + " antwortet in " + sw.ElapsedMilliseconds + " ms: \"" + (text ?? "").Trim() + "\"";
                 }
             }
             catch (Exception e)

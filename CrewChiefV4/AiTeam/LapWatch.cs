@@ -335,7 +335,8 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Die Zeit ist um. Gleich wird abgewunken.", "Time's up. The flag is about to fall.", "Se acabó el tiempo. Enseguida la bandera."),
                     RadioLanguage.T("Uhr bei null. Ruhig bis zur Zielflagge.", "Clock at zero. Calm to the chequered flag.", "Reloj a cero. Con calma hasta la bandera."));
             }
-            if (s.IsNewLap && s.SessionPhase == SessionPhase.Green)
+            // Beginnt die Runde unter Full Course Yellow, kommt die Ansage mit der grünen Flagge (Granja Viana 25.12.).
+            if (s.IsNewLap && (s.SessionPhase == SessionPhase.Green || s.SessionPhase == SessionPhase.FullCourseYellow))
             {
                 pendingLap = s.CompletedLaps;
                 pendingSince = s.SessionRunningTime;
