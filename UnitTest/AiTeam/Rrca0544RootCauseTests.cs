@@ -86,7 +86,7 @@ namespace UnitTest.AiTeamTests
             Assert.IsNotNull(first);
             var started = Say(observer, first, clock + .1);
             first.MarkPlaybackFinished(T.AddSeconds(clock + .5), true);
-            observer.NotePositionCut(started);
+            observer.NotePositionCut(started); observer.Desk.Outcome(first, Rrca055MustSayTests.Cut, first.PlaybackEndedUtc);
             Assert.AreEqual(9, observer.KnownPosition);
             double cutAt = clock + .5;
             var again = Hold(observer, Race(8), cutAt + .25, cutAt + 10);
@@ -118,17 +118,14 @@ namespace UnitTest.AiTeamTests
         // ---------- 2. Abgeschnitten heißt nicht gesagt ----------
 
         [Test]
-        public void Cut_field_news_and_own_lap_come_back_once()
+        public void Cut_field_news_and_own_lap_come_back()
         {
-            var cut = new PlaybackOutcome { State = AudioState.Interrupted, PlayedSeconds = .5, LengthSeconds = 3 };
             foreach (var topic in new[] { "field-retired", "field-pit", "own-lap" })
             {
                 var call = new ObservedRaceCall { Topic = topic, Text = "Smith ist in der Box.", Priority = 5, DetectedUtc = T, SessionType = SessionType.Race, SessionId = 544 };
-                var again = RadioPlayback.Repeat(call, cut, T.AddSeconds(6));
+                var again = Rrca055MustSayTests.Again(Race(9), call, Rrca055MustSayTests.Cut, T.AddSeconds(6));
                 Assert.IsNotNull(again, topic);
                 Assert.AreEqual(call.Text, again.Text); Assert.AreEqual(5, again.Priority);
-                Assert.IsNull(RadioPlayback.Repeat(again, cut, T.AddSeconds(9)), "nur einmal");
-                Assert.IsNull(RadioPlayback.Repeat(call, cut, T.AddSeconds(25)), "veraltet");
             }
             Assert.IsFalse(RadioPlayback.Protected("field-pit"), "Gefahr und Spotter dürfen weiter unterbrechen");
         }

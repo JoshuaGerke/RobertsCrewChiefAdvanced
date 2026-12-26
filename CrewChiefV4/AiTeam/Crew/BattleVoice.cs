@@ -38,6 +38,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Ein kurzer Funksatz braucht kein Nachdenken des Modells.</summary>
         internal const string ReasoningEffort = "none";
         internal const int MaxWords = 26, MaxChars = 190, RecentLines = 10;
+        /// <summary>0.55: Eine Platzansage dauerte im Mittel 7 s (18 Wörter) und wurde so leicht abgeschnitten. Hier reicht ein kurzer Funksatz.</summary>
+        internal static int WordsFor(string topic) => ActiveRaceObserver.PlaceNews(topic) ? 13 : 22;
+        private const int WordsOver = 4;
         internal const double RepeatSimilarity = .6;
 
         private static readonly object gate = new object();
@@ -159,17 +162,18 @@ namespace CrewChiefV4.AiTeam
             return tones[i % tones.Length];
         }
 
-        internal static string Prompt(string driverName, TeamMember member) => AiPersonas.Localize(
+        internal static string Prompt(string driverName, TeamMember member, string topic = null) => AiPersonas.Localize(
             "Du bist " + TeamRouter.DisplayName(member) + " am Kommandostand und funkst Fahrer " + driverName + " mitten im Rennen. " +
             "Du liest das Rennen wie ein echter Renningenieur, der mitfiebert: Du kennst die Vorgeschichte des Duells, die Rennphase und die Stimmung des Fahrers. " +
             "Aufgabe: Formuliere die KERNAUSSAGE neu, als einen oder zwei kurze, gesprochene Funksätze mit echter Emotion im angegebenen TON. " +
             "Greife, wenn es passt, die Vorgeschichte auf (zum Beispiel wie lange das Duell schon geht, ob ihr euch schon getauscht habt, ob es eine Revanche ist). " +
-            "Behalte jeden Fakt der Kernaussage bei. Nenne den Gegner mit genau dem Namen aus der Kernaussage. " +
+            (ActiveRaceObserver.PlaceNews(topic) ? "Der Platz und der Gegner aus der Kernaussage müssen vorkommen, Beiwerk lässt du weg. " : "Behalte jeden Fakt der Kernaussage bei. ") +
+            "Nenne den Gegner mit genau dem Namen aus der Kernaussage. " +
             "Keine neuen Zahlen, keine neuen Namen, keine erfundenen Details wie spät gebremst, Kurvennamen oder Reifenzustand. " +
             "Klinge wie ein Mensch, nicht wie ein Datenansager: keine Aufzählung, kein Bericht, kein Ich habe analysiert. " +
             "Wiederhole keine Formulierung aus ZULETZT_GESAGT und beginne anders als diese Sätze. " +
             "Sprich durchgehend Deutsch, in vollständigen kurzen Sätzen ohne fremdsprachigen Nachspann. " +
-            "Antwort ausschließlich als JSON: {\"text\":\"höchstens 22 natürliche deutsche Wörter\"}.");
+            "Antwort ausschließlich als JSON: {\"text\":\"höchstens " + WordsFor(topic) + " natürliche deutsche Wörter\"}.");
 
         /// <summary>Lage und Vorgeschichte für das Sprachmodell. Nur belegte Dinge, Namen nur, wenn erlaubt.</summary>
         internal static JObject Facts(string topic, string text, string tone, GameStateData gs, RaceSituation situation,
@@ -239,12 +243,12 @@ namespace CrewChiefV4.AiTeam
         /// Prüft den neuen Satz gegen den festen. Liefert den sprechbaren Satz oder null (dann bleibt der feste Satz).
         /// </summary>
         internal static string Validate(string candidate, string template, IList<string> allowedNames, IEnumerable<string> fieldNames,
-            IList<string> recentLines, out string reason, bool lossKnown = false)
+            IList<string> recentLines, out string reason, bool lossKnown = false, string topic = null)
         {
             reason = null;
             string c = AiPersonas.CleanForRadio(candidate ?? "", MaxChars + 20, true)?.Trim().Trim('"', '\'', '„', '“') ?? "";
             if (c.Length < 8) { reason = "empty"; return null; }
-            if (c.Length > MaxChars || c.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length > MaxWords) { reason = "too_long"; return null; }
+            if (c.Length > MaxChars || c.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length > (topic == null ? MaxWords : WordsFor(topic) + WordsOver)) { reason = "too_long"; return null; }
             string lower = c.ToLowerInvariant();
             if (Machine.Any(m => lower.Contains(m))) { reason = "sounds_like_machine"; return null; }
             string templ = template ?? "";
@@ -260,6 +264,7 @@ namespace CrewChiefV4.AiTeam
                 if (digit.EndsWith(",") || digit.EndsWith(".")) { if (!Regex.IsMatch(templ, @"\d[.,]\d")) { reason = "new_number:" + word; return null; } continue; }
                 if (!Regex.IsMatch(templ, @"(?<![\d.,])" + digit + @"(?![\d])")) { reason = "new_number:" + word; return null; }
             }
+            if (ActiveRaceObserver.PlaceNews(topic) && !NamesPlaceOf(templ, c)) { reason = "place_missing"; return null; }
             string meaning = MeaningChange(lower, templ.ToLowerInvariant(), lossKnown);
             if (meaning != null) { reason = meaning; return null; }
             var allowed = allowedNames ?? new List<string>();
@@ -275,6 +280,22 @@ namespace CrewChiefV4.AiTeam
             if (recentLines != null && recentLines.Any(r => Similarity(r, c) >= RepeatSimilarity)) { reason = "repeats_recent_line"; return null; }
             if (Similarity(templ, c) >= .9) { reason = "same_as_template"; return null; }
             return c;
+        }
+
+        private static readonly Regex PlaceNumber = new Regex(@"(?:platz|position|place|puesto|posición|\bp|\bauf|\bto)\s?(\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 0.55: „David Cocianga geht durch, Rob. Runde 1 ist ausgeglichen“ nannte den neuen Platz nicht, galt aber als gehört (4 von 231).
+        /// </summary>
+        internal static bool NamesPlaceOf(string template, string candidate)
+        {
+            var places = PlaceNumber.Matches(template ?? "");
+            if (places.Count == 0) return true;
+            string place = places[places.Count - 1].Groups[1].Value, c = (candidate ?? "").ToLowerInvariant();
+            if (HasNumber(c, place)) return true;
+            var words = Regex.Split(c, @"[^\p{L}]+");
+            return words.Any(w => NumberWords.TryGetValue(w, out var digit) && digit == place) ||
+                place == "1" && Regex.IsMatch(c, @"(?<!\p{L})(eins|erster|führst|spitze|vorne|one|first|lead|leading|uno|primero|lideras)(?!\p{L})");
         }
 
         // Prüfbericht Alpha 0.38 (Fälle 11 und 12) und Hockenheim 25.11.: Die Zahlenprüfung ließ „Keller fällt zurück“ für
@@ -383,7 +404,7 @@ namespace CrewChiefV4.AiTeam
         /// Antworttext. Ergebnis null: fester Satz bleibt (Grund in <paramref name="reason"/>).
         /// </summary>
         internal static async Task<Tuple<string, string>> ColorAsync(Func<JArray, CancellationToken, Task<string>> ask, string systemPrompt,
-            JObject facts, string template, IList<string> allowedNames, IEnumerable<string> fieldNames, TimeSpan deadline, bool lossKnown = false)
+            JObject facts, string template, IList<string> allowedNames, IEnumerable<string> fieldNames, TimeSpan deadline, bool lossKnown = false, string topic = null)
         {
             var messages = new JArray
             {
@@ -403,7 +424,7 @@ namespace CrewChiefV4.AiTeam
             }
             catch (OperationCanceledException) { return Tuple.Create<string, string>(null, "deadline"); }
             catch (Exception e) { return Tuple.Create<string, string>(null, "model_error:" + e.GetType().Name); }
-            string text = Validate(ParseText(content), template, allowedNames, fieldNames, Recent(), out string why, lossKnown);
+            string text = Validate(ParseText(content), template, allowedNames, fieldNames, Recent(), out string why, lossKnown, topic);
             return Tuple.Create(text, why);
         }
     }

@@ -695,10 +695,13 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             if(!enabled || minimal){pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();return null;}
-            if(busy || AiRadioSchedule.BusyForRoutine(gs))return null;
+            if(busy)return null;
+            // 0.55: Ausfälle und Boxenstopps im Rennen warten nicht auf Grün oder eine ruhige Strecke (Prüfliste 11); auf eine Bremszone wartet
+            // der Funk selbst kurz.
+            bool routineWaits=AiRadioSchedule.BusyForRoutine(gs);
             foreach (var call in pending.OrderByDescending(c => c.Priority).ThenByDescending(c => c.DetectedUtc))
             {
-                if (!call.CanReserve(now)) continue;
+                if (!call.CanReserve(now) || routineWaits && !MustSayDesk.MustSay(call)) continue;
                 bool record = call.Topic == "field-fastest" || call.Topic == "field-fastest-overall";
                 if (now-lastRadio<TimeSpan.FromSeconds(record || SaraNews(call.Topic) ? 3 : 8)) continue;
                 if (TryBundle(call, gs, now)) { if (call.TryReserve(now)) return call; continue; }

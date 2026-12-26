@@ -23,7 +23,7 @@ namespace UnitTest.AiTeamTests
 
         private struct Frame { public double T, Speed, Distance, Remaining, GapFront, GapBehind; public string Phase; public int Lap, Place; public bool Pit, LapValid, Out; }
         private struct Clip { public double From, To; public string Kind; }
-        internal sealed class Score { public int Fast, Within15, Late, Never, Calls; public double Minutes; public readonly List<string> Missed = new List<string>(); public int Total => Fast + Within15 + Late + Never; }
+        internal sealed class Score { public int Fast, Within15, Late, Never, Quiet, Calls; public double Minutes, PlaceTalk; public readonly List<string> Missed = new List<string>(); public int Total => Fast + Within15 + Late + Never; }
 
         private static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
 
@@ -41,10 +41,12 @@ namespace UnitTest.AiTeamTests
             }
         }
 
+        private static int races; // jedes Rennen braucht eine eigene Kennung, sonst gilt der Startplatz des ersten Rennens für alle
+
         private static GameStateData State(Frame f, float length, DateTime now)
         {
             var gs = new GameStateData(now.Ticks); var s = gs.SessionData;
-            s.SessionId = 1; s.SessionType = SessionType.Race; Enum.TryParse(f.Phase, out SessionPhase phase); s.SessionPhase = phase;
+            s.SessionId = races; s.SessionType = SessionType.Race; Enum.TryParse(f.Phase, out SessionPhase phase); s.SessionPhase = phase;
             s.CompletedLaps = f.Lap; s.ClassPosition = s.OverallPosition = f.Place; s.CurrentLapIsValid = f.LapValid; s.IsDNF = f.Out;
             s.TimeDeltaFront = (float)f.GapFront; s.TimeDeltaBehind = (float)f.GapBehind; s.SessionTimeRemaining = (float)f.Remaining; s.SessionHasFixedTime = f.Remaining >= 0;
             s.TrackDefinition = new TrackDefinition("Wiedergabe", length);
@@ -55,16 +57,16 @@ namespace UnitTest.AiTeamTests
 
         internal static Score Replay(string file)
         {
-            Load(file, out var frames, out var clips, out var length);
+            Load(file, out var frames, out var clips, out var length); races++; RaceStartLatch.Reset();
             var zero = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc); double t0 = frames[0].T;
             var observer = new ActiveRaceObserver(); var rhythm = new RaceRhythm(); var memory = new CrewMemory(); var why = new List<KeyValuePair<double, string>>();
             var spotter = clips.Where(c => c.Kind == "spotter" || c.Kind == "sicher").ToArray(); var crew = clips.Where(c => c.Kind == "crew").ToArray();
-            ObservedRaceCall waiting = null, playing = null; double startAt = 0, startedAt = 0, endAt = 0; var remembered = zero;
+            ObservedRaceCall waiting = null, playing = null; double startAt = 0, startedAt = 0, endAt = 0, placeTalk = 0; var remembered = zero;
             var heard = new List<Tuple<double, double, int>>();
             foreach (var f in frames)
             {
                 var now = zero.AddSeconds(f.T - t0); var gs = State(f, length, now);
-                rhythm.Observe(gs, now); observer.Observe(gs, now, "Rob", 0);
+                RaceStartLatch.Observe(gs.SessionData, gs.PitData.InPitlane); rhythm.Observe(gs, now); observer.Observe(gs, now, "Rob", 0);
                 bool danger = spotter.Any(c => c.From <= f.T && c.To >= f.T);
                 if (playing != null)
                 {
@@ -74,6 +76,9 @@ namespace UnitTest.AiTeamTests
                         bool enough = !cut || f.T - startedAt >= .7 * (endAt - startedAt);
                         playing.MarkPlaybackFinished(now, cut);
                         if (cut) memory.Forget(playing, remembered);
+                        observer.Desk.Outcome(playing, new PlaybackOutcome { State = cut ? CrewChiefV4.AiTeam.Hazards.AudioState.Interrupted : CrewChiefV4.AiTeam.Hazards.AudioState.Ended,
+                            PlayedSeconds = f.T - startedAt, LengthSeconds = endAt - startedAt }, now);
+                        if (ActiveRaceObserver.PlaceNews(playing.Topic)) placeTalk += f.T - startedAt;
                         if (playing.StatedPosition > 0)
                         {
                             if (enough) heard.Add(Tuple.Create(startedAt, f.T, playing.StatedPosition));
@@ -89,7 +94,8 @@ namespace UnitTest.AiTeamTests
                     if (f.T < startAt) continue;
                     bool valid = waiting.IsValid(gs, now);
                     if (valid && busy && f.T < startAt + QueueWaitSeconds) continue; // fertig gesprochen, wartet auf den freien Funk
-                    if (busy || !valid) { memory.Forget(waiting, remembered); waiting.ReleaseForRetry(now, busy ? "belegt" : "ungültig"); why.Add(new KeyValuePair<double, string>(f.T, busy ? "Funk belegt" : "ungültig")); waiting = null; continue; }
+                    if (busy || !valid) { memory.Forget(waiting, remembered);
+                        if (valid && MustSayDesk.MustSay(waiting)) waiting.HoldBack(now, MustSayDesk.RetryAfter, "belegt"); else waiting.ReleaseForRetry(now, busy ? "belegt" : "ungültig"); why.Add(new KeyValuePair<double, string>(f.T, busy ? "Funk belegt" : "ungültig")); waiting = null; continue; }
                     waiting.MarkPlaybackStarted(now); playing = waiting; waiting = null; startedAt = f.T; endAt = f.T + Math.Max(1.2, playing.Text.Length / CharsPerSecond);
                     if (ActiveRaceObserver.TellsPlace(playing)) observer.NotePositionHeard(playing.StatedPosition, playing.SessionId, playing.DeliveryStartedUtc);
                     continue;
@@ -99,11 +105,14 @@ namespace UnitTest.AiTeamTests
                 bool start = rhythm.InStart(gs);
                 var situation = new RadioSituation { StartPhase = start, BigPositionLoss = RadioDirectorPolicy.BigLoss(call.Topic, call.Evidence), Now = now,
                     TakesLead = call.StatedPosition == 1 && observer.KnownPosition != 1, FieldSorted = start && rhythm.Sorted(observer.StartVerdictDone, now) };
-                if (RadioDirectorPolicy.Decide(call.Topic, situation, out var reason) != RadioVerdict.Send || memory.NothingNew(call, now, out reason, observer.KnownPosition))
+                var verdict = MustSayDesk.Decide(call, situation, out var reason);
+                if (verdict == RadioVerdict.Hold) { call.HoldBack(now, TimeSpan.FromSeconds(2), reason); why.Add(new KeyValuePair<double, string>(f.T, reason)); continue; }
+                if (verdict == RadioVerdict.Drop || !MustSayDesk.MustSay(call) && memory.NothingNew(call, now, out reason, observer.KnownPosition))
                 { call.MarkConsumed(now); why.Add(new KeyValuePair<double, string>(f.T, reason)); continue; }
                 memory.Remember(call, now); remembered = now; waiting = call; startAt = f.T + RenderSeconds;
             }
-            return Rate(frames, heard, why, t0);
+            var score = Rate(frames, heard, why, t0); score.PlaceTalk = placeTalk;
+            return score;
         }
 
         private static Score Rate(List<Frame> frames, List<Tuple<double, double, int>> heard, List<KeyValuePair<double, string>> why, double t0)
@@ -111,15 +120,19 @@ namespace UnitTest.AiTeamTests
             var runs = new List<double[]>();
             foreach (var f in frames.Where(f => !f.Pit && !f.Out && f.Place > 0 && (f.Phase == "Green" || f.Phase == "FullCourseYellow")))
                 if (runs.Count > 0 && (int)runs[runs.Count - 1][0] == f.Place && f.T - runs[runs.Count - 1][2] < 3) runs[runs.Count - 1][2] = f.T; else runs.Add(new[] { f.Place, f.T, f.T });
+            // Den Startplatz kennt Rob aus der Aufstellung und der Begrüßung.
+            int green = frames.FindIndex(f => f.Phase == "Green"), grid = green > 0 && frames[green - 1].Place > 0 ? frames[green - 1].Place : (int)runs[0][0];
             var score = new Score { Calls = heard.Count, Minutes = (frames[frames.Count - 1].T - t0) / 60 };
             foreach (var r in runs.Where(r => r[2] - r[1] >= KnownAfter && r[1] > t0 + 30))
             {
                 var before = heard.LastOrDefault(h => h.Item2 <= r[1]);
-                if ((before == null ? (int)runs[0][0] : before.Item3) == (int)r[0]) continue;
+                if ((before == null ? grid : before.Item3) == (int)r[0]) continue;
                 var hit = heard.FirstOrDefault(h => h.Item2 > r[1] && h.Item1 <= r[2] + 3 && h.Item3 == (int)r[0]);
                 if (hit == null)
                 {
                     score.Never++;
+                    // Bewusst still: die ersten 20 s nach Grün und was in der Startphase nicht zum Nötigsten gehört (Rob 21.11.).
+                    if (green > 0 && r[1] - frames[green].T < 20 || why.Any(w => w.Key >= r[1] && w.Key <= r[2] + 3 && w.Value == "race_start_phase_essentials_only")) score.Quiet++;
                     score.Missed.Add((int)(r[1] - t0) + " s: Platz " + (int)r[0] + ", " + (int)(r[2] - r[1]) + " s gehalten; " +
                         string.Join(", ", why.Where(w => w.Key >= r[1] && w.Key <= r[2] + 3).Select(w => w.Value).Distinct()));
                 }
@@ -136,15 +149,16 @@ namespace UnitTest.AiTeamTests
             var sum = new Score();
             foreach (var file in Directory.GetFiles(Folder, "*.txt").OrderBy(f => f, StringComparer.Ordinal))
             {
-                var s = Replay(file); sum.Fast += s.Fast; sum.Within15 += s.Within15; sum.Late += s.Late; sum.Never += s.Never; sum.Calls += s.Calls; sum.Minutes += s.Minutes;
+                var s = Replay(file); sum.Fast += s.Fast; sum.Within15 += s.Within15; sum.Late += s.Late; sum.Never += s.Never; sum.Quiet += s.Quiet; sum.Calls += s.Calls; sum.Minutes += s.Minutes; sum.PlaceTalk += s.PlaceTalk;
                 TestContext.Progress.WriteLine(Path.GetFileNameWithoutExtension(file) + ": " + s.Fast + "/" + s.Within15 + "/" + s.Late + "/" + s.Never);
                 TestContext.WriteLine(Path.GetFileNameWithoutExtension(file) + ": schnell " + s.Fast + ", bis 15 s " + s.Within15 + ", spät " + s.Late + ", nie " + s.Never + "; " + s.Calls + " Platzansagen in " + (int)s.Minutes + " min");
                 foreach (var m in s.Missed) TestContext.WriteLine("   " + m);
             }
-            TestContext.WriteLine("SUMME " + sum.Total + ": schnell " + sum.Fast + ", bis 15 s " + sum.Within15 + ", spät " + sum.Late + ", nie " + sum.Never + "; " + sum.Calls + " Platzansagen in " + (int)sum.Minutes + " min");
+            TestContext.WriteLine("SUMME " + sum.Total + ": schnell " + sum.Fast + ", bis 15 s " + sum.Within15 + ", spät " + sum.Late + ", nie " + sum.Never + " (davon Startphase " + sum.Quiet + "); " + sum.Calls + " Platzansagen in " + (int)sum.Minutes + " min, " + (int)sum.PlaceTalk + " s Sprechzeit");
             Assert.Greater(sum.Total, 0);
-            // Stand 25.12. mit 47 Rennen: 0.54.3 13 % nie, 0.54.4 9 %. Wird es schlechter, fällt es hier auf und nicht erst im Rennen.
-            Assert.Less(sum.Never / (double)sum.Total, .12, "Platzwechsel gehen wieder verloren");
+            // Stand 26.12. mit 47 Rennen, ohne die bewusst stille Startphase: 0.54.4 12 von 379 nie, 0.55 10. Wird es schlechter, fällt es hier auf
+            // und nicht erst im Rennen. Bremszonen, Kosten und Stimme bildet die Wiedergabe nicht nach; echte Rennen liegen darunter.
+            Assert.Less((sum.Never - sum.Quiet) / (double)sum.Total, .05, "Platzwechsel gehen wieder verloren");
         }
     }
 }

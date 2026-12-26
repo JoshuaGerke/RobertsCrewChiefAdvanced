@@ -173,8 +173,9 @@ namespace UnitTest.AiTeamTests
                 for (var now = T; n < 20 && call.TryReserve(now); now = now.AddSeconds(5)) { n++; call.ReleaseForRetry(now, "audio_discarded_before_playback"); }
                 return n;
             }
-            Assert.AreEqual(6, Attempts("field-pit"));
-            Assert.AreEqual(6, Attempts("field-retired"));
+            // 0.55: Ein belegter Funk zählt für Pflichtansagen gar nicht mehr als Versuch (Rrca055MustSayTests); gezählt werden nur echte Fehler.
+            Assert.IsTrue(MustSayDesk.MustSay("field-pit"));
+            Assert.IsTrue(MustSayDesk.MustSay("field-retired"));
             Assert.AreEqual(ObservedRaceCall.MaximumDeliveryAttempts, Attempts("position"));
 
             var guard = new PaidRenderGuard();

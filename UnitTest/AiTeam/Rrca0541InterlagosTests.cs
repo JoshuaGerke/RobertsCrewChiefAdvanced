@@ -51,13 +51,13 @@ namespace UnitTest.AiTeamTests
             var observer = new ActiveRaceObserver();
             var gs = Race();
             Hold(observer, gs, 6, 0, .2);
-            Assert.IsFalse(observer.OwnPlaceFirst("field-fastest", gs, T.AddSeconds(.2)), "ohne neuen Platz wartet nichts");
+            Assert.IsFalse(observer.Desk.GoesFirst("field-fastest", gs, T.AddSeconds(.2)), "ohne neuen Platz wartet nichts");
             Hold(observer, gs, 5, .3, 3);
-            Assert.IsTrue(observer.OwnPlaceFirst("field-fastest", gs, T.AddSeconds(3)));
-            Assert.IsTrue(observer.OwnPlaceFirst("field-topspeed", gs, T.AddSeconds(3)));
-            Assert.IsFalse(observer.OwnPlaceFirst("position", gs, T.AddSeconds(3)), "die Platzmeldung hält sich nicht selbst auf");
-            Assert.IsFalse(observer.OwnPlaceFirst("race-finish", gs, T.AddSeconds(3)));
-            Assert.IsFalse(observer.OwnPlaceFirst("field-fastest", gs, T.AddSeconds(30)), "nach acht Sekunden ist der Weg wieder frei");
+            Assert.IsTrue(observer.Desk.GoesFirst("field-fastest", gs, T.AddSeconds(3)));
+            Assert.IsTrue(observer.Desk.GoesFirst("field-topspeed", gs, T.AddSeconds(3)));
+            Assert.IsFalse(observer.Desk.GoesFirst("position", gs, T.AddSeconds(3)), "die Platzmeldung hält sich nicht selbst auf");
+            Assert.IsFalse(observer.Desk.GoesFirst("race-finish", gs, T.AddSeconds(3)));
+            Assert.IsFalse(observer.Desk.GoesFirst("field-fastest", gs, T.AddSeconds(12)), "nach acht Sekunden ist der Weg wieder frei");
         }
 
         // ---------- 2. Ausfall statt „Im Ziel“ ----------

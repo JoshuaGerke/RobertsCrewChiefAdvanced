@@ -279,6 +279,7 @@
     <Compile Include="AiTeam\Crew\LapTopSpeedLog.cs" />
     <Compile Include="AiTeam\RaceMind.cs" />
     <Compile Include="AiTeam\RadioPlayback.cs" />
+    <Compile Include="AiTeam\MustSayDesk.cs" />
     <Compile Include="AiTeam\TyreGripWatch.cs" />
     <Compile Include="AiTeam\QualiFuelWatch.cs" />
     <Compile Include="AiTeam\PersonalBestStore.cs" />
