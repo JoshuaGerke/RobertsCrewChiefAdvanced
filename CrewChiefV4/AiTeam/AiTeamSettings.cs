@@ -25,7 +25,7 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Nur für vertiefte Analysen (<see cref="DeepModel"/>). Fahrfunk und freie Fragen antworten immer ohne Denkaufwand.</summary>
         public string ReasoningEffort = "none";
         /// <summary>Schnelle Antworten über OpenRouters Expresszugang (doppelter Preis).</summary>
-        public bool Express = true;
+        public bool Express = false;
         public string SttModel = "openai/gpt-transcribe";
         public string TtsModel = "microsoft/mai-voice-2.1-flash";
         public AiTtsProvider TtsProvider = AiTtsProvider.ELEVENLABS;

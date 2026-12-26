@@ -1725,7 +1725,7 @@
       <Value Profile="(Default)">none</Value>
     </Setting>
     <Setting Name="enable_ai_team_express" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">True</Value>
+      <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="ai_team_stt_model" Type="System.String" Scope="User">
       <Value Profile="(Default)">openai/gpt-transcribe</Value>
