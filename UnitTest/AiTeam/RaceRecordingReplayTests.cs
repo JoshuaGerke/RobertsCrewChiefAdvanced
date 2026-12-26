@@ -18,7 +18,7 @@ namespace UnitTest.AiTeamTests
     [TestFixture, Category("AiTeam"), Category("Wiedergabe"), NonParallelizable]
     public class RaceRecordingReplayTests
     {
-        internal static string Folder => Environment.GetEnvironmentVariable("RRCA_RENNEN") ?? @"C:\Users\gerke\Documents\RRCA\Rennpruefung\rennen";
+        internal static string Folder => Environment.GetEnvironmentVariable("RRCA_RENNEN") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RRCA", "Rennpruefung", "rennen");
         private const double RenderSeconds = .8, CharsPerSecond = 15, KnownAfter = 8, QueueWaitSeconds = 3;
 
         private struct Frame { public double T, Speed, Distance, Remaining, GapFront, GapBehind; public string Phase; public int Lap, Place; public bool Pit, LapValid, Out; }

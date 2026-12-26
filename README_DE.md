@@ -8,16 +8,17 @@
 
 **Optionaler Funk auf Nachfrage:** Klassische Crew-Chief-Ansagen behalten und die KI nur auf Fragen antworten lassen – oder alle automatischen Ansagen abschalten. [Funkmodi und Bedienung (Englisch)](docs/radio-output-modes.md).
 
-> **Neu in Alpha 0.54 – schneller, genauer, abwechslungsreicher: Plätze sofort, Fakten im Moment des Sprechens, weniger Funk.**
+> **Neu in Alpha 0.56 – Abstände laufend, Zeiten gut zu verstehen, Pflichtansagen, bis du sie gehört hast.**
 >
-> - **Verlorene und gewonnene Plätze kommen sicher an.** Ein Platzwechsel geht jetzt vor Überrundeten, Technik und Zeiten. Hast du ihn nicht gehört, weil Sara dazwischenfunkte oder die Meldung verfiel, kommt er nach fünf Sekunden noch einmal mit dem aktuellen Platz. In Mantorp und Daytona (21.12.) kamen verlorene Plätze bis zu 40 s zu spät oder gar nicht, in Mantorp (23.12.) wurde „Platz 9“ nach 0,01 s abgeschnitten.
-> - **Fakten direkt vor dem Sprechen geprüft.** Sekunden bis zum Überrundeten, Abstände, Bestzeiten und Sektorvergleiche werden im Moment der Ansage neu gemessen. Ist der Überrundete schon vorbei, entfällt die Meldung. Ein Ausreißer in einem Sektor („2,8 Sekunden in Sektor 1“) oder eine unpassende Bestzeit wird nicht mehr gesprochen, und eine gestrichene Runde gilt nie als deine Bestzeit.
-> - **Weniger Funk, eigener Kampf zuerst.** In den Rennen vom 21.12. redete die Crew 37 bis 47 % der Zeit. Jetzt gibt es eine Obergrenze für Randthemen, kürzere Sammelmeldungen, und im engen Zweikampf nur noch Abstände. Der Abstand zu Vorder- und Hintermann wartet nicht mehr auf eine Pause im Zweikampf. Boxenstopps und Ausfälle im Feld bleiben, die drei schnellsten im Topspeed kommen in einem Satz.
-> - **Mehr Abwechslung.** Neue Fassungen für Reifen- und Bremstemperaturen, Schaden, Sektoren, Überrundete, Topspeed und die Halbzeitbilanz, in Deutsch, Englisch und Spanisch. „In deiner Klasse“ hängt nicht mehr an jedem Satz.
-> - **Letzte Runde und Ziel.** „Letzte Runde!“ und „Im Ziel!“ kommen noch einmal kurz, wenn sie abgeschnitten wurden. Zielansage und Bens Rennbilanz wiederholen sich nicht mehr.
-> - **Natürlichere Ersatzstimme.** Ist dein ElevenLabs-Guthaben leer oder der Dienst nicht erreichbar, spricht die Crew zuerst mit einer OpenRouter-Stimme (gemessen 0,4 bis 1,1 s bis zum fertigen Satz) und erst dann mit der Windows-Stimme. Das läuft über deinen vorhandenen OpenRouter-Schlüssel und kostet dort eine kleine Gebühr.
+> - **Abstände laufend im Kampf.** Ben verfolgt Vorder- und Hintermann ununterbrochen. Er meldet sich, wenn du näher kommst, wenn der Vordermann Zeit verliert, wenn du in Reichweite bist und wenn die zwei vor dir die Plätze tauschen, dazu etwa einmal pro Runde mit dem Stand. Geht es um Sieg oder Podest, sagt er das dazu. Unter örtlichem Gelb laufen die Abstände ruhig weiter, nur der Aufruf zum Angriff wartet. Zu viel oder zu wenig? Sag „Abstände seltener“ oder „Abstände häufiger“.
+> - **Zeiten klar gesprochen.** Im deutschen Funk bekommt die Stimme Rundenzeiten, Abstände und Zahlen jetzt als Wörter: „eins achtundvierzig Komma sieben“, „vier Zehntel“. Über Ziffern wie „1:48,788“ stolperte sie vorher.
+> - **Pflichtansagen, bis du sie gehört hast.** Dein Platz, die letzten Runden, dein eigener Ausfall sowie Ausfälle und Boxenstopps im Feld bleiben stehen, bis sie zu hören waren oder nicht mehr stimmen. Vorher gingen sie verloren, wenn der Funk belegt war oder Sara dazwischenkam. Wird es spät, kommt nur noch die Kurzform mit dem Stand von jetzt.
+> - **Ziel und Bilanz stimmen.** Kommst du Seite an Seite ins Ziel, wartet die Zielansage einen Moment, bis die Reihenfolge feststeht. Der Spotter schneidet Zielansage und Bilanz nicht mehr ab, und eine erst an der Linie gestrichene Runde gilt nicht als deine Bestzeit.
+> - **Weniger Fehlalarme.** Kein „Dreher“ mehr bei Autos, deren gemeldete Streckenposition nur springt. Im engen Zweikampf keine Meldung über kalte Reifen und Topspeed nur in einem kurzen Satz.
+> - **Je Sim genauer.** RaceRoom: richtiger Platz in der Klasse bei gemischten Feldern, dein eigener Ausfall wird angesagt. LMU mit mehreren Klassen: „Grün“ erst, wenn dein Wagen freigegeben ist. AMS2: Dein Ausfall gilt nicht mehr als Zielankunft, das Safety Car nicht mehr als Gegner, und Gelbrunden verfälschen Bestzeit und Verbrauch nicht mehr. iRacing: Kurvennamen auch auf Strecken, die vorher keine hatten.
+> - **Wünsche nur für jetzt.** Sagst du „nur für diese Session“, speichert die Crew das nicht mehr dauerhaft.
 >
-> Ältere Neuerungen von Alpha 0.32 bis 0.53.8 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
+> Ältere Neuerungen von Alpha 0.32 bis 0.54 stehen unter [14. Versionsgeschichte](#14-versionsgeschichte).
 >
 > **Funkbefehle während der Fahrt.** Funktaste drücken und sagen:
 >
@@ -258,7 +259,16 @@ Ein Projekt von Robert und Joshua Gerke.
 
 ## 14. Versionsgeschichte
 
-Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.54 neu ist, steht ganz oben.
+Die Neuerungen früherer Testversionen, die neuesten zuerst. Was in Alpha 0.56 neu ist, steht ganz oben.
+
+### Alpha 0.54: Plätze sofort, Fakten im Moment des Sprechens, weniger Funk
+
+- **Verlorene und gewonnene Plätze kommen sicher an.** Ein Platzwechsel geht jetzt vor Überrundeten, Technik und Zeiten. Hast du ihn nicht gehört, weil Sara dazwischenfunkte oder die Meldung verfiel, kommt er nach fünf Sekunden noch einmal mit dem aktuellen Platz. In Mantorp und Daytona (21.12.) kamen verlorene Plätze bis zu 40 s zu spät oder gar nicht, in Mantorp (23.12.) wurde „Platz 9“ nach 0,01 s abgeschnitten.
+- **Fakten direkt vor dem Sprechen geprüft.** Sekunden bis zum Überrundeten, Abstände, Bestzeiten und Sektorvergleiche werden im Moment der Ansage neu gemessen. Ist der Überrundete schon vorbei, entfällt die Meldung. Ein Ausreißer in einem Sektor („2,8 Sekunden in Sektor 1“) oder eine unpassende Bestzeit wird nicht mehr gesprochen, und eine gestrichene Runde gilt nie als deine Bestzeit.
+- **Weniger Funk, eigener Kampf zuerst.** In den Rennen vom 21.12. redete die Crew 37 bis 47 % der Zeit. Jetzt gibt es eine Obergrenze für Randthemen, kürzere Sammelmeldungen, und im engen Zweikampf nur noch Abstände. Der Abstand zu Vorder- und Hintermann wartet nicht mehr auf eine Pause im Zweikampf. Boxenstopps und Ausfälle im Feld bleiben, die drei schnellsten im Topspeed kommen in einem Satz.
+- **Mehr Abwechslung.** Neue Fassungen für Reifen- und Bremstemperaturen, Schaden, Sektoren, Überrundete, Topspeed und die Halbzeitbilanz, in Deutsch, Englisch und Spanisch. „In deiner Klasse“ hängt nicht mehr an jedem Satz.
+- **Letzte Runde und Ziel.** „Letzte Runde!“ und „Im Ziel!“ kommen noch einmal kurz, wenn sie abgeschnitten wurden. Zielansage und Bens Rennbilanz wiederholen sich nicht mehr.
+- **Natürlichere Ersatzstimme.** Ist dein ElevenLabs-Guthaben leer oder der Dienst nicht erreichbar, spricht die Crew zuerst mit einer OpenRouter-Stimme (gemessen 0,4 bis 1,1 s bis zum fertigen Satz) und erst dann mit der Windows-Stimme. Das läuft über deinen vorhandenen OpenRouter-Schlüssel und kostet dort eine kleine Gebühr.
 
 ### Alpha 0.53.8: RaceRoom, AMS2 und LMU – Zielansage sicher, richtige Rundenwertung, ruhigerer Funk
 

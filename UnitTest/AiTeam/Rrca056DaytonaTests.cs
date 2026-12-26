@@ -466,7 +466,7 @@ namespace UnitTest.AiTeamTests
         [Test, Category("Wiedergabe")]
         public void What_Rob_would_have_heard_in_this_race()
         {
-            string folder = Environment.GetEnvironmentVariable("RRCA_VERFOLGUNG") ?? @"C:\Users\gerke\Documents\RRCA\Rennpruefung\verfolgung";
+            string folder = Environment.GetEnvironmentVariable("RRCA_VERFOLGUNG") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RRCA", "Rennpruefung", "verfolgung");
             if (!Directory.Exists(folder)) Assert.Ignore("nur auf Robs PC");
             double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
             foreach (var file in Directory.GetFiles(folder, "*.txt").OrderBy(f => f))
