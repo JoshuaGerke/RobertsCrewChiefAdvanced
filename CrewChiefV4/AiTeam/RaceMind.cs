@@ -587,6 +587,8 @@ namespace CrewChiefV4.AiTeam
             if (!call.Guaranteed && RepeatsRecentColour(call, now)) { reason = "repeat_within_minutes"; return MindVerdict.Drop; }
             // Funklast: je angespannter und je mehr schon gefunkt wurde, desto wichtiger muss eine Ansage sein.
             // Ein zugesagter Routinebericht hat schon lange genug gewartet; die Funklast hält ihn nicht noch einmal auf.
+            // Daytona 26.12.: 15 s Topspeed-Liste, während Rob mit drei Zehnteln am Zweiten hing. Im Kampf gibt es nach dem Warten die kurze Fassung.
+            if (t == "field-topspeed" && call.ShortText != null && Load.InFight(now) && now - call.DetectedUtc >= RadioLoad.TopSpeedMaxWait) call.UseShort(null);
             if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason, call.DetectedUtc, call.Text)) { reason = loadReason; return MindVerdict.Hold; }
             // Frustriert: höchstens ein Fahrtechnik-Hinweis je zwei Minuten, die übrigen entfallen.
             if (DriverMood.IsCoaching(t) && latest != null && latest.SessionId == call.SessionId && latest.Fresh(now) && latest.Mood == DriverMoodState.Frustration)

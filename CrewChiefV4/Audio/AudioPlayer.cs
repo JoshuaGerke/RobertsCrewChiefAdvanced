@@ -2329,6 +2329,11 @@ namespace CrewChiefV4.Audio
         public void playSpotterMessage(QueuedMessage queuedMessage, Boolean keepChannelOpen)
         {
             if (aiTeamSpotterMuted) return;
+            if (AiTeam.CrewSpeechPolicy.FinishTalkFirst(CrewChief.currentGameState, SoundCache.AiOnAir))
+            {
+                AiTeam.LiveDiagnostics.Queue("rejected", queuedMessage.messageName, 20, -1, "race_over_crew_is_talking");
+                return;
+            }
             if (queuedMessage.canBePlayed)
             {
                 // always override the type here

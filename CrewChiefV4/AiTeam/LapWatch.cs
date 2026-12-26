@@ -30,6 +30,15 @@ namespace CrewChiefV4.AiTeam
         private int pendingLap = -1;
         private float pendingSince;
         private bool finishCalled, timedClockCalled;
+        /// <summary>
+        /// 0.56 (RaceRoom Daytona 26.12.): Rob kam mit Mendes Seite an Seite ins Ziel und hörte „Platz 2“; RaceRoom zählte Mendes 1,1 s später vor ihm.
+        /// Ist jemand an der Linie näher als 0,35 s, wartet die Zielansage kurz, bis die Reihenfolge feststeht.
+        /// </summary>
+        internal static readonly TimeSpan FinishSettle = TimeSpan.FromSeconds(1.6);
+        private DateTime finishLineUtc = DateTime.MinValue;
+        private int finishLinePlace;
+        internal static bool TightFinish(SessionData s) => Tight(s.TimeDeltaFront) || Tight(s.TimeDeltaBehind);
+        private static bool Tight(float gap) => gap != 0 && Math.Abs(gap) < .35f;
         private ObservedRaceCall disqualification;
         private const string DisqualificationGroup = "race-disqualified";
         private readonly RadioVariantCursor disqualificationVariants = new RadioVariantCursor();
@@ -57,7 +66,7 @@ namespace CrewChiefV4.AiTeam
         public void Reset(bool sameDisqualification = false)
         {
             lastCalledLap = pendingLap = lastLapAnnounced = -1;
-            finishCalled = timedClockCalled = false; ForgetTimedFinish();
+            finishCalled = timedClockCalled = false; finishLineUtc = DateTime.MinValue; ForgetTimedFinish();
             if (!sameDisqualification) disqualification = null;
         }
 
@@ -261,7 +270,13 @@ namespace CrewChiefV4.AiTeam
             bool separate = RaceRadioLanguage.SeparateClass(s);
             string rank = s.ClassPosition > 0 ? RaceRadioLanguage.Rank(s, s.ClassPosition) + "." : "";
             string duel = separate ? "" : Duel(gapAhead, gapBehind);
-            if (s.SessionPhase == SessionPhase.Finished && ps.SessionPhase != SessionPhase.Finished && !finishCalled)
+            if (s.SessionPhase == SessionPhase.Finished && !finishCalled && ps.SessionPhase != SessionPhase.Finished && !s.IsDNF && !s.IsDisqualified && TightFinish(s))
+            {
+                finishLineUtc = current.Now; finishLinePlace = s.ClassPosition;
+                return null;
+            }
+            bool settled = finishLineUtc != DateTime.MinValue && (s.ClassPosition != finishLinePlace || current.Now - finishLineUtc >= FinishSettle || current.Now < finishLineUtc);
+            if (s.SessionPhase == SessionPhase.Finished && !finishCalled && (settled || finishLineUtc == DateTime.MinValue && ps.SessionPhase != SessionPhase.Finished))
             {
                 finishCalled = true;
                 string finish = language.Finish(s, !DebriefFollows);

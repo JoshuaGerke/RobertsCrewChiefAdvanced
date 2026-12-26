@@ -63,6 +63,9 @@ namespace CrewChiefV4.AiTeam
         private readonly Strategy.StrategyWatch strategyWatch = new Strategy.StrategyWatch();
         private readonly RaceSummaryWatch raceSummary = new RaceSummaryWatch();
         private readonly GapTrendWatch gapTrend = new GapTrendWatch();
+        private readonly ChaseWatch chase = new ChaseWatch();
+        private readonly PhotoFinish photoFinish = new PhotoFinish();
+        private int photoVariant;
         private readonly RaceStorylineWatch storyline = new RaceStorylineWatch();
         private readonly TimeLeftWatch timeLeft = new TimeLeftWatch();
         private readonly TopSpeedWatch topSpeed = new TopSpeedWatch();
@@ -472,7 +475,7 @@ namespace CrewChiefV4.AiTeam
                 strategyWatch.Reset();
                 Strategy.StrategyWatch.ClearLatest();
                 raceSummary.Reset();
-                gapTrend.Reset();
+                gapTrend.Reset(); chase.Reset();
                 storyline.Reset(); RaceStorylineWatch.ForgetExpectations(); BattleVoice.Reset(); humanLines.Clear(); battleVoiceFailures = 0;
                 topSpeed.Reset(); timeLeft.Reset();
                 battleSector.Reset();
@@ -546,10 +549,12 @@ namespace CrewChiefV4.AiTeam
             var steeringUnits = Game.AMS2 ? SteeringMeasurement.Normalized : Game.IRACING ? SteeringMeasurement.Radians : SteeringMeasurement.Unknown;
             workload.Observe(current, now, Spotter().HasOverlap, Tracks.Snapshot, measuredFront, measuredRear, steeringUnits);
             bool lapCompleted = Memory.Update(previous, current, now, measuredFront, measuredRear);
+            if (lapCompleted && !current.SessionData.PreviousLapWasValid) Field.FieldPicture.Shared.OwnLapStruck(current.SessionData.LapTimePrevious);
             raceMind.Observe(current, now, Spotter().HasOverlap, measuredFront, measuredRear, Tracks.Snapshot, () => BuildContext(current));
             RadioVariants.Brief = current.SessionData.SessionType == SessionType.Race &&
                 (Spotter().HasOverlap || RadioVariants.CloseFight(measuredFront) || RadioVariants.CloseFight(measuredRear));
             ObservedRaceCall cornerImprovement = null;
+            FuelCarry.RememberProjection(current, Memory);
             if (lapCompleted)
             {
                 LiveDiagnostics.Lap(Memory);
@@ -714,6 +719,7 @@ namespace CrewChiefV4.AiTeam
             string closingName = settings.SendDriverNames && closingRival?.CanUseName == true ?
                 RadioPhraseCatalog.SafeRivalName(closingRival.DriverRawName) : null;
             lapWatch.SendDriverNames = settings.SendDriverNames;
+            photoFinish.Observe(current.SessionData, now);
             var finishView = Field.FieldPicture.Shared.Current;
             lapWatch.DebriefFollows = settings.SendDriverNames && settings.IsMemberEnabled(TeamMember.Ben) && finishView?.Player != null &&
                 finishView.Session == Field.FieldSession.Race && now - finishView.Utc < TimeSpan.FromSeconds(3) &&
@@ -735,6 +741,7 @@ namespace CrewChiefV4.AiTeam
                 if (current.SessionData.SessionPhase == SessionPhase.Finished && current.SessionData.SessionType == SessionType.Race &&
                     !current.SessionData.IsDNF && !current.SessionData.IsDisqualified)
                 {
+                    lapCall = PhotoFinish.Into(lapCall, current.SessionData, photoFinish.Line(current.SessionData, now, photoVariant++));
                     lapCall += incidentWatch.FinishSummary(Memory.RecordedInvalidLaps);
                 }
                 Log("Rundenansage Mik: " + lapCall);
@@ -921,6 +928,8 @@ namespace CrewChiefV4.AiTeam
             incidentPoints.Observe(current,now);
             raceSummary.Observe(current,raceMind,() => BuildContext(current),now);
             gapTrend.Observe(current,raceMind,() => BuildContext(current),now);
+            // 0.56: Verfolgung nach vorn und Verteidigung nach hinten laufend mitverfolgen (Daytona 26.12., Kampf um P1).
+            chase.Observe(current,gapContext,RaceMind.Latest,raceMind.Load,settings.SendDriverNames,DriverMemory.RoutineIntervalScale("ahead"),now);
             storyline.Observe(current,raceMind,() => BuildContext(current),now);
             LapTopSpeedLog.Shared.Observe(current);
             topSpeed.Observe(current,now,settings.SendDriverNames);
@@ -992,7 +1001,7 @@ namespace CrewChiefV4.AiTeam
             fieldEvents.Observe(current,now,Memory,settings.SendDriverNames);
             timingEvents.Observe(current,now,Memory,settings.SendDriverNames);
             if(pendingTimingDelivery!=null && pendingTimingDelivery.DeliveryStartedUtc!=DateTime.MinValue) {
-                radioSchedule.NoteRelatedReport(pendingTimingDelivery.Topic=="native-gap-front"?"ahead":"behind",pendingTimingDelivery.DeliveryStartedUtc,radioPrefs);
+                radioSchedule.NoteRelatedReport(pendingTimingDelivery.Topic=="native-gap-front" || pendingTimingDelivery.Topic==ChaseWatch.FrontTopic?"ahead":"behind",pendingTimingDelivery.DeliveryStartedUtc,radioPrefs);
                 pendingTimingDelivery=null;
             }
             else if(pendingTimingDelivery!=null && !pendingTimingDelivery.IsValid(current,now))pendingTimingDelivery=null;
@@ -1069,6 +1078,13 @@ namespace CrewChiefV4.AiTeam
                     fact => activeRace.CoversPit(fact, current, now));
                 if (raceCall != null && !settings.IsMemberEnabled(raceCall.Member))
                     raceCall.Member = raceCall.Member == TeamMember.Sara ? TeamMember.Ben : TeamMember.Sara;
+            }
+            // 0.56: direkt danach der eigene Kampf. Gewartet wird im Beobachter, bis Rob Luft hat; der Abstand entsteht erst beim Sprechen.
+            if (raceCall == null && settings.RadioMode != AiRadioMode.MINIMAL)
+            {
+                raceCall = chase.Take(current, now, Spotter().HasOverlap || queueBusy || currentRequest != null || proactiveRunning || !AllowsRadioNow(true),
+                    settings.IsMemberEnabled(TeamMember.Ben));
+                if (raceCall != null) pendingTimingDelivery = raceCall;
             }
             // Rob 16.11.: Reifen-Grip (heiß, im Fenster, dreckig) – Mik, sobald der Funk frei ist.
             if (raceCall == null) raceCall = tyreWear.Take(current,now,Spotter().HasOverlap || queueBusy || currentRequest != null,settings.IsMemberEnabled(TeamMember.Mik));
@@ -1745,6 +1761,10 @@ namespace CrewChiefV4.AiTeam
             if(routed.Member!=TeamMember.Sara && DriverMemory.TryRadioPreference(routed.Question,out preferenceReply))
             {
                 Stats.AddLocalAnswer();
+                // 0.56: Wer mehr Abstände will, bekommt den ersten sofort.
+                bool? wanted = DriverRadioPreferences.WantsMoreGaps(routed.Question);
+                string wantedGap = wanted.HasValue && gs?.SessionData.SessionType == SessionType.Race ? chase.Now(wanted.Value, DateTime.UtcNow) : null;
+                if (wantedGap != null) preferenceReply += " " + wantedGap;
                 await SpeakAsync(routed.Member,preferenceReply,true,CancellationToken.None,_=>generation==Volatile.Read(ref sessionGeneration)).ConfigureAwait(false);
                 RememberExchange(routed.Member,routed.Question,preferenceReply);
                 return preferenceReply;
@@ -1753,8 +1773,13 @@ namespace CrewChiefV4.AiTeam
             string comparison = LocalAnswers.CompareRivalLap(routed.Question, BuildContext(gs));
             var quickContext = BuildContext(gs);
             string recentPass = LocalAnswers.RecentOwnPass(routed.Question, quickContext);
-            string fuelPlan = RaceFuelPlan.AsksFuelForDistance(routed.Question) ? RaceFuelPlan.Answer(routed.Question, gs, Memory) : null;
-            string quick = fuelPlan ?? comparison ?? recentPass ?? RepeatDebrief(routed.Question, gs) ?? LocalAnswers.FuelToFinish(routed.Question, quickContext) ??
+            string fuelPlan = RaceFuelPlan.Reply(routed.Question, gs, Memory, () => DriverMemory.PreviousStint(quickContext), DateTime.UtcNow);
+            // RaceRoom Daytona 26.12.: „Hole ich auf zu dem Vordermann?“ – „Noch kein Tempovergleich möglich“, obwohl der Abstand seit Minuten gemessen war.
+            bool? trendAhead = gs?.SessionData.SessionType == SessionType.Race ? ChaseWatch.AsksTrend(routed.Question) : null;
+            var askedRivals = trendAhead.HasValue ? RaceFieldTools.NamedInQuestion(routed.Question, gs) : null;
+            string trend = trendAhead.HasValue && (askedRivals.Count == 0 || askedRivals.Count == 1 && ReferenceEquals(askedRivals[0], RaceDataTools.Neighbour(gs, trendAhead.Value)))
+                ? chase.Trend(trendAhead.Value, DateTime.UtcNow) : null;
+            string quick = fuelPlan ?? trend ?? comparison ?? recentPass ?? RepeatDebrief(routed.Question, gs) ?? LocalAnswers.FuelToFinish(routed.Question, quickContext) ??
                 LocalAnswers.PreviousStintFuel(routed.Question, quickContext) ??
                 LocalAnswers.FuelConsumption(routed.Question, gs, Memory, settings.RadioName) ??
                 LocalAnswers.LapPrediction(routed.Question, gs) ??
@@ -2047,13 +2072,16 @@ namespace CrewChiefV4.AiTeam
                     {
                         string note = null;
                         try { note = (string)JObject.Parse((string)call.SelectToken("function.arguments") ?? "{}")["notiz"]; } catch (Exception) { }
-                        bool saved=DriverMemory.TryAddNote(note);
+                        // Daytona 26.12.: „Ich meine nur jetzt hier für dieses Hotlapping“ stand danach zweimal als dauerhafter Wunsch in den Notizen.
+                        bool passing = DriverRadioPreferences.OnlyForNow((string)messages.LastOrDefault(m => (string)m["role"] == "user")?["content"]);
+                        bool saved = !passing && DriverMemory.TryAddNote(note);
                         if (saved) savedNotes.Add(note); else allSaved = false;
                         if (saved && log != null)
                         {
                             log("Fahrerwunsch dauerhaft gespeichert.");
                         }
-                        result = new JObject { ["gespeichert"] = saved, ["status"] = DriverMemory.Status, ["hinweis"] = saved ? "Lokal als Fahrerwunsch gespeichert und für künftige KI-Gespräche verfügbar. Keine Änderung der Ereignislogik, Einstellungen oder Software dadurch erfolgt." : "Nicht gespeichert: Gedächtnis ausgeschaltet oder noch nicht verfügbar. Das dem Fahrer ehrlich sagen." };
+                        result = passing ? new JObject { ["gespeichert"] = false, ["hinweis"] = "Er meint nur jetzt oder diese Session: nichts dauerhaft gespeichert. Das kurz bestätigen und keine automatische Ansage versprechen." } :
+                            new JObject { ["gespeichert"] = saved, ["status"] = DriverMemory.Status, ["hinweis"] = saved ? "Lokal als Fahrerwunsch gespeichert und für künftige KI-Gespräche verfügbar. Keine Änderung der Ereignislogik, Einstellungen oder Software dadurch erfolgt." : "Nicht gespeichert: Gedächtnis ausgeschaltet oder noch nicht verfügbar. Das dem Fahrer ehrlich sagen." };
                     }
                     else
                     {
@@ -3785,13 +3813,15 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         private async Task<string> HumanBattleLineAsync(ObservedRaceCall call, string text, int generation)
         {
-            if (!call.Brief && call.EventId != null && humanLines.TryGetValue(call.EventId, out var known)) return known;
+            // Ein Satz mit frisch berechnetem Abstand gehört zu genau dieser Zahl, nicht zur ganzen Meldung.
+            string line = call.EventId == null ? null : call.CanRefresh ? call.EventId + "|" + text : call.EventId;
+            if (!call.Brief && line != null && humanLines.TryGetValue(line, out var known)) return known;
             string Keep(string why)
             {
                 LiveDiagnostics.Decision(call.Topic, "template_kept", "battle_voice:" + why, text, call.EventId);
                 // Audit 25.11. (P3.1): verworfene Zweikampfsätze messbar machen, auch ohne Diagnose.
                 DriverMemory.RememberObservation(call.Topic, "template_kept", "battle_voice:" + why, text, call.SessionId);
-                if (call.EventId != null) humanLines[call.EventId] = text;
+                if (line != null) humanLines[line] = text;
                 BattleVoice.Remember(text);
                 return text;
             }
@@ -3832,7 +3862,7 @@ namespace CrewChiefV4.AiTeam
             battleVoiceFailures = 0;
             LiveDiagnostics.Decision(call.Topic, "humanized", "battle_voice;tone=" + tone, result.Item1, call.EventId);
             Log("Zweikampf-Kommentar (" + call.Topic + "): " + result.Item1);
-            if (call.EventId != null) humanLines[call.EventId] = result.Item1;
+            if (line != null) humanLines[line] = result.Item1;
             BattleVoice.Remember(result.Item1);
             if (humanLines.Count > 200) humanLines.Clear();
             return result.Item1;
@@ -4168,7 +4198,7 @@ namespace CrewChiefV4.AiTeam
             topic == "ahead" || topic == "behind" || topic == "status" || topic == "formation" || topic == "start-verdict" ||
             topic == "own-lap" || topic == "near-best" || topic == "position" || topic == "position-loss" ||
             topic == "rear-pressure" || topic == "sector-best" || topic == "own-best-pace" || topic == "rival-sector-loss" ||
-            topic == "corner-watch" ||
+            topic == "corner-watch" || ChaseWatch.Topic(topic) ||
             // 0.53.4 (Rob 13.12.): Die Bestzeit-Referenz zu Beginn von Training und Quali darf keine Ruheregel verschlucken.
             topic == "personal-best-brief" ||
             (topic ?? "").StartsWith("native-gap-", StringComparison.Ordinal) ||
@@ -4262,7 +4292,7 @@ namespace CrewChiefV4.AiTeam
             bool standIn = false;
             string standInKey = null;
             if (settings.TtsProvider == AiTtsProvider.ELEVENLABS && elevenLabs.HasKey && !ElevenLabsPaused)
-                pcm = await TryTtsAsync("ElevenLabs", t => elevenLabs.SpeechPcmAsync(settings.ElevenLabsVoiceFor(member), settings.ElevenLabsModel, spokenText, member, t), ct).ConfigureAwait(false);
+                pcm = await ElevenLabsLineAsync(member, spokenText, ct).ConfigureAwait(false);
             else if (settings.TtsProvider == AiTtsProvider.WINDOWS)
                 pcm = WindowsTts.Render(spokenText, settings.WindowsVoiceFor(member), member);
             else if (settings.TtsProvider != AiTtsProvider.ELEVENLABS && HasApiKey)
@@ -4376,6 +4406,27 @@ namespace CrewChiefV4.AiTeam
                 Log("OpenRouter-Ersatzstimme nicht verfügbar, dieser Satz kommt mit der Windows-Stimme: " + e.Message);
                 return null;
             }
+        }
+
+        private readonly SpeechLengthGuard speechLength = new SpeechLengthGuard();
+
+        /// <summary>Ein Satz von ElevenLabs; hat sich die Stimme verhaspelt, einmal neu (siehe <see cref="SpeechLengthGuard"/>).</summary>
+        private async Task<byte[]> ElevenLabsLineAsync(TeamMember member, string spokenText, CancellationToken ct)
+        {
+            string voice = settings.ElevenLabsVoiceFor(member);
+            Task<byte[]> Render() => TryTtsAsync("ElevenLabs", t => elevenLabs.SpeechPcmAsync(voice, settings.ElevenLabsModel, spokenText, member, t), ct);
+            double Seconds(byte[] audio) => audio.Length / 2.0 / AiAudio.OpenAiPcmSampleRate;
+            byte[] pcm = await Render().ConfigureAwait(false);
+            if (pcm == null || !speechLength.TooLong(voice, spokenText, Seconds(pcm))) return pcm;
+            byte[] first = pcm = AiAudio.ShortenPauses(pcm, AiAudio.OpenAiPcmSampleRate, .5);
+            if (speechLength.TooLong(voice, spokenText, Seconds(first)) && !ct.IsCancellationRequested && !ElevenLabsPaused)
+            {
+                byte[] second = await Render().ConfigureAwait(false);
+                if (second != null && second.Length < first.Length) pcm = second;
+            }
+            LiveDiagnostics.Decision("tts", "too_long_corrected", Seconds(first).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s->" +
+                Seconds(pcm).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s", spokenText);
+            return pcm;
         }
 
         private async Task<byte[]> TryTtsAsync(string source, Func<CancellationToken, Task<byte[]>> call, CancellationToken ct)

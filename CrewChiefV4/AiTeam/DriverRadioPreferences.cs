@@ -65,6 +65,9 @@ namespace CrewChiefV4.AiTeam
         internal static string Normalize(string question) => Regex.Replace((question??"").ToLowerInvariant()
             .Replace("ä","ae").Replace("ö","oe").Replace("ü","ue").Replace("ß","ss").Replace("á","a").Trim().TrimEnd('.','!','?'),@"\s+"," ");
         internal static bool IsCommand(string question) => Parse(question).Success;
+        private static readonly Regex Passing = new Regex(@"\b(?:nur|bloss|lediglich) (?:mal )?(?:jetzt|heute|gerade|hier|fuer (?:jetzt|heute|hier|diese[nrs]?)|in diese[mr])\b|\b(?:voruebergehend|temporaer|erst ?mal nur|(?:only|just) (?:for )?(?:now|today|this)|solo (?:por |para )?(?:ahora|hoy|est[ae]))\b", RegexOptions.CultureInvariant);
+        /// <summary>„Ich meine nur jetzt hier für dieses Hotlapping“: gilt für den Moment und gehört nicht in die dauerhaften Notizen.</summary>
+        internal static bool OnlyForNow(string question) => Passing.IsMatch(Normalize(question));
         private static Match Parse(string question)
         {
             var strict = Regex.Match(Normalize(question), CommandPattern);
@@ -79,7 +82,37 @@ namespace CrewChiefV4.AiTeam
         /// der feste Satz „Abstände häufiger“. Ein klarer Wunsch mit „Abstand“ und „häufiger/öfter“ (oder „seltener“) zählt jetzt
         /// auch frei formuliert. Fragen („Kommen die Abstände häufiger?“) ändern nichts.
         /// </summary>
-        internal static string LooseGapWish(string question)
+        internal static string LooseGapWish(string question) => GapComplaint(question) ?? StatedGapWish(question);
+
+        private const string Calls = @"(?:ansagen?|infos?|informationen|meldungen?|durchsagen?|abstaende|abstandsansagen|calls?|updates?|avisos?|datos)";
+        private static readonly Regex GapSubject = new Regex(@"\b(?:abstand\w*|abstaende\w*|vordermann\w*|hintermann\w*|vor mir|hinter mir|nach vorne?|nach hinten|gaps?|car ahead|car behind|distancias?|de delante|de detras)\b");
+        private static readonly Regex TooLittle = new Regex(@"\bzu wenige?\b(?: \w+)? " + Calls + @"\b|\bkomm\w*(?: \w+){0,3} zu wenig\b|\bmehr(?: \w+)? " + Calls + @"\b|\bbetteln\b|\b(?:laufend|staendig|regelmaessig\w*)\b|" +
+            @"\bkomm\w*(?: \w+){0,3} (?:nichts|keine(?: \w+)? " + Calls + @")\b|\b(?:hoere?|bekomme?|kriege?) ich(?: \w+){0,3} (?:nichts|keine(?: \w+)? " + Calls + @")\b|\bsag(?:s?t)(?: \w+){0,3} (?:nichts|keine abstaende)\b|" +
+            @"\b(?:too few|not enough|more|no) (?:gap )?" + Calls + @"\b|\b(?:muy pocos?|mas|ningun) " + Calls + @"\b");
+        private static readonly Regex TooMuch = new Regex(@"\b(?:zu viele?|weniger|keine)(?: \w+)? " + Calls + @"\b(?:.*\bmehr\b)?|\b(?:too many|fewer|less) (?:gap )?" + Calls + @"\b|\b(?:demasiados?|menos) " + Calls + @"\b");
+
+        /// <summary>
+        /// 0.56 (RaceRoom Daytona 26.12.): „Es kommen mir zu wenig Ansagen von euch, was meinen Abstand zum Vordermann betrifft“ und „Wie lange soll
+        /// ich noch darum betteln?“ – Ben sagte „notiert“, und nichts änderte sich. Wer sich über fehlende Abstände beklagt, will mehr davon.
+        /// </summary>
+        private static string GapComplaint(string question)
+        {
+            string n = Normalize(question);
+            if (n.Length == 0 || n.Length > 400 || !GapSubject.IsMatch(n) || Regex.IsMatch(n, @"^(?:wie|was|wann|gibt|ist|sind|habt|hast|how|what|when|do|does|is|are|hay)\b")) return null;
+            if (TooLittle.IsMatch(n) && !Regex.IsMatch(n, @"\b(?:will|moechte|brauche?)\b[^.!?]*\bkeine\b|\bnicht\b[^.!?]*\bmehr " + Calls)) return "abstaende haeufiger";
+            return !question.Trim().EndsWith("?") && TooMuch.IsMatch(n) && Regex.IsMatch(n, @"\b(?:zu viele?|weniger|bitte|will|moechte|brauche?|too many|fewer|less|demasiados?|menos)\b") ? "abstaende seltener" : null;
+        }
+
+        /// <summary>Will der Fahrer mehr Abstände? true = nach vorn, false = nach hinten, null = kein solcher Wunsch.</summary>
+        internal static bool? WantsMoreGaps(string question)
+        {
+            var match = Parse(question);
+            if (!match.Success || match.Groups["level"].Value != "haeufiger") return null;
+            string n = Normalize(question);
+            return Regex.IsMatch(n, @"\b(?:vordermann\w*|vor mir|nach vorne?|car ahead|de delante)\b") || !Regex.IsMatch(n, @"\b(?:hintermann\w*|hinter mir|nach hinten|car behind|de detras)\b");
+        }
+
+        private static string StatedGapWish(string question)
         {
             string raw = (question ?? "").Trim();
             if (raw.Length == 0 || raw.Length > 400 || raw.EndsWith("?")) return null;
@@ -93,6 +126,19 @@ namespace CrewChiefV4.AiTeam
             bool less = Regex.IsMatch(n, @"\b(seltener|less often|menos a menudo)\b");
             if (more == less) return null;
             return more ? "abstaende haeufiger" : "abstaende seltener";
+        }
+
+        private static int replies;
+        private static string GapReply(int level, int before, bool complaint)
+        {
+            if (level == 2) return RadioLanguage.T("Gespeichert. Abstände kommen ab sofort seltener.", "Saved. Gaps come less often from now on.", "Guardado. Desde ahora menos avisos de distancia.");
+            if (level == 1) return RadioLanguage.T("Gespeichert. Abstände kommen wieder normal.", "Saved. Gaps are back to normal.", "Guardado. Las distancias vuelven a lo normal.");
+            if (!complaint) return RadioLanguage.T("Gespeichert. Abstände kommen ab sofort häufiger.", "Saved. Gaps come more often from now on.", "Guardado. Desde ahora más avisos de distancia.");
+            if (before == 0) return RadioLanguage.T("Du hast recht, das war zu wenig. Mehr Abstände sind schon eingestellt.", "You're right, that wasn't enough. More gaps are already set.", "Tienes razón, fue poco. Ya está puesto dar más distancias.");
+            return AiRadioSchedule.Of(replies++,
+                RadioLanguage.T("Stimmt, das war zu wenig. Gespeichert: Du bekommst die Abstände ab sofort öfter.", "Fair point, that wasn't enough. Saved: you'll get the gaps more often from now on.", "Cierto, fue poco. Guardado: desde ahora te doy las distancias más a menudo."),
+                RadioLanguage.T("Verstanden, du brauchst mehr davon. Gespeichert, Abstände kommen ab jetzt häufiger.", "Understood, you need more of that. Saved, gaps come more often from now.", "Entendido, necesitas más. Guardado, desde ahora más distancias."),
+                RadioLanguage.T("Recht hast du. Gespeichert, ab jetzt hörst du öfter, was sich tut.", "You're right. Saved, from now on you'll hear more of what's happening.", "Tienes razón. Guardado, desde ahora te cuento más."));
         }
 
         private const string CommandPattern =
@@ -134,7 +180,7 @@ namespace CrewChiefV4.AiTeam
                     invalid=false;
                     reply=rearPreference ? "Gespeichert. Schnelleren Verkehr von hinten melde ich bei etwa " +
                         next.RearTrafficSeconds + " Sekunden oder näher." : sectorPreference?"Gespeichert. Sektorvergleiche im Quali "+(next.QualifyingSectors?"an.":"aus."):
-                        "Gespeichert, ab dem nächsten neu geplanten Intervall. "+Describe();
+                        match.Groups["topic"].Success ? GapReply(next.Gaps, old.Gaps, !Regex.IsMatch(Normalize(question), CommandPattern)) : "Gespeichert. "+Describe();
                 } catch(Exception e) when(e is IOException || e is UnauthorizedAccessException) { reply="Ich konnte den Funkwunsch nicht speichern. Die bisherigen Intervalle bleiben aktiv."; }
                 return true;
             }

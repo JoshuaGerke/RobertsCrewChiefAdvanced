@@ -122,6 +122,13 @@ namespace CrewChiefV4.AiTeam
                         waiting.Remove(call);
                         Started?.Invoke(call);
                     }
+                    // 0.56 (Daytona 26.12.): Platz 2 kam 11 s spät – örtliches Gelb nahm dem Satz das Lob („abgehakt“) und damit gleich die ganze
+                    // Ansage. Der Platz stimmt weiter: Er bleibt, nur ohne Wertung.
+                    else if (!call.IsValid(gs, now) && Rank(call.Topic) == Duty.OwnPlace && call.IsValid(gs, now, true))
+                    {
+                        if (!call.IsReserved && call.PlaceOnly(gs))
+                            LiveDiagnostics.Decision(call.Topic, "shortened", "manoeuvre_not_confirmed_place_stands", call.Text, call.EventId);
+                    }
                     else if (!call.IsValid(gs, now))
                         RemoveWhere(c => ReferenceEquals(c, call), now > call.ExpiresUtc ? "expired" : call.DeliveryFailed ? "delivery_attempts_exhausted" :
                             call.Position > 0 && gs?.SessionData.ClassPosition != call.Position ? "position_changed" : "race_facts_changed");

@@ -212,6 +212,19 @@ namespace CrewChiefV4.AiTeam
             VariantCursor = AdditionalVariantCursor = null; VariantGroup = ReferenceTemplate = null;
         }
 
+        /// <summary>Nur noch der Platz, ohne Lob und Manöver.</summary>
+        internal bool PlaceOnly(GameStateData gs)
+        {
+            if (AdditionalValidity == null || StatedPosition <= 0 || gs?.SessionData == null) return false;
+            string rank = RaceRadioLanguage.Rank(gs.SessionData, StatedPosition);
+            ShortText = live => AiRadioSchedule.Of(DetectedUtc.Second,
+                RadioLanguage.T("Jetzt " + rank + ".", "Now " + rank + ".", "Ahora " + rank + "."),
+                RadioLanguage.T("Du bist jetzt auf " + rank + ".", "You're " + rank + " now.", "Ahora vas " + rank + "."),
+                RadioLanguage.T(rank + " jetzt. Konzentriert weiter.", rank + " now. Stay focused.", rank + " ahora. Sigue concentrado."));
+            UseShort(gs);
+            return true;
+        }
+
         /// <summary>Dieselbe Ansage noch einmal, nachdem sie abgeschnitten wurde.</summary>
         internal ObservedRaceCall Again(DateTime until, string text, double playedSeconds)
         {
@@ -394,7 +407,10 @@ namespace CrewChiefV4.AiTeam
             Volatile.Write(ref deliveryState, 0);
             LiveDiagnostics.Decision(Topic, "held", reason, Evidence, EventId);
         }
-        public bool IsValid(GameStateData gs, DateTime now)
+        public bool IsValid(GameStateData gs, DateTime now) => IsValid(gs, now, false);
+
+        /// <param name="placeOnly">Ohne die Zusatzbedingung des Satzes (sauberes Manöver, kein Gelb): Stimmt noch, was die Ansage im Kern meldet?</param>
+        internal bool IsValid(GameStateData gs, DateTime now, bool placeOnly)
         {
             if (gs == null || DeliveryFailed || now < DetectedUtc || now > ExpiresUtc) return false;
             if (gs.SourceTelemetryUtc != DateTime.MinValue &&
@@ -435,7 +451,7 @@ namespace CrewChiefV4.AiTeam
                 SessionLapObserver.Supported(s.SessionType) && (Topic == "own-lap" || Topic == "near-best") &&
                 (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished);
             return s.SessionId == SessionId && s.SessionType == SessionType && phaseValid &&
-                (!gs.PitData.InPitlane || fieldNews || brief || blackFlag || penalty || disqualified || pitFinish || qualifyingResult || weather || pit || greeting) && (Position < 0 || s.ClassPosition == Position) && (AdditionalValidity == null || AdditionalValidity(gs)) && (TimedValidity == null || TimedValidity(gs,now)) &&
+                (!gs.PitData.InPitlane || fieldNews || brief || blackFlag || penalty || disqualified || pitFinish || qualifyingResult || weather || pit || greeting) && (Position < 0 || s.ClassPosition == Position) && (placeOnly || AdditionalValidity == null || AdditionalValidity(gs)) && (TimedValidity == null || TimedValidity(gs,now)) &&
                 (LapsRemaining < 0 || (!s.SessionHasFixedTime && s.SessionLapsRemaining == LapsRemaining)) &&
                 (CompletedLaps < 0 || s.CompletedLaps == CompletedLaps) && GapStillValid(gs, now, true, AheadName, AheadGap) && GapStillValid(gs, now, false, BehindName, BehindGap);
         }
@@ -531,6 +547,12 @@ namespace CrewChiefV4.AiTeam
         // Rob zuletzt wirklich gehört hat, wird deshalb gemerkt; ist der stabile Platz schlechter, wird nachgemeldet.
         private readonly object heardGate = new object();
         private int heardPosition, heardBefore, unheardPosition;
+        private int cutPosition; private DateTime cutUtc = DateTime.MinValue;    // angefangene, aber abgeschnittene Platzmeldung
+        /// <summary>
+        /// Daytona 26.12., 17:15:45: „Platz 3“ war nach 1,7 s abgeschnitten, dann holte Rob Platz 2 zurück – und hörte nichts, weil Platz 2 noch als
+        /// letzter gehörter Platz galt. Hat eine Meldung schon angefangen, ist der Rückgewinn eine Nachricht.
+        /// </summary>
+        internal static readonly TimeSpan CutCounts = TimeSpan.FromSeconds(45);
         private DateTime heardBeforeUtc = DateTime.MinValue;
         /// <summary>Hier warten die eigenen Pflichtansagen (Platz, Restrunden), bis Rob sie gehört hat oder sie nicht mehr stimmen.</summary>
         internal readonly MustSayDesk Desk = new MustSayDesk();
@@ -553,14 +575,14 @@ namespace CrewChiefV4.AiTeam
             lock (heardGate)
             {
                 if (sessionId != session || utc <= heardUtc) return;
-                heardBefore = heardPosition; heardBeforeUtc = heardUtc; heardPosition = position; heardUtc = utc;
+                heardBefore = heardPosition; heardBeforeUtc = heardUtc; heardPosition = position; heardUtc = utc; cutPosition = 0;
             }
         }
 
         /// <summary>Die Ansage wurde abgeschnitten, bevor Rob sie hören konnte: Es gilt wieder der vorher gehörte Platz.</summary>
         internal void NotePositionCut(DateTime utc)
         {
-            lock (heardGate) if (utc == heardUtc && heardBefore > 0) { heardPosition = heardBefore; heardBefore = 0; heardUtc = heardBeforeUtc; }
+            lock (heardGate) if (utc == heardUtc && heardBefore > 0) { cutPosition = heardPosition; cutUtc = utc; heardPosition = heardBefore; heardBefore = 0; heardUtc = heardBeforeUtc; }
         }
 
         // Granja Viana 25.12.: 16 Platzmeldungen zu je 8 s waren ein Drittel der Sprechzeit, und viele verfielen, weil der Platz schneller
@@ -574,7 +596,7 @@ namespace CrewChiefV4.AiTeam
 
         private void ResetKnownPosition(int position)
         {
-            lock (heardGate) { heardPosition = position > 0 ? position : 0; heardBefore = 0; }
+            lock (heardGate) { heardPosition = position > 0 ? position : 0; heardBefore = 0; cutPosition = 0; }
             unheardPosition = 0;
         }
 
@@ -760,6 +782,7 @@ namespace CrewChiefV4.AiTeam
                     // 0.54: Den Vergleich „vorgerückt oder nur zurück auf dem alten Platz“ macht der Platz, den Rob gehört hat, nicht eine
                     // Meldung, die nie ankam.
                     if (known > 0) lastAnnouncedPosition = known;
+                    lock (heardGate) if (gain > 0 && cutPosition > candidatePosition && now - cutUtc <= CutCounts) lastAnnouncedPosition = cutPosition;
                     pending.RemoveAll(c => c.Topic == "summary");
                     Desk.DropPlace("place_changed_again");
                     // 0.52 (Le Mans 09.12.): „Den Platz nehmen wir mit, Position sechs“ – Rob war schon als Sechster gemeldet; und
@@ -883,8 +906,11 @@ namespace CrewChiefV4.AiTeam
                         {
                             string storyPasserName = RadioPhraseCatalog.SafeRivalName(passer.DriverRawName);
                             storyVariant = PhraseMemory.FreshVariant(storyVariant, 5, alt => RaceStory.PassedBy(storyPasserName, alt));
-                            lostText = (RaceStory.PassedBy(storyPasserName, storyVariant) + " " + lostText + " " +
-                                (PlaceJustHeard(now) ? "" : RaceStory.AfterLoss(candidateLossKey, now, storyVariant))).Trim();
+                            // Daytona 26.12.: „Nicht hinterherhetzen, die Chance kommt wieder. Er kontert Runde 6. Ruhig, die Chance kommt.“ – eine
+                            // Vorgeschichte oder ein Zuspruch, nicht beides.
+                            string story = PlaceJustHeard(now) ? "" : RaceStory.AfterLoss(candidateLossKey, now, storyVariant);
+                            lostText = (RaceStory.PassedBy(storyPasserName, storyVariant) + " " +
+                                (story.Length > 0 ? RaceRadioLanguage.Rank(s, candidatePosition) + ". " + story : lostText)).Trim();
                             storyVariant++;
                         }
                         // LMU 22.11. (Rob): „Valgo hat mich wieder überholt. Das war viel wichtiger.“ Die Meldung stand hinter „Durchatmen“

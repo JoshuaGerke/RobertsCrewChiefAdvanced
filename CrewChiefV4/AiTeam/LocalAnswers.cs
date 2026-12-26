@@ -313,6 +313,14 @@ namespace CrewChiefV4.AiTeam
             float carried = FuelCarry.For(gs);
             bool measuredHere = memory != null && (memory.AverageFuelPerLap(out int ownLaps) > 0 && ownLaps > 0 || memory.ProvisionalFuelPerLap(gs) > 0);
             if (carried > 0 && !measuredHere) return CarriedFuelAnswer(carried, FuelCarry.Laps(gs), gs, driverName);
+            float projection = measuredHere ? -1 : FuelCarry.Projection(gs);
+            if (projection > 0)
+            {
+                string p = RadioLanguage.Num(projection, "0.0");
+                return RadioLanguage.T("Grob hochgerechnet aus dem Training: etwa " + p + " Liter pro Runde. Eine volle Runde haben wir noch nicht gemessen.",
+                    "Roughly projected from practice: about " + p + " litres per lap. We haven't measured a full lap yet.",
+                    "Proyectado a grandes rasgos de los libres: unos " + p + " litros por vuelta. Aún no hemos medido una vuelta completa.");
+            }
             if (!gs.FuelData.FuelUseActive || float.IsNaN(gs.FuelData.FuelLeft) || float.IsInfinity(gs.FuelData.FuelLeft) || gs.FuelData.FuelLeft < 0)
                 return RadioLanguage.T("Gerade kein verlässlicher Tankstand, also auch kein Verbrauch.", "No reliable fuel reading right now, so no consumption either.",
                     "Ahora no hay nivel de combustible fiable, así que tampoco consumo.");

@@ -32,7 +32,8 @@ namespace CrewChiefV4.AiTeam
         internal static bool LiveGapTopic(string topic) =>
             topic == "ahead" || topic == "behind" || topic == "insight-target" || topic == "insight-battle-ahead" ||
             topic == "rear-pressure" || topic == "race-rear-pressure" || topic == "gap-trend" || topic == "focus-brief" ||
-            topic == "story-duel-front" || topic == "story-duel-rear" || topic == "native-gap-front" || topic == "native-gap-behind";
+            topic == "story-duel-front" || topic == "story-duel-rear" || topic == "native-gap-front" || topic == "native-gap-behind" ||
+            ChaseWatch.Topic(topic);
 
         /// <summary>Eingestellter Abstandsbericht nach vorn/hinten: neu berechnen statt alte Zahlen sagen.</summary>
         internal static bool RefreshableGapReport(ObservedRaceCall call) =>

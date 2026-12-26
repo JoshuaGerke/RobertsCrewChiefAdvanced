@@ -231,6 +231,7 @@ namespace CrewChiefV4.AiTeam
         private SessionType gridType = SessionType.Unavailable;
         private int gridPosition = -1;
         private DateTime gridSinceUtc = DateTime.MinValue;
+        private SessionPhase gridPhase = SessionPhase.Unavailable;
         private bool sessionChanged;
 
         internal bool GridSettled(GameStateData gs, DateTime now)
@@ -243,7 +244,17 @@ namespace CrewChiefV4.AiTeam
                 gridType = type; gridPosition = position; gridSinceUtc = now;
             }
             else if (position != gridPosition) { gridPosition = position; gridSinceUtc = now; }
+            // 0.56 (RaceRoom Daytona 26.12.): „Startplatz 28 von 28“ – Rob stand auf 9. Der letzte Trainingsplatz galt schon eine Minute, weil er in der
+            // Garage weiterlief, und das Feld lud die Sim erst 0,8 s nach dem Einrollen. Es zählt die Zeit in der Startaufstellung selbst; hat die
+            // Sim noch kein Feld, wartet die Begrüßung wie bei zwei verschiedenen Plätzen. Nennen beide denselben Platz, geht es sofort los.
+            if (gs.SessionData.SessionPhase != gridPhase) { gridPhase = gs.SessionData.SessionPhase; if (type == SessionType.Race) gridSinceUtc = now; }
             if (!sessionChanged || now < gridSinceUtc) return true;
+            var native = type == SessionType.Race ? Field.FieldService.Fresh(2) : null;
+            if (native != null && native.Session == Field.FieldSession.Race)
+            {
+                if (native.Player != null && native.Player.Place > 0 && native.Player.Place == gs.SessionData.OverallPosition) return true;
+                if (native.Player == null || native.Player.Place <= 0) return now - gridSinceUtc >= GridDispute;
+            }
             // 0.54.3 (RaceRoom Zandvoort 25.12.): „Startplatz 8 von 26“ – Rob stand auf 15, der Trainingsplatz blieb diesmal 1,3 s stehen.
             // Die Sim selbst nannte ihn schon nicht mehr. Solange beide verschieden sind, wartet die Begrüßung, höchstens 4 s.
             var held = now - gridSinceUtc;

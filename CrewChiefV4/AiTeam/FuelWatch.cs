@@ -22,6 +22,33 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         private static readonly List<KeyValuePair<string, KeyValuePair<float, int>>> sessions = new List<KeyValuePair<string, KeyValuePair<float, int>>>();
 
+        /// <summary>
+        /// RaceRoom Daytona 26.12.: Rob fuhr im Training 3 km (50 auf 48,3 Liter) und fragte vor dem Rennen dreimal nach dem Sprit für 15 Minuten.
+        /// Ohne volle Runde war nichts gemerkt, die Crew verweigerte jede Schätzung. Die Hochrechnung über die längste Trainingsstrecke bleibt jetzt stehen.
+        /// </summary>
+        private static float projected = -1, projectedMetres;
+        internal const float ProjectionMetres = 800;
+
+        /// <summary>Andere Strecke oder anderes Auto: alles Gemerkte verfällt.</summary>
+        private static void Use(string k) { if (k != key) { key = k; sessions.Clear(); projected = -1; projectedMetres = 0; } }
+
+        internal static void RememberProjection(GameStateData gs, AiRaceMemory memory)
+        {
+            if (gs == null || memory == null || gs.SessionData.SessionType == SessionType.Race || gs.SessionData.SessionType == SessionType.Unavailable) return;
+            float perLap = memory.ProvisionalFuelPerLap(gs, out float metres);
+            if (perLap > .05f && perLap < 100) RememberProjection(gs, perLap, metres);
+        }
+
+        internal static void RememberProjection(GameStateData gs, float perLap, float metres)
+        {
+            string k = metres >= ProjectionMetres ? Key(gs) : null;
+            if (k == null) return;
+            lock (gate) { Use(k); if (metres >= projectedMetres) { projected = perLap; projectedMetres = metres; } }
+        }
+
+        /// <summary>Hochrechnung aus Training oder Quali ohne volle Runde, -1 = keine.</summary>
+        internal static float Projection(GameStateData gs) { string k = Key(gs); lock (gate) return k != null && k == key ? projected : -1; }
+
         internal static string Key(GameStateData gs)
         {
             // Fahrzeugname zuerst: eine unbekannte Klasse bekommt je Sitzung eine neue Platzhalter-Kennung.
@@ -38,7 +65,7 @@ namespace CrewChiefV4.AiTeam
             string session = gs.SessionData.SessionType + "#" + gs.SessionData.SessionId;
             lock (gate)
             {
-                if (k != key) { key = k; sessions.Clear(); }
+                Use(k);
                 sessions.RemoveAll(s => s.Key == session);
                 sessions.Add(new KeyValuePair<string, KeyValuePair<float, int>>(session, new KeyValuePair<float, int>(average, count)));
                 if (sessions.Count > 8) sessions.RemoveAt(0);
@@ -88,7 +115,7 @@ namespace CrewChiefV4.AiTeam
                         (SessionType)Enum.Parse(typeof(SessionType), s.Key.Substring(0, s.Key.IndexOf('#'))), s.Value)).ToList();
         }
 
-        internal static void Reset() { lock (gate) { key = null; sessions.Clear(); } }
+        internal static void Reset() { lock (gate) Use(null); }
     }
 
     /// <summary>The same balance, reserve and evidence are supplied to automatic radio and the language model.</summary>
@@ -102,7 +129,7 @@ namespace CrewChiefV4.AiTeam
         public float ReferenceLap = float.NaN;
 
         /// <summary>Woher der Verbrauch pro Runde stammt.</summary>
-        internal enum Basis { None, Measured, Projected, Carried }
+        internal enum Basis { None, Measured, Projected, Carried, PracticeProjection, LastStint }
 
         internal static float Consumption(AiRaceMemory memory, GameStateData state, out bool provisional, out int fullLaps) =>
             Consumption(memory, state, out provisional, out fullLaps, out _);

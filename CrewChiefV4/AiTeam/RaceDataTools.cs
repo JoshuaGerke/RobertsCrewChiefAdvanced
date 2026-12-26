@@ -101,7 +101,7 @@ namespace CrewChiefV4.AiTeam
                 {
                     ["name"] = "save_note",
                     ["description"] = "Dauerhafte Notiz für alle künftigen Rennen speichern, wenn der Fahrer sagt, dass ihr euch etwas merken sollt " +
-                        "(Vorlieben, Korrekturen, Wünsche). Kurz und eigenständig verständlich formulieren.",
+                        "(Vorlieben, Korrekturen, Wünsche). Kurz und eigenständig verständlich formulieren. Nicht benutzen, wenn er etwas nur jetzt, heute oder für diese Session will.",
                     ["parameters"] = new JObject
                     {
                         ["type"] = "object",
@@ -542,6 +542,11 @@ namespace CrewChiefV4.AiTeam
             }
             else
             {
+                if (FuelCarry.Projection(gs) > 0)
+                {
+                    o["verbrauch_pro_runde_geschaetzt_l"] = Math.Round(FuelCarry.Projection(gs), 1);
+                    o["verbrauch_geschaetzt_basis"] = "Grob hochgerechnet aus Training oder Quali, noch keine volle Runde. Auf Nachfrage damit rechnen und als Schätzung nennen.";
+                }
                 missing.Add("verbrauch_pro_runde (Hochrechnung beginnt etwa 300 m nach der Boxenausfahrt; in der Boxengasse und direkt nach dem Tanken gibt es noch keine)");
             }
             var estimate=FuelEstimate.From(ctx);

@@ -49,7 +49,7 @@ namespace UnitTest.AiTeamTests
                 string text = TopSpeedWatch.TopThreeText(top, "195", 17, 20, "3");
                 Assert.AreEqual(1, Sentences(text), text);
                 foreach (string part in new[] { "Tony Stitt 198", "Jah Tesi 198", "Nando Ramos 197", "195" }) StringAssert.Contains(part, text);
-                Assert.Less(RadioLoad.EstimateSeconds(text), 11, text);
+                Assert.Less(RadioLoad.EstimateSeconds(text), 14.5, text); // seit 0.56 mit der echten Sprechzeit der Zahlen (Daytona: 13 bis 15 s)
             }
             Assert.AreEqual("Dein Tempo: 195 km/h, konstant.", TopSpeedWatch.FirstSentence("Dein Tempo: 195 km/h, konstant. Im Windschatten bis 201."));
         }

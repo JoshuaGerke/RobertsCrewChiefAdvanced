@@ -556,6 +556,13 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         internal static bool StartCutsPreStartTalk(string topic) => topic == "race-start";
 
+        /// <summary>
+        /// Daytona 26.12.: „Auto links“ in der Auslaufrunde schnitt erst „Im Ziel!“ und dann die Rennbilanz nach 0,9 s ab. Hinter der eigenen Ziellinie geht
+        /// laufender Funk der Crew vor; der Spotter meldet sich in den Lücken.
+        /// </summary>
+        internal static bool FinishTalkFirst(GameState.GameStateData gs, bool crewOnAir) =>
+            crewOnAir && gs?.SessionData != null && gs.SessionData.SessionType == GameState.SessionType.Race && gs.SessionData.SessionPhase == GameState.SessionPhase.Finished;
+
         internal static bool CanInterruptForResult(bool currentIsAi, bool currentIsSpotter, bool currentIsBleep,
             int currentPriority, string currentTopic = null, string nextTopic = null)
         {

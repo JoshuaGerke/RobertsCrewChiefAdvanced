@@ -168,7 +168,9 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Etwa 2,6 Wörter pro Sekunde am Funk, plus Ein- und Ausklang.</summary>
         internal static double EstimateSeconds(string text) =>
-            string.IsNullOrWhiteSpace(text) ? 0 : .6 + text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length / 2.6;
+            // Dreistellige Zahlen dauern so lang wie ein halber Satz: der Topspeed-Vergleich mit fünf Zahlen lief 15 s statt geschätzter 7 (Daytona 26.12.).
+            string.IsNullOrWhiteSpace(text) ? 0 : .6 + text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length / 2.6 +
+                System.Text.RegularExpressions.Regex.Matches(text, @"(?<![\d,.:])\d{3}(?![\d,.:]*\d)").Count * 1.1;
 
         internal void NoteSpoken(string topic, string text, DateTime now)
         {
@@ -255,7 +257,7 @@ namespace CrewChiefV4.AiTeam
             // Zweikampf. Paul Ricard 05.12.: „Mickey Rinaldi ist bis auf 1,7 s ran“ kam 17,7 s später. Die Warnung nach hinten geht
             // an der Anspannung vorbei (Rob: Verteidigen hat Vorrang). Sektorvergleich, Einordnungen und Geschichten bleiben beim
             // Fenster „eine Kampf-Einordnung pro Runde“ (Road America 02.12.), sonst redet die Crew im Dauerduell zu viel.
-            topic == "rear-pressure" || topic == "race-rear-pressure";
+            topic == "rear-pressure" || topic == "race-rear-pressure" || ChaseWatch.Topic(topic);
 
         /// <summary>
         /// RaceRoom Hockenheim 23.11.: „Neue persönliche Bestzeit 1:45,073“ wartete 11-mal, der Verbrauch der ersten Runde 15-mal

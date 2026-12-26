@@ -391,7 +391,8 @@ namespace CrewChiefV4.AiTeam
                 {
                     float time = completed.LapTime;
                     bool first = !Good(personalBest), improved = !first && time < personalBest - .01f;
-                    bool classRecord = ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
+                    // Hotlap 26.12.: „Schnellster in der Klasse!“ – Rob war allein auf der Strecke.
+                    bool classRecord = s.SessionType != SessionType.HotLap && ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
                     if (classRecord && !race && !TimesheetProof.BestTime(gs, null, time, bestBefore))
                     {
                         classRecord = false;
@@ -455,7 +456,8 @@ namespace CrewChiefV4.AiTeam
                     if (comment == null && saidInvalid) LiveDiagnostics.Decision("race-lap", "suppressed", "invalid_lap_already_announced_not_faster");
                     if (comment != null)
                     {
-                        Add(gs, now, "race-lap", comment, completed.Valid ? "completed_race_lap_vs_personal_best" : "completed_race_lap_not_counted", 4);
+                        var lapNote = Add(gs, now, "race-lap", comment, completed.Valid ? "completed_race_lap_vs_personal_best" : "completed_race_lap_not_counted", 4);
+                        if (completed.Valid && !Good(reference)) lapNote.AdditionalValidity = live => !GapEcho.Shared.ClockSaid(comment, lapNote.DetectedUtc);
                         ownCall = true;
                     }
                 }

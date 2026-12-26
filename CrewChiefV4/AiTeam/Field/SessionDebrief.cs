@@ -112,6 +112,8 @@ namespace CrewChiefV4.AiTeam.Field
                         ". En pista " + passesMade + " adelantamientos, te adelantaron " + passesLost + " veces");
                 parts.Add(own + ".");
             }
+            string lead = endedInPit ? null : Lead(chronicle, place, vv);
+            if (lead != null) parts.Add(lead);
             // LMU Sebring 23.11. (Rob): „Deine Bilanz war ziemlich schwach“ – der Boxenstopp fehlte.
             // 0.48 (LMU Paul Ricard 05.12.): „2 Boxenstopps“, einer war die Durchfahrtsstrafe. Durchfahrten zählen getrennt.
             int stops = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit && e.Detail != ChronicleRecorder.DriveThrough);
@@ -175,6 +177,42 @@ namespace CrewChiefV4.AiTeam.Field
             bool good = place > 0 && (place <= 3 || startPlace > 0 && place < startPlace);
             parts.Add(RadioVariants.At(vv + 2, good ? CloseGood() : CloseTough()));
             return string.Join(" ", parts);
+        }
+
+        /// <summary>
+        /// Daytona 26.12.: Rob führte fünfeinhalb Minuten und verlor das Podest in der letzten Runde; die Bilanz sagte dazu nichts. Zeit an der Spitze ab
+        /// einer Minute und ein Platz, der erst in der letzten Runde ging oder kam.
+        /// </summary>
+        internal static string Lead(IReadOnlyList<ChronicleEntry> chronicle, int place, int variant)
+        {
+            if (chronicle == null) return null;
+            var moves = chronicle.Where(e => e.Position > 0 && (e.Kind == ChronicleKind.Grid || e.Kind == ChronicleKind.PositionGained || e.Kind == ChronicleKind.PositionLost))
+                .OrderBy(e => e.Utc).ToList();
+            var finish = chronicle.LastOrDefault(e => e.Kind == ChronicleKind.Finish);
+            if (moves.Count == 0 || finish == null) return null;
+            double led = 0;
+            for (int i = 0; i < moves.Count; i++)
+                if (moves[i].Position == 1) led += Math.Max(0, ((i + 1 < moves.Count ? moves[i + 1].Utc : finish.Utc) - moves[i].Utc).TotalSeconds);
+            var parts = new List<string>();
+            if (led >= 60 && !(place == 1 && moves.Count == 1))
+            {
+                int m = (int)Math.Round(led / 60);
+                string t = m == 1 ? RadioLanguage.T("eine Minute", "a minute", "un minuto") : m + RadioLanguage.T(" Minuten", " minutes", " minutos");
+                parts.Add(RadioVariants.At(variant, RadioLanguage.Pick(
+                    new[] { "Rund " + t + " lang hast du das Rennen angeführt.", "Du warst etwa " + t + " lang ganz vorn, das kann dir keiner nehmen.", "Etwa " + t + " in Führung, richtig stark.", "Ungefähr " + t + " hast du von der Spitze aus das Tempo bestimmt." },
+                    new[] { "You led the race for about " + t + ".", "About " + t + " out in front, nobody takes that away from you.", "Roughly " + t + " in the lead, really strong.", "For about " + t + " you set the pace from the front." },
+                    new[] { "Lideraste la carrera unos " + t + ".", "Unos " + t + " en cabeza, eso no te lo quita nadie.", "Cerca de " + t + " líder, muy fuerte.", "Durante unos " + t + " marcaste el ritmo desde delante." })));
+            }
+            var lastLap = chronicle.LastOrDefault(e => e.Kind == ChronicleKind.LastLap);
+            if (lastLap != null && place > 0)
+            {
+                int then = moves.LastOrDefault(e => e.Utc <= lastLap.Utc)?.Position ?? 0;
+                if (then > 0 && then < place)
+                    parts.Add(RadioLanguage.T("Platz " + then + " ging erst in der letzten Runde verloren, das tut weh.", "P" + then + " only went on the last lap, that hurts.", "La P" + then + " se fue en la última vuelta, eso duele."));
+                else if (then > place)
+                    parts.Add(RadioLanguage.T("Und in der letzten Runde noch von " + then + " auf " + place + ", bis zum Schluss gekämpft.", "And from P" + then + " to P" + place + " on the last lap, fighting to the end.", "Y en la última vuelta de P" + then + " a P" + place + ", luchando hasta el final."));
+            }
+            return parts.Count == 0 ? null : string.Join(" ", parts);
         }
 
         /// <summary>Kleiner Rennbericht aus der Chronik: der Zweikampf des Rennens oder das letzte gelungene Manöver, dazu Kontakte und Strafen.</summary>

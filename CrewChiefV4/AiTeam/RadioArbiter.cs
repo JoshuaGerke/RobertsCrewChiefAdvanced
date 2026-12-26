@@ -112,7 +112,7 @@ namespace CrewChiefV4.AiTeam
             string t = topic ?? "";
             if (t == "reply" || t == "driver-reply") return RadioTier.DriverReply;
             if (t == "ahead" || t == "behind" || t == "native-gap-front" || t == "native-gap-behind" || t == "gap-trend" ||
-                t == "battle-sector" || t == "rival-sector-loss") return RadioTier.Fight;
+                t == "battle-sector" || t == "rival-sector-loss" || ChaseWatch.Topic(t)) return RadioTier.Fight;
             if (RoutineTopics.Contains(t)) return RadioTier.Routine;
             // Warnungen zum eigenen Auto und Regelverstöße: müssen ankommen, sind aber keine Gefahr auf der Strecke.
             if (t == "incident-points" || t == "tyre-wear-warning" || t == "fuel-provisional-short" || t == "warning-cut" ||

@@ -56,7 +56,7 @@ namespace CrewChiefV4.AiTeam
                 topic == "position" || topic == "position-loss" || topic == "judge-overtake" || topic == "judge-retake" ||
                 topic == "judge-overtake-rough" || topic == "judge-overtake-countered" ||
                 topic == "battle-sector" || topic == "gap-trend" || topic == "rear-pressure" || topic == "race-rear-pressure" ||
-                topic == "insight-battle-ahead" || topic == "rival-topspeed" || topic == "start-verdict";
+                topic == "insight-battle-ahead" || topic == "rival-topspeed" || topic == "start-verdict" || ChaseWatch.Topic(topic);
         }
 
         internal static void Reset() { lock (gate) { recent.Clear(); toneCursor = 0; } }
@@ -98,6 +98,8 @@ namespace CrewChiefV4.AiTeam
                 case "rear-pressure":
                 case "race-rear-pressure": return "Der Hintermann kommt in Angriffsreichweite.";
                 case "insight-battle-ahead": return "Vor dem Fahrer kämpfen andere, daraus kann eine Chance werden.";
+                case ChaseWatch.FrontTopic: return "Der Fahrer jagt den Vordermann; du hältst ihn über den Abstand auf dem Laufenden und treibst ihn an.";
+                case ChaseWatch.RearTopic: return "Der Fahrer verteidigt gegen den Hintermann; du hältst ihm den Rücken frei und machst ihm Mut.";
                 case "rival-topspeed": return "Topspeed-Vergleich mit dem direkten Gegner.";
                 case "start-verdict": return "Fazit nach dem Start.";
                 default: return "Rennszene um den Fahrer.";
@@ -149,7 +151,7 @@ namespace CrewChiefV4.AiTeam
                     "verständnisvoll und motivierend", "entschlossen, gemeinsam zurückholen" };
             else if (topic == "story-free" || topic == "story-followup")
                 tones = new[] { "erleichtert", "anerkennend, durchatmen", "zufrieden und ruhig", "stolz auf die Verteidigung" };
-            else if (topic == "story-duel-rear" || topic == "story-kept-behind" || topic == "rear-pressure" || topic == "race-rear-pressure")
+            else if (topic == "story-duel-rear" || topic == "story-kept-behind" || topic == "rear-pressure" || topic == "race-rear-pressure" || topic == ChaseWatch.RearTopic)
                 tones = new[] { "ruhig und bestärkend", "angespannt mitfiebernd, aber klar", "entschlossen, Rücken frei halten",
                     "vertrauensvoll: du machst das", "konzentriert und knapp" };
             else

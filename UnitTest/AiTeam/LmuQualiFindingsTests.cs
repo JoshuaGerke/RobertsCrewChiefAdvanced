@@ -85,10 +85,10 @@ namespace UnitTest.AiTeamTests
             Assert.IsNotNull(other.Take(finishedOnLine, T.AddSeconds(1), false, true), "Uhr endet mit der Ziellinie (andere Sims): sofort");
         }
 
-        [TestCase("Split Sektor 1: 23,473 Sekunden, 0,505 langsamer als Kraja.", "Split Sektor 1: dreiundzwanzig Komma vier sieben drei Sekunden, fünf Zehntel langsamer als Kraja.")]
-        [TestCase("Sektor 1: plus 1,700 auf die Bestzeit.", "Sektor 1: plus eins Komma sieben auf die Bestzeit.")]
-        [TestCase("Sektor 3 mit 0,989 Rückstand.", "Sektor 3 mit eins Komma null Rückstand.")]
-        [TestCase("Analyse: 1,038 Verlust in Sektor 1.", "Analyse: eins Komma null Verlust in Sektor 1.")]
+        [TestCase("Split Sektor 1: 23,473 Sekunden, 0,505 langsamer als Kraja.", "Split Sektor eins: dreiundzwanzig Komma vier Sekunden, fünf Zehntel langsamer als Kraja.")]
+        [TestCase("Sektor 1: plus 1,700 auf die Bestzeit.", "Sektor eins: plus eins Komma sieben auf die Bestzeit.")]
+        [TestCase("Sektor 3 mit 0,989 Rückstand.", "Sektor drei mit einer Sekunde Rückstand.")]
+        [TestCase("Analyse: 1,038 Verlust in Sektor 1.", "Analyse: eine Sekunde Verlust in Sektor eins.")]
         [TestCase("Nur 0,045 Sekunden dahinter.", "Nur fünf Hundertstel dahinter.")]
         [TestCase("Damit 1,237 schneller als die alte Zeit.", "Damit eins Komma zwei schneller als die alte Zeit.")]
         public void Pit_wall_speaks_thousandth_gaps_in_tenths(string input, string expected)

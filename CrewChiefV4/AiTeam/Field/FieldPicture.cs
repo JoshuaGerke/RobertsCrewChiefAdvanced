@@ -147,7 +147,10 @@ namespace CrewChiefV4.AiTeam.Field
             public float LastCurrent = float.NaN;
             public bool LastValid = true;
             public float LastLap = float.NaN, FastestAny = float.NaN, FastestValid = float.NaN;
-            public readonly List<float> Struck = new List<float>();
+            public readonly List<float> Struck = new List<float>(), Valid = new List<float>();
+            // 0.56: letzte Weltposition und Streckenmeter für die Gegenprobe, ob der Streckenmeter springt.
+            public float JumpX = float.NaN, JumpZ = float.NaN, JumpDist = float.NaN;
+            public DateTime DistJumpUtc;
             public bool LastLapValid;
             public float DataX = float.NaN, DataDist = float.NaN;
             public DateTime DataUtc;
@@ -217,7 +220,7 @@ namespace CrewChiefV4.AiTeam.Field
                 PrepareTrack(f);
                 string sk = f.Sim + "|" + f.Track + "|" + f.Layout + "|" + f.RawSession + "|" + f.SessionIteration;
                 // 0.43 (A1): Neue Session = neue Generation. Das Soll für „langsam“ beginnt leer; Quali-Werte gehen nicht ins Rennen.
-                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); sessionBest.Clear(); lapsAtTimeZero = leaderLapsAtTimeZero = -1; NewGeneration(); }
+                if (sk != sessionKey) { sessionKey = sk; cars.Clear(); ownStruck.Clear(); sessionBest.Clear(); lapsAtTimeZero = leaderLapsAtTimeZero = -1; NewGeneration(); }
                 // Unter FCY und bei Unterbrechung fährt das ganze Feld langsam oder steht: kein Wagen gilt dann als Gefahr, nichts wird gelernt.
                 // 0.45 (Rob 02.12.): Ein Bild mit widersprüchlichem Kopf (RaceRoom „Layout ungeprüft“) liefert keine Gefahr und kein Feldtempo.
                 bool racing = f.LayoutVerified && (f.Phase == FieldPhase.Green || f.Phase == FieldPhase.Checkered);
@@ -483,6 +486,7 @@ namespace CrewChiefV4.AiTeam.Field
             bool backwards = noWorld && step <= -.3f && step > -50;
             if (!float.IsNaN(c.LapDistance) && (!noWorld || Math.Abs(step) >= .3f || float.IsNaN(s.LastDist))) s.LastDist = c.LapDistance;
             if (moved) { s.DirX = hx; s.DirZ = hz; s.HasDir = true; }
+            bool placeUnsure = DistanceJumps(s, c, now);
 
             CarMotion m;
             float v = float.IsNaN(c.Speed) ? -1 : c.Speed;
@@ -503,6 +507,7 @@ namespace CrewChiefV4.AiTeam.Field
                 // Rob 28.11. (iRacing Navarra): Abflüge sofort. Neben der Strecke und klar unter dem Feldtempo dieser Stelle ist
                 // ein Abflug, auch wenn sich die Streckenposition nicht rückwärts bewegt (iRacing hat keine Weltposition).
                 if (OffTrackSpin(c.OffTrack, v, expected)) spinCond = true;
+                if (placeUnsure) spinCond = slowCond = false;
                 if (stopCond && s.StopSince == default(DateTime)) { s.StopSince = s.StopLastFresh = now; s.StopFresh = 0; s.StopAnchorX = c.X; s.StopAnchorZ = c.Z; s.StopAnchorDist = c.LapDistance; }
                 else if (!stopCond) { s.StopSince = default(DateTime); s.StopFresh = 0; }
                 if (crawlCond && s.CrawlSince == default(DateTime)) { s.CrawlSince = s.CrawlLastFresh = now; s.CrawlFresh = 0; s.CrawlAnchorX = c.X; s.CrawlAnchorZ = c.Z; s.CrawlAnchorDist = c.LapDistance; }
@@ -523,7 +528,7 @@ namespace CrewChiefV4.AiTeam.Field
                 else if (s.SlowSince != default(DateTime) && now - s.SlowSince >= TimeSpan.FromMilliseconds(400)) m = CarMotion.Slow;
                 else m = CarMotion.Normal;
                 // Ein Dreher bleibt zwei Sekunden lang ein Dreher, auch wenn der Wagen schon wieder gerade steht.
-                if (m == CarMotion.Normal && s.Motion == CarMotion.Spun && now - s.MotionSince < TimeSpan.FromSeconds(2)) m = CarMotion.Spun;
+                if (m == CarMotion.Normal && !placeUnsure && s.Motion == CarMotion.Spun && now - s.MotionSince < TimeSpan.FromSeconds(2)) m = CarMotion.Spun;
             }
             if (m != s.Motion) { s.Motion = m; s.MotionSince = now; }
 
@@ -531,7 +536,7 @@ namespace CrewChiefV4.AiTeam.Field
             // Quali-Ende: rückwärts laufender Streckenmeter oder Tacho 25 % über dem Fortschritt), der Streckenmeter darf nicht am
             // Rand kleben, und die Session muss laufen. Langsame Wagen zählen mit (sonst steigt eine Stelle nur noch, Imola 30.11.);
             // gedrehte und stehende nicht.
-            bool clean = learnPhase && !c.InPit && cell >= 0 && v > 5 && !AtTrackEdge(c.LapDistance, length) && TachoFitsProgress(v, rate);
+            bool clean = learnPhase && !placeUnsure && !c.InPit && cell >= 0 && v > 5 && !AtTrackEdge(c.LapDistance, length) && TachoFitsProgress(v, rate);
             if (clean && (m == CarMotion.Normal || m == CarMotion.Slow)) Learn(cell, c.Slot, c.CompletedLaps, v);
             if (clean && m == CarMotion.Normal)
             {
@@ -554,6 +559,7 @@ namespace CrewChiefV4.AiTeam.Field
                     s.LastLap = t; s.LastLapValid = s.LastValid; s.Laps.Add(t);
                     if (s.Laps.Count > 8) s.Laps.RemoveAt(0);
                     if (float.IsNaN(s.FastestAny) || t < s.FastestAny) s.FastestAny = t;
+                    if (s.LastValid) s.Valid.Add(t);
                     if (!s.LastValid) s.Struck.Add(t); else if (float.IsNaN(s.FastestValid) || t < s.FastestValid) s.FastestValid = t;
                 }
             }
@@ -567,8 +573,8 @@ namespace CrewChiefV4.AiTeam.Field
                 InPitZone = pitZone,
                 Slot = c.Slot, Name = c.Name, ClassId = c.ClassId, Place = c.Place, PlaceClass = c.PlaceClass, CompletedLaps = c.CompletedLaps,
                 IsPlayer = c.IsPlayer, InPit = c.InPit, LapDistance = c.LapDistance, Speed = c.Speed, ExpectedSpeed = expected, OffTrack = c.OffTrack,
-                Motion = m, MotionSinceUtc = s.MotionSince, TopSpeed = s.Top, TopSpeedAtM = s.TopAt, BestLap = c.IsPlayer ? OwnBest(c.BestLap, s.FastestValid, s.Struck) : c.BestLap,
-                LastLap = s.LastLap, LastLapValid = s.LastLapValid, FastestAnyLap = s.FastestAny, LapsTimed = s.Laps.Count,
+                Motion = m, MotionSinceUtc = s.MotionSince, TopSpeed = s.Top, TopSpeedAtM = s.TopAt, BestLap = c.IsPlayer ? OwnBest(c.BestLap, OwnFastestValid(s), s.Struck.Concat(ownStruck).ToList()) : c.BestLap,
+                LastLap = s.LastLap, LastLapValid = s.LastLapValid && !(c.IsPlayer && ownStruck.Any(t => Same(t, s.LastLap))), FastestAnyLap = s.FastestAny, LapsTimed = s.Laps.Count,
                 DataUtc = s.DataUtc, Extrapolated = c.Extrapolated, EstTime = c.EstTime, FastRepairsUsed = c.FastRepairsUsed
             };
             if (!float.IsNaN(c.SplitBest1) || !float.IsNaN(c.SplitBest2) || !float.IsNaN(c.SplitBest3))
@@ -583,6 +589,43 @@ namespace CrewChiefV4.AiTeam.Field
             }
             return r;
         }
+
+        /// <summary>
+        /// 0.56 (RaceRoom Daytona 26.12.): „Dreher direkt vor dir, Vorsicht!“ – Kistanov fuhr mit 50 m/s im Infield, und RaceRoom ordnete ihn nach seinem
+        /// Abflug abwechselnd zwei Streckenteilen zu: Der Streckenmeter sprang um 1.200 m, der Wagen bewegte sich 24 m. Springt der Streckenmeter
+        /// weiter, als der Wagen gefahren ist, weiß niemand, wo auf der Strecke er ist; Fahrtrichtung und Feldtempo der Stelle gelten dann nicht.
+        /// </summary>
+        private bool DistanceJumps(CarState s, FieldCarFrame c, DateTime now)
+        {
+            if (!float.IsNaN(c.X) && !float.IsNaN(c.LapDistance))
+            {
+                if (!float.IsNaN(s.JumpX) && !float.IsNaN(length) && length > 0)
+                {
+                    float dx = c.X - s.JumpX, dz = c.Z - s.JumpZ, run = Math.Abs(c.LapDistance - s.JumpDist);
+                    if (run > length / 2) run = length - run;
+                    if (run > (float)Math.Sqrt(dx * dx + dz * dz) + JumpM) s.DistJumpUtc = now;
+                }
+                s.JumpX = c.X; s.JumpZ = c.Z; s.JumpDist = c.LapDistance;
+            }
+            return s.DistJumpUtc != default(DateTime) && now >= s.DistJumpUtc && now - s.DistJumpUtc < JumpHold;
+        }
+        internal const float JumpM = 60f;
+        internal static readonly TimeSpan JumpHold = TimeSpan.FromSeconds(5);
+
+        private readonly List<float> ownStruck = new List<float>();
+        private static bool Same(float a, float b) => Math.Abs(a - b) < .0015f;
+
+        /// <summary>
+        /// 0.56 (RaceRoom Daytona 26.12.): Mik sagte „1:49,043 ohne Wertung“, die Bilanz „Deine beste: 1:49,043“. RaceRoom meldete die Runde bis zur Linie als
+        /// gültig und strich sie erst mit dem Ergebnis. Was die Rundenerfassung als gestrichen kennt, gilt auch hier.
+        /// </summary>
+        internal void OwnLapStruck(float seconds)
+        {
+            if (!(seconds > 0)) return;
+            lock (gate) if (!ownStruck.Any(t => Same(t, seconds))) ownStruck.Add(seconds);
+        }
+
+        private float OwnFastestValid(CarState s) => ownStruck.Count == 0 ? s.FastestValid : s.Valid.Where(t => !ownStruck.Any(x => Same(x, t))).DefaultIfEmpty(float.NaN).Min();
 
         /// <summary>
         /// RaceRoom Mantorp 23.12.: Mik sagte „49,310, aber gestrichen“, die Bilanz nannte 49,310 als Robs beste – RaceRoom führt im Rennen

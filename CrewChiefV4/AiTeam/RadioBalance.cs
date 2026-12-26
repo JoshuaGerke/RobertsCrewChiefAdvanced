@@ -72,7 +72,7 @@ namespace CrewChiefV4.AiTeam
             if (P("warning-engine")) return "Technik, Strategie, Rundenzeiten";
             if (P("warning-")) return "Flaggen, Strafen, Rennleitung";
             if (t == "audio" || t == "radio") return "Funkablauf (allgemein)";
-            if (P("position", "battle", "start-verdict", "ahead", "behind", "gap", "opponent_", "rear-pressure", "class-gap", "duel", "story", "judge-", "native-gap"))
+            if (P("position", "battle", "start-verdict", "ahead", "behind", "gap", "opponent_", "rear-pressure", "class-gap", "duel", "story", "judge-", "native-gap", "chase-"))
                 return "Zweikampf und Platz";
             if (P("field-", "race-retired", "pit-other", "rival-")) return "Feld: Stopps, Ausfälle, Bestzeiten";
             if (P("greeting", "track-welcome", "debrief", "race-summary", "finish", "session-", "race-end")) return "Begrüßung und Bilanz";
