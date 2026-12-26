@@ -185,6 +185,13 @@ namespace UnitTest.AiTeamTests
         [TestCase("Der Vordermann ist mir egal, sag mir lieber was zum Wetter.")]
         public void Other_remarks_do_not_switch_gaps_to_more(string rob) => Assert.AreNotEqual("abstaende haeufiger", DriverRadioPreferences.LooseGapWish(rob));
 
+        [TestCase("No more gap calls", "abstaende seltener")]
+        [TestCase("No more gap updates please", "abstaende seltener")]
+        [TestCase("I don't need more gap updates", null)]
+        [TestCase("No quiero más avisos de distancia", null)]
+        [TestCase("More gap calls please", "abstaende haeufiger")]
+        public void Negated_gap_wish_is_never_stored_as_more(string wish, string expected) => Assert.AreEqual(expected, DriverRadioPreferences.LooseGapWish(wish));
+
         private static GameStateData Fuel(SessionType type, int session)
         {
             var s = new GameStateData(T.Ticks);

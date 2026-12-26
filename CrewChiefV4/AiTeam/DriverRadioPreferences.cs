@@ -99,6 +99,9 @@ namespace CrewChiefV4.AiTeam
         {
             string n = Normalize(question);
             if (n.Length == 0 || n.Length > 400 || !GapSubject.IsMatch(n) || Regex.IsMatch(n, @"^(?:wie|was|wann|gibt|ist|sind|habt|hast|how|what|when|do|does|is|are|hay)\b")) return null;
+            // "No more gap calls" asks for fewer; "I don't need more" asks for nothing. Both contain "more calls".
+            if (Regex.IsMatch(n, @"\bno more (?:gap )?" + Calls + @"\b")) return "abstaende seltener";
+            if (Regex.IsMatch(n, @"\b(?:(?:do not|don['’]?t) (?:need|want)|no (?:quiero|necesito))\b[^.!?]*\b(?:more|mas) (?:gap )?" + Calls + @"\b")) return null;
             if (TooLittle.IsMatch(n) && !Regex.IsMatch(n, @"\b(?:will|moechte|brauche?)\b[^.!?]*\bkeine\b|\bnicht\b[^.!?]*\bmehr " + Calls)) return "abstaende haeufiger";
             return !question.Trim().EndsWith("?") && TooMuch.IsMatch(n) && Regex.IsMatch(n, @"\b(?:zu viele?|weniger|bitte|will|moechte|brauche?|too many|fewer|less|demasiados?|menos)\b") ? "abstaende seltener" : null;
         }
