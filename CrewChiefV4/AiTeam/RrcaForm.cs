@@ -473,6 +473,7 @@ namespace CrewChiefV4.AiTeam
                     ["sttModel"] = s.SttModel,
                     ["ttsModel"] = s.ElevenLabsModel,
                     ["reasoning"] = s.ReasoningEffort,
+                    ["express"] = s.Express ? "on" : "off",
                     ["callLimit"] = s.MaxCallsPerSession,
                     ["timeout"] = s.TimeoutSeconds,
                     ["driverName"] = s.DriverName,
@@ -676,6 +677,7 @@ namespace CrewChiefV4.AiTeam
             u.setProperty("ai_team_stt_model", ((string)v["sttModel"] ?? "").Trim());
             u.setProperty("ai_team_elevenlabs_model", ((string)v["ttsModel"] ?? "").Trim());
             u.setProperty("ai_team_reasoning_effort", ((string)v["reasoning"] ?? "none").Trim());
+            u.setProperty("enable_ai_team_express", (string)v["express"] != "off");
             u.setProperty("ai_team_max_calls_per_session", Math.Max(0, Int(v["callLimit"], 300)));
             u.setProperty("ai_team_timeout_seconds", Math.Max(3, Math.Min(60, Int(v["timeout"], 12))));
             string radioLanguage = ((string)v["radioLanguage"] ?? RadioLanguage.Auto).Trim().ToLowerInvariant();

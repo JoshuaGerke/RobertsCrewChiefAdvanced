@@ -14,6 +14,8 @@ namespace CrewChiefV4.AiTeam
         public float ClockLapTime = -1;
         public bool Valid;
         internal bool Green;
+        /// <summary>Ein Teil der Runde lief unter Full Course Yellow oder Safety Car: kein Maßstab für Tempo, Bestzeit und Verbrauch.</summary>
+        internal bool Neutralised;
         public int Position;
         public float FuelAtEnd = -1;
         public float FuelUsed = -1;          // -1 = unbekannt (z. B. nachgetankt)
@@ -72,7 +74,7 @@ namespace CrewChiefV4.AiTeam
         // LMU: Rundenzeit > 0 heisst gewertet (Ergebnis-XML bestaetigt), sonst die CC-Logik.
         internal static bool LapValid(bool lmu, float lapTime, bool previousValid, bool invalidDuringLap) =>
             lmu ? lapTime > 0 : previousValid && !invalidDuringLap;
-        private bool greenDuringLap;
+        private bool greenDuringLap, neutralDuringLap;
         private SessionType lastSessionType = SessionType.Unavailable;
         private int lastRecordedLap = -1;
         private float lapClockStart = -1;
@@ -162,6 +164,7 @@ namespace CrewChiefV4.AiTeam
                     LastTickUtc <= nowUtc && nowUtc-LastTickUtc <= TimeSpan.FromSeconds(1);
                 if (!green || priorSample != DateTime.MinValue &&
                     (LastTickUtc < priorSample || LastTickUtc-priorSample > TimeSpan.FromSeconds(2))) greenDuringLap = false;
+                if (current.SessionData.SessionPhase == SessionPhase.FullCourseYellow) neutralDuringLap = true;
                 if (inPit)
                 {
                     pitDuringLap = true;
@@ -204,6 +207,7 @@ namespace CrewChiefV4.AiTeam
                         LapTime = current.SessionData.LapTimePrevious,
                         Valid = LapValid(Game.LMU, current.SessionData.LapTimePrevious, current.SessionData.PreviousLapWasValid, invalidDuringLap),
                         Green = greenDuringLap,
+                        Neutralised = neutralDuringLap,
                         Position = current.SessionData.ClassPosition,
                         GapAhead = front == null ? current.SessionData.TimeDeltaFront : front.IsRaceGap ? front.Seconds : -1,
                         GapBehind = rear == null ? current.SessionData.TimeDeltaBehind : rear.IsRaceGap ? rear.Seconds : -1,
@@ -262,6 +266,7 @@ namespace CrewChiefV4.AiTeam
                     pitDuringLap = liveLapBoundary == current.SessionData.CompletedLaps ? pitDuringLap || lapStartsAtPitExit : lapStartsAtPitExit;
                     invalidDuringLap = false;
                     greenDuringLap = green;
+                    neutralDuringLap = current.SessionData.SessionPhase == SessionPhase.FullCourseYellow;
                     fuelAtLapStart = fuelAvailable && !inPit ? fuel : -1;
                     fuelStartLap = current.SessionData.CompletedLaps;
                 }
@@ -474,10 +479,12 @@ namespace CrewChiefV4.AiTeam
             {
                 float total = 0;
                 sampleCount = 0;
+                // Runden unter Full Course Yellow sparen Sprit; sie zählen nur, solange es keine andere gibt.
+                bool racing = laps.Any(l => !l.Neutralised && !l.InPitLap && l.FuelUsed > 0 && !float.IsInfinity(l.FuelUsed));
                 for (int i = laps.Count - 1; i >= 0 && sampleCount < lastLaps; i--)
                 {
                     var lap = laps[i];
-                    if (!lap.InPitLap && lap.FuelUsed > 0 && !float.IsInfinity(lap.FuelUsed))
+                    if (!(racing && lap.Neutralised) && !lap.InPitLap && lap.FuelUsed > 0 && !float.IsInfinity(lap.FuelUsed))
                     {
                         total += lap.FuelUsed;
                         sampleCount++;

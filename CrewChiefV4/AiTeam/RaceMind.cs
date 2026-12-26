@@ -185,6 +185,9 @@ namespace CrewChiefV4.AiTeam
 
         // ---------- Bewertung ----------
 
+        /// <summary>So lange wartet ein Ausfall in der Startrunde oder während des eigenen Stopps.</summary>
+        internal static readonly TimeSpan OutNewsHold = TimeSpan.FromSeconds(15);
+
         internal static RacePhase PhaseOf(SessionData s)
         {
             if (s.SessionType != SessionType.Race) return RacePhase.NotRacing;
@@ -445,7 +448,10 @@ namespace CrewChiefV4.AiTeam
             if (NativeFieldEvents.SaraNews(t))
             {
                 if (x.Phase == RacePhase.Finished) { reason = "race_finished"; return MindVerdict.Drop; }
-                if (x.Attention == RaceAttention.Pit || x.Phase == RacePhase.Start || x.Phase == RacePhase.PreStart)
+                // Interlagos 24.12.: MOURA, Otavio Almeida und Alan fielen in Runde 1 aus und warteten, bis sie verfielen („Runde 1“ dauerte
+                // mit Stopp drei Minuten). Ausfälle warten nur noch das erste Getümmel ab.
+                bool settled = NativeFieldEvents.OutNews(t) && x.Phase != RacePhase.PreStart && call.DetectedUtc != DateTime.MinValue && now - call.DetectedUtc >= OutNewsHold;
+                if (!settled && (x.Attention == RaceAttention.Pit || x.Phase == RacePhase.Start || x.Phase == RacePhase.PreStart))
                 { reason = "pit_or_start_waits"; return MindVerdict.Hold; }
                 return MindVerdict.Admit;
             }
@@ -581,6 +587,8 @@ namespace CrewChiefV4.AiTeam
             if (!call.Guaranteed && RepeatsRecentColour(call, now)) { reason = "repeat_within_minutes"; return MindVerdict.Drop; }
             // Funklast: je angespannter und je mehr schon gefunkt wurde, desto wichtiger muss eine Ansage sein.
             // Ein zugesagter Routinebericht hat schon lange genug gewartet; die Funklast hält ihn nicht noch einmal auf.
+            // Daytona 26.12.: 15 s Topspeed-Liste, während Rob mit drei Zehnteln am Zweiten hing. Im Kampf gibt es nach dem Warten die kurze Fassung.
+            if (t == "field-topspeed" && call.ShortText != null && Load.InFight(now) && now - call.DetectedUtc >= RadioLoad.TopSpeedMaxWait) call.UseShort(null);
             if (!call.Guaranteed && !RoutineReport(call) && !fightWindow && !Load.Allows(t, call.Priority, now, out string loadReason, call.DetectedUtc, call.Text)) { reason = loadReason; return MindVerdict.Hold; }
             // Frustriert: höchstens ein Fahrtechnik-Hinweis je zwei Minuten, die übrigen entfallen.
             if (DriverMood.IsCoaching(t) && latest != null && latest.SessionId == call.SessionId && latest.Fresh(now) && latest.Mood == DriverMoodState.Frustration)

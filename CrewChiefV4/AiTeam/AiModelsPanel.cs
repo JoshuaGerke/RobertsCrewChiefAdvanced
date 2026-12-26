@@ -26,7 +26,7 @@ namespace CrewChiefV4.AiTeam
             var settings = service.Settings;
             fast.Text=settings.FastModel; deep.Text=settings.DeepModel; reasoning.Text=settings.ReasoningEffort;
             flow.Controls.Add(ModelRow("Schnelle Antworten", fast)); flow.Controls.Add(ModelRow("Gründliche Analysen", deep));
-            flow.Controls.Add(ModelRow("Denkaufwand beim API-Anbieter", reasoning));
+            flow.Controls.Add(ModelRow("Denkaufwand für vertiefte Analysen", reasoning));
             flow.Controls.Add(new Label { AutoSize=true, MaximumSize=new Size(660,0), Margin=new Padding(0,12,0,8),
                 Text="Selbstständiger Boxenfunk · Sekunden\nBen: Rennstrategie und Gegner. Mik: Technik und Coaching. Sara: lokale Sicherheit.\nIntervalle sind Prüfzeitpunkte. Gesprochen wird nur mit aktuellen, belastbaren Daten und freiem Funkkanal. Schneller Ereignisfunk und Zusatzberichte nutzen lokale Windows-Stimmen ohne Cloud-Wartezeit; Dialoge behalten die gewählte Stimmenquelle." });
             flow.Controls.Add(new Label { AutoSize=true, MaximumSize=new Size(820,0), Text="Diese zehn Felder steuern nur zusätzliche Berichte. Eigenständige Ereignisbeobachtung und dringliche Meldungen bleiben unabhängig aktiv. −/+ variiert nur den Zeitpunkt, beispielsweise 120 −7/+8 = 113 bis 128 Sekunden; bei Verkehr kann der Bericht später kommen." });

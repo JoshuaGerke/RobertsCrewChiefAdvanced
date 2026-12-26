@@ -87,7 +87,7 @@ namespace CrewChiefV4.AiTeam
             {
                 ["text"] = text,
                 ["model_id"] = modelId,
-                ["voice_settings"] = VoiceSettings(member),
+                ["voice_settings"] = VoiceSettings(member, text),
             };
             // multilingual_v2 lehnt language_code ab, die Flash-/v3-/v4-Modelle erzwingen damit die Funksprache
             if (modelId.IndexOf("multilingual_v2", StringComparison.OrdinalIgnoreCase) < 0)
@@ -228,11 +228,13 @@ namespace CrewChiefV4.AiTeam
             }).Where(v => !string.IsNullOrEmpty(v.Id)).OrderBy(v => v.Name).ToList();
         }
 
-        // Sara klar und schnell, Ben ruhig, Mik dazwischen
-        private static JObject VoiceSettings(TeamMember member)
+        // Sara klar und schnell, Ben ruhig, Mik dazwischen. 0.56: Mik sprach im Schnitt 19 Zeichen je Sekunde (Ben 15); Sätze mit
+        // Zeiten und Abständen liest er deshalb langsamer.
+        internal static JObject VoiceSettings(TeamMember member, string text = null)
         {
             double stability = member == TeamMember.Ben ? 0.6 : member == TeamMember.Mik ? 0.5 : 0.45;
-            double speed = member == TeamMember.Sara ? 1.1 : member == TeamMember.Mik ? 1.05 : 1.0;
+            bool figures = text != null && (text.Contains(" Komma ") || text.Contains("Zehntel"));
+            double speed = member == TeamMember.Sara ? (figures ? 1.0 : 1.1) : member == TeamMember.Mik ? (figures ? .93 : 1.05) : 1.0;
             return new JObject
             {
                 ["stability"] = stability,

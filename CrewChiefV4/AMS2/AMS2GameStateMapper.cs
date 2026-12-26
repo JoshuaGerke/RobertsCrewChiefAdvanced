@@ -332,6 +332,9 @@ namespace CrewChiefV4.AMS2
             Boolean leaderHasFinished = previousGameState != null && previousGameState.SessionData.LeaderHasFinishedRace;
             currentGameState.SessionData.LeaderHasFinishedRace = leaderHasFinished;
             currentGameState.SessionData.IsDisqualified = shared.mRaceState == (int)eRaceState.RACESTATE_DISQUALIFIED;
+            currentGameState.SessionData.IsDNF = OwnRetirement(currentGameState.SessionData.SessionType, shared.mRaceState,
+                previousGameState != null && previousGameState.SessionData.SessionType == SessionType.Race ? previousGameState.SessionData.SessionPhase : SessionPhase.Unavailable,
+                previousGameState != null && previousGameState.SessionData.IsDNF);
 
             int numberOfLapsInSession = (int)shared.mLapsInEvent;
             // TODO: can probably just use the new mSessionDuration field for SessionTotalRunTime
@@ -768,6 +771,7 @@ namespace CrewChiefV4.AMS2
 
             opponentDriverNamesProcessedForThisTick.Clear();
             opponentDriverNamesProcessedForThisTick.Add(playerName);
+            if (currentGameState.retriedDriverNames.Count + currentGameState.disqualifiedDriverNames.Count == 0) retiredGhosts.Clear();
             positionsFilledForThisTick.Clear();
             positionsFilledForThisTick.Add((uint)currentGameState.SessionData.OverallPosition);
             // the player can appear many times in the participant data array. We have no sane way of knowing which is the 'correct' player.
@@ -800,6 +804,7 @@ namespace CrewChiefV4.AMS2
                                 Console.WriteLine("Opponent " + participantName + " has retired");
                                 currentGameState.retriedDriverNames.Add(participantName, null);
                             }
+                            retiredGhosts.Forget(participantName);
                             // remove this driver from the set immediately
                             currentGameState.OpponentData.Remove(participantName);
                             continue;
@@ -811,7 +816,14 @@ namespace CrewChiefV4.AMS2
                                 Console.WriteLine("Opponent " + participantName + " has been disqualified");
                                 currentGameState.disqualifiedDriverNames.Add(participantName, null);
                             }
+                            retiredGhosts.Forget(participantName);
                             // remove this driver from the set immediately
+                            currentGameState.OpponentData.Remove(participantName);
+                            continue;
+                        }
+                        if ((currentGameState.retriedDriverNames.ContainsKey(participantName) || currentGameState.disqualifiedDriverNames.ContainsKey(participantName)) &&
+                            retiredGhosts.StaysOut(participantName, participantStruct.mCurrentLapDistance))
+                        {
                             currentGameState.OpponentData.Remove(participantName);
                             continue;
                         }
@@ -1591,6 +1603,55 @@ namespace CrewChiefV4.AMS2
          * 
          * When we retire to the pit box, the raceState is set to RaceNotStarted
          */
+        /// <summary>
+        /// Interlagos 24.12.2026: Nach dem Einschlag in Runde 5 ging es zurück in die Garage, und die Crew sagte „Im Ziel“. AMS2 meldet
+        /// dann kein FINISHED, sondern DNF/RETIRED oder INVALID; alles davon war „Finished“. Nur FINISHED ist eine Zielankunft.
+        /// </summary>
+        internal static bool OwnRetirement(SessionType type, uint raceState, SessionPhase previousPhase, bool alreadyOut)
+        {
+            if (type != SessionType.Race) return false;
+            switch ((eRaceState)raceState)
+            {
+                case eRaceState.RACESTATE_DNF:
+                case eRaceState.RACESTATE_RETIRED:
+                    return true;
+                case eRaceState.RACESTATE_INVALID:
+                case eRaceState.RACESTATE_MAX:
+                    return alreadyOut || previousPhase == SessionPhase.Green || previousPhase == SessionPhase.Checkered || previousPhase == SessionPhase.FullCourseYellow;
+                case eRaceState.RACESTATE_FINISHED:
+                    return alreadyOut && previousPhase == SessionPhase.Finished; // ausgefallen bleibt ausgefallen, auch wenn das Rennen später endet
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Interlagos 24.12.2026: Zwei Sekunden nach dem Ausfall verlor AMS2 das Ausfallkennzeichen, der Wagen stand als eingefrorener Eintrag
+        /// (1200 m, 44 m/s) wieder im Feld, und Ben kündigte ihn zweimal als überrundeten Verkehr an. Wer ausgefallen ist, kommt erst
+        /// zurück, wenn er wirklich wieder fährt.
+        /// </summary>
+        internal sealed class RetiredGhosts
+        {
+            internal const float BackAfterMetres = 300;
+            private readonly Dictionary<string, KeyValuePair<float, float>> seen = new Dictionary<string, KeyValuePair<float, float>>();
+
+            internal bool StaysOut(string name, float lapDistance)
+            {
+                KeyValuePair<float, float> last;
+                if (!seen.TryGetValue(name, out last)) { seen[name] = new KeyValuePair<float, float>(lapDistance, 0); return true; }
+                float step = Math.Abs(lapDistance - last.Key);
+                float driven = last.Value + (step < 100 ? step : 0); // Sprung in die Garage ist keine Fahrt
+                seen[name] = new KeyValuePair<float, float>(lapDistance, driven);
+                return driven < BackAfterMetres;
+            }
+
+            /// <summary>Erneuter Ausfall oder neue Session: die Strecke zählt von vorn.</summary>
+            internal void Forget(string name) { seen.Remove(name); }
+            internal void Clear() { seen.Clear(); }
+        }
+
+        private readonly RetiredGhosts retiredGhosts = new RetiredGhosts();
+
         private SessionPhase mapToSessionPhase(SessionType sessionType, uint sessionState, uint raceState, int numParticipants, Boolean leaderHasFinishedRace,
             SessionPhase previousSessionPhase, float sessionTimeRemaining, float sessionRunTime, uint pitMode, eGameState gameState,
             Dictionary<string, OpponentData> opponentData, float playerSpeed, YellowFlagState yellowFlagState, DateTime now)

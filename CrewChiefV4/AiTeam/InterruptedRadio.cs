@@ -44,7 +44,8 @@ namespace CrewChiefV4.AiTeam
         {
             if (member == TeamMember.Sara) return false;
             if (spoken != null && Words(spoken) < MinWords) return false; // „Alles klar, Rob.“ ist kein Inhalt
-            if (string.IsNullOrEmpty(topic)) return true; // Antwort auf Robs Frage
+            // Granja Viana 25.12.: „Noch mal von eben: Das hat gerumst …“ – die Sofortsprüche nach einem Kontakt tragen kein Thema.
+            if (string.IsNullOrEmpty(topic)) return Array.IndexOf(CrewSpeechPolicy.IncidentPhrases, spoken) < 0; // sonst Antwort auf Robs Frage
             foreach (var prefix in TimeCritical) if (topic.StartsWith(prefix, StringComparison.Ordinal)) return false;
             foreach (var prefix in Lasting) if (topic.StartsWith(prefix, StringComparison.Ordinal)) return true;
             return false;

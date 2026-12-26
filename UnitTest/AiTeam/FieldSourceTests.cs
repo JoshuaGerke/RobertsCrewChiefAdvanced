@@ -59,6 +59,26 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public void Ams2_safety_car_is_no_competitor_and_extra_laps_are_read()
+        {
+            var b = new byte[AMS2FieldSource.StructSize];
+            U(b, AMS2FieldSource.oGame, 2); U(b, AMS2FieldSource.oSession, 5); U(b, AMS2FieldSource.oRace, 2);
+            I(b, AMS2FieldSource.oViewed, 0); I(b, AMS2FieldSource.oNum, 3);
+            S(b, AMS2FieldSource.oTrack, "Donington"); F(b, AMS2FieldSource.oLength, 4023f);
+            F(b, AMS2FieldSource.oDuration, 600f); F(b, AMS2FieldSource.oRemaining, 100f); I(b, AMS2FieldSource.oExtraLaps, 1);
+            for (int i = 0; i < 3; i++)
+            {
+                int o = AMS2FieldSource.oParts + i * AMS2FieldSource.PartSize;
+                b[o + AMS2FieldSource.pActive] = 1; S(b, o + AMS2FieldSource.pName, new[] { "Rob", "Ayrton", "Safety Car" }[i]);
+                U(b, o + AMS2FieldSource.pPlace, (uint)(i + 1));
+            }
+            var f = new FieldFrame();
+            Assert.IsTrue(AMS2FieldSource.ParseBuffer(b, f, T));
+            Assert.AreEqual(2, f.NumCars); Assert.AreEqual(3, f.Cars.Length, "auf der Strecke bleibt es sichtbar");
+            Assert.AreEqual(1, f.ExtraLaps);
+        }
+
+        [Test]
         public void Ams2_without_game_is_no_frame()
         {
             var b = new byte[AMS2FieldSource.StructSize];

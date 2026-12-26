@@ -82,7 +82,7 @@ namespace CrewChiefV4.AiTeam.Strategy
                 i.FuelCapacity = gs.FuelData.FuelCapacity;
             }
             var laps = ctx.Memory?.GetLaps() ?? new List<LapRecord>();
-            var fuel = laps.Where(l => !l.InPitLap && l.Valid && l.FuelUsed > 0 && l.FuelUsed < 1000).Reverse().Take(5).Select(l => (double)l.FuelUsed).ToList();
+            var fuel = laps.Where(l => !l.InPitLap && !l.Neutralised && l.Valid && l.FuelUsed > 0 && l.FuelUsed < 1000).Reverse().Take(5).Select(l => (double)l.FuelUsed).ToList();
             if (fuel.Count >= 2) i.FuelPerLapMeasured = StrategyPicture.Median(fuel);
 
             var energy = VirtualEnergyWatch.Current;
@@ -100,7 +100,7 @@ namespace CrewChiefV4.AiTeam.Strategy
             return i;
         }
 
-        /// <summary>Saubere Runden seit dem letzten Boxenbesuch, ohne die erste Rennrunde.</summary>
+        /// <summary>Saubere Runden seit dem letzten Boxenbesuch, ohne die erste Rennrunde und ohne Full Course Yellow.</summary>
         internal static List<KeyValuePair<int, double>> StintLaps(IList<LapRecord> laps)
         {
             var result = new List<KeyValuePair<int, double>>();
@@ -109,7 +109,7 @@ namespace CrewChiefV4.AiTeam.Strategy
             {
                 var l = laps[k];
                 if (l.InPitLap) break;
-                if (!l.Valid || l.LapNumber <= 1 || l.LapTime < 10 || l.LapTime > 3600) continue;
+                if (!l.Valid || l.Neutralised || l.LapNumber <= 1 || l.LapTime < 10 || l.LapTime > 3600) continue;
                 result.Add(new KeyValuePair<int, double>(l.LapNumber, l.LapTime));
             }
             result.Reverse();

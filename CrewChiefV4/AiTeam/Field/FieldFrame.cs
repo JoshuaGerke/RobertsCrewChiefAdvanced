@@ -104,6 +104,8 @@ namespace CrewChiefV4.AiTeam.Field
         public bool TimedSession, LapsSession;
         public float TimeRemaining = float.NaN, TimeDuration = float.NaN;
         public int SessionLaps = -1;
+        /// <summary>Volle Runden, die der Führende nach Ablauf der Uhr noch fährt (AMS2 „zusätzliche Runden“, RaceRoom „Zeit plus eine Runde“).</summary>
+        public int ExtraLaps;
         /// <summary>Renndauer der Rennen 1–3 im Event (Minuten bzw. Runden), -1 = nicht vorhanden.</summary>
         public int[] RaceMinutes = { -1, -1, -1 }, RaceLaps = { -1, -1, -1 };
         /// <summary>Kommende Sessions nach der laufenden, wenn die Sim sie meldet; leer = unbekannt.</summary>

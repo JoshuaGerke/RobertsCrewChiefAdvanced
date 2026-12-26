@@ -17,14 +17,13 @@ namespace CrewChiefV4.AiTeam
     /// 0.43 (A3, Imola 30.11.): „Rob, letzte Runde! Alles geben, aber sauber.“ wartete 24,6 s hinter Mik und Bens Speedtrap
     /// und wurde dann nach 0,08 s von einem Fehlalarm abgeschnitten. Danach galt sie als gesagt: zwei weitere Sätze mit
     /// „letzte Runde“ fielen weg, und Ben glaubte später, er hätte sie nie angesagt. Hier stehen die Regeln, wann eine
-    /// Ansage als gehört gilt, welche Ansagen geschützt sind und wie eine abgeschnittene einmal kurz wiederkommt.
+    /// Ansage als gehört gilt, welche Ansagen geschützt sind und wie ihre Kurzform lautet. Wiederholt wird an der zentralen Stelle
+    /// (<see cref="MustSayDesk"/>).
     /// </summary>
     internal static class RadioPlayback
     {
         /// <summary>Ab diesem Anteil gilt eine abgebrochene Ansage als gehört.</summary>
         internal const double HeardShare = .7;
-        /// <summary>So lange nach der Erkennung darf eine abgeschnittene Ansage noch einmal kommen.</summary>
-        internal static readonly TimeSpan RepeatWindow = TimeSpan.FromSeconds(20);
 
         internal static bool Heard(AudioState state, double playedSeconds, double lengthSeconds) =>
             state == AudioState.Ended ||
@@ -32,17 +31,6 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Rennstart und Rennende (Restrunden, letzte Runde, Zielankunft): nur eine bestätigte Gefahr darf sie abschneiden.</summary>
         internal static bool Protected(string topic) => topic == "race-end" || topic == "race-start" || topic == "race-finish";
-
-        /// <summary>Wurde die geschützte Ansage abgeschnitten, bevor Rob sie hören konnte, kommt sie einmal kurz wieder (20 s lang).</summary>
-        internal static bool ShouldRepeat(string topic, PlaybackOutcome outcome, bool alreadyRepeated, DateTime detectedUtc, DateTime now) =>
-            Protected(topic) && outcome.State == AudioState.Interrupted && !outcome.Heard && !alreadyRepeated &&
-            now >= detectedUtc && now - detectedUtc <= Window(topic);
-
-        /// <summary>
-        /// 0.47 (RaceRoom Silverstone 04.12.): Saras „links“ schnitt „Rob, grün“ nach 0,28 s ab; „Grün, los geht's!“ kam 4 s nach dem
-        /// Start. Ein Startruf kommt nur innerhalb von <see cref="RaceSituationWatch.StartCallLife"/> nach Grün wieder, später nie.
-        /// </summary>
-        internal static TimeSpan Window(string topic) => topic == "race-start" ? RaceSituationWatch.StartCallLife : RepeatWindow;
 
         /// <summary>Kurzform zum Wiederholen. Null, wenn es keine gibt.</summary>
         internal static string ShortForm(string topic, int lapsRemaining)
@@ -55,21 +43,6 @@ namespace CrewChiefV4.AiTeam
             }
             if (topic == "race-start") return RadioLanguage.T("Grün, los!", "Green, go!", "¡Verde, vamos!");
             return null;
-        }
-
-        /// <summary>Die Wiederholung einer abgeschnittenen Ansage, oder null.</summary>
-        internal static ObservedRaceCall Repeat(ObservedRaceCall call, PlaybackOutcome outcome, DateTime now)
-        {
-            if (call == null || !ShouldRepeat(call.Topic, outcome, call.RepeatOfInterrupted, call.DetectedUtc, now)) return null;
-            string text = ShortForm(call.Topic, call.LapsRemaining);
-            if (text == null) return null;
-            return new ObservedRaceCall
-            {
-                Topic = call.Topic, Text = text, Member = call.Member, Priority = Math.Max(call.Priority, LastLapPriority),
-                Position = -1, SessionId = call.SessionId, SessionType = call.SessionType, LapsRemaining = call.LapsRemaining,
-                DetectedUtc = call.DetectedUtc, ExpiresUtc = call.DetectedUtc + Window(call.Topic), RepeatOfInterrupted = true,
-                Evidence = "repeat_after_interruption;played_s=" + outcome.PlayedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + ";" + call.Evidence
-            };
         }
 
         /// <summary>Stufe der letzten Runde: vor Routine und Einordnungen, aber ohne Ben oder Mik ins Wort zu fallen.</summary>

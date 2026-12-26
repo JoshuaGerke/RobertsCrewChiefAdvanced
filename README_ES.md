@@ -8,16 +8,18 @@
 
 **Radio opcional bajo demanda:** Mantén los avisos clásicos de Crew Chief con IA solo cuando preguntes, o silencia todos los avisos automáticos sin perder las preguntas a la IA. [Modos de radio y controles (en inglés)](docs/radio-output-modes.md).
 
-> **Novedades de Alpha 0.54 – más rápido, más exacto, más variado: posiciones al instante, datos comprobados al hablar, menos radio.**
+> **Novedades de Alpha 0.56 – diferencias en continuo, avisos clave hasta que los hayas oído.**
 >
-> - **Las posiciones perdidas y ganadas siempre te llegan.** Un cambio de posición va ahora antes que los doblados, la técnica y los tiempos. Si no lo oíste porque Sara interrumpió o el mensaje caducó, vuelve a los cinco segundos con tu posición actual. En Mantorp y Daytona (21.12.) las posiciones perdidas llegaron hasta 40 s tarde o no llegaron, y en Mantorp (23.12.) «P9» se cortó a los 0,01 s.
-> - **Datos comprobados justo antes de hablar.** Los segundos hasta un doblado, las diferencias, las mejores vueltas y las comparaciones por sectores se miden de nuevo en el momento del aviso. Si ya has pasado al doblado, el aviso se omite. Un valor atípico en un sector («2,8 segundos en el sector 1») o una mejor vuelta que no encaja ya no se dice, y una vuelta anulada nunca cuenta como tu mejor vuelta.
-> - **Menos radio, tu duelo primero.** En las carreras del 21.12. el equipo habló entre el 37 y el 47 % del tiempo. Ahora hay un límite para los temas secundarios, los informes combinados son más cortos y en un duelo cerrado solo oyes diferencias. La distancia con el de delante y el de detrás ya no espera a una pausa en el duelo. Las paradas y los abandonos de la parrilla se mantienen, y las tres mayores velocidades punta llegan en una frase.
-> - **Más variedad.** Nuevas frases para temperaturas de neumáticos y frenos, daños, sectores, doblados, velocidad punta y el balance de media carrera, en alemán, inglés y español. «En tu clase» ya no acompaña a cada frase.
-> - **Última vuelta y meta.** «¡Última vuelta!» y «¡En meta!» vuelven una vez en versión corta si se cortaron. El aviso de meta y el balance de Ben ya no se repiten.
-> - **Una voz de reserva más natural.** Si se acaba tu saldo de ElevenLabs o el servicio no responde, el equipo habla primero con una voz de OpenRouter (medido: de 0,4 a 1,1 s hasta la frase completa) y solo después con la voz de Windows. Usa tu clave de OpenRouter y allí tiene un pequeño coste.
+> - **Diferencias en continuo durante el duelo.** Ben sigue sin pausa al de delante y al de detrás. Avisa cuando te acercas, cuando el de delante pierde tiempo, cuando estás a tiro y cuando los dos de delante cambian de posición, y da la situación más o menos una vez por vuelta. Si está en juego la victoria o el podio, lo dice. Con amarilla local las diferencias siguen con calma; solo espera la orden de atacar. ¿Demasiado o muy poco? Di «distancias menos a menudo» o «distancias más a menudo».
+> - **Tiempos bien pronunciados en alemán.** En la radio en alemán la voz recibe ahora los tiempos, las diferencias y los números en palabras. Antes se trababa con cifras como «1:48,788».
+> - **Avisos clave hasta que los hayas oído.** Tu posición, las últimas vueltas, tu propio abandono y los abandonos y paradas de la parrilla quedan en espera hasta que se oyen o dejan de ser ciertos. Antes se perdían si la radio estaba ocupada o Sara interrumpía. Si se hace tarde, llega solo la versión corta con la situación actual.
+> - **Meta y balance correctos.** Si cruzas la meta en paralelo con otro coche, el aviso espera un momento hasta que el orden es firme. El spotter ya no corta el aviso de meta ni el balance, y una vuelta anulada justo en la línea no cuenta como tu mejor vuelta.
+> - **Menos falsas alarmas.** Ya no hay «trompo» para coches cuya posición en pista solo da saltos. En un duelo cerrado no hay avisos de neumáticos fríos y la velocidad punta es una frase corta.
+> - **Más exacto en cada simulador.** RaceRoom: posición correcta en tu clase con parrillas mixtas y aviso de tu propio abandono. LMU con varias clases: «verde» solo cuando tu coche puede salir. AMS2: tu abandono ya no cuenta como llegada. iRacing: vuelven los nombres de las curvas; faltaban desde que el juego envía los nombres de los circuitos entre comillas. En todos los simuladores el safety car ya no cuenta como rival y las vueltas con full course yellow ya no falsean mejor vuelta y consumo.
+> - **Respuestas más rápidas si las quieres.** Las respuestas rápidas pueden usar el acceso exprés de OpenRouter. Ahorra unos 0,15 segundos, pero allí cada petición cuesta el doble. El acceso exprés viene desactivado. Para activarlo: **IA y radio** → **Modelos y respuestas** → **Acceso exprés (OpenRouter)** → **Sí · más rápido, doble precio** y reinicia Crew Chief.
+> - **Deseos solo para ahora.** Si dices «solo para esta sesión», el equipo ya no lo guarda para siempre.
 >
-> Las novedades anteriores, de Alpha 0.32 a 0.53.8, están en [14. Historial de versiones](#14-historial-de-versiones).
+> Las novedades anteriores, de Alpha 0.32 a 0.54, están en [14. Historial de versiones](#14-historial-de-versiones).
 >
 > **Órdenes por radio mientras conduces.** Pulsa el botón de radio y di:
 >
@@ -258,7 +260,16 @@ Un proyecto de Robert y Joshua Gerke.
 
 ## 14. Historial de versiones
 
-Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.54 está al principio de esta página.
+Las novedades de versiones de prueba anteriores, las más recientes primero. Lo nuevo de Alpha 0.56 está al principio de esta página.
+
+### Alpha 0.54: posiciones al instante, datos comprobados al hablar, menos radio
+
+- **Las posiciones perdidas y ganadas siempre te llegan.** Un cambio de posición va ahora antes que los doblados, la técnica y los tiempos. Si no lo oíste porque Sara interrumpió o el mensaje caducó, vuelve a los cinco segundos con tu posición actual. En Mantorp y Daytona (21.12.) las posiciones perdidas llegaron hasta 40 s tarde o no llegaron, y en Mantorp (23.12.) «P9» se cortó a los 0,01 s.
+- **Datos comprobados justo antes de hablar.** Los segundos hasta un doblado, las diferencias, las mejores vueltas y las comparaciones por sectores se miden de nuevo en el momento del aviso. Si ya has pasado al doblado, el aviso se omite. Un valor atípico en un sector («2,8 segundos en el sector 1») o una mejor vuelta que no encaja ya no se dice, y una vuelta anulada nunca cuenta como tu mejor vuelta.
+- **Menos radio, tu duelo primero.** En las carreras del 21.12. el equipo habló entre el 37 y el 47 % del tiempo. Ahora hay un límite para los temas secundarios, los informes combinados son más cortos y en un duelo cerrado solo oyes diferencias. La distancia con el de delante y el de detrás ya no espera a una pausa en el duelo. Las paradas y los abandonos de la parrilla se mantienen, y las tres mayores velocidades punta llegan en una frase.
+- **Más variedad.** Nuevas frases para temperaturas de neumáticos y frenos, daños, sectores, doblados, velocidad punta y el balance de media carrera, en alemán, inglés y español. «En tu clase» ya no acompaña a cada frase.
+- **Última vuelta y meta.** «¡Última vuelta!» y «¡En meta!» vuelven una vez en versión corta si se cortaron. El aviso de meta y el balance de Ben ya no se repiten.
+- **Una voz de reserva más natural.** Si se acaba tu saldo de ElevenLabs o el servicio no responde, el equipo habla primero con una voz de OpenRouter (medido: de 0,4 a 1,1 s hasta la frase completa) y solo después con la voz de Windows. Usa tu clave de OpenRouter y allí tiene un pequeño coste.
 
 ### Alpha 0.53.8: RaceRoom, AMS2 y LMU – el aviso de meta siempre llega, vueltas bien validadas, radio más tranquila
 

@@ -196,6 +196,7 @@ namespace CrewChiefV4.AiTeam
         private DateTime fieldUtc = DateTime.MinValue;
         private bool gridDone, lastLapDone, finishDone, finishLatched, ownPitSinceStable, wasInPit;
         private ChronicleEntry finishEntry;
+        private DateTime tightFinishUtc;
         private float best = -1;
 
         internal ChronicleRecorder(RaceChronicle chronicle = null) { this.chronicle = chronicle ?? RaceChronicle.Current; }
@@ -204,7 +205,7 @@ namespace CrewChiefV4.AiTeam
         {
             session = gs.SessionData.SessionId; type = gs.SessionData.SessionType;
             stableRank = candidateRank = 0; lastLap = -1; candidateSince = fieldUtc = DateTime.MinValue; stableField.Clear();
-            gridDone = lastLapDone = finishDone = finishLatched = ownPitSinceStable = wasInPit = false; best = -1; finishEntry = null;
+            gridDone = lastLapDone = finishDone = finishLatched = ownPitSinceStable = wasInPit = false; best = -1; finishEntry = null; tightFinishUtc = DateTime.MinValue;
             chronicle.Follow(gs);
         }
 
@@ -266,17 +267,33 @@ namespace CrewChiefV4.AiTeam
                 lastLapDone = true;
                 chronicle.Add(gs, now, ChronicleKind.LastLap, source: "letzte_runde");
             }
-            if (!finishDone && (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished) && s.ClassPosition > 0 && gridDone)
+            // Interlagos 24.12.: Der Ausfall in Runde 5 stand als „zielankunft“ in der Chronik.
+            if (!finishDone && !s.IsDNF && (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished) && s.ClassPosition > 0 && gridDone)
             {
                 finishDone = true;
                 finishEntry = chronicle.Add(gs, now, ChronicleKind.Finish, positionBefore: FirstGrid(), source: "zielankunft");
             }
             // AMS2 Buenos Aires 04.12.: Zielansage „Platz 11“, Bilanz danach „Platz 10“. Karierte Flagge gilt ab dem Sieger, Robs Platz
             // steht erst an seiner eigenen Linie fest, und das Live-Feld sortiert danach noch um. Der Platz an der Linie wird festgehalten.
-            if (!finishLatched && finishEntry != null && s.SessionPhase == SessionPhase.Finished && s.ClassPosition > 0)
+            if (!finishLatched && !s.IsDNF && finishEntry != null && s.SessionPhase == SessionPhase.Finished && s.ClassPosition > 0)
             {
                 finishLatched = true;
                 finishEntry.Position = s.ClassPosition; finishEntry.Detail = AtOwnLine;
+                tightFinishUtc = LapWatch.TightFinish(s) ? now : DateTime.MinValue;
+            }
+            // Daytona 26.12.: Mendes war einen Hauch früher über der Linie, RaceRoom tauschte die Plätze 1,1 s später. Nur bei einem Zieleinlauf Seite an
+            // Seite und nur um einen Platz; das spätere Umsortieren des Feldes (Buenos Aires) zählt weiter nicht.
+            else if (tightFinishUtc != DateTime.MinValue)
+            {
+                int was = finishEntry.Position;
+                if (now - tightFinishUtc > TimeSpan.FromSeconds(2.5) || now < tightFinishUtc) tightFinishUtc = DateTime.MinValue;
+                else if (Math.Abs(s.ClassPosition - was) == 1)
+                {
+                    bool lost = s.ClassPosition > was; var rival = RaceDataTools.Neighbour(gs, lost);
+                    chronicle.Add(gs, now, lost ? ChronicleKind.PositionLost : ChronicleKind.PositionGained, rival, lost ? s.OpponentKeyInFront : s.OpponentKeyBehind,
+                        OnTrack, "ziellinie", positionBefore: was);
+                    finishEntry.Position = s.ClassPosition; tightFinishUtc = DateTime.MinValue;
+                }
             }
 
             if (!gridDone || !green || s.ClassPosition <= 0) return;

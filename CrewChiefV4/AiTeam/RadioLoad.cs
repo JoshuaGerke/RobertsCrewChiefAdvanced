@@ -33,9 +33,9 @@ namespace CrewChiefV4.AiTeam
         /// <summary>
         /// 0.54 (Mantorp 21.12.: 63 % Sprechzeit im dichten Teil, Daytona 47 %): Hat die Crew in den letzten zwei Minuten schon so viel geredet,
         /// warten Einordnungen, Geschichten, Topspeed und Zusammenfassungen (<see cref="Colour"/>). Sicherheit, eigener Platz, eigener Kampf,
-        /// eigene Runde sowie Boxenstopps und Ausfälle kommen immer.
+        /// eigene Runde sowie Boxenstopps und Ausfälle kommen immer. 0.54.2: Mit .38 lagen die Rennen vom 25.12. noch bei 43 bis 46 %.
         /// </summary>
-        internal const double ShareLimit = .38;
+        internal const double ShareLimit = .33;
         internal static readonly TimeSpan ShareWindow = TimeSpan.FromMinutes(2), FightMemory = TimeSpan.FromSeconds(3);
         /// <summary>Länger als das redet niemand auf Rob ein, solange ein Gegner näher als <see cref="RadioVariants.BriefGapSeconds"/> ist.</summary>
         internal const double LongCallSeconds = 9;
@@ -168,7 +168,9 @@ namespace CrewChiefV4.AiTeam
 
         /// <summary>Etwa 2,6 Wörter pro Sekunde am Funk, plus Ein- und Ausklang.</summary>
         internal static double EstimateSeconds(string text) =>
-            string.IsNullOrWhiteSpace(text) ? 0 : .6 + text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length / 2.6;
+            // Dreistellige Zahlen dauern so lang wie ein halber Satz: der Topspeed-Vergleich mit fünf Zahlen lief 15 s statt geschätzter 7 (Daytona 26.12.).
+            string.IsNullOrWhiteSpace(text) ? 0 : .6 + text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length / 2.6 +
+                System.Text.RegularExpressions.Regex.Matches(text, @"(?<![\d,.:])\d{3}(?![\d,.:]*\d)").Count * 1.1;
 
         internal void NoteSpoken(string topic, string text, DateTime now)
         {
@@ -255,7 +257,7 @@ namespace CrewChiefV4.AiTeam
             // Zweikampf. Paul Ricard 05.12.: „Mickey Rinaldi ist bis auf 1,7 s ran“ kam 17,7 s später. Die Warnung nach hinten geht
             // an der Anspannung vorbei (Rob: Verteidigen hat Vorrang). Sektorvergleich, Einordnungen und Geschichten bleiben beim
             // Fenster „eine Kampf-Einordnung pro Runde“ (Road America 02.12.), sonst redet die Crew im Dauerduell zu viel.
-            topic == "rear-pressure" || topic == "race-rear-pressure";
+            topic == "rear-pressure" || topic == "race-rear-pressure" || ChaseWatch.Topic(topic);
 
         /// <summary>
         /// RaceRoom Hockenheim 23.11.: „Neue persönliche Bestzeit 1:45,073“ wartete 11-mal, der Verbrauch der ersten Runde 15-mal

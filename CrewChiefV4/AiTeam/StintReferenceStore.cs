@@ -38,8 +38,11 @@ namespace CrewChiefV4.AiTeam
                 if (!File.Exists(path)) return;
                 if (new FileInfo(path).Length > 256 * 1024) { writable = false; return; }
                 var data = JObject.Parse(File.ReadAllText(path, Encoding.UTF8));
-                if ((int?)data["schema"] != 1 || !(data["stints"] is JArray items) || items.Count > Capacity ||
-                    !items.All(ValidEpisode)) { writable = false; return; }
+                if ((int?)data["schema"] != 1 || !(data["stints"] is JArray items) || items.Count > Capacity) { writable = false; return; }
+                foreach (var o in items.OfType<JObject>())
+                    foreach (var key in new[] { "fahrzeug", "strecke", "layout" })
+                        if (o[key]?.Type == JTokenType.String) o[key] = RaceFactContext.WithoutQuotes((string)o[key]);
+                if (!items.All(ValidEpisode)) { writable = false; return; }
                 episodes.AddRange(items.Cast<JObject>());
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException ||

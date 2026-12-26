@@ -54,6 +54,8 @@ namespace CrewChiefV4.AiTeam
             stillCurrent=detail.StillCurrent;return detail.Text;
         }
         internal bool ConfirmedPass;
+        /// <summary>Kurz nach der letzten gehörten Platzmeldung: nur Platz und Name, fester Satz ohne Sprachmodell.</summary>
+        internal bool Brief;
         internal RadioVariantCursor VariantCursor, AdditionalVariantCursor;
         internal Action<DateTime> PlaybackCompleted;
         internal string VariantGroup;
@@ -123,7 +125,8 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             // If the optional detail expires during rendering, the ordinary retry can still report the pass.
-            if (!ConfirmedPass || Volatile.Read(ref attempts) != 1 || context == null || !context.SendDriverNames)
+            // 0.55: höchstens ein Zusatz. Mit Revanche und Vordermann wurden es 28 Wörter, und die Ansage wurde abgeschnitten.
+            if (!ConfirmedPass || Brief || Volatile.Read(ref attempts) != 1 || Text.Split(' ').Length > BattleVoice.WordsFor(Topic) || context == null || !context.SendDriverNames)
                 return Text;
 
             var state = context.GameState;
@@ -188,8 +191,56 @@ namespace CrewChiefV4.AiTeam
         /// <c>Obstruction</c> dürfen eine geschützte Ansage (letzte Runde, Start, Antwort an Rob) abschneiden.
         /// </summary>
         internal Hazards.Hazard Hazard;
-        /// <summary>Kurze Wiederholung einer abgeschnittenen geschützten Ansage; kommt nur einmal.</summary>
-        internal bool RepeatOfInterrupted;
+        /// <summary>Wievielte Wiederholung einer abgeschnittenen Pflichtansage das ist (siehe <see cref="MustSayDesk"/>).</summary>
+        internal int Repeats;
+        /// <summary>Seit wann die Ansage (oder ihre Wiederholung) an der zentralen Stelle wartet.</summary>
+        internal DateTime WaitsSinceUtc;
+        /// <summary>Das eigene Ende gilt auch, wenn die Sim gleich danach die Session wechselt.</summary>
+        internal bool SurvivesSession;
+        /// <summary>Kurzer Satz mit dem Stand von jetzt, falls der ausführliche zu spät käme.</summary>
+        internal Func<GameStateData, string> ShortText;
+
+        /// <summary>Ab jetzt die Kurzform: ein fester Satz ohne Sprachmodell, Vorgeschichte und Zusatz.</summary>
+        internal void UseShort(GameStateData gs)
+        {
+            string shorter = ShortText?.Invoke(gs);
+            ShortText = null;
+            if (string.IsNullOrWhiteSpace(shorter)) return;
+            Text = shorter; Brief = true; RefreshText = null; PitGain = null; ConfirmedPass = false;
+            var duty = MustSayDesk.Rank(Topic);
+            if (duty == Duty.OwnPlace || duty == Duty.LapsLeft) AdditionalValidity = null; // sie gehörte zum langen Satz (Manöver, Führung)
+            VariantCursor = AdditionalVariantCursor = null; VariantGroup = ReferenceTemplate = null;
+        }
+
+        /// <summary>Nur noch der Platz, ohne Lob und Manöver.</summary>
+        internal bool PlaceOnly(GameStateData gs)
+        {
+            if (AdditionalValidity == null || StatedPosition <= 0 || gs?.SessionData == null) return false;
+            string rank = RaceRadioLanguage.Rank(gs.SessionData, StatedPosition);
+            ShortText = live => AiRadioSchedule.Of(DetectedUtc.Second,
+                RadioLanguage.T("Jetzt " + rank + ".", "Now " + rank + ".", "Ahora " + rank + "."),
+                RadioLanguage.T("Du bist jetzt auf " + rank + ".", "You're " + rank + " now.", "Ahora vas " + rank + "."),
+                RadioLanguage.T(rank + " jetzt. Konzentriert weiter.", rank + " now. Stay focused.", rank + " ahora. Sigue concentrado."));
+            UseShort(gs);
+            return true;
+        }
+
+        /// <summary>Dieselbe Ansage noch einmal, nachdem sie abgeschnitten wurde.</summary>
+        internal ObservedRaceCall Again(DateTime until, string text, double playedSeconds)
+        {
+            var again = (ObservedRaceCall)MemberwiseClone();
+            again.deliveryState = again.attempts = again.playbackInterrupted = again.pitGainSpoken = 0;
+            again.playbackStartedTicks = again.playbackEndedTicks = again.retryNotBeforeTicks = 0;
+            again.consumedOnly = again.ExpiryLogged = false;
+            again.EventId = Guid.NewGuid().ToString("N");
+            again.Repeats = Repeats + 1;
+            if (MustSayDesk.Rank(Topic) != Duty.OwnPlace) again.Position = -1; // nur die Platzmeldung hängt am Platz
+            again.ExpiresUtc = until;
+            if (text != null) again.ShortText = live => text;
+            if (again.ShortText != null) again.UseShort(null);
+            again.Evidence = "repeat_after_interruption;played_s=" + playedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + ";of=" + EventId + ";" + Evidence;
+            return again;
+        }
         internal Func<RaceDataContext, string> RefreshText;
         internal Func<RaceDataContext, float> RefreshGapS;
         internal float SpokenGapS = -1;
@@ -248,7 +299,7 @@ namespace CrewChiefV4.AiTeam
             set { expiresUtc = value; }
         }
         private DateTime expiresUtc;
-        private readonly long busyAtCreate = DriverRadioGate.BusyTicks(DateTime.UtcNow);
+        private long busyAtCreate = DriverRadioGate.BusyTicks(DateTime.UtcNow);
         /// <summary>Funkzeit seit der Erkennung, die nicht gegen die Lebensdauer zählt.</summary>
         internal TimeSpan WaitCredit => DriverRadioGate.Credit(busyAtCreate, DateTime.UtcNow);
         private int deliveryState, attempts;
@@ -356,15 +407,19 @@ namespace CrewChiefV4.AiTeam
             Volatile.Write(ref deliveryState, 0);
             LiveDiagnostics.Decision(Topic, "held", reason, Evidence, EventId);
         }
-        public bool IsValid(GameStateData gs, DateTime now)
+        public bool IsValid(GameStateData gs, DateTime now) => IsValid(gs, now, false);
+
+        /// <param name="placeOnly">Ohne die Zusatzbedingung des Satzes (sauberes Manöver, kein Gelb): Stimmt noch, was die Ansage im Kern meldet?</param>
+        internal bool IsValid(GameStateData gs, DateTime now, bool placeOnly)
         {
             if (gs == null || DeliveryFailed || now < DetectedUtc || now > ExpiresUtc) return false;
             if (gs.SourceTelemetryUtc != DateTime.MinValue &&
                 (now < gs.SourceTelemetryUtc || now - gs.SourceTelemetryUtc > TimeSpan.FromSeconds(1))) return false;
             var s = gs.SessionData;
+            if (SurvivesSession) return s.SessionType != SessionType.Race || s.SessionPhase != SessionPhase.Green;
             bool weather = AllowPitlane && (Topic ?? "").StartsWith("weather-", StringComparison.Ordinal);
             bool pit = AllowPitlane && (Topic == "pit-limit" || Topic == "pit-speed" || Topic == "pit-exit" ||
-                Topic == "pit-arrival-support" || Topic == "pit-repair-wait" || Topic == "pit-repair-time" || Topic == "pit-tyre-report" || Topic == "pit-service-status" || Topic == "pit-service-plan" || Topic == "race-retired");
+                Topic == "pit-arrival-support" || Topic == "pit-repair-wait" || Topic == "pit-repair-time" || Topic == "pit-repair-done" || Topic == "pit-tyre-report" || Topic == "pit-service-status" || Topic == "pit-service-plan" || Topic == "race-retired");
             bool greeting = AllowPitlane && Topic == "greeting" && SessionGreetingDirector.SafeToGreet(
                 s.SessionType, s.SessionPhase, gs.PitData.InPitlane, gs.PositionAndMotionData.CarSpeed);
             if (Topic == "greeting" && !greeting) return false;
@@ -388,11 +443,15 @@ namespace CrewChiefV4.AiTeam
             bool blackFlag = Topic == "warning-flag-5" && RaceExclusion.Active(gs);
             // Strafe für Tempo in der Boxengasse kommt in der Boxengasse – dort muss sie auch gesagt werden dürfen.
             bool penalty = Topic == "warning-penalty" || (Topic ?? "").StartsWith("warning-rc-pen", StringComparison.Ordinal);
-            bool phaseValid = blackFlag || retiredAfterFlag || disqualified || liveWarning || pitFinish || qualifyingResult || qualifyingLast || formation || greeting || (weather || pit) && (s.SessionPhase == SessionPhase.Garage || s.SessionPhase == SessionPhase.Gridwalk || s.SessionPhase == SessionPhase.Countdown || s.SessionPhase == SessionPhase.FullCourseYellow || s.SessionPhase == SessionPhase.Formation) || s.SessionPhase == SessionPhase.Green || AllowLapFinish &&
+            // 0.54.2 (AMS2 Granja Viana 25.12.): Sechs Ausfälle während der Safety-Car-Phase wurden erkannt und als „field_facts_changed“
+            // verworfen. Ausfall, Abgang und Box kommen im ganzen Feld immer mit Namen (Prüfliste 11), auch unter Gelb.
+            // 0.55: und auch, während Rob selbst in der Box steht – da hat er am meisten Ruhe dafür.
+            bool fieldNews = s.SessionType == SessionType.Race && NativeFieldEvents.SaraNews(Topic);
+            bool phaseValid = fieldNews && s.SessionPhase == SessionPhase.FullCourseYellow || blackFlag || retiredAfterFlag || disqualified || liveWarning || pitFinish || qualifyingResult || qualifyingLast || formation || greeting || (weather || pit) && (s.SessionPhase == SessionPhase.Garage || s.SessionPhase == SessionPhase.Gridwalk || s.SessionPhase == SessionPhase.Countdown || s.SessionPhase == SessionPhase.FullCourseYellow || s.SessionPhase == SessionPhase.Formation) || s.SessionPhase == SessionPhase.Green || AllowLapFinish &&
                 SessionLapObserver.Supported(s.SessionType) && (Topic == "own-lap" || Topic == "near-best") &&
                 (s.SessionPhase == SessionPhase.Checkered || s.SessionPhase == SessionPhase.Finished);
             return s.SessionId == SessionId && s.SessionType == SessionType && phaseValid &&
-                (!gs.PitData.InPitlane || brief || blackFlag || penalty || disqualified || pitFinish || qualifyingResult || weather || pit || greeting) && (Position < 0 || s.ClassPosition == Position) && (AdditionalValidity == null || AdditionalValidity(gs)) && (TimedValidity == null || TimedValidity(gs,now)) &&
+                (!gs.PitData.InPitlane || fieldNews || brief || blackFlag || penalty || disqualified || pitFinish || qualifyingResult || weather || pit || greeting) && (Position < 0 || s.ClassPosition == Position) && (placeOnly || AdditionalValidity == null || AdditionalValidity(gs)) && (TimedValidity == null || TimedValidity(gs,now)) &&
                 (LapsRemaining < 0 || (!s.SessionHasFixedTime && s.SessionLapsRemaining == LapsRemaining)) &&
                 (CompletedLaps < 0 || s.CompletedLaps == CompletedLaps) && GapStillValid(gs, now, true, AheadName, AheadGap) && GapStillValid(gs, now, false, BehindName, BehindGap);
         }
@@ -478,7 +537,7 @@ namespace CrewChiefV4.AiTeam
         {
             if (spokenPitGain != null && now >= spokenPitGainUtc && now - spokenPitGainUtc <= TimeSpan.FromSeconds(12) && spokenPitGain.Matches(fact))
                 return true;
-            return pending.Any(call => call.PitGain != null && call.PitGain.Matches(fact) &&
+            return Desk.Any(call => call.PitGain != null && call.PitGain.Matches(fact) &&
                 (call.PitGainWasSpoken || call.MaySpeakPitGain && call.DeliveryStartedUtc == DateTime.MinValue &&
                     call.IsValid(live, now) && call.PitGain.StillInPits(live)));
         }
@@ -488,9 +547,26 @@ namespace CrewChiefV4.AiTeam
         // Rob zuletzt wirklich gehört hat, wird deshalb gemerkt; ist der stabile Platz schlechter, wird nachgemeldet.
         private readonly object heardGate = new object();
         private int heardPosition, heardBefore, unheardPosition;
+        private int cutPosition; private DateTime cutUtc = DateTime.MinValue;    // angefangene, aber abgeschnittene Platzmeldung
+        /// <summary>
+        /// Daytona 26.12., 17:15:45: „Platz 3“ war nach 1,7 s abgeschnitten, dann holte Rob Platz 2 zurück – und hörte nichts, weil Platz 2 noch als
+        /// letzter gehörter Platz galt. Hat eine Meldung schon angefangen, ist der Rückgewinn eine Nachricht.
+        /// </summary>
+        internal static readonly TimeSpan CutCounts = TimeSpan.FromSeconds(45);
+        private DateTime heardBeforeUtc = DateTime.MinValue;
+        /// <summary>Hier warten die eigenen Pflichtansagen (Platz, Restrunden), bis Rob sie gehört hat oder sie nicht mehr stimmen.</summary>
+        internal readonly MustSayDesk Desk = new MustSayDesk();
+        public ActiveRaceObserver()
+        {
+            Desk.PlaceHeardSince = (place, since) => { lock (heardGate) return heardPosition == place && heardUtc > since; };
+            Desk.Started = call => { if (!call.ConsumedOnly && call.DeliveryStartedUtc > lastCall) lastCall = call.DeliveryStartedUtc; NoteStarted(call); };
+        }
         private DateTime heardUtc = DateTime.MinValue, unheardSince, nextCatchUp;
         /// <summary>So lange darf ein verlorener Platz ungesagt bleiben, dann kommt die Sammelmeldung mit dem aktuellen Platz.</summary>
-        internal static readonly TimeSpan UnheardPlaceAfter = TimeSpan.FromSeconds(5), CatchUpRepeat = TimeSpan.FromSeconds(8);
+        internal static readonly TimeSpan UnheardPlaceAfter = TimeSpan.FromSeconds(3), CatchUpRepeat = TimeSpan.FromSeconds(4);
+        private DateTime backOnTrackUtc = DateTime.MinValue;    // nach dem Stopp kennt Rob seinen Platz erst, wenn er ihn gehört hat
+        /// <summary>So lange hat die Boxenausfahrt („du bist raus, Platz …“) Zeit, den Platz selbst zu nennen.</summary>
+        internal static readonly TimeSpan RejoinCallFirst = TimeSpan.FromSeconds(12);
 
         /// <summary>Eine Ansage mit Robs aktuellem Platz ist am Funk (egal von welchem Wächter). Darf vom Audio-Thread kommen.</summary>
         internal void NotePositionHeard(int position, int sessionId, DateTime utc)
@@ -499,36 +575,39 @@ namespace CrewChiefV4.AiTeam
             lock (heardGate)
             {
                 if (sessionId != session || utc <= heardUtc) return;
-                heardBefore = heardPosition; heardPosition = position; heardUtc = utc;
+                heardBefore = heardPosition; heardBeforeUtc = heardUtc; heardPosition = position; heardUtc = utc; cutPosition = 0;
             }
         }
 
         /// <summary>Die Ansage wurde abgeschnitten, bevor Rob sie hören konnte: Es gilt wieder der vorher gehörte Platz.</summary>
         internal void NotePositionCut(DateTime utc)
         {
-            lock (heardGate) if (utc == heardUtc && heardBefore > 0) { heardPosition = heardBefore; heardBefore = 0; }
+            lock (heardGate) if (utc == heardUtc && heardBefore > 0) { cutPosition = heardPosition; cutUtc = utc; heardPosition = heardBefore; heardBefore = 0; heardUtc = heardBeforeUtc; }
         }
 
+        // Granja Viana 25.12.: 16 Platzmeldungen zu je 8 s waren ein Drittel der Sprechzeit, und viele verfielen, weil der Platz schneller
+        // wechselte. Hat Rob gerade erst einen Platz gehört, kommt der nächste sofort und knapp: Platz und Name, ohne Vorgeschichte.
+        internal static readonly TimeSpan QuickPlaceChange = TimeSpan.FromSeconds(25);
+        private bool PlaceJustHeard(DateTime now) { lock (heardGate) return heardUtc != DateTime.MinValue && now >= heardUtc && now - heardUtc < QuickPlaceChange; }
+
         /// <summary>Der Platz, den Rob kennt (gehört, sonst Startplatz bzw. Platz nach der Box); 0 = keiner.</summary>
+        internal bool StartVerdictDone => startVerdictDone;
         internal int KnownPosition { get { lock (heardGate) return heardPosition; } }
 
         private void ResetKnownPosition(int position)
         {
-            lock (heardGate) { heardPosition = position > 0 ? position : 0; heardBefore = 0; }
+            lock (heardGate) { heardPosition = position > 0 ? position : 0; heardBefore = 0; cutPosition = 0; }
             unheardPosition = 0;
         }
 
-        private void RememberSpokenPitGain()
+        private void NoteStarted(ObservedRaceCall call)
         {
-            foreach (var call in pending)
-            {
-                if (CrewMemory.NamesPlace(call) && call.ReachedDriver) NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
-                if (!call.PitGainWasSpoken || call.DeliveryStartedUtc <= spokenPitGainUtc) continue;
-                spokenPitGain = call.PitGain;
-                spokenPitGainUtc = call.DeliveryStartedUtc;
-            }
+            if (CrewMemory.NamesPlace(call) && call.ReachedDriver) NotePositionHeard(call.StatedPosition, call.SessionId, call.DeliveryStartedUtc);
+            if (!call.PitGainWasSpoken || call.DeliveryStartedUtc <= spokenPitGainUtc) return;
+            spokenPitGain = call.PitGain;
+            spokenPitGainUtc = call.DeliveryStartedUtc;
         }
-        private bool wasGreen, startVerdictDone;
+        private bool wasGreen, startVerdictDone, pittedOnFirstLap;
         private int startPosition;
         private DateTime greenSinceUtc = DateTime.MinValue; private bool sawNonGreen;
         internal static bool StartScrum(bool race, int completedLaps, TimeSpan sinceGreen) =>
@@ -549,14 +628,14 @@ namespace CrewChiefV4.AiTeam
             lossFrom = 0; lossStarted = DateTime.MinValue; lossCall = null;
             pressureRival = reportedPressureRival = null;
             pressureCall = null; pendingPressureRival = null;
-            ResetKnownPosition(0); heardUtc = unheardSince = nextCatchUp = DateTime.MinValue;
+            ResetKnownPosition(0); heardUtc = heardBeforeUtc = unheardSince = nextCatchUp = backOnTrackUtc = DateTime.MinValue; Desk.Reset();
             pressureAt = reportedPressureAt = DateTime.MinValue;
             passVariants = new RadioVariantCursor();
             previousFrontKey = null;
             recentFrontPit = spokenPitGain = null;
             spokenPitGainUtc = DateTime.MinValue;
             lastCutWarnings = lastCompletedLaps = 0; lastLapValid = false; lastConductIssue = DateTime.MinValue;
-            lastEndLap = -1; endLapCompleted = -1; endLapArmedUntil = DateTime.MinValue; session = int.MinValue; lastTick = lastCall = DateTime.MinValue; wasGreen = false; previousInPits = false; startVerdictDone = false;
+            lastEndLap = -1; endLapCompleted = -1; endLapArmedUntil = DateTime.MinValue; session = int.MinValue; lastTick = lastCall = DateTime.MinValue; wasGreen = false; previousInPits = false; startVerdictDone = pittedOnFirstLap = false;
         }
 
         public void Observe(GameStateData gs, DateTime now, string driverName, int intervalSeconds,
@@ -578,7 +657,8 @@ namespace CrewChiefV4.AiTeam
             lastCutWarnings = gs.PenaltiesData.CutTrackWarnings; lastCompletedLaps = s.CompletedLaps; lastLapValid = s.CurrentLapIsValid;
             lastTick = now;
             bool green = s.SessionType == SessionType.Race && s.SessionPhase == SessionPhase.Green;
-            RememberSpokenPitGain();
+            foreach (var call in pending) NoteStarted(call);
+            Desk.Take(gs, now, true); // Gehörtes und Überholtes austragen, bevor der Platz neu bewertet wird
             if (green && wasGreen && !previousInPits && !gs.PitData.InPitlane && stablePosition > 1 && previousFrontKey != null &&
                 previousCars.TryGetValue(previousFrontKey, out var oldFront) && oldFront.Position == stablePosition - 1 && oldFront.Active && !oldFront.Pit &&
                 gs.OpponentData.TryGetValue(previousFrontKey, out var entering) && entering != null && entering.IsActive && entering.InPits &&
@@ -594,13 +674,17 @@ namespace CrewChiefV4.AiTeam
             // Kurzes Startfazit nach der ersten halben Runde (Robs Wunsch), einmal pro Rennen, in wechselnden Formulierungen
             float trackLength = s.TrackDefinition == null ? 0 : s.TrackDefinition.trackLength;
             float lapDistance = gs.PositionAndMotionData.DistanceRoundTrack;
-            if (green && !startVerdictDone && startPosition > 0 && s.CompletedLaps == 0 && s.ClassPosition > 0 && !gs.PitData.InPitlane &&
+            if (green && s.CompletedLaps == 0 && gs.PitData.InPitlane) pittedOnFirstLap = true;
+            if (green && !startVerdictDone && startPosition > 0 && s.CompletedLaps == 0 && s.ClassPosition > 0 && !gs.PitData.InPitlane && !previousInPits &&
                 trackLength > 500 && lapDistance >= trackLength / 2 && lapDistance < trackLength * .85f)
             {
                 startVerdictDone = true;
                 int verdictVariant = Environment.TickCount & 0xFF, verdictStart = startPosition, verdictSession = s.SessionId, verdictStory = storyVariant;
                 // Rennverständnis (Rob 21.11.): an wem vorbei, wer vorbei – aus der Rennchronik, nur mit erlaubten Namen.
+                bool earlyStop = pittedOnFirstLap && !RaceStartLatch.FromPitlane(s);
                 Func<SessionData, string> compose = snapshot => {
+                    // Interlagos 24.12.: Kontakt, Stopp in Runde 1 – und dann „zwei Plätze verloren“ ohne ein Wort dazu.
+                    if (earlyStop) return EarlyStopVerdict(snapshot, driverName, verdictVariant);
                     string startText = StartVerdict(snapshot, verdictStart, driverName, verdictVariant);
                     var chronicle = RaceChronicle.Current;
                     if (names && chronicle.Session == verdictSession && chronicle.Type == SessionType.Race)
@@ -632,7 +716,11 @@ namespace CrewChiefV4.AiTeam
             {
                 stablePosition = s.ClassPosition; candidatePosition = 0;
                 lossFrom = 0; lossCall = null;
-                ResetKnownPosition(s.ClassPosition);
+                // Granja Viana 25.12.: Rob lag vorn, ohne es gehört zu haben. Das folgende Full Course Yellow setzte den ungehörten Platz als
+                // bekannt, er kam nie. Unter Gelb gilt weiter der gehörte Platz; danach holt ObserveUnheardPlace ihn nach.
+                if (s.SessionPhase != SessionPhase.FullCourseYellow || KnownPosition <= 0 || flagReorder || gs.PitData.InPitlane || previousInPits || s.ClassPosition <= 0)
+                    ResetKnownPosition(s.ClassPosition);
+                Desk.DropPlace("place_not_counted_now");
                 // Keep a deferred formation call across formation samples so it can retry delivery.
                 pending.RemoveAll(c => c.Topic != "formation" || !RaceSituationWatch.InFormation(gs, now) || gs.PitData.InPitlane);
             }
@@ -661,7 +749,7 @@ namespace CrewChiefV4.AiTeam
                             var rival = pair.Value;
                             if (rival == null || !previousCars.TryGetValue(pair.Key, out before) || before.Identity != RaceReader.Identity(pair.Key, rival) ||
                                 before.Position != candidatePosition || rival.ClassPosition != stablePosition ||
-                                rival.CarClass == null || gs.carClass == null || rival.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                                rival.CarClass == null || gs.carClass == null || !CarData.IsCarClassEqual(rival.CarClass, gs.carClass, false)) continue;
                             candidatePit |= before.Pit || rival.InPits;
                             float delta = (s.CompletedLaps - rival.CompletedLaps) * (s.TrackDefinition == null ? 0 : s.TrackDefinition.trackLength) +
                                 gs.PositionAndMotionData.DistanceRoundTrack - rival.DistanceRoundTrack;
@@ -694,7 +782,9 @@ namespace CrewChiefV4.AiTeam
                     // 0.54: Den Vergleich „vorgerückt oder nur zurück auf dem alten Platz“ macht der Platz, den Rob gehört hat, nicht eine
                     // Meldung, die nie ankam.
                     if (known > 0) lastAnnouncedPosition = known;
-                    pending.RemoveAll(c => c.Topic == "position" || c.Topic == "summary");
+                    lock (heardGate) if (gain > 0 && cutPosition > candidatePosition && now - cutUtc <= CutCounts) lastAnnouncedPosition = cutPosition;
+                    pending.RemoveAll(c => c.Topic == "summary");
+                    Desk.DropPlace("place_changed_again");
                     // 0.52 (Le Mans 09.12.): „Den Platz nehmen wir mit, Position sechs“ – Rob war schon als Sechster gemeldet; und
                     // „wieder vorgerückt, jetzt Platz 11“ nach „jetzt Platz 11“. Zurück auf den zuletzt gemeldeten Platz ist keine Nachricht.
                     if (gain > 0 && lastAnnouncedPosition > 0 && candidatePosition == lastAnnouncedPosition && !candidatePass)
@@ -723,7 +813,7 @@ namespace CrewChiefV4.AiTeam
                                 string storyPassedName = RadioPhraseCatalog.SafeRivalName(passedRival.DriverRawName);
                                 storyVariant = PhraseMemory.FreshVariant(storyVariant, 5, alt => RaceStory.Passed(storyPassedName, alt));
                                 text = (text + " " + RaceStory.Passed(storyPassedName, storyVariant) + " " +
-                                    RaceStory.AfterGain(candidatePassKey, now, storyVariant)).Trim();
+                                    (PlaceJustHeard(now) ? "" : RaceStory.AfterGain(candidatePassKey, now, storyVariant))).Trim();
                                 storyVariant++;
                             }
                         }
@@ -748,14 +838,15 @@ namespace CrewChiefV4.AiTeam
                         // aktuellen Platz gebunden (ändert er sich, ist sie ungültig) und darf deshalb länger auf ihre Lücke warten.
                         // 0.53.4 (iRacing Oulton Park 13.12.): „Nimm Position drei mit“ kam 13 s spät – Rundenzeit und Klassenbestzeit (4) liefen
                         // vor dem Platzgewinn (3). Ein Platzwechsel geht vor Zeiten-Infos.
-                        Add("position", text, gs, now, PositionCallSeconds, candidatePass && !candidatePit ? 5 : 4,
+                        var placeCall = Add("position", text, gs, now, PositionCallSeconds, candidatePass && !candidatePit ? 5 : 4,
                             pitGain != null ? "same_class_front_rival_entered_pit_before_rank_gain" :
                             candidatePass && !candidatePit ? "stable_rank_and_same_active_rival_crossing" : conductUncertain ? "stable_rank_with_track_limit_uncertainty" :
                             statusOnly ? "rank_status_not_better_than_announced" : "stable_rank_cause_unknown");
+                        placeCall.Brief = PlaceJustHeard(now);
                         if (pitGain != null)
                         {
-                            pending.Last().PitGain = pitGain;
-                            pending.Last().VariantCursor = pitGainVariants;
+                            placeCall.PitGain = pitGain;
+                            placeCall.VariantCursor = pitGainVariants;
                             recentFrontPit = null;
                         }
                         if (candidatePass && !candidatePit && pitGain == null)
@@ -764,7 +855,7 @@ namespace CrewChiefV4.AiTeam
                             bool validLap = s.CurrentLapIsValid;
                             string passedKey = candidatePassKey, passedIdentity = candidatePassIdentity;
                             // Delayed cut/invalidity flags can arrive after the rank changed, before speech starts.
-                            var passCall = pending.Last();
+                            var passCall = placeCall;
                             passCall.ConfirmedPass = true;
                             if (memory != null && passedKey != null && gs.OpponentData.TryGetValue(passedKey, out var passedCar) &&
                                 RaceReader.Identity(passedKey, passedCar) == passedIdentity)
@@ -789,8 +880,8 @@ namespace CrewChiefV4.AiTeam
                         // Überholen (Gegner direkt hinter uns) wurde der Satz gewählt, aber nie als gehört verbucht – der Zeiger blieb stehen.
                         else if (likelyPass && !candidatePit && pitGain == null)
                         {
-                            pending.Last().BindVariant(passCursor, passGroup, passIndex);
-                            if (firstPass) pending.Last().AdditionalVariantCursor = passVariants;
+                            placeCall.BindVariant(passCursor, passGroup, passIndex);
+                            if (firstPass) placeCall.AdditionalVariantCursor = passVariants;
                         }
                     }
                     else if (lossFrom == 0 && (-gain >= 3 || gs.PositionAndMotionData.CarSpeed > 0 && gs.PositionAndMotionData.CarSpeed < 12))
@@ -815,15 +906,19 @@ namespace CrewChiefV4.AiTeam
                         {
                             string storyPasserName = RadioPhraseCatalog.SafeRivalName(passer.DriverRawName);
                             storyVariant = PhraseMemory.FreshVariant(storyVariant, 5, alt => RaceStory.PassedBy(storyPasserName, alt));
-                            lostText = (RaceStory.PassedBy(storyPasserName, storyVariant) + " " + lostText + " " +
-                                RaceStory.AfterLoss(candidateLossKey, now, storyVariant)).Trim();
+                            // Daytona 26.12.: „Nicht hinterherhetzen, die Chance kommt wieder. Er kontert Runde 6. Ruhig, die Chance kommt.“ – eine
+                            // Vorgeschichte oder ein Zuspruch, nicht beides.
+                            string story = PlaceJustHeard(now) ? "" : RaceStory.AfterLoss(candidateLossKey, now, storyVariant);
+                            lostText = (RaceStory.PassedBy(storyPasserName, storyVariant) + " " +
+                                (story.Length > 0 ? RaceRadioLanguage.Rank(s, candidatePosition) + ". " + story : lostText)).Trim();
                             storyVariant++;
                         }
                         // LMU 22.11. (Rob): „Valgo hat mich wieder überholt. Das war viel wichtiger.“ Die Meldung stand hinter „Durchatmen“
                         // und „Blick nach hinten“ in der Schlange und verfiel nach 8 s.
                         // 0.54: gleiche Stufe wie der gewonnene Platz – mit Stufe 4 wartete der Verlust auf eine ruhige Strecke und stand hinter
                         // Überrundeten und dem Druck von hinten (Mantorp 21.12.: 40 s).
-                        Add("position", lostText, gs, now, PositionCallSeconds, LossPriority, candidateLossKey != null ? "stable_position_loss_same_class_rival_crossed" : "stable_position_loss_cause_unknown");
+                        Add("position", lostText, gs, now, PositionCallSeconds, LossPriority, candidateLossKey != null ?
+                            "stable_position_loss_same_class_rival_crossed" : "stable_position_loss_cause_unknown").Brief = PlaceJustHeard(now);
                     }
                     if (gain < 0)
                         memory?.AddObservation("Zurückgefallen von Platz " + stablePosition + " auf " + candidatePosition + ".",
@@ -831,12 +926,15 @@ namespace CrewChiefV4.AiTeam
                     stablePosition = candidatePosition; candidatePosition = 0;
                 }
             }
+            if (green && previousInPits && !gs.PitData.InPitlane && (s.CompletedLaps > 0 || pittedOnFirstLap)) backOnTrackUtc = now;
             ObservePositionLoss(gs, now, green);
             ObserveUnheardPlace(gs, now, green && !flagReorder);
             // AMS2 Spa 23.11.: „Noch 3 Runden“, „Noch 2“ und „Letzte Runde“ kamen je 14 s vor Robs Ziellinie (an der Bus-Stop-
             // Schikane) – die Restrunden zählt die Sim ab dem Führenden. Die Ansage kommt jetzt, wenn Rob selbst die Linie quert.
             // Führt Rob selbst, kann die Sim die Restrunden einen Tick nach seiner Rundenzahl umstellen – daher ein kurzes Fenster.
             if (endLapCompleted >= 0 && s.CompletedLaps > endLapCompleted) endLapArmedUntil = now.AddSeconds(5);
+            // Granja Viana 25.12.: Die letzte Runde begann unter Full Course Yellow, „letzte Runde“ kam nie. Sie kommt mit der grünen Flagge.
+            else if (s.SessionPhase == SessionPhase.FullCourseYellow && s.SessionLapsRemaining == 1 && now <= endLapArmedUntil) endLapArmedUntil = now.AddSeconds(5);
             endLapCompleted = s.CompletedLaps;
             if (green && wasGreen && now <= endLapArmedUntil && !gs.PitData.InPitlane && !s.SessionHasFixedTime && s.SessionNumberOfLaps > 0 &&
                 s.SessionLapsRemaining > 0 && s.SessionLapsRemaining <= 3 && s.SessionLapsRemaining != lastEndLap)
@@ -854,10 +952,13 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T(" Du führst."," You're leading."," Vas líder.");
                 // 0.43 (A3, Imola 30.11.): Die letzte Runde wartete mit Stufe 4 hinter Bestrunde und Speedtrap 24,6 s. Mit Stufe 6
                 // steht sie in der Warteschlange vor Routine und Einordnungen (ohne Ben oder Mik ins Wort zu fallen).
-                Add("race-end", text, gs, now, 12, lastEndLap==1 ? RadioPlayback.LastLapPriority : 4, "fixed_lap_race_remaining_from_adapter");
-                pending.Last().LapsRemaining = lastEndLap;
-                pending.Last().BindVariant(cursor,group,variant);
-                pending.Last().AdditionalValidity=live=>RaceRadioLanguage.SeparateClass(live.SessionData)==separateClass;
+                var lapsCall = Add("race-end", text, gs, now, LapsLeftSeconds, lastEndLap==1 ? RadioPlayback.LastLapPriority : 4, "fixed_lap_race_remaining_from_adapter");
+                int lapsLeft = lapsCall.LapsRemaining = lastEndLap;
+                lapsCall.Position = -1; // „Letzte Runde“ stimmt auch nach einem Platzwechsel (Mantorp 23.12.); nur „du führst“ nicht
+                bool leads = s.ClassPosition == 1;
+                lapsCall.ShortText = live => RadioPlayback.ShortForm("race-end", lapsLeft);
+                lapsCall.BindVariant(cursor,group,variant);
+                if (leads) lapsCall.AdditionalValidity=live=>RaceRadioLanguage.SeparateClass(live.SessionData)==separateClass && live.SessionData.ClassPosition==1;
             }
             previousCars.Clear();
             foreach (var pair in gs.OpponentData)
@@ -897,7 +998,6 @@ namespace CrewChiefV4.AiTeam
                 now - candidateSince < TimeSpan.FromSeconds(2) ||
                 state.PositionAndMotionData.CarSpeed < 12 && now - candidateSince < TimeSpan.FromSeconds(5)) return;
 
-            pending.RemoveAll(call => call.Topic == "position" || call.Topic == "position-loss");
             AddGroupedLoss(state, now, null);
         }
 
@@ -914,9 +1014,8 @@ namespace CrewChiefV4.AiTeam
             string lossName = lossCount++ % 2 == 0 ? AiPersonas.CleanForRadio(lossDriverName ?? "", 30, false) : "";
             string text = InClass(RadioPhraseCatalog.Address(catalog.Format(group, variant,
                 lossFrom.ToString(CultureInfo.InvariantCulture), position.ToString(CultureInfo.InvariantCulture)), lossName), separateClass);
-            Add("position-loss", text, state, now, PositionCallSeconds, LossPriority, "confirmed_grouped_class_position_loss;places=" +
+            lossCall = Add("position-loss", text, state, now, PositionCallSeconds, LossPriority, "confirmed_grouped_class_position_loss;places=" +
                 (position - from).ToString(CultureInfo.InvariantCulture) + (detail == null ? "" : ";" + detail));
-            lossCall = pending.Last();
             var positionCall = lossCall;
             positionCall.BindVariant(lossVariants, group, variant);
             positionCall.RefreshText = ctx => {
@@ -930,22 +1029,33 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>
-        /// 0.54: Garantie für den eigenen Platz. Hat Rob einen anderen Platz gehört als den, der seit fünf Sekunden feststeht, und ist
-        /// keine Platzmeldung mehr unterwegs, kommt eine Meldung mit dem aktuellen Platz. Deckt auch ab: ein einzelner Platz nach
-        /// Dreher oder Ausritt (unter 12 m/s wartete die Meldung auf den zweiten Platz und kam nie) und schnelles Hin und Her.
+        /// 0.54: Garantie für den eigenen Platz. Hat Rob einen anderen Platz gehört als den, der seit drei Sekunden feststeht, und wartet
+        /// keine Platzmeldung mehr, kommt eine mit dem aktuellen Platz. Deckt auch ab: ein einzelner Platz nach Dreher oder Ausritt (unter
+        /// 12 m/s wartete die Meldung auf den zweiten Platz und kam nie) und schnelles Hin und Her.
         /// </summary>
         private void ObserveUnheardPlace(GameStateData state, DateTime now, bool green)
         {
             var s = state.SessionData;
             int known = KnownPosition, position = s.ClassPosition;
-            if (!green || state.PitData.InPitlane || known <= 0 || position == known || candidatePosition != 0 || position != stablePosition ||
-                s.CompletedLaps < 1 && !startVerdictDone) { unheardPosition = 0; return; }
+            bool afterPit;
+            lock (heardGate) { afterPit = backOnTrackUtc != DateTime.MinValue && heardUtc < backOnTrackUtc && now - backOnTrackUtc >= RejoinCallFirst; }
+            if (!green || state.PitData.InPitlane || known <= 0 || position == known && !afterPit || candidatePosition != 0 || position != stablePosition ||
+                // 0.55 (RaceRoom 12.12.): Wer schon in Runde 1 an der Box war, bekommt kein Startfazit mehr; sein Platz kam deshalb nie.
+                s.CompletedLaps < 1 && !startVerdictDone && !afterPit) { unheardPosition = 0; return; }
             if (unheardPosition != position) { unheardPosition = position; unheardSince = now; }
-            if (now - unheardSince < UnheardPlaceAfter || now < nextCatchUp ||
+            // Daytona 21.12.: Nach einem Dreher erst abwarten, ob es bei einem Platz bleibt.
+            var wait = state.PositionAndMotionData.CarSpeed < 12 ? TimeSpan.FromSeconds(5) : UnheardPlaceAfter;
+            if (now - unheardSince < wait || now < nextCatchUp || Desk.PlaceWaiting(state, now) ||
                 pending.Any(c => c.StatedPosition > 0 && c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(state, now))) return;
             nextCatchUp = now + CatchUpRepeat;
-            pending.RemoveAll(c => c.Topic == "position" || c.Topic == "position-loss");
             lastAnnouncedPosition = position;
+            // Auswertung von 47 Rennen (25.12.): Nach dem eigenen Stopp galt der Platz als bekannt, auch wenn „du bist raus, Platz 16“ nie zu hören war.
+            if (afterPit)
+            {
+                lossFrom = 0; lossCall = null;
+                Add("position", BackOnTrack(s, position, positionVariant++), state, now, PositionCallSeconds, LossPriority, "stable_rank_after_own_stop").Brief = true;
+                return;
+            }
             // RaceRoom Mantorp 23.12.: „Es geht vorwärts, Rob: Platz 9.“ wurde nach 0,01 s abgeschnitten, Platz 8 davor verfiel ganz.
             if (position < known)
             {
@@ -1081,7 +1191,7 @@ namespace CrewChiefV4.AiTeam
         public ObservedRaceCall Take(GameStateData gs, DateTime now, bool overlap, bool busy, bool minimal,
             int summarySeconds, IReadOnlyList<LapRecord> laps, string driverName, int positionCooldownSeconds = 3, int quietSeconds = 12)
         {
-            RememberSpokenPitGain();
+            foreach (var call in pending) NoteStarted(call);
             foreach (var delivered in pending.Where(c => c.DeliveryStartedUtc != DateTime.MinValue).ToArray())
             {
                 if (delivered.DeliveryStartedUtc > lastCall) lastCall = delivered.DeliveryStartedUtc;
@@ -1096,7 +1206,9 @@ namespace CrewChiefV4.AiTeam
                 pending.Remove(expired);
             }
             if (minimal) pending.RemoveAll(c=>c.Priority<6);
-            if (positionCooldownSeconds == 0) pending.RemoveAll(c => c.Topic == "position" || c.Topic == "position-loss");
+            if (positionCooldownSeconds == 0) Desk.DropPlace("position_reports_off");
+            var duty = Desk.Take(gs, now, overlap || busy);
+            if (duty != null) return duty;
             if (overlap || busy) return null;
             var next = pending.Where(c => c.CanReserve(now)).OrderByDescending(c => c.Priority).FirstOrDefault();
             if ((next==null || next.Priority<6 && next.Topic!="formation") &&
@@ -1114,20 +1226,6 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>
-        /// 0.43 (A3, Imola 30.11.): „letzte Runde“ wurde erst ausgewählt, als die wartende Routine (Speedtrap) ihren Platz hatte –
-        /// 6 s nach der Erkennung. Die letzte Runde und ihre Wiederholung warten nicht auf Routine, nur auf dringenden Funk.
-        /// </summary>
-        public ObservedRaceCall TakeLastLap(GameStateData gs, DateTime now, bool urgentBusy)
-        {
-            if (urgentBusy) return null;
-            var next = pending.FirstOrDefault(c => c.Topic == "race-end" && c.Priority >= RadioPlayback.LastLapPriority &&
-                c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(gs, now) && c.CanReserve(now));
-            if (next == null || !next.TryReserve(now)) return null;
-            LiveDiagnostics.Decision(next.Topic, "selected", "last_lap_before_routine;" + next.Evidence, next.Text, next.EventId);
-            return next;
-        }
-
-        /// <summary>
         /// 0.53 (Latenzmessung aller Rennen 02.–07.12.): Platzwechsel und Druck von hinten warteten im Mittel 5,7 s, oft 20–30 s,
         /// weil Restzeit, Einordnungen und Feldbestzeiten vorher an der Reihe waren (AMS2 02.12.: „Jesus Castro ist vorbei“
         /// 26 s hinter „Noch 10 Minuten“ und „Da vorne wartet die Führung“). Robs Zweikampf vorn und hinten kommt jetzt direkt
@@ -1138,20 +1236,30 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Der eigene Platz selbst (gewonnen oder verloren), ohne die Bewertung des Manövers.</summary>
         internal static bool PlaceNews(string topic) => topic == "position" || topic == "position-loss";
 
+        /// <summary>
+        /// Weiß Rob nach dieser Ansage, wo er liegt? Außer der Platzmeldung auch das Lob fürs Überholen und Zurückholen:
+        /// AMS2 Interlagos 24.12. kam „Platz zurückgeholt!“ und 63 s später noch „Klassenplatz fünf gehört dir“.
+        /// </summary>
+        internal static bool TellsPlace(ObservedRaceCall call) => CrewMemory.NamesPlace(call) ||
+            call != null && call.StatedPosition > 0 && (call.Topic == "judge-retake" || call.Topic == "judge-overtake" || call.Topic == "judge-overtake-rough");
+
+        /// <summary>Der Rest des Zweikampfs (Druck von hinten, Bewertung des Manövers) direkt nach den Pflichtansagen.</summary>
         public ObservedRaceCall TakeFight(GameStateData gs, DateTime now, bool overlapOrUrgent)
         {
             if (overlapOrUrgent || gs == null || gs.SessionData.SessionType != SessionType.Race) return null;
             if (now - lastCall < TimeSpan.FromSeconds(1.5)) return null;
             var next = pending.Where(c => FightFirst(c.Topic) && c.DeliveryStartedUtc == DateTime.MinValue && c.IsValid(gs, now) && c.CanReserve(now))
-                // 0.54 (Daytona 21.12., 21:08:06): „Druck von hinten“ (5) ging vor den eben verlorenen Platz (4) und belegte den Funk.
-                .OrderByDescending(c => PlaceNews(c.Topic)).ThenByDescending(c => c.Priority).ThenBy(c => c.DetectedUtc).FirstOrDefault();
+                .OrderByDescending(c => c.Priority).ThenBy(c => c.DetectedUtc).FirstOrDefault();
             if (next == null || !next.TryReserve(now)) return null;
             LiveDiagnostics.Decision(next.Topic, "selected", "fight_before_routine;" + next.Evidence, next.Text, next.EventId);
             return next;
         }
 
-        /// <summary>Lebensdauer einer eigenen Platzmeldung (gebunden an den gemeldeten Platz).</summary>
-        internal const int PositionCallSeconds = 15;
+        /// <summary>Lebensdauer einer eigenen Platzmeldung (gebunden an den gemeldeten Platz; nach <see cref="MustSayDesk.RichFor"/> nur noch kurz).</summary>
+        internal const int PositionCallSeconds = 30;
+
+        /// <summary>„Letzte Runde“ hilft auch noch im ersten Drittel der Runde, danach nicht mehr.</summary>
+        internal const int LapsLeftSeconds = 25;
 
         /// <summary>Stufe eines verlorenen Platzes: wie das bestätigte Überholen, ohne Warten auf eine ruhige Strecke.</summary>
         internal const int LossPriority = 5;
@@ -1159,14 +1267,17 @@ namespace CrewChiefV4.AiTeam
         /// <summary>Lebensdauer des Startfazits: lang genug, um das Getümmel der ersten Runde abzuwarten.</summary>
         internal const int StartVerdictSeconds = 30;
 
-        private void Add(string topic, string text, GameStateData gs, DateTime now, int seconds, int priority, string evidence)
+        private ObservedRaceCall Add(string topic, string text, GameStateData gs, DateTime now, int seconds, int priority, string evidence)
         {
-            if (pending.Count >= 8) pending.RemoveAt(0);
-            pending.Add(new ObservedRaceCall { Topic = topic, Text = text, Evidence = evidence, Position = gs.SessionData.ClassPosition,
+            var call = new ObservedRaceCall { Topic = topic, Text = text, Evidence = evidence, Position = gs.SessionData.ClassPosition,
                 SessionId = gs.SessionData.SessionId, DetectedUtc = now, ExpiresUtc = now.AddSeconds(seconds), Priority = priority,
                 // Diese Ansagen nennen den aktuellen Klassenplatz („jetzt Platz 5“, „von 7 auf 9“, „guter Start … Platz 14“).
-                StatedPosition = topic == "position" || topic == "position-loss" || topic == "start-verdict" ? gs.SessionData.ClassPosition : 0 });
-            LiveDiagnostics.Decision(topic, "detected", evidence, text, pending.Last().EventId);
+                StatedPosition = topic == "position" || topic == "position-loss" || topic == "start-verdict" ? gs.SessionData.ClassPosition : 0 };
+            if (PlaceNews(topic)) call.ShortText = live => PlaceShort(live?.SessionData ?? gs.SessionData, call.StatedPosition, positionVariant++);
+            if (MustSayDesk.MustSay(topic)) Desk.Offer(call, now);
+            else Enqueue(call);
+            LiveDiagnostics.Decision(topic, "detected", evidence, text, call.EventId);
+            return call;
         }
 
         /// <summary>Gleiche Klasse, direkt hinter uns, in Fahrt und auf der Strecke nah – Hinweis auf ein echtes Überholmanöver.</summary>
@@ -1183,7 +1294,7 @@ namespace CrewChiefV4.AiTeam
                 if (rival == null || !previousCars.TryGetValue(pair.Key, out var before) || before.Identity != RaceReader.Identity(pair.Key, rival) ||
                     before.Position != newOwn || rival.ClassPosition != oldOwn || before.Pit || rival.InPits || !before.Active || !rival.IsActive ||
                     before.Speed <= 10 || rival.Speed <= 10 || gs.PositionAndMotionData.CarSpeed <= 10 ||
-                    rival.CarClass == null || gs.carClass == null || rival.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                    rival.CarClass == null || gs.carClass == null || !CarData.IsCarClassEqual(rival.CarClass, gs.carClass, false)) continue;
                 if (found != null) return null;
                 found = pair.Key;
             }
@@ -1205,7 +1316,7 @@ namespace CrewChiefV4.AiTeam
             {
                 var rival = pair.Value;
                 if (rival == null || !rival.IsActive || rival.InPits || rival.Speed <= 5 || rival.ClassPosition != ownNow - 1 ||
-                    rival.CarClass == null || rival.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                    rival.CarClass == null || !CarData.IsCarClassEqual(rival.CarClass, gs.carClass, false)) continue;
                 float ahead = (rival.CompletedLaps - s.CompletedLaps) * length + rival.DistanceRoundTrack - gs.PositionAndMotionData.DistanceRoundTrack;
                 if (ahead < 0 || ahead > 80) continue;
                 if (found != null) return null;
@@ -1223,7 +1334,7 @@ namespace CrewChiefV4.AiTeam
             foreach (var o in gs.OpponentData.Values)
             {
                 if (o == null || !o.IsActive || o.ClassPosition != ownPosition + 1 || o.CarClass == null ||
-                    o.CarClass.getClassIdentifier() != gs.carClass.getClassIdentifier()) continue;
+                    !CarData.IsCarClassEqual(o.CarClass, gs.carClass, false)) continue;
                 if (behind != null) return false;
                 behind = o;
             }
@@ -1288,6 +1399,32 @@ namespace CrewChiefV4.AiTeam
             }
         }
 
+        internal static string PlaceShort(SessionData s, int position, int variant)
+        {
+            string rank = RaceRadioLanguage.Rank(s, position);
+            switch (((variant % 5) + 5) % 5)
+            {
+                case 0: return RadioLanguage.T("Jetzt " + rank + ".", "Now " + rank + ".", "Ahora " + rank + ".");
+                case 1: return RadioLanguage.T("Du bist auf " + rank + ".", "You're " + rank + ".", "Vas " + rank + ".");
+                case 2: return RadioLanguage.T("Noch mal: " + rank + ".", "Again: " + rank + ".", "Repito: " + rank + ".");
+                case 3: return RadioLanguage.T(rank + ", weiter so.", rank + ", keep going.", rank + ", sigue así.");
+                default: return RadioLanguage.T("Das ist " + rank + ".", "That's " + rank + ".", "Es " + rank + ".");
+            }
+        }
+
+        internal static string BackOnTrack(SessionData s, int position, int variant)
+        {
+            string rank = RaceRadioLanguage.Rank(s, position);
+            switch (((variant % 5) + 5) % 5)
+            {
+                case 0: return RadioLanguage.T("Wieder draußen, " + rank + ".", "Back out, " + rank + ".", "De vuelta en pista, " + rank + ".");
+                case 1: return RadioLanguage.T("Nach dem Stopp liegst du auf " + rank + ".", "After the stop you're " + rank + ".", "Tras la parada vas " + rank + ".");
+                case 2: return RadioLanguage.T("Stopp erledigt. " + rank + ", jetzt Rhythmus finden.", "Stop done. " + rank + ", now find your rhythm.", "Parada hecha. " + rank + ", ahora busca el ritmo.");
+                case 3: return RadioLanguage.T("Du kommst auf " + rank + " zurück ins Rennen.", "You rejoin in " + rank + ".", "Vuelves a la carrera en " + rank + ".");
+                default: return RadioLanguage.T(rank + " nach der Box. Weiter geht's.", rank + " after the pits. On we go.", rank + " tras boxes. Seguimos.");
+            }
+        }
+
         /// <summary>Platz verloren – ruhig, mit Blick nach vorn, fünf Varianten.</summary>
         internal static string PositionLost(SessionData s, int position, int variant, string driverName = null)
         {
@@ -1306,6 +1443,21 @@ namespace CrewChiefV4.AiTeam
                 case 3: return RadioLanguage.T(rank + " jetzt. Konzentrier dich auf die nächste Kurve.", rank + " now. Focus on the next corner.", rank + " ahora. Concéntrate en la próxima curva.");
                 default: return RadioLanguage.T("Wir sind auf " + rank + " zurückgefallen. ", "We've dropped to " + rank + ". ", "Hemos caído a " + rank + ". ") + RaceRhythm.StayCalmTail();
             }
+        }
+
+        /// <summary>Startfazit nach einem Boxenstopp in der ersten Runde: Die Plätze hat der Stopp gekostet, nicht der Start.</summary>
+        internal static string EarlyStopVerdict(SessionData s, string name, int variant)
+        {
+            string rank = RaceRadioLanguage.Rank(s, s.ClassPosition), n = SafeName(name);
+            return RadioVariants.At(variant,
+                RadioLanguage.T(n + ", der frühe Stopp hat Plätze gekostet, " + rank + ". Das Rennen ist lang, Runde für Runde nach vorn.",
+                    n + ", the early stop cost us places, " + rank + ". Long way to go, forward lap by lap.", n + ", la parada temprana nos costó puestos, " + rank + ". Queda carrera, vuelta a vuelta."),
+                RadioLanguage.T("Stopp in Runde eins abgehakt, " + n + ". " + rank + ", jetzt saubere Runden.",
+                    "Lap one stop is behind us, " + n + ". " + rank + ", clean laps now.", "La parada de la primera vuelta ya pasó, " + n + ". " + rank + ", ahora vueltas limpias."),
+                RadioLanguage.T(rank + " nach dem frühen Boxenstopp. Kopf hoch, " + n + ", ab jetzt holen wir auf.",
+                    rank + " after the early stop. Head up, " + n + ", we fight back from here.", rank + " tras la parada temprana. Ánimo, " + n + ", desde aquí remontamos."),
+                RadioLanguage.T("Kein leichter Anfang, " + n + ". Nach dem Stopp " + rank + ". Rhythmus finden, dann angreifen.",
+                    "Not an easy opening, " + n + ". " + rank + " after the stop. Find your rhythm, then attack.", "Un inicio difícil, " + n + ". " + rank + " tras la parada. Coge ritmo y luego ataca."));
         }
 
         internal static string StartVerdict(SessionData s, int start, string name, int variant = 0)

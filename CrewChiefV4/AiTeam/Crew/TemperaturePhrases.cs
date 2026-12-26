@@ -81,7 +81,7 @@ namespace CrewChiefV4.AiTeam
                         "Gib den Reifen noch ein paar Kurven, " + t + " " + be + " zu kalt.",
                         T + " kommen erst langsam, sanft anbremsen.",
                         "Vorsicht beim Einlenken, " + t + " " + be + " noch kühl.",
-                        "Temperatur fehlt noch: " + t + ".",
+                        "Noch keine volle Attacke, " + t + " " + be + " zu kühl.",
                         T + " liegen unter dem Fenster, noch nicht voll angreifen."
                     }, new[] {
                         B + " still cold" + (p.All ? ", warm them up first." : "."),
@@ -150,7 +150,7 @@ namespace CrewChiefV4.AiTeam
                         "Noch kein voller Biss, " + t + " brauchen Wärme.",
                         T + " " + be + " kühl, einmal kräftig anbremsen.",
                         "Vorsicht am Bremspunkt, " + t + " " + be + " noch kalt.",
-                        "Temperatur fehlt noch: " + t + ".",
+                        "Bremspunkt etwas nach vorn, " + t + " " + be + " noch kühl.",
                         "Bremsweg wird länger, " + t + " " + be + " kalt."
                     }, new[] {
                         B + " still cold.",

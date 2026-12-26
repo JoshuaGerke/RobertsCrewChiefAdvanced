@@ -112,7 +112,7 @@ namespace CrewChiefV4.AiTeam
             string t = topic ?? "";
             if (t == "reply" || t == "driver-reply") return RadioTier.DriverReply;
             if (t == "ahead" || t == "behind" || t == "native-gap-front" || t == "native-gap-behind" || t == "gap-trend" ||
-                t == "battle-sector" || t == "rival-sector-loss") return RadioTier.Fight;
+                t == "battle-sector" || t == "rival-sector-loss" || ChaseWatch.Topic(t)) return RadioTier.Fight;
             if (RoutineTopics.Contains(t)) return RadioTier.Routine;
             // Warnungen zum eigenen Auto und Regelverstöße: müssen ankommen, sind aber keine Gefahr auf der Strecke.
             if (t == "incident-points" || t == "tyre-wear-warning" || t == "fuel-provisional-short" || t == "warning-cut" ||
@@ -195,6 +195,8 @@ namespace CrewChiefV4.AiTeam
                     // 0.54 (Mantorp 23.12.): Der Sektorvergleich zum Gegner 0,5 s dahinter wartete auf einen Wetterbericht. Im engen
                     // Zweikampf (unter 1,5 s) geht der Kampf jeder Routine vor, egal wie lange sie schon wartet.
                     if (tier == RadioTier.Fight && p.Value.Tier == RadioTier.Routine && RadioVariants.Brief) continue;
+                    // Zandvoort 25.12.: Robs neuer Platz wartete 4 s auf „Zur Info: 10 von 30 Vorfallpunkten“.
+                    if (p.Key == "incident-points" && ActiveRaceObserver.PlaceNews(topic)) continue;
                     double other = Score(p.Value.Tier, (now - p.Value.Since).TotalSeconds);
                     if (other > best) { best = other; yieldTo = p.Key; }
                 }

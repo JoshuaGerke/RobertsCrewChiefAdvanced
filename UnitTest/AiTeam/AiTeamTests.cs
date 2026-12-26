@@ -619,6 +619,54 @@ namespace UnitTest.AiTeamTests
         }
 
         [Test]
+        public async Task Expresszugang_nur_fuer_das_schnelle_Modell_bei_OpenRouter()
+        {
+            var server = new FakeServer();
+            for (int i = 0; i < 4; i++) server.Responses.Enqueue(Json(200, "{\"service_tier\":\"priority\",\"choices\":[{\"message\":{\"content\":\"Funk steht.\"}}]}"));
+            var client = new OpenAiCompatibleClient("https://openrouter.ai/api/v1", () => "or-key", TimeSpan.FromSeconds(5), null, server) { ExpressModel = "openai/gpt-6-luna" };
+            await client.ChatAsync("openai/gpt-6-luna", new JArray(), null, "none", 20, false, CancellationToken.None);
+            Assert.AreEqual("priority", (string)JObject.Parse(server.Requests[0])["service_tier"]);
+            await client.ChatAsync("openai/gpt-6.2-sol", new JArray(), null, "medium", 20, false, CancellationToken.None);
+            Assert.IsNull(JObject.Parse(server.Requests[1])["service_tier"], "die teuren Analysen laufen normal");
+            client.ExpressModel = null;
+            await client.ChatAsync("openai/gpt-6-luna", new JArray(), null, "none", 20, false, CancellationToken.None);
+            Assert.IsNull(JObject.Parse(server.Requests[2])["service_tier"], "ausgeschaltet");
+            var other = new OpenAiCompatibleClient("https://api.openai.com/v1", () => "k", TimeSpan.FromSeconds(5), null, server) { ExpressModel = "gpt-6-luna" };
+            await other.ChatAsync("gpt-6-luna", new JArray(), null, "none", 20, false, CancellationToken.None);
+            Assert.IsNull(JObject.Parse(server.Requests[3])["service_tier"], "anderer Anbieter");
+        }
+
+        [TestCase(400)] [TestCase(403)] [TestCase(404)]
+        public async Task Ohne_Expresszugang_geht_die_Anfrage_sofort_normal_weiter(int status)
+        {
+            var server = new FakeServer();
+            server.Responses.Enqueue(Json(status, "{\"error\":{\"message\":\"service tier not available\"}}"));
+            for (int i = 0; i < 2; i++) server.Responses.Enqueue(Json(200, "{\"choices\":[{\"message\":{\"content\":\"Funk steht.\"}}]}"));
+            var client = new OpenAiCompatibleClient("https://openrouter.ai/api/v1", () => "or-key", TimeSpan.FromSeconds(5), null, server) { ExpressModel = "openai/gpt-6-luna" };
+            var answer = await client.ChatAsync("openai/gpt-6-luna", new JArray(), null, "none", 20, false, CancellationToken.None);
+            Assert.AreEqual("Funk steht.", (string)answer.SelectToken("choices[0].message.content"));
+            Assert.IsNull(JObject.Parse(server.Requests[1])["service_tier"]);
+            await client.ChatAsync("openai/gpt-6-luna", new JArray(), null, "none", 20, false, CancellationToken.None);
+            Assert.AreEqual(3, server.Requests.Count, "danach gleich normal, ohne neuen Fehlversuch");
+            Assert.IsNull(JObject.Parse(server.Requests[2])["service_tier"]);
+        }
+
+        [Test]
+        public async Task Modell_mit_Pflicht_zum_Denken_bekommt_low_und_merkt_es_sich()
+        {
+            var server = new FakeServer();
+            server.Responses.Enqueue(Json(400, "{\"error\":{\"message\":\"Reasoning is mandatory for this endpoint and cannot be disabled.\"}}"));
+            for (int i = 0; i < 2; i++) server.Responses.Enqueue(Json(200, "{\"choices\":[{\"message\":{\"content\":\"Funk steht.\"}}]}"));
+            var client = new OpenAiCompatibleClient("https://openrouter.ai/api/v1", () => "or-key", TimeSpan.FromSeconds(5), null, server) { ExpressModel = "openai/gpt-6-luna" };
+            await client.ChatAsync("openai/gpt-6.2-sol", new JArray(), null, "none", 250, false, CancellationToken.None);
+            Assert.AreEqual("low", (string)JObject.Parse(server.Requests[1]).SelectToken("reasoning.effort"));
+            Assert.AreEqual(1536, (int)JObject.Parse(server.Requests[1])["max_completion_tokens"], "Platz fürs Denken");
+            await client.ChatAsync("openai/gpt-6.2-sol", new JArray(), null, "none", 250, false, CancellationToken.None);
+            Assert.AreEqual("low", (string)JObject.Parse(server.Requests[2]).SelectToken("reasoning.effort"), "kein zweiter Fehlversuch");
+            Assert.AreEqual("openai/gpt-6-luna", client.ExpressModel, "der Expresszugang bleibt davon unberührt");
+        }
+
+        [Test]
         public async Task OpenRouter_Spracherkennung_als_JSON_mit_Base64()
         {
             var server = new FakeServer();

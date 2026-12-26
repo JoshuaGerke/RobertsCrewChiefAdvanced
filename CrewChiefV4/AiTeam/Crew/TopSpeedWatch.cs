@@ -184,6 +184,8 @@ namespace CrewChiefV4.AiTeam
                 "field_top_speed_top3;slot=" + (slot == 0 ? "first_third" : "second_third") + ";top_kmh=" + Kmh(best) + ";own_kmh=" + Kmh(mine) + ";rank=" + rank);
             // Bis zum Ende des Abschnitts gültig: das erste Drittel bis zur Rennmitte, das letzte Viertel bis zur Zielflagge.
             fieldCall.ExpiresUtc = now.AddSeconds(slot == 0 ? 240 : 600);
+            string shorter = ShortText(top[0], Kmh(mine), rank, fieldTries[slot] + slot);
+            fieldCall.ShortText = live => shorter;
             // RaceRoom Road America 02.12.: Topspeed verfiel nach jedem Platzwechsel – die Feldliste hängt nicht am eigenen Platz.
             fieldCall.Position = -1;
             LiveDiagnostics.Decision(fieldCall.Topic, "detected", fieldCall.Evidence, fieldCall.Text, fieldCall.EventId);
@@ -208,6 +210,17 @@ namespace CrewChiefV4.AiTeam
             string and = RadioLanguage.T(" und ", " and ", " y ");
             string list = parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + and + parts[parts.Count - 1];
             return list + " km/h";
+        }
+
+        /// <summary>Nur der Schnellste und Rob – für den Zweikampf, in dem die ganze Liste zu lang wäre.</summary>
+        internal static string ShortText(TopSpeedEntry best, string mine, int rank, int variant)
+        {
+            if (rank == 1) return RadioLanguage.T("Topspeed: Keiner ist schneller als du, " + mine + ".", "Top speed: nobody is quicker than you, " + mine + ".", "Velocidad punta: nadie es más rápido que tú, " + mine + ".");
+            string who = string.IsNullOrWhiteSpace(best.Name) ? RadioLanguage.T("der Schnellste", "the quickest", "el más rápido") : best.Name;
+            return AiRadioSchedule.Of(variant,
+                RadioLanguage.T("Topspeed: " + who + " " + best.Kmh + ", du " + mine + ".", "Top speed: " + who + " " + best.Kmh + ", you " + mine + ".", "Velocidad punta: " + who + " " + best.Kmh + ", tú " + mine + "."),
+                RadioLanguage.T("Auf der Geraden vorn: " + who + " mit " + best.Kmh + ", du " + mine + ".", "Quickest on the straight: " + who + " at " + best.Kmh + ", you " + mine + ".", "Más rápido en recta: " + who + " con " + best.Kmh + ", tú " + mine + "."),
+                RadioLanguage.T("Speedtrap: " + who + " " + best.Kmh + ", bei dir " + mine + ".", "Speed trap: " + who + " " + best.Kmh + ", yours " + mine + ".", "Radar: " + who + " " + best.Kmh + ", tú " + mine + "."));
         }
 
         /// <summary>Top 3 im Topspeed und Robs Wert, sechs Formulierungen je Sprache (DE/EN/ES).</summary>

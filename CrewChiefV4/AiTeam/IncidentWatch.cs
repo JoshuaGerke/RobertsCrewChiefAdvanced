@@ -187,6 +187,10 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         internal static readonly TimeSpan OneCheckPerIncident = TimeSpan.FromSeconds(12);
         private DateTime lastCheckUtc = DateTime.MinValue;
+        private bool lastCheckWasData;
+        /// <summary>Eben Schaden genommen oder so gut wie im Stand: kein Moment für eine Ermahnung.</summary>
+        internal bool InTrouble(float speed, DateTime now) => speed < 8 || LastDamageEventUtc != DateTime.MinValue && now >= LastDamageEventUtc &&
+            now - LastDamageEventUtc < TimeSpan.FromSeconds(12);
         internal bool RecentCheck(DateTime now) => lastCheckUtc != DateTime.MinValue && now >= lastCheckUtc && now - lastCheckUtc < OneCheckPerIncident;
 
         /// <summary>Ist die laufende Runde gestrichen? In LMU nach dem nativen Wert, sonst nach Crew Chiefs Rundengültigkeit.</summary>
@@ -224,7 +228,7 @@ namespace CrewChiefV4.AiTeam
                     (heavyContact || !RecentCheck(nowUtc)))
                 {
                     result.Add(Say(TeamMember.Mik, impactChanged ? language.Contact(heavyContact) : language.DamageChanged()));
-                    lastCheckUtc = nowUtc;
+                    lastCheckUtc = nowUtc; lastCheckWasData = !impactChanged;
                 }
                 if (positionBeforeIncident <= 0)
                 {
@@ -304,7 +308,8 @@ namespace CrewChiefV4.AiTeam
                             RadioLanguage.T(" Nach hinten zuletzt rund " + gap + " Luft.", " Last gap behind was around " + gap + ".", " Detrás había unos " + gap + " de margen."),
                             RadioLanguage.T(" Das nächste Auto lag zuletzt etwa " + gap + " zurück, vorsichtig wieder einfädeln.", " The next car was last about " + gap + " back, rejoin carefully.", " El siguiente coche iba a unos " + gap + ", reincorpórate con cuidado."));
                 }
-                if (!RecentCheck(nowUtc)) { result.Add(Say(TeamMember.Mik, text)); lastCheckUtc = nowUtc; LastStopCheckUtc = nowUtc; }
+                // Zandvoort 25.12.: „Ein Schadenswert ist gestiegen“ galt schon als Nachfrage; als Rob drei Sekunden später stand, fragte niemand.
+                if (!RecentCheck(nowUtc) || lastCheckWasData) { result.Add(Say(TeamMember.Mik, text)); lastCheckUtc = nowUtc; lastCheckWasData = false; LastStopCheckUtc = nowUtc; }
             }
 
             // Ausritt: nur Spiele, die den Untergrund melden (RaceRoom z. B. nicht). Kurz übers Gras zählt nicht.
@@ -473,17 +478,20 @@ namespace CrewChiefV4.AiTeam
         }
 
         /// <summary>Schadensbild in Worten, null wenn die Simulation keinen Schaden meldet bzw. kein Schadensmodell aktiv ist.</summary>
-        public static string DamageReport(CarDamageData d, bool brief = false, bool includeAdvice = true, bool wheelsAlreadySaid = false)
+        public static string DamageReport(CarDamageData d, bool brief = false, bool includeAdvice = true, bool wheelsAlreadySaid = false, bool spoken = false)
         {
             // Im kurzen Routinebericht nur Werte ab 1 Prozent; die ausführliche Auskunft nennt weiter alles ab 0,05.
-            var numeric = brief ? NumericDamageWatch.Report(d, 1f) : NumericDamageWatch.Report(d);
+            var numeric = brief || spoken ? NumericDamageWatch.Report(d, 1f) : NumericDamageWatch.Report(d);
             if (!d.DamageEnabled) return numeric;
             // iRacing: keine Bauteile, aber Reparaturbedarf, Art und Wucht (Rob 27.11.).
             if (RepairPicture.Applies(d)) return RepairPicture.Report(d, brief, includeAdvice, out _);
             var parts = new List<string>();
-            if (numeric != null) parts.Add(numeric.TrimEnd('.'));
+            // Interlagos 24.12.: „Aufhängung vorne links-Schadenswert …, Aero-Schadenswert …, Aufhängung vorne links stark beschädigt …“ – jeder
+            // Schaden doppelt, das Wichtigste zuletzt, nach 0,9 s abgeschnitten. Im Funk nur die Worte, das Schwere zuerst.
+            if (numeric != null && !spoken) parts.Add(numeric.TrimEnd('.'));
             bool serious = false;
             bool wheelGone = AddWheels(wheelsAlreadySaid ? new List<string>() : parts, d, ref serious);
+            int wheels = parts.Count;
             Add(parts, RadioLanguage.T("Aero", "Aero", "la aerodinámica"), d.OverallAeroDamage, d.AeroDamagePercent, ref serious);
             AddBody(parts, d);
             Add(parts, RadioLanguage.T("Motor", "Engine", "el motor"), d.OverallEngineDamage, d.EngineDamagePercent, ref serious);
@@ -507,6 +515,8 @@ namespace CrewChiefV4.AiTeam
             }
             else if ((where = SpokenCorner(d.BrakeDamageStatus, DamageLevel.MINOR)) != null)
                 parts.Add(RadioLanguage.T("Bremse " + where + " leicht beschädigt", "Brake lightly damaged " + where, "Daño leve en el freno " + where));
+            if (spoken && parts.Count == 0 && numeric != null) parts.Add(numeric.TrimEnd('.'));
+            else if (spoken) parts = parts.Take(wheels).Concat(parts.Skip(wheels).OrderBy(p => Heavy(p) ? 0 : 1)).ToList();
             // LMU 21.11.: Rad und Box hat der dringende Boxenruf gerade gesagt; die Bewertung ergänzt nur, was dazukommt.
             if (wheelsAlreadySaid && parts.Count == 0) return null;
             if (wheelsAlreadySaid)
@@ -616,6 +626,9 @@ namespace CrewChiefV4.AiTeam
         {
             return before != DamageLevel.UNKNOWN && now > before && now >= DamageLevel.MINOR;
         }
+
+        private static bool Heavy(string part) =>
+            part.Contains(RadioLanguage.T("stark beschädigt", "heavily damaged", "Daño grave")) || part.Contains(RadioLanguage.T("kaputt", "destroyed", "Daño total"));
 
         private static void Add(List<string> parts, string name, DamageLevel level, float percent, ref bool serious)
         {

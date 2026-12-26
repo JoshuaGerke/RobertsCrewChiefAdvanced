@@ -121,7 +121,7 @@ namespace CrewChiefV4.AiTeam
             if (before == null || gs == null || gs.OpponentData == null || before.OpponentData == null ||
                 before.SessionData.SessionId != gs.SessionData.SessionId || before.SessionData.SessionType != gs.SessionData.SessionType ||
                 gs.SessionData.IsNewSession || gs.SessionData.SessionType != SessionType.Race ||
-                gs.SessionData.SessionPhase != SessionPhase.Green || gs.SessionData.LeaderHasFinishedRace)
+                gs.SessionData.SessionPhase != SessionPhase.Green && gs.SessionData.SessionPhase != SessionPhase.FullCourseYellow || gs.SessionData.LeaderHasFinishedRace)
             { departing.Clear(); activeBefore.Clear(); return; }
             // 0.53.3: Wo der Adapter die Gegner des vorigen Takts als dieselben Objekte weiterführt (iRacing), ist „vorher aktiv“
             // nur aus einer eigenen Momentaufnahme ablesbar.
@@ -138,7 +138,8 @@ namespace CrewChiefV4.AiTeam
             foreach (var pair in priors)
             {
                 var prior = pair.Value;
-                if (prior == null || !prior.IsActive || string.IsNullOrWhiteSpace(prior.DriverRawName) || departing.ContainsKey(pair.Key)) continue;
+                if (prior == null || !prior.IsActive || string.IsNullOrWhiteSpace(prior.DriverRawName) || departing.ContainsKey(pair.Key) ||
+                    TrackCarPosition.IsSafetyCarName(prior.DriverRawName)) continue;
                 if (gs.OpponentData.TryGetValue(pair.Key, out var now_) && now_ != null && now_.IsActive) continue;
                 if (gs.retriedDriverNames.ContainsKey(prior.DriverRawName))
                 {
@@ -224,7 +225,9 @@ namespace CrewChiefV4.AiTeam
                     EnteredUtc = same ? had.EnteredUtc : DateTime.MinValue, ExitCalledUtc = same ? had.ExitCalledUtc : DateTime.MinValue };
                 pitMemo[pair.Key] = memo;
                 if (car.InPits && !wasInPits) memo.EnteredUtc = gs.Now;
-                if (!race || !known || !wasActive || !car.IsActive || string.IsNullOrWhiteSpace(car.DriverRawName)) continue;
+                // 0.54.2 (Granja Viana 25.12.): „Safety Car ist in die Box gefahren“ viermal, als wäre es ein Gegner.
+                if (!race || !known || !wasActive || !car.IsActive || string.IsNullOrWhiteSpace(car.DriverRawName) ||
+                    TrackCarPosition.IsSafetyCarName(car.DriverRawName)) continue;
                 // Rob 23.11.: „Nicht nur in der Nähe, im gesamten Grid!“ Jede Boxeneinfahrt mit Namen; mehrere gleichzeitig bündelt Take().
                 if (car.InPits && !wasInPits)
                     Capture(NativeFieldFact.Capture("car_is_pitting", new[] { MessageFragment.Opponent(car) }, gs));
@@ -464,7 +467,7 @@ namespace CrewChiefV4.AiTeam
                 { LiveDiagnostics.Decision("field-"+f.Kind,"stored","rival_standing_start_lap",text); continue; }
                 if (fastest && !bestGate.Worth(f.Session, group, f.Key ?? f.Name, f.Seconds, out string smallGain))
                 { LiveDiagnostics.Decision("field-"+f.Kind,"stored",smallGain,text); continue; }
-                if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant);
+                if(f.Kind=="fastest")text+=" "+SessionLapObserver.GapToOwnAndPush((float)f.Seconds,gs,variant,f.Type==SessionType.Race).TrimEnd();
                 if(fastest && fastestAnnounced%2==0)text=RadioPhraseCatalog.Address(text,AiPersonas.CleanForRadio(RadioName??"",30,false));
                 if(memory!=null)memory.AddObservation(text,now,"field-"+f.Kind,f.Key,f.Source);
                 // Existing SessionLapObserver already owns non-race class records.
@@ -478,7 +481,7 @@ namespace CrewChiefV4.AiTeam
                 bool sara=f.Type==SessionType.Race && SaraNews("field-"+f.Kind);
                 var call = new ObservedRaceCall {Topic="field-"+f.Kind,Text=text,Evidence="native:"+f.Source+";opponent="+f.Key,SemanticKey="field|"+id,
                     SessionId=f.Session,SessionType=f.Type,Position=-1,Member=sara?TeamMember.Sara:TeamMember.Ben,Priority=sara?5:fastest?4:3,
-                    DetectedUtc=now,ExpiresUtc=now.AddSeconds(f.Kind=="retired" || f.Kind=="left" ? 45 : fastest ? FastestLapSeconds : sara ? 30 : 10),AdditionalValidity=PitFlagGrace.For(fact)};
+                    DetectedUtc=now,ExpiresUtc=now.AddSeconds(OutNews("field-"+f.Kind) ? OutNewsSeconds : fastest ? FastestLapSeconds : sara ? 30 : 10),AdditionalValidity=PitFlagGrace.For(fact)};
                 pending.Add(call);
                 if (sara) saraFacts[call] = f;
                 if (f.Kind == "pit")
@@ -692,10 +695,13 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             if(!enabled || minimal){pending.Clear();pitFacts.Clear();saraFacts.Clear();bundled.Clear();fastestSeconds.Clear();return null;}
-            if(busy || AiRadioSchedule.BusyForRoutine(gs))return null;
+            if(busy)return null;
+            // 0.55: Ausfälle und Boxenstopps im Rennen warten nicht auf Grün oder eine ruhige Strecke (Prüfliste 11); auf eine Bremszone wartet
+            // der Funk selbst kurz.
+            bool routineWaits=AiRadioSchedule.BusyForRoutine(gs);
             foreach (var call in pending.OrderByDescending(c => c.Priority).ThenByDescending(c => c.DetectedUtc))
             {
-                if (!call.CanReserve(now)) continue;
+                if (!call.CanReserve(now) || routineWaits && !MustSayDesk.MustSay(call)) continue;
                 bool record = call.Topic == "field-fastest" || call.Topic == "field-fastest-overall";
                 if (now-lastRadio<TimeSpan.FromSeconds(record || SaraNews(call.Topic) ? 3 : 8)) continue;
                 if (TryBundle(call, gs, now)) { if (call.TryReserve(now)) return call; continue; }
@@ -720,6 +726,10 @@ namespace CrewChiefV4.AiTeam
 
         internal static readonly TimeSpan BundleWindow = TimeSpan.FromSeconds(12);
 
+        /// <summary>Ausfall, Abgang, Disqualifikation: muss mit Namen ankommen (Prüfliste 11) und bleibt deshalb länger stehen.</summary>
+        internal const int OutNewsSeconds = 90;
+        internal static bool OutNews(string topic) => topic == "field-retired" || topic == "field-left" || topic == "field-dq";
+
         private static string Family(string kind) => kind == "pit" ? "pit" : kind == "pit-exit" ? "pit-exit" :
             kind == "retired" || kind == "left" || kind == "dq" ? "out" : null;
 
@@ -732,7 +742,7 @@ namespace CrewChiefV4.AiTeam
             if (!saraFacts.TryGetValue(call, out var fact) || Family(fact.Kind) == null) return false;
             string family = Family(fact.Kind);
             var group = pending.Where(c => c != call && c.DeliveryStartedUtc == DateTime.MinValue && !c.IsReserved && c.CanReserve(now) &&
-                    saraFacts.TryGetValue(c, out var f) && Family(f.Kind) == family && Math.Abs((c.DetectedUtc - call.DetectedUtc).TotalSeconds) <= BundleWindow.TotalSeconds)
+                    saraFacts.TryGetValue(c, out var f) && Family(f.Kind) == family && Math.Abs((c.DetectedUtc - call.DetectedUtc).TotalSeconds) <= (family == "out" ? OutNewsSeconds : BundleWindow.TotalSeconds))
                 .ToList();
             if (group.Count == 0) return false;
             // Schon gebündelte Namen (auch aus einer wartenden Sammelansage in der Gruppe) bleiben im Satz.

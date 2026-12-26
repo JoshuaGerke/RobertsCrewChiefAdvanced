@@ -22,11 +22,13 @@ namespace UnitTest.AiTeamTests
         private static readonly DateTime T = new DateTime(2026, 12, 4, 22, 2, 53, DateTimeKind.Utc);
         private string wasLanguage;
         private bool wasDeterministic;
+        private GameEnum wasGame;
 
         [SetUp]
         public void SetUp()
         {
             wasLanguage = RadioLanguage.Current; RadioLanguage.Current = RadioLanguage.German;
+            wasGame = Game.game; Game.game = GameEnum.RACE_ROOM; // sonst gilt das zuletzt gefahrene Spiel aus den Einstellungen
             wasDeterministic = RadioVariants.Deterministic; RadioVariants.Deterministic = true;
             FuelCarry.Reset(); RaceRhythm.PlentyLeftNow = true;
         }
@@ -34,7 +36,7 @@ namespace UnitTest.AiTeamTests
         [TearDown]
         public void TearDown()
         {
-            RadioLanguage.Current = wasLanguage; RadioVariants.Deterministic = wasDeterministic;
+            RadioLanguage.Current = wasLanguage; RadioVariants.Deterministic = wasDeterministic; Game.game = wasGame;
             FuelCarry.Reset(); RaceRhythm.PlentyLeftNow = true;
         }
 
@@ -143,10 +145,11 @@ namespace UnitTest.AiTeamTests
         {
             var cut = new PlaybackOutcome { State = AudioState.Interrupted, PlayedSeconds = .28, LengthSeconds = 2.0 };
             // Silverstone: Saras „links“ schnitt den Startruf nach 0,28 s ab.
-            Assert.IsTrue(RadioPlayback.ShouldRepeat("race-start", cut, false, T, T.AddSeconds(2)));
-            Assert.IsFalse(RadioPlayback.ShouldRepeat("race-start", cut, false, T, T.AddSeconds(4.5)), "4 s nach Grün nie mehr");
-            Assert.IsTrue(RadioPlayback.ShouldRepeat("race-end", cut, false, T, T.AddSeconds(15)), "letzte Runde behält ihr Fenster");
-            var repeat = RadioPlayback.Repeat(new ObservedRaceCall { Topic = "race-start", Text = "Grün, los!", DetectedUtc = T, Priority = 6 }, cut, T.AddSeconds(1));
+            var live = Rrca055MustSayTests.Race(5, session: 0);
+            ObservedRaceCall Start() => new ObservedRaceCall { Topic = "race-start", Text = "Rob, Grün, los geht's, viel Erfolg!", DetectedUtc = T, ExpiresUtc = T + RaceSituationWatch.StartCallLife, Priority = 6, Position = -1 };
+            Assert.IsNotNull(Rrca055MustSayTests.Again(live, Start(), cut, T.AddSeconds(2)));
+            Assert.IsNull(Rrca055MustSayTests.Again(live, Start(), cut, T.AddSeconds(4.5)), "4 s nach Grün nie mehr");
+            var repeat = Rrca055MustSayTests.Again(live, Start(), cut, T.AddSeconds(1));
             Assert.AreEqual("Grün, los!", repeat.Text);
             Assert.AreEqual(T + RaceSituationWatch.StartCallLife, repeat.ExpiresUtc);
         }

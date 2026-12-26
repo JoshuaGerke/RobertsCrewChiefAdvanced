@@ -40,7 +40,7 @@ namespace CrewChiefV4.AiTeam.Field
             oPhase = At("SessionPhase"), oLaps = At("NumberOfLaps"), oDuration = At("SessionTimeDuration"), oRemaining = At("SessionTimeRemaining"),
             oGiveBack = At("Flags.YellowPositionsGained"), oVehicleSlot = At("VehicleInfo.SlotId"),
             oVehicleModel = At("VehicleInfo.ModelId");
-        private static readonly int dName = D("DriverInfo.Name"), dSlot = D("DriverInfo.SlotId"), dClass = D("DriverInfo.ClassId"),
+        private static readonly int dName = D("DriverInfo.Name"), dSlot = D("DriverInfo.SlotId"), dClass = D("DriverInfo.ClassId"), dPerformance = D("DriverInfo.ClassPerformanceIndex"),
             dFinish = D("FinishStatus"), dPlace = D("Place"), dPlaceClass = D("PlaceClass"), dDist = D("LapDistance"),
             dX = D("Position.X"), dY = D("Position.Y"), dZ = D("Position.Z"), dLaps = D("CompletedLaps"), dValid = D("CurrentLapValid"),
             dCurrent = D("LapTimeCurrentSelf"), dPrevLap = D("SectorTimePreviousSelf.Sector3"),
@@ -55,6 +55,8 @@ namespace CrewChiefV4.AiTeam.Field
         private long capacity;
 
         public string Name => "RaceRoom";
+        /// <summary>RaceRoom wertet nach Leistungsindex: GT3 verschiedener Jahre und DTM 2026 sind eine Klasse, wenn der Index gleich ist.</summary>
+        internal static int RankingClass(int classId, int performanceIndex) => performanceIndex > 0 ? performanceIndex : classId;
         public bool IsOpen => view != null;
 
         public bool Open()
@@ -151,7 +153,7 @@ namespace CrewChiefV4.AiTeam.Field
             f.RawSession = I(b, oSessionType); f.SessionIteration = I(b, oIteration);
             f.Session = MapSession(f.RawSession); f.Phase = MapPhase(I(b, oPhase));
             int format = I(b, oFormat); // 0 = Zeit, 1 = Runden, 2 = Zeit plus eine Runde
-            f.TimedSession = format == 0 || format == 2; f.LapsSession = format == 1;
+            f.TimedSession = format == 0 || format == 2; f.LapsSession = format == 1; f.ExtraLaps = format == 2 ? 1 : 0;
             f.TimeDuration = Time(F(b, oDuration));
             float rem = F(b, oRemaining); f.TimeRemaining = float.IsNaN(rem) || rem < -1 || rem > 360000 ? float.NaN : Math.Max(0, rem);
             int laps = I(b, oLaps); f.SessionLaps = laps > 0 && laps < 10000 ? laps : -1;
@@ -173,7 +175,7 @@ namespace CrewChiefV4.AiTeam.Field
             {
                 int o = start + i * driverSize;
                 var c = f.Cars[i] ?? (f.Cars[i] = new FieldCarFrame());
-                c.Slot = I(b, o + dSlot); c.Name = Text(b, o + dName, 64); c.ClassId = I(b, o + dClass);
+                c.Slot = I(b, o + dSlot); c.Name = Text(b, o + dName, 64); c.ClassId = RankingClass(I(b, o + dClass), I(b, o + dPerformance));
                 c.FinishStatus = I(b, o + dFinish); c.Place = I(b, o + dPlace); c.PlaceClass = I(b, o + dPlaceClass);
                 float d = F(b, o + dDist); c.LapDistance = float.IsNaN(d) || d < 0 || d > 100000 ? float.NaN : d;
                 c.X = F(b, o + dX); c.Y = F(b, o + dY); c.Z = F(b, o + dZ);

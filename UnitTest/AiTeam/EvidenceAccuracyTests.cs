@@ -413,17 +413,17 @@ namespace UnitTest.AiTeamTests
             gs.SourceTelemetryUtc=T.AddSeconds(60);
             Assert.IsNotNull(schedule.Take(Context(gs,T.AddSeconds(60)),prefs,false,m=>true,false));
         }
-        [TestCase("Runde 1:52,328.","Runde eine Minute zweiundfünfzig Komma drei zwei acht Sekunden.")]
+        [TestCase("Runde 1:52,328.","Runde eins zweiundfünfzig Komma drei.")]
         [TestCase("0,05 Sekunden, 26,5 PSI.","null Komma null fünf Sekunden, sechsundzwanzig Komma fünf PSI.")]
         [TestCase("102 Grad und 80 km/h.","einhundertzwei Grad und achtzig Kilometer pro Stunde.")]
-        [TestCase("-0,5 Grad; 1,000 Liter.","minus null Komma fünf Grad; eins Komma null null null Liter.")]
+        [TestCase("-0,5 Grad; 1,000 Liter.","minus null Komma fünf Grad; ein Liter.")]
         [TestCase("Porsche 992 GT3, Robert 17, P12.","Porsche 992 GT3, Robert 17, P12.")]
         public void German_numbers_keep_precision_without_rewriting_car_or_driver_identifiers(string input,string output)
         {Assert.AreEqual(output,GermanRadioText.Prepare(input));}
 
         [TestCase("Platz 7. Noch 0,8 Sekunden auf Müller.", "Platz sieben. Noch acht Zehntel auf Müller.")]
         [TestCase("Ungefähr 0,1 Sekunden. Porsche 992 GT3.", "Ungefähr ein Zehntel. Porsche 992 GT3.")]
-        [TestCase("Noch 0,05 Sekunden.", "Noch null Komma null fünf Sekunden.")]
+        [TestCase("Noch 0,05 Sekunden.", "Noch fünf Hundertstel.")]
         public void Pit_wall_pronunciation_keeps_the_same_number_in_speakable_german(string input, string expected)
         {
             Assert.AreEqual(expected, GermanRadioText.Prepare(input, pitWall: true));

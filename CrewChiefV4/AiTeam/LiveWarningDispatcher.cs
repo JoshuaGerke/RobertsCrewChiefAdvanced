@@ -343,6 +343,10 @@ namespace CrewChiefV4.AiTeam
                 {
                     if(n.Key!=null && n.Key==lastTempsKey && now>=lastTempsUtc && now-lastTempsUtc<TemperaturePhrases.RepeatAfter(n.Key))
                     {LiveDiagnostics.Decision("warning-temps","suppressed","same_temperatures_recently_given",n.Key);continue;}
+                    // Daytona 26.12.: „Reifen noch nicht auf Temperatur“ und „Hinterbremsen noch kalt“ in Runde 3, mit drei Zehnteln Abstand zum Zweiten.
+                    // Kaltes ändert Rob im Kampf nicht; Heißes und Überhitztes meldet Mik weiter sofort.
+                    if(n.Key!=null && n.Key.Split('+').All(k=>k.StartsWith("cold",StringComparison.Ordinal)) && gs.SessionData.SessionType==SessionType.Race && gs.SessionData.CompletedLaps>=1 && CloseFight(gs))
+                    {LiveDiagnostics.Decision("warning-temps","suppressed","cold_parts_are_no_news_in_a_fight",n.Key);continue;}
                     string tempsKey=n.Key;
                     Offer("warning-temps",n.Text,TeamMember.Mik,4,gs,now,live=>!live.PitData.InPitlane,
                         "native:"+n.Source+";captured="+n.Utc.ToString("o"),onDelivered:utc=>{lastTempsKey=tempsKey;lastTempsUtc=utc;});
@@ -434,6 +438,12 @@ namespace CrewChiefV4.AiTeam
                 RaceChronicle.Current.Add(gs,now,ChronicleKind.PenaltyServed,source:source,dedupe:TimeSpan.FromSeconds(30));
             else if(kind.StartsWith("pen",StringComparison.Ordinal) || kind=="investigation" || kind.StartsWith("giveback:",StringComparison.Ordinal))
                 RaceChronicle.Current.Add(gs,now,ChronicleKind.Penalty,detail:kind,source:source,dedupe:TimeSpan.FromSeconds(30));
+        }
+
+        private static bool CloseFight(GameStateData gs)
+        {
+            float front=gs.SessionData.TimeDeltaFront, rear=gs.SessionData.TimeDeltaBehind;
+            return front>0 && front<1.5f || rear>0 && rear<1f;
         }
 
         public DateTime LastDelivered(string topic)

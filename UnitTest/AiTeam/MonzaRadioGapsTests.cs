@@ -72,7 +72,8 @@ namespace UnitTest.AiTeamTests
             Assert.IsNull(DriverRadioPreferences.LooseGapWish("Melde mir Abstände nicht häufiger"), "Verneinung bleibt mehrdeutig");
             Assert.IsNull(DriverRadioPreferences.LooseGapWish("Abstände seltener, aber nur wenn ich führe"), "Bedingung bleibt mehrdeutig");
             Assert.IsNull(DriverRadioPreferences.LooseGapWish("Das muss häufiger kommen."), "ohne Abstand kein Abstandswunsch");
-            Assert.IsNull(DriverRadioPreferences.LooseGapWish("Aber von dir kommt ja nichts mehr, wie ich mich schlage zu meinem Vordermann, Abstände, Verluste, Gewinne."));
+            // 0.56: Diese Klage blieb früher ohne Wirkung. Robs dritte Beschwerde darüber (Daytona 26.12.) zeigt: Sie ist ein Wunsch nach mehr.
+            Assert.AreEqual("abstaende haeufiger", DriverRadioPreferences.LooseGapWish("Aber von dir kommt ja nichts mehr, wie ich mich schlage zu meinem Vordermann, Abstände, Verluste, Gewinne."));
         }
 
         [Test]

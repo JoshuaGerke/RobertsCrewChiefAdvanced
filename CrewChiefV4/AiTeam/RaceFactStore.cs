@@ -43,8 +43,31 @@ namespace CrewChiefV4.AiTeam
             return !string.IsNullOrWhiteSpace(value) && !new[] { Unknown, "Unknown_Race", "Uninitialized", "Unavailable" }
                 .Any(x => string.Equals(value, x, StringComparison.OrdinalIgnoreCase));
         }
+        /// <summary>
+        /// Bis 0.54.3 speicherte iRacing Auto und Strecke mit Anführungszeichen; daraus wurde „FIA F4/9DF917632606436D“. Ohne die Zeichen hieße
+        /// dieselbe Kombination „FIA F4“, und alle Bestzeiten wären weg. Der Prüfrest beweist den alten Namen, nur dann wird umbenannt.
+        /// </summary>
+        internal static string WithoutQuotes(string value)
+        {
+            if (value == null) return null;
+            var quoted = System.Text.RegularExpressions.Regex.Match(value, "^\"([^\"]+)\"([^\"]*)$");
+            if (quoted.Success) return quoted.Groups[1].Value + quoted.Groups[2].Value;
+            if (value.Length < 18 || value[value.Length - 17] != '/') return value;
+            string text = value.Substring(0, value.Length - 17), rest = value.Substring(value.Length - 16);
+            var layout = System.Text.RegularExpressions.Regex.Match(text, @"^(.+) (/-?\d+/\d+m)$");
+            string name = layout.Success ? layout.Groups[1].Value : text, tail = layout.Success ? layout.Groups[2].Value : "";
+            return HashOf("\"" + name + "\"" + tail) == rest ? name + tail : value;
+        }
+
+        private static string HashOf(string value)
+        {
+            using (var hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "").Substring(0, 16);
+        }
+
         internal static string Label(string value)
         {
+            value = WithoutQuotes(value);
             if (string.IsNullOrWhiteSpace(value) || value.Length > 256) return Unknown;
             string trimmed = value.Trim();
             // A stored sanitized label (including the bounded hash suffix) is already canonical.
@@ -59,9 +82,7 @@ namespace CrewChiefV4.AiTeam
             }
             string text = result.ToString().Trim();
             // Sanitizing/truncation must not silently merge two different telemetry identities.
-            if (text.Length > 0 && text != value.Trim())
-                using (var hash = SHA256.Create())
-                    text += "/" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "").Substring(0, 16);
+            if (text.Length > 0 && text != value.Trim()) text += "/" + HashOf(value);
             return text.Length == 0 ? Unknown : text;
         }
 

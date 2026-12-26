@@ -37,6 +37,8 @@ namespace CrewChiefV4.AiTeam
             reason = null;
             lock (gate)
             {
+                // Pflichtansagen kommen immer (Zandvoort 25.12.); derselbe Satz wird ohnehin aus dem Speicher wiederverwendet.
+                if (MustSayDesk.MustSay(topic)) return true;
                 if (eventId != null && renders.TryGetValue(eventId, out int n) && n >= MaxRendersPerEvent)
                 { reason = "paid_render_limit_per_event"; return false; }
                 if (!IsLong(text) || topic == null) return true;

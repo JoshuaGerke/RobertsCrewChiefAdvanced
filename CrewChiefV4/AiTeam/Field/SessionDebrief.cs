@@ -112,6 +112,8 @@ namespace CrewChiefV4.AiTeam.Field
                         ". En pista " + passesMade + " adelantamientos, te adelantaron " + passesLost + " veces");
                 parts.Add(own + ".");
             }
+            string lead = endedInPit ? null : Lead(chronicle, place, vv);
+            if (lead != null) parts.Add(lead);
             // LMU Sebring 23.11. (Rob): „Deine Bilanz war ziemlich schwach“ – der Boxenstopp fehlte.
             // 0.48 (LMU Paul Ricard 05.12.): „2 Boxenstopps“, einer war die Durchfahrtsstrafe. Durchfahrten zählen getrennt.
             int stops = chronicle.Count(e => e.Kind == ChronicleKind.OwnPit && e.Detail != ChronicleRecorder.DriveThrough);
@@ -175,6 +177,42 @@ namespace CrewChiefV4.AiTeam.Field
             bool good = place > 0 && (place <= 3 || startPlace > 0 && place < startPlace);
             parts.Add(RadioVariants.At(vv + 2, good ? CloseGood() : CloseTough()));
             return string.Join(" ", parts);
+        }
+
+        /// <summary>
+        /// Daytona 26.12.: Rob führte fünfeinhalb Minuten und verlor das Podest in der letzten Runde; die Bilanz sagte dazu nichts. Zeit an der Spitze ab
+        /// einer Minute und ein Platz, der erst in der letzten Runde ging oder kam.
+        /// </summary>
+        internal static string Lead(IReadOnlyList<ChronicleEntry> chronicle, int place, int variant)
+        {
+            if (chronicle == null) return null;
+            var moves = chronicle.Where(e => e.Position > 0 && (e.Kind == ChronicleKind.Grid || e.Kind == ChronicleKind.PositionGained || e.Kind == ChronicleKind.PositionLost))
+                .OrderBy(e => e.Utc).ToList();
+            var finish = chronicle.LastOrDefault(e => e.Kind == ChronicleKind.Finish);
+            if (moves.Count == 0 || finish == null) return null;
+            double led = 0;
+            for (int i = 0; i < moves.Count; i++)
+                if (moves[i].Position == 1) led += Math.Max(0, ((i + 1 < moves.Count ? moves[i + 1].Utc : finish.Utc) - moves[i].Utc).TotalSeconds);
+            var parts = new List<string>();
+            if (led >= 60 && !(place == 1 && moves.Count == 1))
+            {
+                int m = (int)Math.Round(led / 60);
+                string t = m == 1 ? RadioLanguage.T("eine Minute", "a minute", "un minuto") : m + RadioLanguage.T(" Minuten", " minutes", " minutos");
+                parts.Add(RadioVariants.At(variant, RadioLanguage.Pick(
+                    new[] { "Rund " + t + " lang hast du das Rennen angeführt.", "Du warst etwa " + t + " lang ganz vorn, das kann dir keiner nehmen.", "Etwa " + t + " in Führung, richtig stark.", "Ungefähr " + t + " hast du von der Spitze aus das Tempo bestimmt." },
+                    new[] { "You led the race for about " + t + ".", "About " + t + " out in front, nobody takes that away from you.", "Roughly " + t + " in the lead, really strong.", "For about " + t + " you set the pace from the front." },
+                    new[] { "Lideraste la carrera unos " + t + ".", "Unos " + t + " en cabeza, eso no te lo quita nadie.", "Cerca de " + t + " líder, muy fuerte.", "Durante unos " + t + " marcaste el ritmo desde delante." })));
+            }
+            var lastLap = chronicle.LastOrDefault(e => e.Kind == ChronicleKind.LastLap);
+            if (lastLap != null && place > 0)
+            {
+                int then = moves.LastOrDefault(e => e.Utc <= lastLap.Utc)?.Position ?? 0;
+                if (then > 0 && then < place)
+                    parts.Add(RadioLanguage.T("Platz " + then + " ging erst in der letzten Runde verloren, das tut weh.", "P" + then + " only went on the last lap, that hurts.", "La P" + then + " se fue en la última vuelta, eso duele."));
+                else if (then > place)
+                    parts.Add(RadioLanguage.T("Und in der letzten Runde noch von " + then + " auf " + place + ", bis zum Schluss gekämpft.", "And from P" + then + " to P" + place + " on the last lap, fighting to the end.", "Y en la última vuelta de P" + then + " a P" + place + ", luchando hasta el final."));
+            }
+            return parts.Count == 0 ? null : string.Join(" ", parts);
         }
 
         /// <summary>Kleiner Rennbericht aus der Chronik: der Zweikampf des Rennens oder das letzte gelungene Manöver, dazu Kontakte und Strafen.</summary>
@@ -279,6 +317,14 @@ namespace CrewChiefV4.AiTeam.Field
                 // 0.49 (iRacing Road America 06.12.): „Deine Bestzeit 1:28,699, das ist Rang 1“ – Rob stand auf Platz 8. Beim Sessionwechsel
                 // hatte iRacing die Bestzeiten aller Wagen schon gelöscht, die Zeitenliste war leer. Ohne Zeiten der anderen kein Rang aus
                 // der Liste: dann der Platz der Sim, sonst nur die Zeit.
+                // Interlagos 24.12.: „Rang 5 in deiner Klasse“, Startplatz und Anzeige sagten 4. Die gemerkte Liste kennt auch Fahrer, die nicht mehr
+                // da sind. Ergibt die Liste der Anwesenden genau den Platz der Sim, gilt sie.
+                int simRank = SimRank(v, multi);
+                if (valid && simRank > 0 && rank > simRank)
+                {
+                    var present = timed.Where(c => c.IsPlayer || v.Cars.Any(x => x != null && string.Equals(x.Name, c.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+                    if (FieldFacts.RankOf(present, mine) == simRank) { timed = present; rank = simRank; }
+                }
                 bool othersTimed = timed.Any(c => !c.IsPlayer) || v.Cars.Count(c => c != null && !c.IsPlayer) == 0;
                 if (!othersTimed) rank = valid && FieldFacts.RealPlace(p.Place) && p.Place > 1 ? p.Place : 0;
                 // Fehlen Zeiten in der Liste, zählt der Platz der Sim, wenn er schlechter ist (nie ein zu guter Rang).
@@ -333,12 +379,18 @@ namespace CrewChiefV4.AiTeam.Field
             }
             if (fuelPerLap > 0 && fuelLaps > 0)
             {
-                string l = RadioLanguage.Num(fuelPerLap, "0.0");
+                string l = RadioLanguage.Num(fuelPerLap, fuelPerLap < 1 ? "0.00" : "0.0");
                 parts.Add(fuelLaps >= 3
                     ? RadioLanguage.T("Verbrauch " + l + " Liter pro Runde, über " + fuelLaps + " Runden gemessen.", "Fuel " + l + " litres a lap, measured over " + fuelLaps + " laps.", "Consumo " + l + " litros por vuelta, medido en " + fuelLaps + " vueltas.")
                     : RadioLanguage.T("Verbrauch ca. " + l + " Liter pro Runde, nur grob, dafür waren es zu wenige Runden.", "Fuel roughly " + l + " litres a lap, only a rough figure from few laps.", "Consumo aprox. " + l + " litros por vuelta, solo orientativo con pocas vueltas."));
             }
-            string[] close = quali
+            // Zandvoort 25.12.: „Eine gezeitete Runde hatten wir nicht. Gute Basis. Jetzt daraus Zeit machen.“
+            string[] close = !quali && float.IsNaN(mine)
+                ? RadioLanguage.Pick(
+                    new[] { "Die erste Zeit holen wir uns in der nächsten Session.", "Macht nichts, die Strecke kennst du jetzt. Als Nächstes zählt es.", "Dann eben ohne Vergleichszeit. Taste dich in den ersten Runden heran.", "Beim nächsten Mal zuerst eine sichere Runde, dann angreifen." },
+                    new[] { "We'll get that first time next session.", "No problem, you know the track now. Next one counts.", "No reference time then. Build up over the first laps.", "Next time a safe lap first, then attack." },
+                    new[] { "El primer tiempo lo hacemos en la próxima sesión.", "No pasa nada, ya conoces la pista. La próxima cuenta.", "Sin tiempo de referencia, entonces. Ve cogiendo ritmo en las primeras vueltas.", "La próxima vez, primero una vuelta segura y luego a atacar." })
+                : quali
                 ? RadioLanguage.Pick(
                     new[] { "Jetzt das Rennen: sauber starten, dann angreifen.", "Fürs Rennen gilt: erste Runde überleben, dann Plätze holen.", "Im Rennen zählt die Konstanz. Wir gehen das ruhig an.", "Startplatz ist gesetzt, jetzt machen wir im Rennen das Beste draus.", "Kopf frei, fürs Rennen sind wir bereit.", "Jetzt zählt der Sonntag: ruhig starten, clever fahren.", "Gute Ausgangslage. Im Rennen spielen wir unsere Karten aus.", "Startplatz steht. Im Rennen geht es um Geduld und saubere Runden." },
                     new[] { "Now the race: clean start, then attack.", "For the race: survive lap one, then pick up places.", "In the race consistency counts. We'll take it calmly.", "The grid slot is set, now we make the most of the race.", "Clear your head, we're ready for the race.", "Now it's race time: calm start, smart driving.", "Good starting point. In the race we play our cards.", "Grid slot's done. The race is about patience and clean laps." },
@@ -349,6 +401,14 @@ namespace CrewChiefV4.AiTeam.Field
                     new[] { "Aplica en la próxima sesión lo que hemos entrenado.", "Esto nos lo llevamos a la próxima sesión.", "Buena base. Ahora a convertirlo en tiempo.", "Así se hace, en la próxima sesión apretamos más.", "Tenemos los datos, ahora toca aplicarlos.", "Buen trabajo, lo seguimos puliendo en la próxima sesión.", "Vamos por buen camino. Ahora a encadenar vueltas buenas.", "Sesión útil. En la próxima buscamos las últimas décimas." });
             parts.Add(RadioVariants.At(vv + 1, close));
             return string.Join(" ", parts);
+        }
+
+        /// <summary>Platz, den die Sim unter den Anwesenden zeigt (im Mehrklassenfeld in der eigenen Klasse); 0 ohne belegten Platz.</summary>
+        internal static int SimRank(FieldView v, bool ownClassOnly)
+        {
+            var p = v?.Player;
+            if (p == null || v.Cars == null || !FieldFacts.RealPlace(p.Place)) return 0;
+            return 1 + v.Cars.Count(c => c != null && !c.IsPlayer && (!ownClassOnly || c.ClassId == p.ClassId) && FieldFacts.RealPlace(c.Place) && c.Place < p.Place);
         }
     }
 

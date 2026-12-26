@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 LOGO = os.path.join(ROOT, "CrewChiefV4", "AiTeam", "ui", "logo.jpg")
 
-VERSION = "0.54"
+VERSION = "0.56"
 
 W, H = 841.8898, 595.2756
 DARK = Color(0.0902, 0.1294, 0.1412)
@@ -40,10 +40,10 @@ WHITE = Color(1, 1, 1)
 TEXT = {
     "de": {
         "file": "ANLEITUNG_RRCA_DE.pdf",
-        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 23. Dezember 2026",
-        "cover_footer": "RRCA Alpha {v} | 23.12.2026",
+        "footer": "RRCA Alpha {v} | Kostenlose Testversion | Stand: 26. Dezember 2026",
+        "cover_footer": "RRCA Alpha {v} | 26.12.2026",
         "cover_title": "Bitte zuerst lesen",
-        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 23. Dezember 2026",
+        "cover_sub": "Kostenlose Testversion Alpha {v} | Stand: 26. Dezember 2026",
         "cover": [
             ("Diese Anleitung",
              "Die folgenden 16 Seiten zeigen Schritt für Schritt Einrichtung und Bedienung. Seite 2 fasst zusammen, was seit Alpha 0.32 "
@@ -106,17 +106,16 @@ TEXT = {
              "hochgerechnet oder geschätzt."),
             ("iRacing im Detail:", "Schaden mit Reparaturzeit, Reifenbild beim Boxenhalt und Vorfallpunkte nach Renndritteln."),
         ],
-        "new_box": ("<b>Neu in Alpha {v}:</b> Verlorene und gewonnene Plätze kommen sofort und werden nachgereicht, wenn du sie nicht "
-                    "gehört hast. Sekunden und Abstände werden im Moment des Sprechens neu gemessen. Weniger Funk, der eigene Kampf "
-                    "zuerst, mehr Abwechslung. Ohne ElevenLabs-Guthaben spricht zuerst eine OpenRouter-Stimme. "
-                    "Alle Neuerungen: README_DE.md."),
+        "new_box": ("<b>Neu in Alpha {v}:</b> Abstände zu Vorder- und Hintermann kommen laufend. Zeiten spricht die Crew deutlich, "
+                    "als Wörter statt Ziffern. Platz, letzte Runden, Ausfälle und Boxenstopps bleiben stehen, bis du sie gehört hast. "
+                    "Zielansage und Bilanz stimmen auch bei einem Einlauf Seite an Seite. Alle Neuerungen: README_DE.md."),
     },
     "en": {
         "file": "GUIDE_RRCA_EN.pdf",
-        "footer": "RRCA Alpha {v} | Free test version | 23 December 2026",
-        "cover_footer": "RRCA Alpha {v} | 23 Dec 2026",
+        "footer": "RRCA Alpha {v} | Free test version | 26 December 2026",
+        "cover_footer": "RRCA Alpha {v} | 26 Dec 2026",
         "cover_title": "Read this first",
-        "cover_sub": "Free test version Alpha {v} | 23 December 2026",
+        "cover_sub": "Free test version Alpha {v} | 26 December 2026",
         "cover": [
             ("About this guide",
              "The following 16 pages walk you through setup and use step by step. Page 2 sums up what has been added since Alpha "
@@ -178,16 +177,16 @@ TEXT = {
             ("iRacing in detail:", "damage with repair time, tyre picture at the pit stop and incident points by thirds of the "
              "race."),
         ],
-        "new_box": ("<b>New in Alpha {v}:</b> Lost and gained places come at once and are repeated if you did not hear them. Seconds "
-                    "and gaps are measured again as the call is spoken. Less radio, your own battle first, more variety. Without "
-                    "ElevenLabs credits an OpenRouter voice speaks first. Every change: README.md."),
+        "new_box": ("<b>New in Alpha {v}:</b> Gaps to the cars ahead and behind keep coming during a fight. Position, last laps, "
+                    "retirements and pit stops stay queued until you have heard them. Finish call and debrief are right even in a "
+                    "side-by-side finish. Fewer false alarms. Every change: README_EN.md."),
     },
     "es": {
         "file": "GUIA_RRCA_ES.pdf",
-        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 23 de diciembre de 2026",
-        "cover_footer": "RRCA Alpha {v} | 23.12.2026",
+        "footer": "RRCA Alpha {v} | Versión de prueba gratuita | 26 de diciembre de 2026",
+        "cover_footer": "RRCA Alpha {v} | 26.12.2026",
         "cover_title": "Lee esto primero",
-        "cover_sub": "Versión de prueba gratuita Alpha {v} | 23 de diciembre de 2026",
+        "cover_sub": "Versión de prueba gratuita Alpha {v} | 26 de diciembre de 2026",
         "cover": [
             ("Sobre esta guía",
              "Las 16 páginas siguientes explican paso a paso la configuración y el uso. La página 2 resume lo que se ha añadido desde "
@@ -251,9 +250,9 @@ TEXT = {
             ("iRacing en detalle:", "daños con tiempo de reparación, estado de neumáticos en la parada y puntos de incidente por "
              "tercios de carrera."),
         ],
-        "new_box": ("<b>Novedad en Alpha {v}:</b> Las posiciones perdidas y ganadas llegan al instante y se repiten si no las oíste. "
-                    "Los segundos y las diferencias se miden de nuevo al hablar. Menos radio, tu duelo primero, más variedad. Sin "
-                    "saldo de ElevenLabs habla primero una voz de OpenRouter. Todas las novedades: README_ES.md."),
+        "new_box": ("<b>Novedad en Alpha {v}:</b> Las diferencias con el de delante y el de detrás llegan en continuo durante el "
+                    "duelo. Posición, últimas vueltas, abandonos y paradas esperan hasta que los oyes. El aviso de meta y el balance "
+                    "son correctos incluso llegando en paralelo. Menos falsas alarmas. Todas las novedades: README_ES.md."),
     },
 }
 

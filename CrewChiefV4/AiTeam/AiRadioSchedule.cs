@@ -617,12 +617,18 @@ namespace CrewChiefV4.AiTeam
                 outstandingFuelMeasurement = fuelMeasurement;
                 int overall = gs.SessionData.OverallPosition;
                 bool raceStatus = topic == "status" && gs.SessionData.SessionType == SessionType.Race;
+                // Daytona 26.12.: „claudio ciao liegt 1,8 Sekunden hinter dir“ hing an der Restzeit und kam 11 s nach der Messung; hinter Rob fuhr da ein anderer.
+                bool inRace = gs.SessionData.SessionType == SessionType.Race;
+                string bundledFront = inRace && outstandingBundle.Any(b => b.Item1 == "ahead" && b.Item4 >= 0) ? gs.SessionData.OpponentKeyInFront : null;
+                string bundledRear = inRace && outstandingBundle.Any(b => b.Item1 == "behind" && b.Item4 >= 0) ? gs.SessionData.OpponentKeyBehind : null;
                 bool overallSpoken = raceStatus && RaceRadioLanguage.SeparateClass(gs.SessionData) &&
                     overall > 0 && overall != gs.SessionData.ClassPosition;
                 outstanding = new ObservedRaceCall { Topic=topic, Text=text, Evidence="configured_interval_current_measurements", Priority=raceStatus ? 3 : 1, VariantCursor=cursor,
                     ReferenceTemplate=template, RaceStatus=raceStatus, StatusVariant=composeVariant,
                     Member=topic == "weather" || topic == "tyres" || topic == "pace" || topic == "vehicle" ? TeamMember.Mik : TeamMember.Ben,
                     AdditionalValidity=live=>(raceStatus ? !live.FlagData.isLocalYellow : !InvalidatesRoutine(live)) &&
+                        (bundledFront == null || live.SessionData.OpponentKeyInFront == bundledFront) &&
+                        (bundledRear == null || live.SessionData.OpponentKeyBehind == bundledRear) &&
                         (!overallSpoken || live.SessionData.OverallPosition == overall),
                     Position=topic == "status" ? gs.SessionData.ClassPosition : -1,
                     SessionId=gs.SessionData.SessionId, SessionType=gs.SessionData.SessionType, DetectedUtc=now, ExpiresUtc=now.AddSeconds(promisedTopic ? GuaranteedLifetimeSeconds : RoutineLifetimeSeconds),
@@ -1104,7 +1110,7 @@ namespace CrewChiefV4.AiTeam
                         RadioLanguage.T("Stand: " + rank + ", " + count + (count == 1 ? " Platz " : " Plätze ") + (gained ? "besser als am Start." : "hinter deinem Startplatz."),
                             "Status: " + rank + ", " + count + (count == 1 ? " place " : " places ") + (gained ? "up on the start." : "down on the start."),
                             "Situación: " + rank + ", " + count + (count == 1 ? " puesto " : " puestos ") + (gained ? "mejor que en la salida." : "por detrás de tu posición de salida.")),
-                        RadioLanguage.T("Zwischenstand " + rank + ". Gegenüber dem Start " + (gained ? "plus " : "minus ") + count + ".",
+                        RadioLanguage.T("Zwischenstand " + rank + ", " + count + (count == 1 ? " Platz" : " Plätze") + (gained ? " vor" : " hinter") + " deinem Startplatz.",
                             "Running order: " + rank + ". Versus the start " + (gained ? "plus " : "minus ") + count + ".",
                             "Clasificación: " + rank + ". Respecto a la salida, " + (gained ? "más " : "menos ") + count + "."),
                         rank + RadioLanguage.T(gained ? " – seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + " nach vorn gefahren." : " – seit dem Start " + count + (count == 1 ? " Platz" : " Plätze") + " abgegeben.",

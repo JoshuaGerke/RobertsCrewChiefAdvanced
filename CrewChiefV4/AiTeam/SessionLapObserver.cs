@@ -219,7 +219,11 @@ namespace CrewChiefV4.AiTeam
             if (gs.PitData.InPitlane) pitExitLap = false;
             bool onOutLap = gs.PitData.OnOutLap || pitExitLap, wasOnOutLap = previous != null && (previous.PitData.OnOutLap || pitExitLap);
             if (!green && (race || s.SessionPhase != SessionPhase.Checkered && s.SessionPhase != SessionPhase.Finished))
-            { pending.Clear(); return; }
+            {
+                // Granja Viana 25.12.: Die beste Runde endete unter Full Course Yellow und fehlte danach als Vergleich („1:27,300“ statt 45,020).
+                if (race && completed != null && completed.LapNumber != lastLap) { lastLap = completed.LapNumber; KeepOwnBest(completed); }
+                pending.Clear(); return;
+            }
             bool ownCall = false;
             // Some servers publish historical timing a few frames after joining. Seed it quietly
             // until the first locally completed lap; never seed from that lap's newly updated best.
@@ -387,13 +391,14 @@ namespace CrewChiefV4.AiTeam
                 {
                     float time = completed.LapTime;
                     bool first = !Good(personalBest), improved = !first && time < personalBest - .01f;
-                    bool classRecord = ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
+                    // Hotlap 26.12.: „Schnellster in der Klasse!“ – Rob war allein auf der Strecke.
+                    bool classRecord = s.SessionType != SessionType.HotLap && ClassRecord(race, time, s.PlayerClassSessionBestLapTime, classBest);
                     if (classRecord && !race && !TimesheetProof.BestTime(gs, null, time, bestBefore))
                     {
                         classRecord = false;
                         LiveDiagnostics.Decision("own-lap", "claim_dropped", "class_best_not_proven_by_timesheet;place=" + s.ClassPosition, LocalAnswers.LapTime(time));
                     }
-                    if (AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
+                    if (!completed.Neutralised && AnnounceOwnLap(race, first, improved, classRecord, completed.LapNumber))
                     {
                         string formatted = LocalAnswers.LapTime(time);
                         string group = first ? "lap-first-valid" : "lap-best";
@@ -437,12 +442,12 @@ namespace CrewChiefV4.AiTeam
                             "valid_lap_within_0.30s_of_recorded_personal_best", 3, nearBestVariants, "lap-near-best", variant);
                         ownCall = true;
                     }
-                    personalBest = Good(personalBest) ? Math.Min(personalBest, time) : time;
+                    KeepOwnBest(completed);
                     if (!race) observedBest = Good(observedBest) ? Math.Min(observedBest, time) : time;
                 }
                 // LMU 21.11.: „Ich hab grad eine Runde gefahren, gar kein Kommentar dazu.“ Im Rennen kam nur die Bestzeit
                 // eine Ansage; vier Runden (drei gestrichen) blieben stumm. Ab Runde 2 bekommt jede eigene Runde einen Satz.
-                if (race && green && !ownCall && !completed.InPitLap && !gs.PitData.InPitlane && completed.LapNumber >= 2)
+                if (race && green && !ownCall && !completed.InPitLap && !completed.Neutralised && !gs.PitData.InPitlane && completed.LapNumber >= 2)
                 {
                     bool saidInvalid = !completed.Valid && InvalidLapAnnounced.For(gs.SessionData.SessionId, gs.SessionData.SessionType, completed.LapNumber - 1, now);
                     // 0.53.7 (Red Bull Ring 20.12.): „die 1:25,865 wäre deine schnellste Rennrunde gewesen“ – verglichen nur mit der Startrunde.
@@ -451,7 +456,8 @@ namespace CrewChiefV4.AiTeam
                     if (comment == null && saidInvalid) LiveDiagnostics.Decision("race-lap", "suppressed", "invalid_lap_already_announced_not_faster");
                     if (comment != null)
                     {
-                        Add(gs, now, "race-lap", comment, completed.Valid ? "completed_race_lap_vs_personal_best" : "completed_race_lap_not_counted", 4);
+                        var lapNote = Add(gs, now, "race-lap", comment, completed.Valid ? "completed_race_lap_vs_personal_best" : "completed_race_lap_not_counted", 4);
+                        if (completed.Valid && !Good(reference)) lapNote.AdditionalValidity = live => !GapEcho.Shared.ClockSaid(comment, lapNote.DetectedUtc);
                         ownCall = true;
                     }
                 }
@@ -932,6 +938,8 @@ namespace CrewChiefV4.AiTeam
                 }
             }
             if (best == null) return null;
+            // Granja Viana 25.12.: Hält Rob selbst die Klassenbestzeit, ist der schnellste Gegner nicht „der Schnellste der Klasse“.
+            if (Good(state.SessionData.PlayerLapTimeSessionBest) && state.SessionData.PlayerLapTimeSessionBest <= best.LapTime) return null;
             float reference = best.SectorTimes[sector];
             double delta = own - reference;
             if (Math.Abs(delta) > Math.Max(3, reference * .1)) return null;
@@ -1241,7 +1249,7 @@ namespace CrewChiefV4.AiTeam
         internal static string OutlapGapText(double ahead, bool aheadFlying, double behind, bool behindFlying, int variant)
         {
             // LMU 18.11.: „schnelles Auto hinten, 0 Sekunden“ – unter einer Sekunde mit Zehntel.
-            string a = ahead > 0 ? RadioLanguage.Num(ahead, ahead < 1 ? "0.0" : "0") : null, b = behind > 0 ? RadioLanguage.Num(behind, behind < 1 ? "0.0" : "0") : null;
+            string a = ahead > 0 ? RadioLanguage.Num(ahead, ahead < 1.5 ? "0.0" : "0") : null, b = behind > 0 ? RadioLanguage.Num(behind, behind < 1.5 ? "0.0" : "0") : null; // nie „1 Sekunden“
             if (behind > 0 && behind < 4 && behindFlying)
                 return Of(variant,
                     RadioLanguage.T("Hinter dir kommt einer auf schneller Runde, " + b + " Sekunden. Lass ihn vorbei, dann hast du freie Bahn.", "Car behind on a flying lap, " + b + " seconds. Let him by, then you've got clear track.", "Detrás viene uno en vuelta rápida, a " + b + " segundos. Déjale pasar y tendrás pista libre."),
@@ -1535,7 +1543,7 @@ namespace CrewChiefV4.AiTeam
 
         private static LapRecord Confirmed(LapRecord lap) => new LapRecord
         {
-            LapNumber = lap.LapNumber, LapTime = lap.LapTime, ClockLapTime = lap.ClockLapTime, Valid = true, Green = lap.Green,
+            LapNumber = lap.LapNumber, LapTime = lap.LapTime, ClockLapTime = lap.ClockLapTime, Valid = true, Green = lap.Green, Neutralised = lap.Neutralised,
             Position = lap.Position, FuelAtEnd = lap.FuelAtEnd, FuelUsed = lap.FuelUsed, TyreWear = lap.TyreWear, PeakTyreTemps = lap.PeakTyreTemps,
             SectorTimes = lap.SectorTimes, InPitLap = lap.InPitLap, RecordedUtc = lap.RecordedUtc
         };
@@ -1578,13 +1586,17 @@ namespace CrewChiefV4.AiTeam
         /// Rob: „Kommt eine Bestzeit von einem Fahrer, muss ich die hören und wissen im Vergleich zu mir.“ Verglichen wird mit der
         /// besten Rennrunde, sonst mit Robs Bestzeit von heute (Training, Quali), sonst mit seiner letzten Runde.
         /// </summary>
-        internal static string GapToOwnAndPush(float best, GameStateData gs, int variant)
+        /// <summary>
+        /// brief (im Rennen): Interlagos 24.12. dauerten vier Klassenbestzeiten 45 s, eine allein 11 s („… Auf dich fehlen da 0,14. Sauber
+        /// fahren, dann kommst du ran.“). Im Rennen der Abstand oder der Ansporn, nicht beides.
+        /// </summary>
+        internal static string GapToOwnAndPush(float best, GameStateData gs, int variant, bool brief = false)
         {
             float mine = ComparableOwnBest(gs);
             float today = TodayBest(gs);
             // Arbeitsmappe 0.51, A4 (iRacing Suzuka 07.12.): 21:18:29 „deine Bestzeit 0,69 dahinter“ (Bestzeit von heute), 21:19:00
             // „deine Beste 2,8 dahinter“ (beste Rennrunde) – zwei Bezüge binnen 30 s. Es gilt immer die schnellere eigene Zeit von heute.
-            if (Good(mine) && (!Good(today) || mine <= today + .01f)) return GapAndPush(best, mine, variant);
+            if (Good(mine) && (!Good(today) || mine <= today + .01f)) return GapAndPush(best, mine, variant, brief);
             string text = "";
             var s = gs?.SessionData;
             float last = s != null && (s.SessionType != SessionType.Race || s.CompletedLaps >= 2) ? s.LapTimePrevious : -1;
@@ -1610,7 +1622,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Zu deiner letzten Runde fehlen " + gap + ". ", "You're " + gap + " off that with your last lap. ", "A tu última vuelta le faltan " + gap + ". "),
                     RadioLanguage.T("Mit deiner letzten Runde liegst du " + gap + " dahinter. ", "Your last lap is " + gap + " behind that. ", "Con tu última vuelta estás " + gap + " por detrás. "));
             }
-            return text + GapAndPush(best, -1, variant);
+            return brief && text.Length > 0 ? text : text + GapAndPush(best, -1, variant);
         }
 
         /// <summary>
@@ -1680,7 +1692,7 @@ namespace CrewChiefV4.AiTeam
                 RadioLanguage.T("Grobe Schätzung: ungefähr " + used + " pro Runde. Wir messen gleich genau.", "Rough estimate: around " + used + " per lap. Exact figure soon.", "Estimación aproximada: unos " + used + " por vuelta. Pronto el dato exacto."));
 
         /// <summary>Eigener Rückstand auf die schnellste Runde (falls bekannt) und ein Ansporn.</summary>
-        internal static string GapAndPush(float best, float mine, int variant)
+        internal static string GapAndPush(float best, float mine, int variant, bool brief = false)
         {
             string text = "";
             if (Good(mine) && mine > best + .01f)
@@ -1695,6 +1707,7 @@ namespace CrewChiefV4.AiTeam
                     RadioLanguage.T("Deine schnellste Runde ist " + gap + " langsamer. ", "Your quickest lap is " + gap + " slower. ", "Tu vuelta más rápida es " + gap + " más lenta. "),
                     RadioLanguage.T("Auf dich fehlen da " + gap + ". ", "That's " + gap + " up on you. ", "Eso son " + gap + " sobre ti. "));
             }
+            if (brief && text.Length > 0) return text;
             var push = MotivationPhrases;
             // Unabhängig vom Satzvarianten-Zähler weiterdrehen, damit der Ansporn nicht jedes Mal gleich klingt.
             int next = System.Threading.Interlocked.Increment(ref motivationCounter);
@@ -1751,6 +1764,13 @@ namespace CrewChiefV4.AiTeam
             (!race && first) || improved || race && first && classRecord && lapNumber >= 2;
 
         private static bool Good(float t) { return !float.IsNaN(t) && !float.IsInfinity(t) && t > 10 && t < 3600; }
+
+        /// <summary>Eine Runde mit Full Course Yellow wird nie erste Vergleichszeit, darf eine vorhandene aber unterbieten.</summary>
+        private void KeepOwnBest(LapRecord lap)
+        {
+            if (!lap.Valid || lap.InPitLap || !Good(lap.LapTime) || lap.Neutralised && !Good(personalBest)) return;
+            personalBest = Good(personalBest) ? Math.Min(personalBest, lap.LapTime) : lap.LapTime;
+        }
 
         private int raceLapVariant;
 

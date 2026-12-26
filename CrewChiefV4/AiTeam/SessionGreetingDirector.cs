@@ -115,19 +115,20 @@ namespace CrewChiefV4.AiTeam
         /// </summary>
         internal static int FieldSize(GameStateData gs)
         {
-            int mapped = gs?.OpponentData == null ? 1 : gs.OpponentData.Values.Count(o => o != null && o.IsActive) + 1;
+            int mapped = gs?.OpponentData == null ? 1 : gs.OpponentData.Values.Count(Competitor) + 1;
             // iRacing 27.11.: Crew Chief meldet im Training Platz 1000 als Platzhalter – daraus wurden „1000 Autos im Feld“.
             int own = gs == null ? 0 : Math.Max(Plausible(gs.SessionData.ClassPosition), Plausible(gs.SessionData.OverallPosition));
             return Math.Max(Math.Max(mapped, NativeFieldSize()), own);
         }
 
+        private static bool Competitor(OpponentData o) => o != null && o.IsActive && !TrackCarPosition.IsSafetyCarName(o.DriverRawName);
         private static int Plausible(int position) => position > 0 && position < MaxPlausibleField ? position : 0;
         internal const int MaxPlausibleField = 200;
 
         internal static string FieldLine(GameStateData gs)
         {
             if (gs?.OpponentData == null) return "";
-            var active = gs.OpponentData.Values.Where(o => o != null && o.IsActive).ToList();
+            var active = gs.OpponentData.Values.Where(Competitor).ToList();
             if (active.Count == 0 && NativeFieldSize() <= 1) return ""; // beim Laden fehlen Gegnerdaten oft noch – dann lieber nichts behaupten
             int cars = FieldSize(gs);
             // RaceRoom Laguna 27.11.: „2 Autos im Feld“ beim Laden, es waren 16. Ein so kleines Feld außerhalb des Rennens ist meist noch
@@ -230,6 +231,7 @@ namespace CrewChiefV4.AiTeam
         private SessionType gridType = SessionType.Unavailable;
         private int gridPosition = -1;
         private DateTime gridSinceUtc = DateTime.MinValue;
+        private SessionPhase gridPhase = SessionPhase.Unavailable;
         private bool sessionChanged;
 
         internal bool GridSettled(GameStateData gs, DateTime now)
@@ -242,8 +244,26 @@ namespace CrewChiefV4.AiTeam
                 gridType = type; gridPosition = position; gridSinceUtc = now;
             }
             else if (position != gridPosition) { gridPosition = position; gridSinceUtc = now; }
-            return !sessionChanged || now < gridSinceUtc || now - gridSinceUtc >= GridSettle;
+            // 0.56 (RaceRoom Daytona 26.12.): „Startplatz 28 von 28“ – Rob stand auf 9. Der letzte Trainingsplatz galt schon eine Minute, weil er in der
+            // Garage weiterlief, und das Feld lud die Sim erst 0,8 s nach dem Einrollen. Es zählt die Zeit in der Startaufstellung selbst; hat die
+            // Sim noch kein Feld, wartet die Begrüßung wie bei zwei verschiedenen Plätzen. Nennen beide denselben Platz, geht es sofort los.
+            if (gs.SessionData.SessionPhase != gridPhase) { gridPhase = gs.SessionData.SessionPhase; if (type == SessionType.Race) gridSinceUtc = now; }
+            if (!sessionChanged || now < gridSinceUtc) return true;
+            var native = type == SessionType.Race ? Field.FieldService.Fresh(2) : null;
+            if (native != null && native.Session == Field.FieldSession.Race)
+            {
+                if (native.Player != null && native.Player.Place > 0 && native.Player.Place == gs.SessionData.OverallPosition) return true;
+                if (native.Player == null || native.Player.Place <= 0) return now - gridSinceUtc >= GridDispute;
+            }
+            // 0.54.3 (RaceRoom Zandvoort 25.12.): „Startplatz 8 von 26“ – Rob stand auf 15, der Trainingsplatz blieb diesmal 1,3 s stehen.
+            // Die Sim selbst nannte ihn schon nicht mehr. Solange beide verschieden sind, wartet die Begrüßung, höchstens 4 s.
+            var held = now - gridSinceUtc;
+            return held >= (type == SessionType.Race && PlaceDisputed(gs.SessionData, Field.FieldService.Fresh(2)) ? GridDispute : GridSettle);
         }
+
+        internal static readonly TimeSpan GridDispute = TimeSpan.FromSeconds(4);
+        internal static bool PlaceDisputed(SessionData s, Field.FieldView v) => v != null && v.Session == Field.FieldSession.Race && v.Player != null &&
+            v.Player.Place > 0 && s.OverallPosition > 0 && v.Player.Place != s.OverallPosition;
 
         /// <summary>Nur der erste Satz der Begrüßung („Okay Rob, Ben hier.“) – vor dem Rennen zählt die Zeit bis Grün.</summary>
         internal static string ShortOpening(string opening, string speakerName = "Ben")
@@ -305,6 +325,9 @@ namespace CrewChiefV4.AiTeam
             FuelEstimate e;
             try { e = FuelEstimate.From(context); } catch (Exception) { return ""; }
             if (e == null || !e.ProvisionalConsumption || e.PerLap != FuelCarry.For(gs)) return "";
+            // Interlagos 24.12.: „reicht nicht, ein Tankstopp ist nötig“ bei 12 Runden. In der Startaufstellung meldet AMS2 noch nicht die
+            // Tankfüllung des Rennens (9 l, zwei Minuten später 18 l). Bis dahin nur, was gemessen ist: Verbrauch und Bedarf.
+            if (GridFuelUnset(gs.SessionData.SessionPhase, Game.AMS2)) return FuelNeed(e.PerLap, gs.SessionData.SessionHasFixedTime ? 0 : RaceRhythm.SessionLaps(gs.SessionData));
             string lead = RadioLanguage.T("Sprit laut Training: ", "Fuel from practice: ", "Combustible según los libres: ");
             if (e.AdditionalWithoutReserve + e.ReserveLitres <= 0)
                 return lead + RadioLanguage.T("reicht bis ins Ziel. ", "enough to the finish. ", "llega a meta. ");
@@ -313,6 +336,20 @@ namespace CrewChiefV4.AiTeam
             return lead + (gs.PitData.IsRefuellingAllowed
                 ? RadioLanguage.T("reicht nicht, ein Tankstopp ist nötig. ", "not enough, we need a fuel stop. ", "no llega, hace falta repostar. ")
                 : RadioLanguage.T("reicht nicht, wir müssen sparen. ", "not enough, we have to save. ", "no llega, hay que ahorrar. "));
+        }
+
+        /// <summary>AMS2 füllt den Tank erst nach der Startaufstellung; vorher ist der gemeldete Stand nicht der des Rennens.</summary>
+        internal static bool GridFuelUnset(SessionPhase phase, bool ams2) => ams2 && phase == SessionPhase.Gridwalk;
+
+        internal static string FuelNeed(float perLap, int laps)
+        {
+            string use = RadioLanguage.Num(perLap, "0.0");
+            if (laps < 2)
+                return RadioLanguage.T("Verbrauch laut Training: " + use + " Liter pro Runde. ", "Fuel use from practice: " + use + " litres a lap. ", "Consumo en los libres: " + use + " litros por vuelta. ");
+            string need = Math.Ceiling(perLap * laps).ToString("0", RadioLanguage.Culture);
+            return RadioLanguage.T("Verbrauch laut Training: " + use + " Liter pro Runde, für " + laps + " Runden rund " + need + " Liter. ",
+                "Fuel use from practice: " + use + " litres a lap, about " + need + " litres for " + laps + " laps. ",
+                "Consumo en los libres: " + use + " litros por vuelta, unos " + need + " litros para " + laps + " vueltas. ");
         }
 
         private static readonly object weatherGate = new object();

@@ -345,6 +345,7 @@ namespace CrewChiefV4.AiTeam
         private Pending overtake, countered;
         internal static readonly TimeSpan CounterWindow = TimeSpan.FromSeconds(20);
         private DateTime impactUtc = DateTime.MinValue;
+        private int impactPlace;
         private bool impactRepeated;
         private int lastIncidents = -1;
         // Rob 18.11.: schneller Platzverlust, Dreher, steigende Vorfallpunkte, wieder im Tritt.
@@ -491,6 +492,12 @@ namespace CrewChiefV4.AiTeam
                 {
                     LiveDiagnostics.Decision("judge-impact", "suppressed", "serious_damage_needs_the_pit_not_encouragement", null);
                     lastImpactCall = now; impactUtc = DateTime.MinValue;
+                }
+                // Daytona 26.12.: „Jawoll, Platz 2!“ und direkt danach „Ärgerlich, ich weiß“ – die Berührung gehörte zum gelungenen Überholen.
+                else if (impactPlace > 0 && s.ClassPosition > 0 && s.ClassPosition < impactPlace)
+                {
+                    LiveDiagnostics.Decision("judge-impact", "suppressed", "place_gained_since_contact", null);
+                    impactUtc = DateTime.MinValue;
                 }
                 else if (now - impactUtc >= TimeSpan.FromSeconds(8) && gs.PositionAndMotionData.CarSpeed > 25 && now - lastImpactCall > TimeSpan.FromSeconds(90))
                 {
@@ -644,7 +651,10 @@ namespace CrewChiefV4.AiTeam
             var s = gs.SessionData;
             int incidents = Incidents(s);
             bool hit = false;
-            if (incidents >= 0 && lastIncidents >= 0 && incidents - lastIncidents >= 2) hit = true; // Kontaktwertung, nicht nur Streckenverlassen
+            // iRacing wertet Kontakte (2x, 4x). RaceRoom zählt auch Kleinigkeiten: In Daytona stiegen die Punkte ohne Schaden und ohne einen km/h
+            // Tempoverlust, während Rob Platz 2 holte. Dort zählt der Sprung erst mit einer spürbaren Folge.
+            if (incidents >= 0 && lastIncidents >= 0 && incidents - lastIncidents >= 2)
+            { if (CrewChief.gameDefinition?.gameEnum == GameEnum.RACE_ROOM) impactCandidateUtc = now; else hit = true; }
             lastIncidents = incidents;
             // Einschlag-Zeitpunkt, den Crew Chief je Simulation schon pflegt (LMU/rF2: Zeitpunkt des letzten Einschlags aus der
             // Telemetrie; AMS2: Kollision über Schwelle; iRacing: Reparatur nötig). Damit nicht jeder Kerb-Kontakt Mitgefühl
@@ -673,7 +683,7 @@ namespace CrewChiefV4.AiTeam
             // Kontakt direkt beim Überholen: kein Mitgefühl, sondern später ein ehrlicher Satz zum Manöver.
             if (overtake != null && now >= overtake.Utc && now - overtake.Utc < TimeSpan.FromSeconds(15) && !IncidentWatch.IsSerious(gs.CarDamageData))
                 overtake.Rough = true;
-            else { impactUtc = now; overtake = null; }
+            else { impactUtc = now; impactPlace = s.ClassPosition; overtake = null; }
             lastImpact = now; damage.Clear(); impactCandidateUtc = DateTime.MinValue; spinUtc = DateTime.MinValue;
         }
 

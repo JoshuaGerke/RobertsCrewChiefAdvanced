@@ -50,20 +50,24 @@ namespace UnitTest.AiTeamTests
             Assert.IsFalse(CrewSpeechPolicy.CanSaraCut(true, false, false, 5, null, 7, Hazard.Stopped), "unter Stufe 8 läuft die Antwort weiter");
 
             var call = LastLap();
-            var again = RadioPlayback.Repeat(call, Cut(0.08), T.AddSeconds(5));
+            var live = Rrca055MustSayTests.Race(5, session: 3); live.SessionData.SessionLapsRemaining = 1;
+            var again = Rrca055MustSayTests.Again(live, call, Cut(0.08), T.AddSeconds(5));
             Assert.IsNotNull(again, "nach 0,08 s abgeschnitten: einmal kurz wiederholen");
             Assert.AreEqual("race-end", again.Topic);
             Assert.IsTrue(RadioPlayback.MentionsLastLap(again.Text), again.Text);
             Assert.Less(again.Text.Length, call.Text.Length, "Kurzform");
             Assert.AreEqual(1, again.LapsRemaining);
             Assert.GreaterOrEqual(again.Priority, RadioPlayback.LastLapPriority);
-            Assert.AreEqual(T, again.DetectedUtc, "das Fenster von 20 s zählt ab der ersten Erkennung");
-            Assert.IsNull(RadioPlayback.Repeat(again, Cut(0.1, 1), T.AddSeconds(8)), "nur einmal");
-            Assert.IsNull(RadioPlayback.Repeat(call, Cut(2.4), T.AddSeconds(5)), "75 % gespielt: gehört");
-            Assert.IsNull(RadioPlayback.Repeat(call, Cut(0.08), T.AddSeconds(21)), "nach 20 s veraltet");
-            Assert.IsNull(RadioPlayback.Repeat(call, new PlaybackOutcome { State = AudioState.Ended, PlayedSeconds = 3.2, LengthSeconds = 3.2 }, T.AddSeconds(5)));
+            Assert.AreEqual(T, again.DetectedUtc, "erkannt wurde sie beim ersten Mal");
+            // 0.55: Auch die Wiederholung kann abgeschnitten werden; sie kommt, bis Rob sie gehört hat oder die Runde vorbei ist.
+            Assert.IsNotNull(Rrca055MustSayTests.Again(live, again, Cut(0.1, 1), T.AddSeconds(8)));
+            Assert.IsNull(Rrca055MustSayTests.Again(live, call, Cut(2.4), T.AddSeconds(5)), "75 % gespielt: gehört");
+            live.SessionData.SessionLapsRemaining = 0;
+            Assert.IsNull(Rrca055MustSayTests.Again(live, call, Cut(0.08), T.AddSeconds(5)), "die letzte Runde ist vorbei");
+            live.SessionData.SessionLapsRemaining = 1;
+            Assert.IsNull(Rrca055MustSayTests.Again(live, call, new PlaybackOutcome { State = AudioState.Ended, PlayedSeconds = 3.2, LengthSeconds = 3.2 }, T.AddSeconds(5)));
             var status = LastLap(); status.Topic = "status";
-            Assert.IsNull(RadioPlayback.Repeat(status, Cut(0.08), T.AddSeconds(5)), "Routine wird nicht wiederholt");
+            Assert.IsNull(Rrca055MustSayTests.Again(live, status, Cut(0.08), T.AddSeconds(5)), "Routine wird nicht wiederholt");
         }
 
         [Test]
@@ -120,13 +124,13 @@ namespace UnitTest.AiTeamTests
             for (double t = 0; t <= 2; t += 0.5) observer.Observe(s, T.AddSeconds(t), "Rob", 0);
             s.SessionData.CompletedLaps = 9; s.SessionData.SessionLapsRemaining = 1;
             observer.Observe(s, T.AddSeconds(2.5), "Rob", 0);
-            Assert.IsNull(observer.TakeLastLap(s, T.AddSeconds(2.5), true), "dringender Funk geht vor");
-            var call = observer.TakeLastLap(s, T.AddSeconds(2.6), false);
+            Assert.IsNull(observer.Desk.Take(s, T.AddSeconds(2.5), true), "dringender Funk geht vor");
+            var call = observer.Desk.Take(s, T.AddSeconds(2.6), false);
             Assert.IsNotNull(call, "wartende Routine hält die letzte Runde nicht auf");
             Assert.AreEqual("race-end", call.Topic);
             Assert.AreEqual(RadioPlayback.LastLapPriority, call.Priority);
             Assert.AreEqual(1, call.LapsRemaining);
-            Assert.IsNull(observer.TakeLastLap(s, T.AddSeconds(2.7), false), "schon reserviert");
+            Assert.IsNull(observer.Desk.Take(s, T.AddSeconds(2.7), false), "schon reserviert");
         }
 
         [Test]

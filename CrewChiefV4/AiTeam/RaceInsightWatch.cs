@@ -133,7 +133,9 @@ namespace CrewChiefV4.AiTeam
                     lastBattleLap[key] = lap;
                     Offer(gs, now, lap, "insight-battle-ahead",
                         BattleAhead(n, Name(b, names), Name(a, names), between, toA, closing ? mind.FrontRate : 0, Variant("battle", 4)),
-                        "two_cars_ahead_within_one_second_and_rob_close_or_closing", 4);
+                        "two_cars_ahead_within_one_second_and_rob_close_or_closing", 4,
+                        // Daytona 26.12.: „Syldatk und ciao kämpfen miteinander“ – da war Rob schon an einem der beiden vorbei.
+                        live => Behind(live, OpponentStopLog.Key(a), 1) && Behind(live, OpponentStopLog.Key(b), 2));
                     return;
                 }
             }
@@ -250,7 +252,14 @@ namespace CrewChiefV4.AiTeam
             fastestStreak = mine < rivals.Min() ? fastestStreak + 1 : 0;
         }
 
-        private void Offer(GameStateData gs, DateTime now, int lap, string topic, string text, string evidence, int priority)
+        /// <summary>Liegt dieser Wagen in der Wertung noch genau so viele Plätze vor Rob?</summary>
+        private static bool Behind(GameStateData live, string key, int places)
+        {
+            var car = live?.OpponentData?.Values.FirstOrDefault(o => o != null && OpponentStopLog.Key(o) == key);
+            return car != null && car.IsActive && !car.InPits && car.ClassPosition == live.SessionData.ClassPosition - places;
+        }
+
+        private void Offer(GameStateData gs, DateTime now, int lap, string topic, string text, string evidence, int priority, Func<GameStateData, bool> still = null)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
             lastInsightLap = lap;
@@ -258,7 +267,7 @@ namespace CrewChiefV4.AiTeam
             {
                 Topic = topic, Text = text.Trim(), Evidence = evidence, Member = TeamMember.Ben, Priority = priority, Position = -1,
                 SessionId = gs.SessionData.SessionId, SessionType = gs.SessionData.SessionType, DetectedUtc = now, ExpiresUtc = now.AddSeconds(35),
-                AdditionalValidity = live => !live.PitData.InPitlane && !live.FlagData.isLocalYellow
+                AdditionalValidity = live => !live.PitData.InPitlane && !live.FlagData.isLocalYellow && (still == null || still(live))
             };
             LiveDiagnostics.Decision(topic, "detected", evidence, call.Text, call.EventId);
         }

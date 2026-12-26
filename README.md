@@ -8,16 +8,18 @@
 
 **Optional on-demand radio:** Keep classic Crew Chief announcements with AI only when asked, or silence automatic speech while retaining AI questions. [Radio modes and controls](docs/radio-output-modes.md).
 
-> **New in Alpha 0.54 – faster, more accurate, more varied: positions at once, facts checked as they are spoken, less radio.**
+> **New in Alpha 0.56 – running gaps, a steadier crew, key calls until you have heard them.**
 >
-> - **Lost and gained places always reach you.** A position change now goes ahead of backmarkers, technical reports and lap times. If you did not hear it because Sara cut in or the call expired, it comes again after five seconds with your current place. At Mantorp and Daytona (21 Dec) lost places came up to 40 s late or not at all, and at Mantorp (23 Dec) “P9” was cut off after 0.01 s.
-> - **Facts checked right before speaking.** Seconds to a backmarker, gaps, best laps and sector comparisons are measured again at the moment of the call. If you are already past the backmarker, the call is dropped. An outlier in one sector (“2.8 seconds in sector 1”) or a best lap that does not fit is no longer spoken, and a struck lap never counts as your best.
-> - **Less radio, your own battle first.** In the races of 21 Dec the crew talked for 37 to 47 % of the time. There is now a cap for side topics, combined reports are shorter, and in a close fight you only get gaps. The gap to the car ahead and behind no longer waits for a break in the battle. Pit stops and retirements across the field stay, and the three fastest top speeds come in one sentence.
-> - **More variety.** New wordings for tyre and brake temperatures, damage, sectors, backmarkers, top speed and the half-time summary, in German, English and Spanish. “In your class” is no longer attached to every sentence.
-> - **Last lap and finish.** “Last lap!” and “Chequered flag!” come once more in short form if they were cut off. The finish call and Ben's race debrief no longer repeat each other.
-> - **A more natural stand-in voice.** When your ElevenLabs credits run out or the service cannot be reached, the crew first uses an OpenRouter voice (measured 0.4 to 1.1 s to the finished sentence) and only then the Windows voice. This uses your existing OpenRouter key and costs a small fee there.
+> - **Running gaps in a fight.** Ben tracks the cars ahead and behind all the time. He speaks up when you are closing in, when the car ahead loses time, when you are in range and when the two ahead of you swap places, plus the state of play about once a lap. If it is for the win or the podium, he says so. Under a local yellow the gaps calmly go on; only the call to attack waits. Too much or too little? Say “gaps less often” or “gaps more often”.
+> - **Times spoken clearly in German.** In German radio the voice now gets lap times, gaps and numbers as words. It used to stumble over digits such as “1:48,788”.
+> - **Key calls stay until you have heard them.** Your position, the last laps, your own retirement, and retirements and pit stops across the field stay queued until they were audible or are no longer true. They used to get lost when the radio was busy or Sara cut in. If it gets late, you only get the short form with the situation as it is now.
+> - **Finish and debrief are right.** If you cross the line side by side, the finish call waits a moment until the order is settled. The spotter no longer cuts off the finish call and the debrief, and a lap struck only at the line does not count as your best.
+> - **Fewer false alarms.** No more “spin” for cars whose reported track position merely jumps. In a close fight there is no call about cold tyres, and top speed is one short sentence.
+> - **More accurate per sim.** RaceRoom: correct class position in mixed fields, and your own retirement is announced. LMU with several classes: “green” only once your car is released. AMS2: your retirement no longer counts as a finish. iRacing: corner names are back; they were missing since the game started sending track names in quotation marks. In every sim the safety car no longer counts as an opponent, and laps under full course yellow no longer distort best lap and fuel use.
+> - **Faster answers if you want them.** Quick answers can use OpenRouter's express access. It saves about 0.15 seconds but costs twice as much per request there. Express access is off by default. To switch it on: **AI & radio** → **Models & responses** → **Express access (OpenRouter)** → **On · faster, double price**, then restart Crew Chief.
+> - **Wishes just for now.** If you say “just for this session”, the crew no longer stores it for good.
 >
-> Older changes from Alpha 0.32 to 0.53.8 are listed under [14. Version history](#14-version-history).
+> Older changes from Alpha 0.32 to 0.54 are listed under [14. Version history](#14-version-history).
 >
 > **Radio commands while driving.** Press push-to-talk and say:
 >
@@ -258,7 +260,16 @@ A project by Robert and Joshua Gerke.
 
 ## 14. Version history
 
-Changes in earlier test versions, newest first. What is new in Alpha 0.54 is at the top of this page.
+Changes in earlier test versions, newest first. What is new in Alpha 0.56 is at the top of this page.
+
+### Alpha 0.54: positions at once, facts checked as they are spoken, less radio
+
+- **Lost and gained places always reach you.** A position change now goes ahead of backmarkers, technical reports and lap times. If you did not hear it because Sara cut in or the call expired, it comes again after five seconds with your current place. At Mantorp and Daytona (21 Dec) lost places came up to 40 s late or not at all, and at Mantorp (23 Dec) “P9” was cut off after 0.01 s.
+- **Facts checked right before speaking.** Seconds to a backmarker, gaps, best laps and sector comparisons are measured again at the moment of the call. If you are already past the backmarker, the call is dropped. An outlier in one sector (“2.8 seconds in sector 1”) or a best lap that does not fit is no longer spoken, and a struck lap never counts as your best.
+- **Less radio, your own battle first.** In the races of 21 Dec the crew talked for 37 to 47 % of the time. There is now a cap for side topics, combined reports are shorter, and in a close fight you only get gaps. The gap to the car ahead and behind no longer waits for a break in the battle. Pit stops and retirements across the field stay, and the three fastest top speeds come in one sentence.
+- **More variety.** New wordings for tyre and brake temperatures, damage, sectors, backmarkers, top speed and the half-time summary, in German, English and Spanish. “In your class” is no longer attached to every sentence.
+- **Last lap and finish.** “Last lap!” and “Chequered flag!” come once more in short form if they were cut off. The finish call and Ben's race debrief no longer repeat each other.
+- **A more natural stand-in voice.** When your ElevenLabs credits run out or the service cannot be reached, the crew first uses an OpenRouter voice (measured 0.4 to 1.1 s to the finished sentence) and only then the Windows voice. This uses your existing OpenRouter key and costs a small fee there.
 
 ### Alpha 0.53.8: RaceRoom, AMS2 and LMU – the finish call always comes, correct lap validity, a calmer radio
 

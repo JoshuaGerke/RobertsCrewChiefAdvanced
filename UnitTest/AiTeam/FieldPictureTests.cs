@@ -24,7 +24,7 @@ namespace UnitTest.AiTeamTests
             public Func<float, float> Pace = d => 50f; // Tempo nach Streckenmeter
             public float? Override; public bool Backwards; public bool Valid = true; public float Best = float.NaN;
             public int Place = 1, Finish;
-            public float LapClock;
+            public float LapClock, Shift; // Shift: falsch zugeordneter Streckenmeter
         }
 
         private static float X(float d) => (float)(L / (2 * Math.PI) * Math.Cos(d / L * 2 * Math.PI));
@@ -35,7 +35,7 @@ namespace UnitTest.AiTeamTests
         {
             var f = new FieldFrame { Utc = utc, Sim = "Test", Track = "Ring", Layout = "GP", TrackLength = L, Session = session, Phase = phase,
                 RawSession = (int)session, TimedSession = timed, TimeRemaining = timeLeft, NumCars = cars.Count, LayoutVerified = true };
-            f.Cars = cars.Select((c, i) => new FieldCarFrame { Slot = c.Slot, Name = c.Name, LapDistance = c.Dist, CompletedLaps = c.Laps,
+            f.Cars = cars.Select((c, i) => new FieldCarFrame { Slot = c.Slot, Name = c.Name, LapDistance = (c.Dist + c.Shift) % L, CompletedLaps = c.Laps,
                 Speed = c.Override ?? c.Pace(c.Dist), X = X(c.Dist), Z = Z(c.Dist), InPit = c.Pit, IsPlayer = c.Player, CurrentLapValid = c.Valid,
                 BestLap = c.Best, Place = c.Place, FinishStatus = c.Finish, LapTimeCurrent = c.LapClock }).ToArray();
             f.PlayerIndex = cars.ToList().FindIndex(c => c.Player);
@@ -134,6 +134,46 @@ namespace UnitTest.AiTeamTests
             cars[4].Backwards = true; cars[4].Override = 10f;
             var v = Step(p, ref t, cars, .5);
             Assert.AreEqual(CarMotion.Spun, v.Cars.Single(c => c.Name == "Fahrer 4").Motion);
+        }
+
+        /// <summary>
+        /// RaceRoom Daytona 26.12., 18:03:38: „Dreher direkt vor dir, Vorsicht!“, Rob: „Da ist kein Dreher.“ Der Wagen fuhr mit 50 m/s, nur sein
+        /// Streckenmeter sprang jede halbe Sekunde um 1.200 m zwischen zwei Streckenteilen hin und her.
+        /// </summary>
+        [Test]
+        public void A_jumping_lap_distance_is_no_spin()
+        {
+            var p = new FieldPicture(); var t = T0;
+            var cars = Field(d => 50f);
+            Step(p, ref t, cars, 30);
+            for (int i = 0; i < 14; i++)
+            {
+                cars[4].Shift = i % 2 == 0 ? 400 : 0;
+                for (int k = 0; k < 10; k++)
+                {
+                    var v = Step(p, ref t, cars, .05);
+                    Assert.AreEqual(CarMotion.Normal, v.Cars.Single(c => c.Name == "Fahrer 4").Motion, "Sprung " + i);
+                }
+            }
+            cars[4].Shift = 0; Step(p, ref t, cars, 6);
+            cars[4].Backwards = true; cars[4].Override = 10f;
+            Assert.AreEqual(CarMotion.Spun, Step(p, ref t, cars, .5).Cars.Single(c => c.Name == "Fahrer 4").Motion, "ein echter Dreher bleibt einer");
+        }
+
+        /// <summary>RaceRoom Daytona 26.12.: 1:49,043 galt bis zur Linie als gültig und wurde erst mit dem Ergebnis gestrichen, stand aber als Bestzeit in der Bilanz.</summary>
+        [Test]
+        public void A_lap_struck_at_the_line_is_not_the_own_best()
+        {
+            var p = new FieldPicture(); var t = T0;
+            var cars = Field(d => 50f);
+            var v = Step(p, ref t, cars, 45);
+            float fast = v.Player.LastLap;
+            cars[0].Best = fast; v = Step(p, ref t, cars, .05);
+            Assert.IsTrue(v.Player.LastLapValid); Assert.AreEqual(fast, v.Player.BestLap, .01f);
+            p.OwnLapStruck(fast);
+            cars[0].Pace = d => 45f; v = Step(p, ref t, cars, .05);
+            Assert.IsFalse(v.Player.LastLapValid);
+            Assert.IsFalse(Math.Abs(v.Player.BestLap - fast) < .001f, "die gestrichene Runde zählt nicht");
         }
 
         /// <summary>
@@ -240,6 +280,26 @@ namespace UnitTest.AiTeamTests
             // Uhr bei null darf nie „zwei Runden“ ergeben, solange der Führende vor Rob die Linie kreuzt.
             v = p.Observe(Frame(t.AddMilliseconds(150), cars, timeLeft: 0f));
             Assert.AreEqual(1, v.PlayerLapsLeft);
+        }
+
+        [Test]
+        public void TimedRace_WithExtraLap_LastLapComesAfterTheLeadersNextLine()
+        {
+            // 0.54.2 (AMS2 Donington 25.12., 10 Minuten plus eine Runde): „letzte Runde“ kam eine Runde zu früh.
+            var p = new FieldPicture(); var t = T0;
+            var cars = Field(d => 50f, 3);
+            var leader = cars[1]; leader.Place = 1; cars[0].Place = 3; cars[2].Place = 2;
+            foreach (var c in cars) c.Best = 20f;
+            Step(p, ref t, cars, 2);
+            int ms = 50;
+            FieldView See(float left) { var f = Frame(t.AddMilliseconds(ms), cars, timeLeft: left); f.ExtraLaps = 1; ms += 50; return p.Observe(f); }
+            cars[0].Dist = 100; leader.Dist = 500;
+            Assert.AreEqual(2, See(5f).PlayerLapsLeft, "Uhr läuft vor der Linie des Führenden ab, dann noch die Zusatzrunde");
+            Assert.AreEqual(2, See(0f).PlayerLapsLeft);
+            leader.Dist = 5; leader.Laps++;
+            Assert.AreEqual(2, See(0f).PlayerLapsLeft, "der Führende ist in seiner Zusatzrunde, Rob noch in der vorletzten");
+            cars[0].Dist = 5; cars[0].Laps++; leader.Dist = 405;
+            Assert.AreEqual(1, See(0f).PlayerLapsLeft, "jetzt läuft Robs letzte Runde");
         }
 
         [Test]

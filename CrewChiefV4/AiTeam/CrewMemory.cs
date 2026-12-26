@@ -71,9 +71,12 @@ namespace CrewChiefV4.AiTeam
         /// „guter Start, jetzt Platz 14“ und eine Sekunde später „du liegst jetzt auf Position 14“). Sicherheit und Warnungen
         /// sind ausgenommen; ein neuer Platz ist immer neu.
         /// </summary>
-        internal bool NothingNew(ObservedRaceCall call, DateTime now, out string reason)
+        internal bool NothingNew(ObservedRaceCall call, DateTime now, out string reason, int knownPosition = 0)
         {
             reason = null;
+            // Ob ein Platz neu ist, entscheidet, was Rob zuletzt gehört hat, nicht wann die Zahl schon einmal fiel (Zandvoort 25.12.: Platz 10
+            // ging an Luca Toni verloren und wurde verschwiegen, weil Platz 10 siebzig Sekunden vorher schon gemeldet war).
+            if (knownPosition > 0 && ActiveRaceObserver.PlaceNews(call.Topic) && call.StatedPosition > 0 && call.StatedPosition != knownPosition) return false;
             if (RaceMind.RoutineReport(call))
             {
                 // Mosport 16.11. bleibt gültig: Ein eingestellter Bericht wiederholt den gerade gemeldeten Platz nicht im selben Atemzug.
@@ -107,7 +110,7 @@ namespace CrewChiefV4.AiTeam
         {
             // Eine Bewertung („Kopf hoch, weiter“) nennt den Platz nicht; die Platzmeldung danach ist also noch neu.
             var last = ActiveRaceObserver.PlaceNews(call.Topic) ? positionReports.LastOrDefault(r => NamesPlace(r.Call)) : LastReport;
-            return call.StatedPosition > 0 && last != null && call.SessionId == last.Session && call.StatedPosition == last.Position &&
+            return call.StatedPosition > 0 && call.Topic != "pit-rejoin" && last != null && call.SessionId == last.Session && call.StatedPosition == last.Position &&
                 now >= last.Utc && now - last.Utc < window;
         }
 
@@ -185,7 +188,20 @@ namespace CrewChiefV4.AiTeam
         private readonly Dictionary<string, KeyValuePair<double, DateTime>> said = new Dictionary<string, KeyValuePair<double, DateTime>>(StringComparer.OrdinalIgnoreCase);
         private readonly object gate = new object();
 
-        internal void Reset() { lock (gate) said.Clear(); }
+        internal void Reset() { lock (gate) { said.Clear(); clocks.Clear(); } }
+
+        private static readonly System.Text.RegularExpressions.Regex Clock = new System.Text.RegularExpressions.Regex(@"\b\d{1,2}:\d{2}[,.]\d{3}\b");
+        private readonly Dictionary<string, DateTime> clocks = new Dictionary<string, DateTime>();
+        /// <summary>
+        /// Daytona 26.12.: „deine schnellste Runde überhaupt hier! 1:48,788“ und 6 s später „1:48,788 für diese Runde“. Nennt der Satz nur eine
+        /// Rundenzeit, die seit <paramref name="since"/> schon zu hören war?
+        /// </summary>
+        internal bool ClockSaid(string text, DateTime since)
+        {
+            var m = Clock.Matches(text ?? "");
+            if (m.Count != 1) return false;
+            lock (gate) return clocks.TryGetValue(m[0].Value, out var at) && at >= since;
+        }
 
         private static bool OneFact(string sentence, IList<string> names, out string name, out double gap)
         {
@@ -201,6 +217,18 @@ namespace CrewChiefV4.AiTeam
             return true;
         }
 
+        /// <summary>Zuletzt genannter Abstand zu diesem Fahrer, gleich von wem (höchstens fünf Minuten alt).</summary>
+        internal bool LastSaid(string name, DateTime now, out double gap, out DateTime at)
+        {
+            gap = double.NaN; at = DateTime.MinValue;
+            if (string.IsNullOrEmpty(name)) return false;
+            lock (gate)
+            {
+                if (!said.TryGetValue(name, out var last) || now < last.Value || now - last.Value > TimeSpan.FromMinutes(5)) return false;
+                gap = last.Key; at = last.Value; return true;
+            }
+        }
+
         /// <summary>Merkt die Abstände, die beim Abspielen gerade gesagt werden.</summary>
         internal void Note(string text, IEnumerable<string> names, DateTime now)
         {
@@ -211,6 +239,8 @@ namespace CrewChiefV4.AiTeam
                 foreach (string s in Sentence.Split(text))
                     if (OneFact(s, list, out var name, out var gap)) said[name] = new KeyValuePair<double, DateTime>(gap, now);
                 if (said.Count > 64) said.Clear();
+                if (clocks.Count > 64) clocks.Clear();
+                foreach (System.Text.RegularExpressions.Match m in Clock.Matches(text)) clocks[m.Value] = now;
             }
         }
 
