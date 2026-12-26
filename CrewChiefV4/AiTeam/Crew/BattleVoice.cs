@@ -37,7 +37,7 @@ namespace CrewChiefV4.AiTeam
             (topic ?? "").StartsWith("judge-", StringComparison.Ordinal) ? InstantDeadline : Deadline;
         /// <summary>Ein kurzer Funksatz braucht kein Nachdenken des Modells.</summary>
         internal const string ReasoningEffort = "none";
-        internal const int MaxWords = 26, MaxChars = 190, RecentLines = 10;
+        internal const int MaxWords = 18, MaxChars = 130, RecentLines = 10;
         internal const double RepeatSimilarity = .6;
 
         private static readonly object gate = new object();
@@ -162,14 +162,14 @@ namespace CrewChiefV4.AiTeam
         internal static string Prompt(string driverName, TeamMember member) => AiPersonas.Localize(
             "Du bist " + TeamRouter.DisplayName(member) + " am Kommandostand und funkst Fahrer " + driverName + " mitten im Rennen. " +
             "Du liest das Rennen wie ein echter Renningenieur, der mitfiebert: Du kennst die Vorgeschichte des Duells, die Rennphase und die Stimmung des Fahrers. " +
-            "Aufgabe: Formuliere die KERNAUSSAGE neu, als einen oder zwei kurze, gesprochene Funksätze mit echter Emotion im angegebenen TON. " +
+            "Aufgabe: Formuliere die KERNAUSSAGE neu, als einen einzigen kurzen, knackigen Funkspruch mit echter Emotion im angegebenen TON. " +
             "Greife, wenn es passt, die Vorgeschichte auf (zum Beispiel wie lange das Duell schon geht, ob ihr euch schon getauscht habt, ob es eine Revanche ist). " +
             "Behalte jeden Fakt der Kernaussage bei. Nenne den Gegner mit genau dem Namen aus der Kernaussage. " +
             "Keine neuen Zahlen, keine neuen Namen, keine erfundenen Details wie spät gebremst, Kurvennamen oder Reifenzustand. " +
             "Klinge wie ein Mensch, nicht wie ein Datenansager: keine Aufzählung, kein Bericht, kein Ich habe analysiert. " +
             "Wiederhole keine Formulierung aus ZULETZT_GESAGT und beginne anders als diese Sätze. " +
             "Sprich durchgehend Deutsch, in vollständigen kurzen Sätzen ohne fremdsprachigen Nachspann. " +
-            "Antwort ausschließlich als JSON: {\"text\":\"höchstens 22 natürliche deutsche Wörter\"}.");
+            "Antwort ausschließlich als JSON: {\"text\":\"höchstens 14 natürliche deutsche Wörter\"}.");
 
         /// <summary>Lage und Vorgeschichte für das Sprachmodell. Nur belegte Dinge, Namen nur, wenn erlaubt.</summary>
         internal static JObject Facts(string topic, string text, string tone, GameStateData gs, RaceSituation situation,
